@@ -17,7 +17,7 @@ Adding a Domain (Logic) Layer for complex business logic or shared use cases.
 Separate every app into a UI Layer and a Data Layer. Add a Logic (Domain) Layer only for complex apps.
 
 ┌──────────────────────────────────────────────────────────────┐
-│   UI Layer    │  Views + ViewModels                           │
+│   UI Layer    │  Views + ViewModels                          │
 ├──────────────────────────────────────────────────────────────┤
 │  Logic Layer  │  Use Cases / Interactors  (optional)         │
 ├──────────────────────────────────────────────────────────────┤

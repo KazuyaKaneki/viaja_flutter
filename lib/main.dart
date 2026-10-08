@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:iot_app/features/onboarding/presentation/views/welcome_view.dart';
+import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +20,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
-        fontFamily: 'Inter', // Defaulting to a modern font, although not explicitly set, let's use default for now
+        fontFamily: 'Inter', 
       ),
       home: const WelcomeView(),
     );
