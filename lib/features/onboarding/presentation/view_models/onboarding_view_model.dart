@@ -1,15 +1,12 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-part 'onboarding_view_model.g.dart';
-
-@riverpod
-class OnboardingViewModel extends _$OnboardingViewModel {
+class OnboardingViewModel extends Notifier<int> {
   @override
-  int build() {
-    return 0; // current page index
-  }
+  int build() => 0;
 
   void setPage(int index) {
     state = index;
   }
 }
+
+final onboardingViewModelProvider = NotifierProvider<OnboardingViewModel, int>(OnboardingViewModel.new);

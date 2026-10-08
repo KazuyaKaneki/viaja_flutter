@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase init: $e');
+  }
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -16,13 +21,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'IoT App',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
-        fontFamily: 'Inter', 
-      ),
-      home: const WelcomeView(),
+      title: 'Viaja App',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      home: const SplashView(),
     );
   }
 }
@@ -53,7 +55,6 @@ class _MyHomePageState extends State<MyHomePage> {
         });
       }
     }, onError: (error) {
-      // Failed to read value
       debugPrint('Error: $error');
     });
   }

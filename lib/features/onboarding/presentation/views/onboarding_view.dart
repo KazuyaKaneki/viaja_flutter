@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/onboarding/presentation/view_models/onboarding_view_model.dart';
+import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
 class OnboardingView extends ConsumerStatefulWidget {
   const OnboardingView({super.key});
@@ -37,97 +39,115 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     super.dispose();
   }
 
+  void _finishOnboarding() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const WelcomeView()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentPage = ref.watch(onboardingViewModelProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.primaryBlue,
-      body: Stack(
-        children: [
-          // Background shapes
-          Positioned(
-            top: -50,
-            left: -50,
-            child: Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                color: AppColors.backgroundCurve.withOpacity(0.3),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -50,
-            right: -50,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                color: AppColors.backgroundCurve.withOpacity(0.3),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    onPageChanged: (index) {
-                      ref.read(onboardingViewModelProvider.notifier).setPage(index);
-                    },
-                    itemCount: _pages.length,
-                    itemBuilder: (context, index) {
-                      return OnboardingPageWidget(
-                        image: _pages[index]['image']!,
-                        title: _pages[index]['title']!,
-                        subtitle: _pages[index]['subtitle']!,
-                      );
-                    },
-                  ),
-                ),
-                // Next Button
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 20),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        if (currentPage < _pages.length - 1) {
-                          _pageController.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
-                          );
-                        } else {
-                          // Navigate to Login or Home
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.primaryBlue,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
-                      child: Text(
-                        currentPage < _pages.length - 1 ? 'Selanjutnya' : 'Selesai',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: AppColors.screenGradient,
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 16.0, top: 8.0),
+                  child: TextButton(
+                    onPressed: _finishOnboarding,
+                    child: Text(
+                      'Lewati',
+                      style: GoogleFonts.poppins(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 30),
-              ],
-            ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  onPageChanged: (index) {
+                    ref.read(onboardingViewModelProvider.notifier).setPage(index);
+                  },
+                  itemCount: _pages.length,
+                  itemBuilder: (context, index) {
+                    return OnboardingPageWidget(
+                      image: _pages[index]['image']!,
+                      title: _pages[index]['title']!,
+                      subtitle: _pages[index]['subtitle']!,
+                    );
+                  },
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  _pages.length,
+                  (index) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    margin: const EdgeInsets.symmetric(horizontal: 4.0),
+                    width: currentPage == index ? 24.0 : 8.0,
+                    height: 8.0,
+                    decoration: BoxDecoration(
+                      color: currentPage == index
+                          ? Colors.white
+                          : Colors.white.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(4.0),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      if (currentPage < _pages.length - 1) {
+                        _pageController.nextPage(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                        );
+                      } else {
+                        _finishOnboarding();
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primaryBlue,
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(
+                      currentPage < _pages.length - 1 ? 'Selanjutnya' : 'Selesai',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -154,27 +174,27 @@ class OnboardingPageWidget extends StatelessWidget {
         children: [
           Image.asset(
             image,
-            height: 300,
+            height: 260,
             fit: BoxFit.contain,
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 32),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 24,
+            style: GoogleFonts.poppins(
+              fontSize: 22,
               fontWeight: FontWeight.bold,
               color: Colors.white,
               height: 1.3,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: 0.9),
               height: 1.5,
             ),
           ),
