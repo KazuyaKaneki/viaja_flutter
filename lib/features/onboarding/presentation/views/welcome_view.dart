@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:iot_app/core/theme/app_colors.dart';
-import 'package:iot_app/features/onboarding/presentation/views/onboarding_view.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/onboarding/presentation/views/onboarding_view.dart';
 
 class WelcomeView extends StatelessWidget {
   const WelcomeView({super.key});
