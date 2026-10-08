@@ -1,0 +1,40 @@
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-07 01:20:00
+
+## Current Task
+Implement welcome and onboarding screens according to the provided UI design.
+
+## Completed
+- Added required assets paths to `pubspec.yaml`.
+- Added Riverpod dependencies.
+- Created `AppColors` for theme styling.
+- Built `WelcomeView` for the initial splash screen with "Mulai" and "Lewati" actions.
+- Built `OnboardingView` for a 3-step walkthrough.
+- Configured Riverpod to track `OnboardingViewModel` state.
+- Updated `main.dart` to use `ProviderScope` and set `WelcomeView` as the home.
+
+## In Progress
+
+## Remaining
+- Login and Register screens (next step).
+
+## Decisions
+- Used `Riverpod` for state management in `OnboardingView` to track page index.
+- Applied stacked layout for `WelcomeView` to align the background mountain properly.
+
+## Issues / Blockers
+None.
+
+## Next Step
+User will specify next steps (e.g. Login screen).
+
+## Progress History
+### 2026-10-07 01:20:00
+- Finished implementing Welcome and Onboarding features.
+### 2026-10-07 01:16:00
+- Initialized progress tracking.
