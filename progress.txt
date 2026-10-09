@@ -4,71 +4,76 @@
 COMPLETED
 
 ## Last Updated
-2026-10-09 02:16:10
+2026-10-09 19:26:00
 
 ## Current Task
-Implement all welcome, onboarding, and auth screens from mockup HTML to Flutter with Riverpod, Poppins font, and zero-comment rule.
+Home Module Implementation (Complete)
 
 ## Completed
-- Added and configured `google_fonts: ^6.2.1` with Poppins as the primary font across all screens.
-- Created `AppTheme` and `AppColors` based on design tokens from `mockup/Login Page-export.html`.
-- Implemented `SplashView` (`Home main`) with gradient background, logo badge, brand title, mountain asset, and auto-transition to onboarding.
-- Updated `OnboardingView` (3-slide walkthrough) to transition seamlessly into `WelcomeView`.
-- Implemented `WelcomeView` (`Home 1`) with "Mulai Petualangan, Temukan Cerita Baru", "Masuk" and "Daftar" buttons.
-- Implemented `LoginView` (`Login 1`) with custom header illustration (`Frame 61311.png`), email/password inputs, password visibility toggle, "Lupa Password?", and success dialog on submit.
-- Implemented `RegisterView` (`Register 2`) with full name, email, password, confirm password, terms checkbox, and navigation to email verification.
-- Implemented `VerifyEmailView` (`Verify Email`) with 6-digit OTP code inputs, countdown resend timer, and success dialog.
-- Implemented `ForgotPasswordView` (`Reset Kata Sandi`, `Home 5`, and `Home 7`) with a smooth 3-step transition (Email -> OTP -> New Password with strength meter -> Success dialog).
-- Implemented `SuccessDialog` (`LOGIN BERHASIL`) matching mockup modal dimensions (348px width, 20px radius, centered dialog) and navigation to dashboard.
-- Maintained clean MVVM state management using Riverpod (`AuthNotifier`, `OnboardingViewModel`).
-- Verified zero errors and zero warnings with `flutter analyze`.
-- Passed smoke tests with `flutter test`.
-- Removed all comments across `lib/` and `test/` per `remove-code.md`.
+- Extracted and downloaded 32 high-resolution image assets from Figma API into `assets/images/`.
+- Implemented 3 Permission walkthrough screens:
+  - `LocationPermissionView` (Figma ID `1028:4216`, Step 1 of 3)
+  - `CameraPermissionView` (Figma ID `1167:1911`, Step 2 of 3)
+  - `NotificationPermissionView` (Figma ID `1028:4136`, Step 3 of 3)
+- Implemented Main Navigation Shell (`MainNavigationScaffold`) with bottom navbar (Home, Cari [disabled], Misi, Feeds [disabled], Profil [disabled]) and dynamic State Switcher.
+- Implemented 4 Home State Views:
+  - `HomeMainView` (Figma ID `84:1415`, Active Event)
+  - `HomeSecondaryView` (Figma ID `1156:2523`, Active Destination - Menuju Lawang Sewu)
+  - `HomeSecondaryV2View` (Figma ID `1156:3536`, Arrived at Destination - Check-in Sekarang)
+  - `HomeMissingPermissionView` (Figma ID `1156:4533`, GPS Disabled Warning + Aktifkan button)
+- Implemented `ScanQrView` (Figma ID `1633:1633`).
+- Implemented `HubMisiView` (Figma ID `1634:1623`, Tier Liga Perak, weekly stats, active missions, regional missions).
+- Implemented `NotificationView` (Figma IDs `367:1891`, `367:1984`, `367:2077`, `111:1993`, with 4 reactive filter tabs).
+- Implemented `LaporanMasalahView` (Figma ID `845:1431`) and `FotoDialog` modal (Figma ID `1171:2394`).
+- Implemented Riverpod Notifiers: `HomeViewModel`, `HubMisiViewModel`, `NotificationViewModel`.
+- Verified 100% adherence to zero code comments rule across all 46 Dart files.
+- Verified zero errors and zero warnings via `dart analyze lib test` and `flutter test` (all 6 tests passing).
 
 ## In Progress
 None.
 
 ## Remaining
-- Integrate backend/Firebase Auth when user requests.
+None.
 
 ## Decisions
-- Used `google_fonts: ^6.2.1` with Poppins across all text styles, replacing Plus Jakarta Sans per user instruction.
-- Strictly preserved the mockup layout, spacing, radii, and color values.
-- Unified 3-step Forgot Password flow into a single responsive screen.
-- Set success modal dialogs to navigate to `MyHomePage` dashboard upon clicking "Continue".
+- User flow: Login -> Permissions (1/3 -> 2/3 -> 3/3) -> Main Navigation (Home + Misi).
+- Home state variations switchable dynamically via popup switcher on Home screen.
+- Unlinked tabs and features (Cari, Feeds, Profil, Hadiah) made non-interactive.
+- Replaced Plus Jakarta Sans with GoogleFonts.poppins per typography standard.
+- Deprecated withOpacity replaced with withValues(alpha: ...).
 
 ## Issues / Blockers
 None.
 
 ## Next Step
-Ready for user review and testing on mobile device/emulator.
+Present completed Home Module implementation to user.
 
 ## Progress History
+
+### 2026-10-09 19:26:00
+- Implemented all 16 target frames for the Home Module in Flutter.
+- Downloaded and verified all 32 PNG assets from Figma API.
+- Fixed Riverpod Notifier architecture to adhere to modern standard.
+- Verified test suite and zero analysis issues.
+[2026-10-09 19:26:00] Remove all code comments — COMPLETED
+Files modified: 46
+Comments removed: 0
+
+### 2026-10-09 19:05:45
+- Flow officially approved by user. Started asset extraction and Flutter code implementation.
+
+### 2026-10-09 19:04:25
+- Resolved Decision 3: Entry points for Hub Misi, Scan QR, Notifications, and Laporan Masalah.
+
+### 2026-10-09 19:03:40
+- Resolved Decision 2: Permission screens walkthrough sequence.
+
+### 2026-10-09 19:03:15
+- Resolved Decision 1: Home variations handled via Riverpod state switcher.
+
+### 2026-10-09 19:01:45
+- Fetched and mapped all 16 target frames for the Home module from Figma project PBL.
+- Initiated /grill-me session.
+
 ### 2026-10-09 02:16:10
-- [2026-10-09 02:16:10] Remove all code comments — COMPLETED
-Files modified: 11
-Comments removed: 15
-- Completed implementation of Splash, Welcome, Onboarding, Login, Register, Verify Email, Forgot Password, and Success Dialogs.
-- `flutter analyze` clean (0 issues) and `flutter test` passed.
-
-### 2026-10-09 02:00:30
-- Confirmed font decision: Add google_fonts, use Poppins for all typography.
-
-### 2026-10-09 01:58:35
-- Resolved decision: Unified ForgotPasswordView with 3-step bottom sheet transition.
-
-### 2026-10-09 01:58:15
-- Resolved decision: Modal dialog popup with navigation to MyHomePage on Continue.
-
-### 2026-10-09 01:57:35
-- Resolved flow decision: Splash -> Onboarding -> Welcome (Home 1) -> Auth.
-
-### 2026-10-09 01:57:00
-- Analyzed mockup/Login Page-export.html and matched layers against existing assets.
-- Initiated /grill-me clarification on navigation flow.
-
-### 2026-10-07 01:20:00
-- Finished implementing Welcome and Onboarding features.
-
-### 2026-10-07 01:16:00
-- Initialized progress tracking.
+- Finished Welcome, Onboarding, and Auth modules.
