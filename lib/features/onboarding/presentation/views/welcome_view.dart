@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
 
@@ -26,20 +27,9 @@ class WelcomeView extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 140,
-                        height: 140,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            width: 90,
-                            height: 90,
-                          ),
-                        ),
+                      const AppLogo(
+                        variant: AppLogoVariant.noBackground,
+                        size: 140,
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -47,7 +37,7 @@ class WelcomeView extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 64,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppColors.cardWhite,
                         ),
                       ),
                     ],
@@ -58,7 +48,7 @@ class WelcomeView extends StatelessWidget {
             Container(
               width: double.infinity,
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: AppColors.cardWhite,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(61),
                   topRight: Radius.circular(61),
@@ -99,11 +89,11 @@ class WelcomeView extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppColors.primaryBlue,
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: const [
+                        boxShadow: [
                           BoxShadow(
-                            color: Color(0x400EA5E9),
+                            color: AppColors.primaryBlue.withValues(alpha: 0.25),
                             blurRadius: 13,
-                            offset: Offset(0, 10),
+                            offset: const Offset(0, 10),
                           ),
                         ],
                       ),
@@ -114,9 +104,9 @@ class WelcomeView extends StatelessWidget {
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          foregroundColor: Colors.white,
-                          shadowColor: Colors.transparent,
+                          backgroundColor: AppColors.transparent,
+                          foregroundColor: AppColors.cardWhite,
+                          shadowColor: AppColors.transparent,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),

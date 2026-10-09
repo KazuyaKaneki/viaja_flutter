@@ -1,3 +1,6 @@
+enum MissionDifficulty { easy, medium, hard }
+enum MissionRarity { common, rare, epic, legendary }
+
 class QuestItem {
   final String id;
   final String title;
@@ -6,11 +9,13 @@ class QuestItem {
   final int currentProgress;
   final int maxProgress;
   final bool isCompleted;
-  final String? badgeRarity;
+  final MissionRarity? badgeRarity;
   final String? badgeTitle;
   final String? imagePath;
-  final String? duration;
-  final String? difficulty;
+  final int durationMinutes;
+  final int waypointCount;
+  final MissionDifficulty difficulty;
+  final int? requiredLevel;
 
   const QuestItem({
     required this.id,
@@ -23,7 +28,86 @@ class QuestItem {
     this.badgeRarity,
     this.badgeTitle,
     this.imagePath,
-    this.duration,
-    this.difficulty,
+    required this.durationMinutes,
+    required this.waypointCount,
+    required this.difficulty,
+    this.requiredLevel,
   });
+
+  bool isLocked(int userLevel) {
+    if (requiredLevel == null) return false;
+    return userLevel < requiredLevel!;
+  }
+
+  QuestItem copyWith({
+    String? id,
+    String? title,
+    String? subtitle,
+    int? xpReward,
+    int? currentProgress,
+    int? maxProgress,
+    bool? isCompleted,
+    MissionRarity? badgeRarity,
+    String? badgeTitle,
+    String? imagePath,
+    int? durationMinutes,
+    int? waypointCount,
+    MissionDifficulty? difficulty,
+    int? requiredLevel,
+  }) {
+    return QuestItem(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      xpReward: xpReward ?? this.xpReward,
+      currentProgress: currentProgress ?? this.currentProgress,
+      maxProgress: maxProgress ?? this.maxProgress,
+      isCompleted: isCompleted ?? this.isCompleted,
+      badgeRarity: badgeRarity ?? this.badgeRarity,
+      badgeTitle: badgeTitle ?? this.badgeTitle,
+      imagePath: imagePath ?? this.imagePath,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      waypointCount: waypointCount ?? this.waypointCount,
+      difficulty: difficulty ?? this.difficulty,
+      requiredLevel: requiredLevel ?? this.requiredLevel,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is QuestItem &&
+        other.id == id &&
+        other.title == title &&
+        other.subtitle == subtitle &&
+        other.xpReward == xpReward &&
+        other.currentProgress == currentProgress &&
+        other.maxProgress == maxProgress &&
+        other.isCompleted == isCompleted &&
+        other.badgeRarity == badgeRarity &&
+        other.badgeTitle == badgeTitle &&
+        other.imagePath == imagePath &&
+        other.durationMinutes == durationMinutes &&
+        other.waypointCount == waypointCount &&
+        other.difficulty == difficulty &&
+        other.requiredLevel == requiredLevel;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        title,
+        subtitle,
+        xpReward,
+        currentProgress,
+        maxProgress,
+        isCompleted,
+        badgeRarity,
+        badgeTitle,
+        imagePath,
+        durationMinutes,
+        waypointCount,
+        difficulty,
+        requiredLevel,
+      );
 }

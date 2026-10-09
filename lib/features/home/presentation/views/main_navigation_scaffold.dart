@@ -41,18 +41,11 @@ class MainNavigationScaffold extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Stack(
-          children: [
-            currentBody,
-            if (homeState.selectedNavIndex == 0)
-              Positioned(
-                top: 70,
-                right: 20,
-                child: _buildStateSwitcher(homeState, homeViewModel),
-              ),
-          ],
-        ),
+        child: currentBody,
       ),
+      floatingActionButton: homeState.selectedNavIndex == 0
+          ? _buildStateSwitcher(homeState, homeViewModel)
+          : null,
       bottomNavigationBar: _buildBottomNavbar(homeState, homeViewModel),
     );
   }

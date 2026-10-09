@@ -17,6 +17,144 @@ class AppColors {
   static const Color coralAccent = Color(0xFFFF6B4A);
   static const Color skyBlueBadge = Color(0xFFEFF6FF);
 
+  static const Color brandBlue = Color(0xFF0286C9);
+  static const Color brandBlueDark = Color(0xFF026DA4);
+  static const Color brandBlueLight = Color(0xFF38BDF8);
+  static const Color brandBluePastel = Color(0xFFE0F2FE);
+
+  static const Color successGreen = Color(0xFF10B981);
+  static const Color successGreenDark = Color(0xFF059669);
+  static const Color successGreenAlt = Color(0xFF16A34A);
+  static const Color successGreenPastel = Color(0xFFDCFCE7);
+  static const Color successGreenText = Color(0xFF15803D);
+
+  static const Color rewardAmber = Color(0xFFF59E0B);
+  static const Color rewardAmberDark = Color(0xFFD97706);
+  static const Color rewardAmberPastel = Color(0xFFFEF3C7);
+  static const Color rewardAmberText = Color(0xFFB45309);
+  static const Color rewardAmberBorder = Color(0xFFFDE68A);
+  static const Color goldPillText = Color(0xFFFDE047);
+
+  static const Color streakOrange = Color(0xFFF97316);
+  static const Color streakOrangeDark = Color(0xFFEA580C);
+  static const Color streakOrangePastel = Color(0xFFFFF7ED);
+  static const Color streakOrangeText = Color(0xFFC2410C);
+
+  static const Color socialPink = Color(0xFFEC4899);
+  static const Color socialPinkDark = Color(0xFFDB2777);
+  static const Color socialPinkPastel = Color(0xFFFCE7F3);
+  static const Color socialPinkText = Color(0xFFBE185D);
+
+  static const Color missionPurple = Color(0xFF8B5CF6);
+  static const Color missionPurpleDark = Color(0xFF7C3AED);
+  static const Color missionPurplePastel = Color(0xFFF3E8FF);
+  static const Color missionPurpleText = Color(0xFF6D28D9);
+
+  static const Color infoCyan = Color(0xFF22D3EE);
+  static const Color infoCyanDark = Color(0xFF0891B2);
+  static const Color infoCyanPastel = Color(0xFFECFEFF);
+  static const Color infoCyanText = Color(0xFF0E7490);
+
+  static const Color eventNavyStart = Color(0xFF1B1840);
+  static const Color eventNavyEnd = Color(0xFF2B2160);
+  static const Color navyDarkText = Color(0xFF1B1840);
+
+  static const Color difficultyEasy = Color(0xFF10B981);
+  static const Color difficultyEasyPastel = Color(0xFFDCFCE7);
+  static const Color difficultyEasyText = Color(0xFF15803D);
+
+  static const Color difficultyMedium = Color(0xFFF97316);
+  static const Color difficultyMediumPastel = Color(0xFFFFEDD5);
+  static const Color difficultyMediumText = Color(0xFFC2410C);
+
+  static const Color difficultyHard = Color(0xFF64748B);
+  static const Color difficultyHardPastel = Color(0xFFF1F5F9);
+  static const Color difficultyHardText = Color(0xFF475569);
+
+  static const Color rarityCommon = Color(0xFF64748B);
+  static const Color rarityCommonPastel = Color(0xFFF1F5F9);
+  static const Color rarityCommonText = Color(0xFF475569);
+
+  static const Color rarityRare = Color(0xFF0286C9);
+  static const Color rarityRarePastel = Color(0xFFE0F2FE);
+  static const Color rarityRareText = Color(0xFF0369A1);
+
+  static const Color rarityEpic = Color(0xFF8B5CF6);
+  static const Color rarityEpicPastel = Color(0xFFF3E8FF);
+  static const Color rarityEpicText = Color(0xFF6D28D9);
+
+  static const Color rarityLegendary = Color(0xFFF59E0B);
+  static const Color rarityLegendaryPastel = Color(0xFFFEF3C7);
+  static const Color rarityLegendaryText = Color(0xFFB45309);
+
+  static const Color tierBronze = Color(0xFFFED7AA);
+  static const Color tierBronzeStart = Color(0xFFFED7AA);
+  static const Color tierBronzeEnd = Color(0xFFFDBA74);
+  static const Color tierBronzeText = Color(0xFF7C2D12);
+  static const Color tierBronzeBorder = Color(0xFFF97316);
+  static const Color tierBronzePastel = Color(0xFFFFF7ED);
+
+  static const Color tierSilver = Color(0xFFDDE3EE);
+  static const Color tierSilverStart = Color(0xFFDDE3EE);
+  static const Color tierSilverEnd = Color(0xFFAEB9CC);
+  static const Color tierSilverText = Color(0xFF1F2A44);
+  static const Color tierSilverBorder = Color(0xFFCBD5E1);
+  static const Color tierSilverPastel = Color(0xFFF1F5F9);
+
+  static const Color tierGold = Color(0xFFFEF08A);
+  static const Color tierGoldStart = Color(0xFFFEF08A);
+  static const Color tierGoldEnd = Color(0xFFFDE047);
+  static const Color tierGoldText = Color(0xFF713F12);
+  static const Color tierGoldBorder = Color(0xFFEAB308);
+  static const Color tierGoldPastel = Color(0xFFFEF9C3);
+
+  static const Color leagueSilverStart = Color(0xFFDDE3EE);
+  static const Color leagueSilverEnd = Color(0xFFAEB9CC);
+  static const Color leagueSilverText = Color(0xFF1F2A44);
+  static const Color leagueSilverBorder = Color(0xFFCBD5E1);
+
+  static const Color leagueBronzeStart = Color(0xFFFED7AA);
+  static const Color leagueBronzeEnd = Color(0xFFFDBA74);
+  static const Color leagueBronzeText = Color(0xFF7C2D12);
+  static const Color leagueBronzeBorder = Color(0xFFF97316);
+
+  static const Color leagueGoldStart = Color(0xFFFEF08A);
+  static const Color leagueGoldEnd = Color(0xFFFDE047);
+  static const Color leagueGoldText = Color(0xFF713F12);
+  static const Color leagueGoldBorder = Color(0xFFEAB308);
+
+  static const Color statMintPastel = Color(0xFFECFDF5);
+  static const Color statMintText = Color(0xFF065F46);
+  static const Color statMintIcon = Color(0xFF059669);
+
+  static const Color statPeachPastel = Color(0xFFFFF7ED);
+  static const Color statPeachText = Color(0xFF9A3412);
+  static const Color statPeachIcon = Color(0xFFEA580C);
+
+  static const Color waypointPastel = Color(0xFFF3E8FF);
+  static const Color waypointText = Color(0xFF6D28D9);
+
+  static const Color durationPastel = Color(0xFFE0F2FE);
+  static const Color durationText = Color(0xFF0369A1);
+
+  static const Color pageBackground = Color(0xFFF4F7FB);
+  static const Color pageBackgroundAlt = Color(0xFFF8FAFC);
+  static const Color cardWhite = Color(0xFFFFFFFF);
+  static const Color slateText = Color(0xFF1F2A44);
+  static const Color slateTextDark = Color(0xFF0F172A);
+  static const Color slateTextMedium = Color(0xFF334155);
+  static const Color slateTextMuted = Color(0xFF64748B);
+  static const Color slateTextLight = Color(0xFF94A3B8);
+  static const Color slateBorder = Color(0xFFE2E8F0);
+  static const Color slateDivider = Color(0xFFF1F5F9);
+  static const Color slateBorderLight = Color(0xFFCBD5E1);
+  static const Color transparent = Colors.transparent;
+  static const Color black = Color(0xFF000000);
+  static const Color badgeRed = Color(0xFFEF4444);
+  static const Color shadowLight = Color(0x14000000);
+  static const Color shadowMedium = Color(0x26000000);
+  static const Color shadowBrand = Color(0x260286C9);
+
   static const LinearGradient screenGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -28,5 +166,41 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [gradientTop, gradientBottom],
+  );
+
+  static const LinearGradient eventHeroNavyGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [eventNavyStart, eventNavyEnd],
+  );
+
+  static const LinearGradient leagueSilverGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [tierSilverStart, tierSilverEnd],
+  );
+
+  static const LinearGradient leagueBronzeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [tierBronzeStart, tierBronzeEnd],
+  );
+
+  static const LinearGradient leagueGoldGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [tierGoldStart, tierGoldEnd],
+  );
+
+  static const LinearGradient homeSecondaryHeroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [brandBlue, brandBlueDark],
+  );
+
+  static const LinearGradient homeSecondaryV2HeroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [successGreen, successGreenDark],
   );
 }

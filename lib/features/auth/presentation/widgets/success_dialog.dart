@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_logo.dart';
 
 class SuccessDialog extends StatelessWidget {
   final String title;
@@ -26,7 +27,7 @@ class SuccessDialog extends StatelessWidget {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: 0.5),
+      barrierColor: AppColors.black.withValues(alpha: 0.5),
       builder: (ctx) => SuccessDialog(
         title: title,
         message: message,
@@ -42,18 +43,18 @@ class SuccessDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: Container(
         width: 348,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
+              color: AppColors.black.withValues(alpha: 0.1),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -66,25 +67,14 @@ class SuccessDialog extends StatelessWidget {
               width: 60,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFF0F161E).withValues(alpha: 0.3),
+                color: AppColors.slateTextDark.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(100),
               ),
             ),
             const SizedBox(height: 24),
-            Container(
-              width: 120,
-              height: 120,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-              ),
-              child: Center(
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  width: 90,
-                  height: 90,
-                ),
-              ),
+            const AppLogo(
+              variant: AppLogoVariant.backgroundCircle,
+              size: 120,
             ),
             const SizedBox(height: 16),
             Text(
@@ -114,7 +104,7 @@ class SuccessDialog extends StatelessWidget {
                 onPressed: onContinue,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.buttonBlue,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.cardWhite,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(32),
@@ -125,7 +115,7 @@ class SuccessDialog extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppColors.cardWhite,
                   ),
                 ),
               ),
