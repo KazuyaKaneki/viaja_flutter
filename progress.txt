@@ -4,37 +4,71 @@
 COMPLETED
 
 ## Last Updated
-2026-10-07 01:20:00
+2026-10-09 02:16:10
 
 ## Current Task
-Implement welcome and onboarding screens according to the provided UI design.
+Implement all welcome, onboarding, and auth screens from mockup HTML to Flutter with Riverpod, Poppins font, and zero-comment rule.
 
 ## Completed
-- Added required assets paths to `pubspec.yaml`.
-- Added Riverpod dependencies.
-- Created `AppColors` for theme styling.
-- Built `WelcomeView` for the initial splash screen with "Mulai" and "Lewati" actions.
-- Built `OnboardingView` for a 3-step walkthrough.
-- Configured Riverpod to track `OnboardingViewModel` state.
-- Updated `main.dart` to use `ProviderScope` and set `WelcomeView` as the home.
+- Added and configured `google_fonts: ^6.2.1` with Poppins as the primary font across all screens.
+- Created `AppTheme` and `AppColors` based on design tokens from `mockup/Login Page-export.html`.
+- Implemented `SplashView` (`Home main`) with gradient background, logo badge, brand title, mountain asset, and auto-transition to onboarding.
+- Updated `OnboardingView` (3-slide walkthrough) to transition seamlessly into `WelcomeView`.
+- Implemented `WelcomeView` (`Home 1`) with "Mulai Petualangan, Temukan Cerita Baru", "Masuk" and "Daftar" buttons.
+- Implemented `LoginView` (`Login 1`) with custom header illustration (`Frame 61311.png`), email/password inputs, password visibility toggle, "Lupa Password?", and success dialog on submit.
+- Implemented `RegisterView` (`Register 2`) with full name, email, password, confirm password, terms checkbox, and navigation to email verification.
+- Implemented `VerifyEmailView` (`Verify Email`) with 6-digit OTP code inputs, countdown resend timer, and success dialog.
+- Implemented `ForgotPasswordView` (`Reset Kata Sandi`, `Home 5`, and `Home 7`) with a smooth 3-step transition (Email -> OTP -> New Password with strength meter -> Success dialog).
+- Implemented `SuccessDialog` (`LOGIN BERHASIL`) matching mockup modal dimensions (348px width, 20px radius, centered dialog) and navigation to dashboard.
+- Maintained clean MVVM state management using Riverpod (`AuthNotifier`, `OnboardingViewModel`).
+- Verified zero errors and zero warnings with `flutter analyze`.
+- Passed smoke tests with `flutter test`.
+- Removed all comments across `lib/` and `test/` per `remove-code.md`.
 
 ## In Progress
+None.
 
 ## Remaining
-- Login and Register screens (next step).
+- Integrate backend/Firebase Auth when user requests.
 
 ## Decisions
-- Used `Riverpod` for state management in `OnboardingView` to track page index.
-- Applied stacked layout for `WelcomeView` to align the background mountain properly.
+- Used `google_fonts: ^6.2.1` with Poppins across all text styles, replacing Plus Jakarta Sans per user instruction.
+- Strictly preserved the mockup layout, spacing, radii, and color values.
+- Unified 3-step Forgot Password flow into a single responsive screen.
+- Set success modal dialogs to navigate to `MyHomePage` dashboard upon clicking "Continue".
 
 ## Issues / Blockers
 None.
 
 ## Next Step
-User will specify next steps (e.g. Login screen).
+Ready for user review and testing on mobile device/emulator.
 
 ## Progress History
+### 2026-10-09 02:16:10
+- [2026-10-09 02:16:10] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 15
+- Completed implementation of Splash, Welcome, Onboarding, Login, Register, Verify Email, Forgot Password, and Success Dialogs.
+- `flutter analyze` clean (0 issues) and `flutter test` passed.
+
+### 2026-10-09 02:00:30
+- Confirmed font decision: Add google_fonts, use Poppins for all typography.
+
+### 2026-10-09 01:58:35
+- Resolved decision: Unified ForgotPasswordView with 3-step bottom sheet transition.
+
+### 2026-10-09 01:58:15
+- Resolved decision: Modal dialog popup with navigation to MyHomePage on Continue.
+
+### 2026-10-09 01:57:35
+- Resolved flow decision: Splash -> Onboarding -> Welcome (Home 1) -> Auth.
+
+### 2026-10-09 01:57:00
+- Analyzed mockup/Login Page-export.html and matched layers against existing assets.
+- Initiated /grill-me clarification on navigation flow.
+
 ### 2026-10-07 01:20:00
 - Finished implementing Welcome and Onboarding features.
+
 ### 2026-10-07 01:16:00
 - Initialized progress tracking.
