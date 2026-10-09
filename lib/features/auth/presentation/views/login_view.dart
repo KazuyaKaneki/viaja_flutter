@@ -8,7 +8,7 @@ import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_header_widget.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/custom_text_field.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/success_dialog.dart';
-import 'package:viaja_app/main.dart';
+import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 
 class LoginView extends ConsumerStatefulWidget {
   const LoginView({super.key});
@@ -43,7 +43,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
         buttonText: 'Continue',
         onContinue: () {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const MyHomePage()),
+            MaterialPageRoute(
+                builder: (_) => const LocationPermissionView()),
             (route) => false,
           );
         },
