@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/onboarding_view.dart';
 
 class SplashView extends StatefulWidget {
@@ -67,20 +68,9 @@ class _SplashViewState extends State<SplashView> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        width: 140,
-                        height: 140,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            width: 90,
-                            height: 90,
-                          ),
-                        ),
+                      const AppLogo(
+                        variant: AppLogoVariant.noBackground,
+                        size: 140,
                       ),
                       const SizedBox(height: 24),
                       Text(
@@ -88,7 +78,7 @@ class _SplashViewState extends State<SplashView> {
                         style: GoogleFonts.poppins(
                           fontSize: 64,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppColors.cardWhite,
                         ),
                       ),
                     ],

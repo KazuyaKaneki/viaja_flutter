@@ -85,14 +85,13 @@ class HomeSecondaryV2View extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: AppColors.homeSecondaryV2HeroGradient,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF86EFAC), width: 1.5),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1516A34A),
+            color: AppColors.successGreenDark.withValues(alpha: 0.25),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -115,24 +114,24 @@ class HomeSecondaryV2View extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
+                        color: AppColors.cardWhite.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.check_circle_rounded,
-                              size: 12, color: Color(0xFF15803D)),
+                              size: 12, color: AppColors.cardWhite),
                           const SizedBox(width: 4),
                           Text(
                             'Di lokasi',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF15803D),
+                              color: AppColors.cardWhite,
                             ),
                           ),
                         ],
@@ -144,14 +143,14 @@ class HomeSecondaryV2View extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF0F172A),
+                        color: AppColors.cardWhite,
                       ),
                     ),
                     Text(
                       'Check-in sekarang dan raih +150 XP. Streak jadi 6 hari.',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: const Color(0xFF64748B),
+                        color: AppColors.cardWhite.withValues(alpha: 0.85),
                       ),
                     ),
                   ],
@@ -174,12 +173,12 @@ class HomeSecondaryV2View extends StatelessWidget {
                 'Check-in Sekarang',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.cardWhite,
+                foregroundColor: AppColors.successGreenDark,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -197,22 +196,22 @@ class HomeSecondaryV2View extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F9FF),
+        color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE0F2FE)),
+        border: Border.all(color: AppColors.slateBorder),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFFE0F2FE),
+              color: AppColors.brandBluePastel,
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
-              Icons.flash_on_rounded,
-              color: Color(0xFF0284C7),
-              size: 20,
+              Icons.vpn_key_rounded,
+              color: AppColors.brandBlue,
+              size: 18,
             ),
           ),
           const SizedBox(width: 10),
@@ -225,14 +224,14 @@ class HomeSecondaryV2View extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0369A1),
+                    color: AppColors.slateTextDark,
                   ),
                 ),
                 Text(
                   '3/8 lokasi · sisa 02:30:00',
                   style: GoogleFonts.poppins(
                     fontSize: 10,
-                    color: const Color(0xFF64748B),
+                    color: AppColors.slateTextMuted,
                   ),
                 ),
               ],
@@ -243,7 +242,7 @@ class HomeSecondaryV2View extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.buttonBlue,
+              color: AppColors.brandBlue,
             ),
           ),
         ],
