@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
+import 'package:viaja_app/features/search/presentation/widgets/destination_review_card.dart';
+import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
+
+class DestinationReviewsView extends ConsumerWidget {
+  final String destinationId;
+
+  const DestinationReviewsView({required this.destinationId, super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(searchViewModelProvider);
+    final viewModel = ref.read(searchViewModelProvider.notifier);
+    final destination = viewModel.destinationById(destinationId);
+    if (destination == null) return const _ReviewsNotFoundView();
+    final reviews = viewModel.reviewsFor(destinationId);
+    final rating = viewModel.averageRatingFor(destinationId);
+    final total = destination.reviewCount +
+        reviews.where((review) => review.isCurrentUser).length;
+    final distribution = List.generate(5, (index) {
+      final star = 5 - index;
+      final matching = reviews.where((review) => review.rating.round() == star).length;
+      return (matching + (star == destination.rating.round() ? total - reviews.length : 0)) /
+          total;
+    });
+
+    return Scaffold(
+      backgroundColor: AppColors.pageBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.brandBlue,
+        foregroundColor: AppColors.cardWhite,
+        elevation: 0,
+        centerTitle: true,
+        leadingWidth: 64,
+        leading: const SearchBackButton(),
+        title: Text(
+          'Ulasan Destinasi',
+          style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+            sliver: SliverToBoxAdapter(
+              child: _RatingSummary(
+                rating: rating,
+                total: total,
+                distribution: distribution,
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+            sliver: SliverList.separated(
+              itemCount: reviews.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) =>
+                  DestinationReviewCard(review: reviews[index]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RatingSummary extends StatelessWidget {
+  final double rating;
+  final int total;
+  final List<double> distribution;
+
+  const _RatingSummary({
+    required this.rating,
+    required this.total,
+    required this.distribution,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 88,
+            child: Column(
+              children: [
+                Text(
+                  rating.toStringAsFixed(1),
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextDark,
+                    fontSize: 31,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    5,
+                    (index) => const Icon(
+                      Icons.star_rounded,
+                      color: AppColors.rewardAmber,
+                      size: 13,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '$total ulasan',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextMuted,
+                    fontSize: 9,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              children: List.generate(5, (index) {
+                final star = 5 - index;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        child: Text(
+                          '$star',
+                          style: GoogleFonts.poppins(
+                            color: AppColors.slateTextMuted,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.star_rounded,
+                        color: AppColors.rewardAmber,
+                        size: 12,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(5),
+                          child: LinearProgressIndicator(
+                            value: distribution[index].clamp(0.0, 1.0),
+                            minHeight: 6,
+                            backgroundColor: AppColors.slateDivider,
+                            color: AppColors.rewardAmber,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewsNotFoundView extends StatelessWidget {
+  const _ReviewsNotFoundView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: AppColors.brandBlue,
+        foregroundColor: AppColors.cardWhite,
+        leadingWidth: 64,
+        leading: const SearchBackButton(),
+      ),
+      body: Center(
+        child: Text(
+          'Destinasi tidak ditemukan',
+          style: GoogleFonts.poppins(color: AppColors.slateTextMedium),
+        ),
+      ),
+    );
+  }
+}
