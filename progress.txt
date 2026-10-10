@@ -1,13 +1,13 @@
 # Project Progress
 
 ## Status
-COMPLETED
+IN_PROGRESS
 
 ## Last Updated
-2026-10-09 22:17:00
+2026-10-10 13:15:06
 
 ## Current Task
-Home Hero Cards (Modul B) & AppLogo Unification (Modul C) (Complete)
+Search page transitions are restored to Flutter's default MaterialPageRoute behavior; other Search work is complete; WelcomeView AppLogo padding remains pending confirmation
 
 ## Completed
 - Created reusable widget `AppLogo(variant, size)` in `lib/core/widgets/app_logo.dart`:
@@ -37,27 +37,173 @@ Home Hero Cards (Modul B) & AppLogo Unification (Modul C) (Complete)
 - Verified zero errors and zero warnings via `dart analyze lib test` (No issues found!).
 - Verified all 6 unit/widget tests pass via `flutter test`.
 - Verified zero code comments across all source files.
+- Read all project rules in `.agents/rules` and inspected the existing navigation scaffold, theme colors, Home entry point, and navigation state.
+- Confirmed the Search feature does not exist yet and the current bottom navigation has an inert Search tab.
+- Attempted to retrieve Figma node `0:1`; the Figma MCP is blocked by the Starter plan call limit. The supplied collage is available but too small to confirm exact text, spacing, and assets.
+- Opened and selected the Figma frame `SEARCH UTAMA` through the browser. Confirmed the frame is 430 × 2090 and visibly contains the blue search header, search/filter controls, destination cards, and bottom navigation. The Figma tab is left open for the user.
+- Added Search domain models, an in-memory repository with destination and review samples, and a Riverpod view model for search, filtering, favorites, and review drafts/submission.
+- Built the Search Utama screen with search query, category and sort filters, destination cards, favorite toggles, and detail navigation.
+- Wired the Search tab into the existing navigation scaffold and restyled the bottom bar as the icon-only Figma navigation while keeping Home and Hub Misi routing.
+- Added destination details with overview, visit information, mission, weather, facilities, review prompt, and recent explorer reviews.
+- Added review summary/list, star rating and text form (1000-character limit), up to four optional sample image attachments, validation, local submission, and success screen.
+- Confirmed no direct `Color(0x...)` or `Colors.*` values and no code comments in the new Search presentation or updated navigation scaffold.
+- Ran full-project `flutter analyze --no-pub`; no issues found.
+- Matched Search default state to the Figma screen: nearest sorting, Semua category, and related destinations section.
+- Moved the filter control into the search field and corrected the destination card layout, photo badges, distance label, rating, XP, and details action.
+- Added the `Aside - Modal Filter Pencarian` bottom-sheet flow with editable distance, rating, difficulty, ticket-price, and adventure-category filters, reset, close, and apply actions.
+- Updated the bottom navigation to the floating icon-only pill, with the map icon selected on Search.
+- Ran full-project `flutter analyze --no-pub` after the Search and navigation changes; no issues found.
+- Scanned the 12 changed Search/navigation Dart files for source comments; none remain.
+- Fixed the navbar's unconstrained centering layout with a fixed 54 px slot, restoring viewport space for Home and Hub Misi content.
+- Ran full-project `flutter analyze --no-pub` after the navbar fix; no issues found.
+- Corrected filter selection visuals so only the selected difficulty, rating, ticket-price, and adventure-category chips use active fills.
+- Centered the destination detail title and removed the negative overlap that could cover the destination name.
+- Set the destination hero image to high-quality resampling.
+- Review success now appears over the blurred Tulis Ulasan form; Continue clears the draft and returns to Detail Destinasi.
+- Centered the Tulis Ulasan app-bar title.
+- Centered the `Ulasan Destinasi` app-bar title while keeping the back button on the left; full-project `flutter analyze` passed.
+- Replaced the six Search destination image paths with Search-only 1600 px JPEG assets, including the 112 × 112 px Ranu Kumbolo thumbnail and five 496 × 280 px destination images.
+- Updated the Search review-photo picker to use the Search-only Borobudur and Ijen images, enabled `FilterQuality.high` on destination cards, and recorded image sources/licenses in `SEARCH_IMAGE_ATTRIBUTIONS.md`.
+- Deleted `SEARCH_IMAGE_ATTRIBUTIONS.md` at the user's request; Search image assets and application code remain unchanged.
+- Ran full-project `flutter analyze`; no issues found. Existing shared image files remain unchanged for Home and other features.
+- Ran full-project `flutter analyze --no-pub`; no issues found.
+- Ran full-project `flutter analyze --no-pub` after the review flow changes; no issues found.
+- Added the Search entry landing page shown in the user's screenshot, including search history, popular destinations, query submission, individual/all history removal, popular-list expansion, and dismiss controls.
+- Changed the SearchMainView search field to open the entry page while keeping its filter button functional; selected terms return to the existing result list.
+- Updated query matching to support multi-term destination/location searches and the NTT abbreviation used in the suggestions.
+- Ran full-project `flutter analyze --no-pub`; no issues found.
+- Matched the Search entry title, search field, typography, and icon scale more closely to Search Utama.
+- Replaced the transparent 808-byte review-gallery placeholder with the existing high-resolution Ranu Kumbolo image and enabled high-quality thumbnail filtering.
+- Ran full-project `flutter analyze --no-pub`; no issues found. The Search presentation scan found no direct color literals.
+- Synchronized Search Entry edits with the Search query state, including clearing the query; added clear buttons in Search Entry and Search Utama so clearing restores the full destination list.
+- Made empty search submission clear the query and return to Search Utama without adding an empty history item.
+- Ran full-project `flutter analyze --no-pub`; no issues found.
+- Added a reusable 40 × 40 white rounded Search back button with a blue arrow and applied it to Search Entry, destination detail, reviews, review form, and their fallback screens.
+- Ran full-project `flutter analyze --no-pub`; no issues found. Search presentation files contain no direct color literals or comments.
+- Constrained the Search back button's white Material surface itself to 40 × 40 so it no longer expands to fill the AppBar leading slot; full-project analysis passed.
+- Restored Search Entry, destination detail, review list, and review form navigation to Flutter's default `MaterialPageRoute` transitions after the user reverted the instant-transition choice; removed the Search-only instant route helper.
+- Ran full-project `flutter analyze --no-pub`; no issues found.
 
 ## In Progress
-None.
+- Confirm whether to adjust WelcomeView padding despite whitespace built into the no-background SVG.
+- Turn off Flutter Inspector's Show Baselines overlay to remove the yellow debug lines from screenshots.
 
 ## Remaining
-None.
+- After confirmation, add `paddingFactor` to `AppLogo` with default `0.20` and set `0.10` only for WelcomeView.
+- Compare the visible logo size before and after and run the required static analysis.
+- Disable Show Baselines in Flutter Inspector before capturing the review-success dialog again.
 
 ## Decisions
+- Keep new high-resolution destination photos under `assets/images/search/` so shared Home assets remain untouched.
+- The Search image variants are 1600 px wide JPEGs, re-encoded for mobile delivery. The attribution/license note file was removed at the user's request; source credits are no longer recorded in the repository.
+- The no-background SVG has a 1310 × 1136 viewBox with the visible paths occupying roughly x=447–880 and y=295–815, leaving substantial built-in whitespace; stop for user confirmation before changing padding.
 - `AppLogo` encapsulates both `noBackground` (with 20% padding inside circular container) and `backgroundCircle` variants for single point of change.
 - Welcome screen, Splash screen, and Home Header use `noBackground` with 20% circular container padding to prevent SVG paths from touching circle edges.
 - SuccessDialog uses `backgroundCircle` directly on modal surface.
 - `HomeSecondaryView` secondary event card uses peach pastel icon and clean bordered card below hero.
 - `HomeSecondaryV2View` full-width check-in button navigates directly to `ScanQrView`.
+- Keep implementation scoped to the Search feature and navigation; preserve unrelated existing code and pre-existing generated plugin registrant changes.
+- Search AppBars share the Figma-style white rounded back button with a blue arrow; module titles remain centered.
+- Search page pushes and pops use Flutter's default `MaterialPageRoute` transitions; global tab navigation, filter sheet, and dialogs retain their existing behavior.
+- Review submission is currently stored in the feature repository's in-memory state because the project has no review API or persistence service.
+- Optional review images are selected from bundled app sample images; no camera/gallery plugin is installed in the project.
+- Latest user screenshot surfaced visual mismatches in Search, the filter sheet, and bottom navigation; Figma prototype inspection confirms a bottom-sheet modal with distance/rating/difficulty/price/category controls and a floating five-icon navigation pill.
+- Modal result counts are derived from the six local sample destinations; review submission remains in-memory because no backend exists.
+- The Borobudur image renders with `FilterQuality.high`; its bundled original is 496 × 280 px and no higher-resolution copy is available in the project assets.
+- The review success dialog is shown over the Tulis Ulasan route. The review draft remains until Continue clears it and pops back to Destination Detail.
+- No underline decoration or baseline debug flag is set in the Search review Dart sources; the yellow lines match Flutter's debug baseline overlay, which paints yellow lines at text baselines.
 
 ## Issues / Blockers
-None.
+- The user explicitly requested confirmation before changing padding if the no-background SVG has built-in whitespace; confirmation is pending.
+- The comparison-table approval required by `.agents/rules/introduction.md` was received before the review-flow code changes.
+- The user approved the Search landing-page comparison before implementation.
+- Figma MCP asset export is blocked by the Starter plan call limit; the first-card photo uses the closest bundled local asset rather than the exact prototype image.
+- No review backend or device photo picker exists in the project; review submission uses in-memory state and bundled sample images.
 
 ## Next Step
-Report completion of Modul B and Modul C to user.
+Disable Flutter Inspector's Show Baselines overlay for clean screenshots; await confirmation before changing WelcomeView logo padding.
 
 ## Progress History
+
+### 2026-10-10 13:15:06
+- Reverted the Search-only instant page transitions at the user's request. Restored `MaterialPageRoute` for all four Search page pushes, removed the helper, and confirmed `flutter analyze --no-pub` reports no issues.
+
+### 2026-10-10 13:10:55
+- Replaced default slide transitions on all four Search page pushes with instant transitions on push and pop. Full-project Flutter analysis passed.
+
+### 2026-10-10 13:02:38
+- Fixed the oversized Search back button by constraining the white Material surface to 40 × 40 within the AppBar slot. Full-project Flutter analysis passed.
+
+### 2026-10-10 12:57:35
+- Standardized back controls across all Search AppBars using a shared white rounded button with a blue arrow, limited to Search module files. Full-project analyzer passed.
+
+### 2026-10-10 12:50:11
+- Fixed Search query reset behavior: edits update the Riverpod query immediately, clear controls are available on Search Entry and Search Utama, and an empty submit returns to the full destination list. Full-project analysis passed.
+
+### 2026-10-10 12:42:07
+- Increased Search entry sizing to match Search Utama, replaced its blank photo-picker thumbnail with the bundled Ranu Kumbolo HD image, and enabled high-quality thumbnail filtering. Full-project Flutter analysis passed. Identified the yellow popup lines as Flutter debug baseline guides, not app text underlines.
+
+### 2026-10-10 12:32:36
+- Added the Search entry screen and wired the SearchMainView search control to it. Added session search-history management, popular-search selection/expansion, and multi-term matching; full-project analysis passed.
+
+### 2026-10-10 12:27:36
+- Inspected the existing Search header and screenshot. The current field filters results in place and has no history/popular-search landing page. Prepared a scoped implementation plan; code remains unchanged pending the required approval.
+
+### 2026-10-10 12:24:57
+- Moved review success dialog onto the Tulis Ulasan page, retained the draft until Continue, then cleared it and returned to destination detail. Centered the Tulis Ulasan header and verified full-project analysis with no issues.
+
+### 2026-10-10 12:21:58
+- Inspected the reported review UI. Found the success dialog is launched by Destination Detail after popping the form, and review submission clears the draft immediately. Prepared a scoped fix plan; no code changed pending the comparison-table approval required by `.agents/rules/introduction.md`.
+
+### 2026-10-10 12:11:46
+- Deleted `SEARCH_IMAGE_ATTRIBUTIONS.md` as requested. Left the Search photos and application code unchanged; the file had documented image sources and licenses.
+
+### 2026-10-10 12:08:16
+- Replaced only Search destination and review-picker photos with six 1600 px assets in `assets/images/search/`; added high-quality card sampling, registered the asset folder, documented image sources/licenses, and verified full-project analysis (no issues).
+
+### 2026-10-10 11:57:33
+- Set `centerTitle: true` on the destination reviews AppBar to match the screenshot; retained the existing back button and verified with full-project `flutter analyze` (no issues).
+
+### 2026-10-10 11:53:25
+- Inspected `assets/svg/Viaja Logo SVG no bg.svg`; its 1310 × 1136 viewBox contains substantial whitespace around the visible logo paths. Per the user's condition, no Dart files were changed and confirmation is pending before adjusting AppLogo padding.
+
+### 2026-10-10 03:07:09
+- Opened and selected `SEARCH UTAMA` in the Figma browser; the frame is 430 × 2090. Application source code remains unchanged while approval is pending.
+
+### 2026-10-10 03:19:05
+- Added Search feature models, repository, Riverpod view model, Search Utama screen, destination cards, and Search tab routing with an icon-only bottom navigation bar.
+- Started destination detail, review list, review form, photo attachment, and success screens.
+
+### 2026-10-10 03:23:42
+- Completed destination detail, review listing, review form, sample photo attachments, validation, local review submission, and success flow.
+- Verified full-project Flutter analysis has no issues and checked modified presentation files for direct color literals and comments.
+
+### 2026-10-10 03:36:57
+- Reopened the Figma prototype and inspected the `Aside - Modal Filter Pencarian` flow. Identified Search screen, card, default state, filter control, and floating navbar mismatches against the user's screenshot.
+
+### 2026-10-10 03:48:22
+- Reworked the Search layout and destination card to follow the Figma prototype, added the functional filter overlay and floating icon-only navigation, and verified full-project analysis with no issues.
+- Recorded the remaining asset limitation: Figma export is unavailable under the current Starter plan limit, so the first card uses the nearest bundled image.
+
+### 2026-10-10 03:49:04
+- Scanned all 12 changed Search/navigation Dart files; no source comments remain.
+[2026-10-10 03:49:04] Remove all code comments — COMPLETED
+Files modified: 12
+Comments removed: 0
+
+### 2026-10-10 11:13:46
+- User screenshots showed the floating navbar centered in the viewport and Home/Misi bodies blank. Inspection points to the navbar's unconstrained `Center` expanding the bottom navigation slot and squeezing the body.
+
+### 2026-10-10 11:15:14
+- Constrained the bottom navbar to its intended 54 px height so its centering wrapper no longer consumes the body viewport. Home and Hub Misi can now use the available scaffold body height.
+- Verified full-project Flutter analysis with no issues.
+
+### 2026-10-10 11:35:13
+- User screenshots show non-exclusive blue filter options, a non-centered detail app-bar title, the destination overview card overlapping the hero image, and review success presented as a full page. The current Borobudur asset is 496 × 280 px.
+
+### 2026-10-10 11:42:33
+- Made filter option fills exclusive and restored pastel unselected states, centered the detail header, removed hero/card overlap, and enabled high-quality image scaling.
+- Review submission now returns to the detail screen before showing the success popup over a blurred backdrop. Full-project Flutter analysis passed.
 
 ### 2026-10-09 22:17:00
 - Implemented `AppLogo` reusable widget and replaced all raw `SvgPicture` logo instances across WelcomeView, SplashView, HomeHeaderWidget, and SuccessDialog.

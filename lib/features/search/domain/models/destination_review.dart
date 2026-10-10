@@ -1,0 +1,48 @@
+class DestinationReview {
+  final String destinationId;
+  final String author;
+  final String avatarPath;
+  final String dateLabel;
+  final double rating;
+  final String message;
+  final List<String> photos;
+  final bool isCurrentUser;
+
+  const DestinationReview({
+    required this.destinationId,
+    required this.author,
+    required this.avatarPath,
+    required this.dateLabel,
+    required this.rating,
+    required this.message,
+    this.photos = const [],
+    this.isCurrentUser = false,
+  });
+}
+
+class ReviewDraft {
+  final String destinationId;
+  final double rating;
+  final String message;
+  final List<String> photos;
+
+  const ReviewDraft({
+    required this.destinationId,
+    this.rating = 0,
+    this.message = '',
+    this.photos = const [],
+  });
+
+  ReviewDraft copyWith({
+    double? rating,
+    String? message,
+    List<String>? photos,
+  }) {
+    return ReviewDraft(
+      destinationId: destinationId,
+      rating: rating ?? this.rating,
+      message: message ?? this.message,
+      photos: photos ?? this.photos,
+    );
+  }
+}

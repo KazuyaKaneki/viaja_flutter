@@ -9,6 +9,7 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_miss
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_v2_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
+import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
   const MainNavigationScaffold({super.key});
@@ -21,6 +22,8 @@ class MainNavigationScaffold extends ConsumerWidget {
     Widget currentBody = const HomeMainView();
     if (homeState.selectedNavIndex == 2) {
       currentBody = const HubMisiView(showBackButton: false);
+    } else if (homeState.selectedNavIndex == 1) {
+      currentBody = const SearchMainView();
     } else {
       switch (homeState.variation) {
         case HomeVariation.main:
@@ -39,10 +42,11 @@ class MainNavigationScaffold extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: currentBody,
-      ),
+      extendBody: true,
+      backgroundColor: AppColors.cardWhite,
+      body: homeState.selectedNavIndex == 1
+          ? currentBody
+          : SafeArea(child: currentBody),
       floatingActionButton: homeState.selectedNavIndex == 0
           ? _buildStateSwitcher(homeState, homeViewModel)
           : null,
@@ -90,11 +94,11 @@ class MainNavigationScaffold extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+          color: AppColors.slateTextDark.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(16),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x33000000),
+              color: AppColors.shadowMedium,
               blurRadius: 6,
               offset: Offset(0, 2),
             ),
@@ -103,17 +107,17 @@ class MainNavigationScaffold extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.layers_rounded, color: Colors.white, size: 14),
+            const Icon(Icons.layers_rounded, color: AppColors.cardWhite, size: 14),
             const SizedBox(width: 5),
             Text(
               stateLabel,
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: AppColors.cardWhite,
               ),
             ),
-            const Icon(Icons.arrow_drop_down, color: Colors.white, size: 16),
+            const Icon(Icons.arrow_drop_down, color: AppColors.cardWhite, size: 16),
           ],
         ),
       ),
@@ -121,95 +125,86 @@ class MainNavigationScaffold extends ConsumerWidget {
   }
 
   Widget _buildBottomNavbar(HomeState state, HomeViewModel viewModel) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, -3),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 7, 18, 24),
+        child: SizedBox(
+          height: 54,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 350),
+              child: Container(
+                height: 54,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowMedium,
+                      blurRadius: 16,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildNavItem(
+                      icon: Icons.home_outlined,
+                      isSelected: state.selectedNavIndex == 0,
+                      onTap: () => viewModel.setNavIndex(0),
+                    ),
+                    _buildNavItem(
+                      icon: Icons.map_outlined,
+                      isSelected: state.selectedNavIndex == 1,
+                      onTap: () => viewModel.setNavIndex(1),
+                    ),
+                    _buildNavItem(
+                      icon: Icons.flag_outlined,
+                      isSelected: state.selectedNavIndex == 2,
+                      onTap: () => viewModel.setNavIndex(2),
+                    ),
+                    _buildNavItem(
+                      icon: Icons.groups_outlined,
+                      isSelected: state.selectedNavIndex == 3,
+                      onTap: null,
+                    ),
+                    _buildNavItem(
+                      icon: Icons.person_outline_rounded,
+                      isSelected: state.selectedNavIndex == 4,
+                      onTap: null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(
-              index: 0,
-              icon: Icons.home_filled,
-              label: 'Beranda',
-              isSelected: state.selectedNavIndex == 0,
-              onTap: () => viewModel.setNavIndex(0),
-            ),
-            _buildNavItem(
-              index: 1,
-              icon: Icons.search_rounded,
-              label: 'Cari',
-              isSelected: false,
-              onTap: null,
-            ),
-            _buildNavItem(
-              index: 2,
-              icon: Icons.flag_rounded,
-              label: 'Misi',
-              isSelected: state.selectedNavIndex == 2,
-              onTap: () => viewModel.setNavIndex(2),
-            ),
-            _buildNavItem(
-              index: 3,
-              icon: Icons.explore_outlined,
-              label: 'Feeds',
-              isSelected: false,
-              onTap: null,
-            ),
-            _buildNavItem(
-              index: 4,
-              icon: Icons.person_outline_rounded,
-              label: 'Profil',
-              isSelected: false,
-              onTap: null,
-            ),
-          ],
         ),
       ),
     );
   }
 
   Widget _buildNavItem({
-    required int index,
     required IconData icon,
-    required String label,
     required bool isSelected,
     required VoidCallback? onTap,
   }) {
-    final color = isSelected ? AppColors.buttonBlue : const Color(0xFF94A3B8);
-
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: color,
-              ),
-            ),
-          ],
+      borderRadius: BorderRadius.circular(25),
+      child: Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.brandBlue : AppColors.transparent,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          icon,
+          color: isSelected ? AppColors.cardWhite : AppColors.slateTextLight,
+          size: 24,
         ),
       ),
     );

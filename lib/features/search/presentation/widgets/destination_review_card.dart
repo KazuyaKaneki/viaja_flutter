@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/search/domain/models/destination_review.dart';
+
+class DestinationReviewCard extends StatelessWidget {
+  final DestinationReview review;
+
+  const DestinationReviewCard({required this.review, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ClipOval(
+                child: Image.asset(
+                  review.avatarPath,
+                  width: 38,
+                  height: 38,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 38,
+                    height: 38,
+                    color: AppColors.brandBluePastel,
+                    child: const Icon(
+                      Icons.person_rounded,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      review.author,
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextDark,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      review.dateLabel,
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextMuted,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                children: List.generate(
+                  5,
+                  (index) => Icon(
+                    index < review.rating.round()
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: AppColors.rewardAmber,
+                    size: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          Text(
+            review.message,
+            style: GoogleFonts.poppins(
+              color: AppColors.slateTextMedium,
+              fontSize: 11,
+              height: 1.55,
+            ),
+          ),
+          if (review.photos.isNotEmpty) ...[
+            const SizedBox(height: 11),
+            SizedBox(
+              height: 72,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: review.photos.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(width: 8),
+                itemBuilder: (context, index) => ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset(
+                    review.photos[index],
+                    width: 86,
+                    height: 72,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
