@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
 import 'package:viaja_app/features/search/presentation/views/search_entry_view.dart';
 
-class HomeHeaderWidget extends StatelessWidget {
+class HomeHeaderWidget extends ConsumerWidget {
   const HomeHeaderWidget({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userProgress = ref.watch(userProgressProvider);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.brandBlue,
@@ -87,7 +90,7 @@ class HomeHeaderWidget extends StatelessWidget {
                           ],
                         ),
                         child: Text(
-                          'Lvl 12',
+                          'Lvl ${userProgress.level}',
                           style: GoogleFonts.poppins(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
@@ -133,7 +136,7 @@ class HomeHeaderWidget extends StatelessWidget {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
-                              value: 4200 / 5000,
+                              value: userProgress.levelProgressRatio,
                               minHeight: 5,
                               backgroundColor:
                                   AppColors.cardWhite.withValues(alpha: 0.25),
@@ -145,7 +148,7 @@ class HomeHeaderWidget extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '4.200/5.000 XP',
+                          userProgress.formattedXpSummary,
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,

@@ -3,6 +3,7 @@ enum EventValidationStatus {
   invalidCode,
   alreadyClaimed,
   outOfRange,
+  eventEnded,
 }
 
 class EventValidationResult {

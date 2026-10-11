@@ -3,8 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/daily_mission_section.dart';
+import 'package:viaja_app/features/event/domain/models/event_info.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
+import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class HubMisiView extends ConsumerWidget {
@@ -16,6 +21,8 @@ class HubMisiView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(hubMisiViewModelProvider);
     final viewModel = ref.read(hubMisiViewModelProvider.notifier);
+    final userProgress = ref.watch(userProgressProvider);
+    final eventState = ref.watch(eventViewModelProvider);
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -37,9 +44,9 @@ class HubMisiView extends ConsumerWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _buildMergedLeagueCard(state),
+            _buildMergedLeagueCard(state, userProgress),
             _buildTwoWeeklyStatCards(),
-            _buildActiveEventCard(state),
+            _buildActiveEventCard(context, eventState),
             _buildOngoingMissionCard(),
             const DailyMissionSection(),
             _buildRegionalMissionsSection(context, state, viewModel),
@@ -51,7 +58,8 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
-  Widget _buildMergedLeagueCard(HubMisiState state) {
+  Widget _buildMergedLeagueCard(
+      HubMisiState state, UserProgress userProgress) {
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       padding: const EdgeInsets.all(16.0),
@@ -98,7 +106,7 @@ class HubMisiView extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      'Level 14 Wanderer · 4.200/5.000 XP',
+                      'Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
@@ -212,7 +220,7 @@ class HubMisiView extends ConsumerWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
-                        value: 0.72,
+                        value: userProgress.tierProgressRatio,
                         minHeight: 5,
                         backgroundColor:
                             AppColors.cardWhite.withValues(alpha: 0.5),
@@ -226,7 +234,9 @@ class HubMisiView extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            '320 XP lagi ke Liga Emas · reset 3 hari lagi',
+                            userProgress.isTierTargetReached
+                                ? 'Promosi ke Liga Emas tercapai! · reset 3 hari lagi'
+                                : '${userProgress.formattedXpToNextTier} XP lagi ke Liga Emas · reset 3 hari lagi',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               color: AppColors.tierSilverText,
@@ -234,7 +244,8 @@ class HubMisiView extends ConsumerWidget {
                           ),
                         ),
                         ViajaChip(
-                          label: '880 XP minggu ini',
+                          label:
+                              '${userProgress.formattedWeeklyXp} XP minggu ini',
                           icon: Icons.bolt_rounded,
                           iconColor: AppColors.rewardAmberDark,
                           backgroundColor: AppColors.rewardAmberPastel,
@@ -364,7 +375,24 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
-  Widget _buildActiveEventCard(HubMisiState state) {
+  Widget _buildActiveEventCard(BuildContext context, EventState eventState) {
+    final isCompleted =
+        eventState.activeBabak.status == EventStatus.completed;
+    final keysCount = eventState.userKeysCount;
+    final percentage = eventState.userProgressPercentage;
+    final badgeLabel = isCompleted ? 'EVENT SELESAI' : 'EVENT AKTIF';
+    final badgeColor =
+        isCompleted ? AppColors.slateTextMuted : AppColors.streakOrange;
+    final timerValue =
+        isCompleted ? 'Berakhir' : eventState.remainingTimeFormatted;
+    final subText = isCompleted
+        ? 'Eksplorasi sunrise point eksotis · $keysCount/3 kunci · Event berakhir'
+        : 'Eksplorasi sunrise point eksotis · $keysCount/3 kunci ($percentage%)';
+    final rankText = 'Peringkat #${eventState.currentUserEntry.rank}';
+    final buttonLabel = isCompleted ? 'Lihat Hasil' : 'Lanjutkan Event';
+    final buttonIcon =
+        isCompleted ? Icons.emoji_events_rounded : Icons.play_arrow_rounded;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(16.0),
@@ -382,11 +410,11 @@ class HubMisiView extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               ViajaChip(
-                label: 'EVENT AKTIF',
+                label: badgeLabel,
                 backgroundColor: AppColors.transparent,
-                textColor: AppColors.streakOrange,
+                textColor: badgeColor,
                 fontSize: 10,
-                border: Border.all(color: AppColors.streakOrange, width: 1),
+                border: Border.all(color: badgeColor, width: 1),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
@@ -396,7 +424,7 @@ class HubMisiView extends ConsumerWidget {
                       color: AppColors.cardWhite, size: 14),
                   const SizedBox(width: 4),
                   Text(
-                    '02:28:15',
+                    timerValue,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -418,7 +446,7 @@ class HubMisiView extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Eksplorasi sunrise point eksotis · 3/8 lokasi (38%)',
+            subText,
             style: GoogleFonts.poppins(
               fontSize: 11,
               color: AppColors.infoCyan,
@@ -426,12 +454,12 @@ class HubMisiView extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Row(
-            children: List.generate(8, (index) {
-              final isFilled = index < 3;
+            children: List.generate(3, (index) {
+              final isFilled = index < keysCount;
               return Expanded(
                 child: Container(
                   height: 4,
-                  margin: EdgeInsets.only(right: index == 7 ? 0 : 4),
+                  margin: EdgeInsets.only(right: index == 2 ? 0 : 4),
                   decoration: BoxDecoration(
                     color: isFilled
                         ? AppColors.infoCyan
@@ -477,7 +505,7 @@ class HubMisiView extends ConsumerWidget {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        'Peringkat ${state.eventRank}',
+                        rankText,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -491,11 +519,11 @@ class HubMisiView extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.play_arrow_rounded,
+                onPressed: () => openEventView(context),
+                icon: Icon(buttonIcon,
                     size: 16, color: AppColors.navyDarkText),
                 label: Text(
-                  'Lanjutkan Misi',
+                  buttonLabel,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/domain/models/event_info.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
@@ -14,7 +17,7 @@ import 'package:viaja_app/features/home/presentation/widgets/home_recommendation
 import 'package:viaja_app/features/home/presentation/widgets/home_streak_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_weather_widget.dart';
 
-class HomeSecondaryV2View extends StatelessWidget {
+class HomeSecondaryV2View extends ConsumerWidget {
   const HomeSecondaryV2View({super.key});
 
   static const List<DestinationItem> _destinations = [
@@ -57,13 +60,13 @@ class HomeSecondaryV2View extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
       child: Column(
         children: [
           const HomeHeaderWidget(),
           _buildArrivedDestinationCard(context),
-          _buildCompactEventBanner(context),
+          _buildCompactEventBanner(context, ref),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),
@@ -192,7 +195,13 @@ class HomeSecondaryV2View extends StatelessWidget {
     );
   }
 
-  Widget _buildCompactEventBanner(BuildContext context) {
+  Widget _buildCompactEventBanner(BuildContext context, WidgetRef ref) {
+    final eventState = ref.watch(eventViewModelProvider);
+    final isCompleted = eventState.activeBabak.status == EventStatus.completed;
+    final subtext = isCompleted
+        ? '${eventState.userKeysCount}/3 kunci · Event berakhir'
+        : '${eventState.userKeysCount}/3 kunci · sisa ${eventState.remainingTimeFormatted}';
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
@@ -229,11 +238,12 @@ class HomeSecondaryV2View extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '3/8 lokasi · sisa 02:30:00',
+                  subtext,
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     color: AppColors.slateTextMuted,
                   ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

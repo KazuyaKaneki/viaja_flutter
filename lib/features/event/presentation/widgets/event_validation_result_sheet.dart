@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
+import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 
 class EventValidationResultSheet extends StatelessWidget {
   final EventValidationResult result;
@@ -90,6 +91,8 @@ class EventValidationResultSheet extends StatelessWidget {
         return _buildInvalidCodeContent(context);
       case EventValidationStatus.outOfRange:
         return _buildOutOfRangeContent(context);
+      case EventValidationStatus.eventEnded:
+        return _buildEventEndedContent(context);
     }
   }
 
@@ -173,6 +176,35 @@ class EventValidationResultSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
+                color: AppColors.rewardAmberPastel,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: AppColors.rewardAmber.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.bolt_rounded,
+                    color: AppColors.rewardAmberText,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '+$xpPerKey XP',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.rewardAmberText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
                 color: AppColors.cardWhite.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
@@ -252,7 +284,7 @@ class EventValidationResultSheet extends StatelessWidget {
               elevation: 0,
             ),
             child: Text(
-              'Lihat Papan Peringkat',
+              'Lihat Klasemen',
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -271,7 +303,7 @@ class EventValidationResultSheet extends StatelessWidget {
               }
             },
             child: Text(
-              'Lanjutkan Penjelajahan',
+              'Kembali ke Daftar Pos',
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
@@ -306,7 +338,7 @@ class EventValidationResultSheet extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Kunci Diperoleh',
+          'Pos Sudah Diklaim',
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -329,7 +361,12 @@ class EventValidationResultSheet extends StatelessWidget {
           width: double.infinity,
           height: 46,
           child: OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () {
+              Navigator.of(context).pop();
+              if (onContinue != null) {
+                onContinue!();
+              }
+            },
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.cardWhite,
               side: BorderSide(
@@ -340,7 +377,7 @@ class EventValidationResultSheet extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Tutup',
+              'Kembali ke Daftar Pos',
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -477,6 +514,79 @@ class EventValidationResultSheet extends StatelessWidget {
             ),
             child: Text(
               'Coba Lagi',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEventEndedContent(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: AppColors.rewardAmber.withValues(alpha: 0.12),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.rewardAmber.withValues(alpha: 0.3),
+            ),
+          ),
+          child: const Icon(
+            Icons.event_busy_rounded,
+            color: AppColors.rewardAmber,
+            size: 32,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Event Sudah Berakhir',
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.cardWhite,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          result.message,
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            color: AppColors.slateTextLight,
+            height: 1.4,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: OutlinedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              if (onContinue != null) {
+                onContinue!();
+              }
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.cardWhite,
+              side: BorderSide(
+                color: AppColors.cardWhite.withValues(alpha: 0.25),
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              'Kembali ke Daftar Pos',
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,

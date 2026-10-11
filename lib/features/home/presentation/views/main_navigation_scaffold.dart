@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_main_view.dart';
@@ -47,14 +50,20 @@ class MainNavigationScaffold extends ConsumerWidget {
       body: homeState.selectedNavIndex == 1
           ? currentBody
           : SafeArea(child: currentBody),
-      floatingActionButton: homeState.selectedNavIndex == 0
-          ? _buildStateSwitcher(homeState, homeViewModel)
+      floatingActionButton: (DemoConfig.isDemoMenuVisible &&
+              homeState.selectedNavIndex == 0)
+          ? _buildStateSwitcher(context, ref, homeState, homeViewModel)
           : null,
       bottomNavigationBar: _buildBottomNavbar(homeState, homeViewModel),
     );
   }
 
-  Widget _buildStateSwitcher(HomeState state, HomeViewModel viewModel) {
+  Widget _buildStateSwitcher(
+    BuildContext context,
+    WidgetRef ref,
+    HomeState state,
+    HomeViewModel viewModel,
+  ) {
     String stateLabel;
     switch (state.variation) {
       case HomeVariation.main:
@@ -71,24 +80,100 @@ class MainNavigationScaffold extends ConsumerWidget {
         break;
     }
 
-    return PopupMenuButton<HomeVariation>(
-      onSelected: (variation) => viewModel.setVariation(variation),
+    return PopupMenuButton<Object>(
+      onSelected: (action) {
+        if (action is HomeVariation) {
+          viewModel.setVariation(action);
+        } else if (action is EventDemoScenario) {
+          ref.read(eventViewModelProvider.notifier).applyScenario(action);
+        } else if (action == 'RESET_EVENT') {
+          ref.read(eventViewModelProvider.notifier).resetEvent();
+        }
+      },
       itemBuilder: (context) => [
-        const PopupMenuItem(
+        PopupMenuItem<Object>(
+          enabled: false,
+          height: 28,
+          child: Text(
+            'VARIASI HOME',
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: AppColors.infoCyan,
+            ),
+          ),
+        ),
+        const PopupMenuItem<Object>(
           value: HomeVariation.main,
           child: Text('Home Main (Active Event)'),
         ),
-        const PopupMenuItem(
+        const PopupMenuItem<Object>(
           value: HomeVariation.secondary,
           child: Text('Home Secondary (En Route)'),
         ),
-        const PopupMenuItem(
+        const PopupMenuItem<Object>(
           value: HomeVariation.secondaryV2,
           child: Text('Home Secondary V2 (Arrived)'),
         ),
-        const PopupMenuItem(
+        const PopupMenuItem<Object>(
           value: HomeVariation.missingPermission,
           child: Text('Home Missing Permission (GPS Off)'),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<Object>(
+          enabled: false,
+          height: 28,
+          child: Text(
+            'DEMO EVENT',
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: AppColors.rewardAmber,
+            ),
+          ),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.awal,
+          child: Text('1. Awal (Berjalan, 0 Kunci)'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.satuKunci,
+          child: Text('2. Satu Kunci (Rank #2)'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.duaKunci,
+          child: Text('3. Dua Kunci (Rank #1)'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.tigaKunci,
+          child: Text('4. Tiga Kunci (Lengkap)'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.selesaiPeserta,
+          child: Text('5. Selesai: Peserta (+100 XP)'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.selesaiPemegangKunci,
+          child: Text('6. Selesai: Kunci (+300 XP)'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.selesaiPemenang,
+          child: Text('7. Selesai: Pemenang (+500 XP)'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.selesaiTanpaPemenang,
+          child: Text('8. Selesai: Tanpa Pemenang'),
+        ),
+        const PopupMenuItem<Object>(
+          value: EventDemoScenario.selesaiXpSudahDiklaim,
+          child: Text('9. Selesai: XP Sudah Diklaim'),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem<Object>(
+          value: 'RESET_EVENT',
+          child: Text('↺ Reset Event ke Awal'),
         ),
       ],
       child: Container(
@@ -97,7 +182,7 @@ class MainNavigationScaffold extends ConsumerWidget {
           color: AppColors.slateTextDark.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(16),
           boxShadow: const [
-            BoxShadow(
+             BoxShadow(
               color: AppColors.shadowMedium,
               blurRadius: 6,
               offset: Offset(0, 2),

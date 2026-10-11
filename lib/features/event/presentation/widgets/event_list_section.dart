@@ -10,6 +10,7 @@ class EventListSection extends StatelessWidget {
   final EventLeaderboardEntry currentUserEntry;
   final ValueChanged<EventLocation> onScan;
   final VoidCallback onOpenLeaderboard;
+  final bool isEventCompleted;
 
   const EventListSection({
     super.key,
@@ -17,6 +18,7 @@ class EventListSection extends StatelessWidget {
     required this.currentUserEntry,
     required this.onScan,
     required this.onOpenLeaderboard,
+    this.isEventCompleted = false,
   });
 
   @override
@@ -34,6 +36,7 @@ class EventListSection extends StatelessWidget {
                 location: loc,
                 onScan: () => onScan(loc),
                 onTapClue: () => EventClueSheet.show(context, loc),
+                isEventCompleted: isEventCompleted,
               );
             },
           ),
@@ -51,18 +54,27 @@ class _EventListCard extends StatelessWidget {
   final EventLocation location;
   final VoidCallback onScan;
   final VoidCallback onTapClue;
+  final bool isEventCompleted;
 
   const _EventListCard({
     required this.location,
     required this.onScan,
     required this.onTapClue,
+    this.isEventCompleted = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isClaimed = location.status == EventKeyStatus.claimed;
-    final canScan = !isClaimed;
-    final scanText = isClaimed ? 'Diperoleh' : 'SCAN';
+    final canScan = !isClaimed && !isEventCompleted;
+    final String scanText;
+    if (isClaimed) {
+      scanText = 'Diperoleh';
+    } else if (isEventCompleted) {
+      scanText = 'Event Berakhir';
+    } else {
+      scanText = 'SCAN';
+    }
 
     return Container(
       padding: const EdgeInsets.all(12),

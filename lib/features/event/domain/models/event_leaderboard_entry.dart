@@ -43,6 +43,53 @@ class EventLeaderboardEntry {
     return sorted.last.difference(sorted.first);
   }
 
+  String? get formattedDuration {
+    final duration = completionDuration;
+    if (duration == null) return null;
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    if (hours > 0 && minutes > 0) {
+      return '${hours}j ${minutes}m';
+    } else if (hours > 0) {
+      return '${hours}j 0m';
+    } else {
+      return '${minutes}m';
+    }
+  }
+
+  String? get formattedLastClaimTime {
+    final dt = lastClaimedAt;
+    if (dt == null) return null;
+    const months = [
+      '',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Ags',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final m = (dt.month >= 1 && dt.month <= 12) ? months[dt.month] : '';
+    final h = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '${dt.day} $m $h:$min';
+  }
+
+  String? get timingSubtitle {
+    if (keysCount == 3) {
+      return formattedDuration;
+    } else if (keysCount > 0) {
+      return formattedLastClaimTime;
+    }
+    return null;
+  }
+
   EventLeaderboardEntry copyWith({
     int? rank,
     String? name,

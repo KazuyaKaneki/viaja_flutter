@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/event/data/repositories/event_repository.dart';
+import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
+import 'package:viaja_app/features/home/domain/models/user_progress.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 class EventState {
   final bool isLoading;
@@ -16,6 +19,8 @@ class EventState {
   final EventLeaderboardEntry currentUserEntry;
   final EventValidationResult? lastValidationResult;
   final bool isValidating;
+  final EventDemoScenario activeScenario;
+  final DateTime referenceDate;
 
   const EventState({
     this.isLoading = false,
@@ -28,6 +33,8 @@ class EventState {
     required this.currentUserEntry,
     this.lastValidationResult,
     this.isValidating = false,
+    this.activeScenario = EventDemoScenario.awal,
+    required this.referenceDate,
   });
 
   EventLocation get selectedLocation {
@@ -40,6 +47,30 @@ class EventState {
   int get selectedLocationIndex {
     final idx = locations.indexWhere((loc) => loc.id == selectedLocationId);
     return idx >= 0 ? idx : 0;
+  }
+
+  int get userKeysCount => currentUserEntry.keysCount;
+  int get userProgressPercentage => ((userKeysCount / 3.0) * 100).round();
+  String get userProgressText => '$userKeysCount/3 kunci';
+
+  String get remainingTimeFormatted {
+    if (activeBabak.status == EventStatus.completed) {
+      return 'Berakhir';
+    }
+    final diff = DateTime(2026, 10, 24, 23, 59, 59).difference(referenceDate);
+    if (diff.isNegative || diff.inSeconds <= 0) {
+      return 'Berakhir';
+    }
+    final days = diff.inDays;
+    final hours = diff.inHours.remainder(24);
+    final minutes = diff.inMinutes.remainder(60);
+    if (days > 0) {
+      return '${days}h ${hours}j';
+    } else if (hours > 0) {
+      return '${hours}j ${minutes}m';
+    } else {
+      return '${minutes}m';
+    }
   }
 
   EventState copyWith({
@@ -55,6 +86,8 @@ class EventState {
     EventValidationResult? lastValidationResult,
     bool clearValidationResult = false,
     bool? isValidating,
+    EventDemoScenario? activeScenario,
+    DateTime? referenceDate,
   }) {
     return EventState(
       isLoading: isLoading ?? this.isLoading,
@@ -69,6 +102,8 @@ class EventState {
           ? null
           : (lastValidationResult ?? this.lastValidationResult),
       isValidating: isValidating ?? this.isValidating,
+      activeScenario: activeScenario ?? this.activeScenario,
+      referenceDate: referenceDate ?? this.referenceDate,
     );
   }
 }
@@ -76,6 +111,20 @@ class EventState {
 final eventRepositoryProvider = Provider<EventRepository>((ref) {
   return MockEventRepository();
 });
+
+class EventDemoScenarioNotifier extends Notifier<EventDemoScenario> {
+  @override
+  EventDemoScenario build() => EventDemoScenario.awal;
+
+  void setScenario(EventDemoScenario scenario) {
+    state = scenario;
+  }
+}
+
+final eventDemoScenarioProvider =
+    NotifierProvider<EventDemoScenarioNotifier, EventDemoScenario>(
+  EventDemoScenarioNotifier.new,
+);
 
 class EventViewModel extends Notifier<EventState> {
   late EventRepository _repository;
@@ -87,6 +136,7 @@ class EventViewModel extends Notifier<EventState> {
     final locations = _repository.getLocations();
     final leaderboard = _repository.getLeaderboard();
     final currentUser = _repository.getCurrentUserEntry();
+    final scenario = _repository.currentScenario;
 
     return EventState(
       activeBabak: active,
@@ -94,6 +144,8 @@ class EventViewModel extends Notifier<EventState> {
       selectedLocationId: locations.isNotEmpty ? locations.first.id : '',
       leaderboard: leaderboard,
       currentUserEntry: currentUser,
+      activeScenario: scenario,
+      referenceDate: _repository.demoNow,
     );
   }
 
@@ -114,6 +166,40 @@ class EventViewModel extends Notifier<EventState> {
     state = state.copyWith(clearValidationResult: true);
   }
 
+  void applyScenario(EventDemoScenario scenario) {
+    _repository.applyScenario(scenario);
+    ref.read(eventDemoScenarioProvider.notifier).setScenario(scenario);
+    ref.read(userProgressProvider.notifier).applyScenario(scenario);
+    state = state.copyWith(
+      activeBabak: _repository.getActiveEvent(),
+      locations: _repository.getLocations(),
+      leaderboard: _repository.getLeaderboard(),
+      currentUserEntry: _repository.getCurrentUserEntry(),
+      activeScenario: scenario,
+      referenceDate: _repository.demoNow,
+      clearValidationResult: true,
+      isValidating: false,
+    );
+  }
+
+  void resetEvent() {
+    _repository.resetEvent();
+    ref.read(eventDemoScenarioProvider.notifier).setScenario(EventDemoScenario.awal);
+    ref.read(userProgressProvider.notifier).reset();
+    state = state.copyWith(
+      activeBabak: _repository.getActiveEvent(),
+      locations: _repository.getLocations(),
+      leaderboard: _repository.getLeaderboard(),
+      currentUserEntry: _repository.getCurrentUserEntry(),
+      activeScenario: EventDemoScenario.awal,
+      referenceDate: _repository.demoNow,
+      clearValidationResult: true,
+      isValidating: false,
+    );
+  }
+
+  EventDemoScenario get currentScenario => _repository.currentScenario;
+
   EventValidationResult validateCode(String locationId, String code) {
     if (state.isValidating) {
       return const EventValidationResult(
@@ -123,11 +209,16 @@ class EventViewModel extends Notifier<EventState> {
     }
     state = state.copyWith(isValidating: true);
     final result = _repository.validateCode(locationId, code);
+    if (result.status == EventValidationStatus.success) {
+      ref.read(userProgressProvider.notifier).addXp(xpPerKey);
+    }
     state = state.copyWith(
+      activeBabak: _repository.getActiveEvent(),
       locations: _repository.getLocations(),
       leaderboard: _repository.getLeaderboard(),
       currentUserEntry: _repository.getCurrentUserEntry(),
       lastValidationResult: result,
+      referenceDate: _repository.demoNow,
       isValidating: false,
     );
     return result;
@@ -142,11 +233,16 @@ class EventViewModel extends Notifier<EventState> {
     }
     state = state.copyWith(isValidating: true);
     final result = _repository.simulateQrScan(locationId);
+    if (result.status == EventValidationStatus.success) {
+      ref.read(userProgressProvider.notifier).addXp(xpPerKey);
+    }
     state = state.copyWith(
+      activeBabak: _repository.getActiveEvent(),
       locations: _repository.getLocations(),
       leaderboard: _repository.getLeaderboard(),
       currentUserEntry: _repository.getCurrentUserEntry(),
       lastValidationResult: result,
+      referenceDate: _repository.demoNow,
       isValidating: false,
     );
     return result;
@@ -155,6 +251,9 @@ class EventViewModel extends Notifier<EventState> {
   EventBonusClaimResult claimEventXpBonus() {
     final result = _repository.claimEventXpBonus();
     if (result.isSuccess) {
+      if (result.xpAwarded > 0) {
+        ref.read(userProgressProvider.notifier).addXp(result.xpAwarded);
+      }
       state = state.copyWith(activeBabak: _repository.getActiveEvent());
     }
     return result;

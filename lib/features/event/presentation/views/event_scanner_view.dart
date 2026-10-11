@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
-import 'package:viaja_app/features/event/presentation/views/event_placeholder_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_clue_sheet.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_manual_code_dialog.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_scanner_overlay.dart';
@@ -347,11 +347,9 @@ class EventScannerView extends ConsumerWidget {
       result: result,
       currentUserEntry: currentUserEntry,
       onOpenLeaderboard: () {
-        Navigator.of(context).push(
+        Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (_) => const EventPlaceholderView(
-              title: 'Papan Peringkat',
-            ),
+            builder: (_) => const EventLeaderboardView(),
           ),
         );
       },

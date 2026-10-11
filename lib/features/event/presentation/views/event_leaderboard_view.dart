@@ -1,0 +1,394 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_leaderboard_podium_widget.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_leaderboard_row_widget.dart';
+
+class EventLeaderboardView extends ConsumerWidget {
+  const EventLeaderboardView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(eventViewModelProvider);
+    final leaderboard = state.leaderboard;
+    final topThree =
+        leaderboard.length >= 3 ? leaderboard.sublist(0, 3) : leaderboard;
+    final restEntries =
+        leaderboard.length > 3 ? leaderboard.sublist(3) : const [];
+    final currentUser = state.currentUserEntry;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.eventBackgroundDark,
+        body: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 220,
+              child: _buildLandscapeHeader(context, state.activeBabak.totalParticipants),
+            ),
+            Positioned.fill(
+              top: 170,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.eventSurfaceDark,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(28)),
+                  border: Border.all(
+                    color: AppColors.eventCardBorder,
+                    width: 1,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.cardWhite.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Expanded(
+                      child: leaderboard.isEmpty
+                          ? _buildEmptyState()
+                          : CustomScrollView(
+                              slivers: [
+                                SliverToBoxAdapter(
+                                  child: EventLeaderboardPodiumWidget(
+                                    topThree: topThree,
+                                  ),
+                                ),
+                                if (restEntries.isNotEmpty) ...[
+                                  SliverToBoxAdapter(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          20, 16, 20, 10),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              'PENJELAJAH LAINNYA',
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 0.8,
+                                                color: AppColors.cardWhite
+                                                    .withValues(alpha: 0.7),
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.info_outline_rounded,
+                                                size: 13,
+                                                color: AppColors.slateTextMuted,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                'Kunci & progres',
+                                                style: GoogleFonts.poppins(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w500,
+                                                  color:
+                                                      AppColors.slateTextMuted,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  SliverList(
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) {
+                                        return EventLeaderboardRowWidget(
+                                          entry: restEntries[index],
+                                        );
+                                      },
+                                      childCount: restEntries.length,
+                                    ),
+                                  ),
+                                ],
+                                const SliverToBoxAdapter(
+                                  child: SizedBox(height: 96),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: SafeArea(
+                top: false,
+                child: _buildStickyUserBar(currentUser),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLandscapeHeader(BuildContext context, int totalParticipants) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          'assets/images/destination_kawah_ijen.png',
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => Container(
+            color: AppColors.eventCardDark,
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.black.withValues(alpha: 0.65),
+                AppColors.eventBackgroundDark.withValues(alpha: 0.85),
+                AppColors.eventBackgroundDark,
+              ],
+            ),
+          ),
+        ),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: AppColors.cardWhite,
+                        size: 20,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor:
+                            AppColors.cardWhite.withValues(alpha: 0.15),
+                        shape: const CircleBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'JEJAK NUSANTARA · BABAK 01',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                    color: AppColors.infoCyan,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Klasemen',
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.cardWhite,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Diperbarui baru saja · $totalParticipants penjelajah',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.cardWhite.withValues(alpha: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStickyUserBar(EventLeaderboardEntry currentUser) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.eventCardDark,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.infoCyan,
+          width: 1.2,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowMedium,
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 28,
+            child: Text(
+              currentUser.rank.toString(),
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.infoCyan,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.eventSurfaceDark,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.infoCyan.withValues(alpha: 0.5),
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              currentUser.initials,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.cardWhite,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  currentUser.name,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.cardWhite,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${currentUser.locationsCompleted} dari 3 Lokasi',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    color: AppColors.slateTextLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${currentUser.keysCount} Kunci',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: currentUser.keysCount > 0
+                      ? AppColors.rewardAmber
+                      : AppColors.cardWhite,
+                ),
+              ),
+              if (currentUser.timingSubtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  currentUser.timingSubtitle!,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: currentUser.keysCount == 3
+                        ? AppColors.infoCyan
+                        : AppColors.slateTextLight,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.eventCardDark,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.eventCardBorder,
+                ),
+              ),
+              child: const Icon(
+                Icons.emoji_events_outlined,
+                color: AppColors.slateTextMuted,
+                size: 32,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Belum ada penjelajah di klasemen',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.cardWhite,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Mulai jelajahi pos dan jadilah yang pertama memperoleh kunci!',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.slateTextLight,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

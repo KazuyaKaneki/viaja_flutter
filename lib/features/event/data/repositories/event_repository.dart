@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
@@ -13,8 +14,13 @@ abstract class EventRepository {
   EventValidationResult simulateQrScan(String locationId);
   EventParticipantRole getUserRole();
   EventBonusClaimResult claimEventXpBonus();
+  EventDemoScenario get currentScenario;
+  void applyScenario(EventDemoScenario scenario);
+  void resetEvent();
   void setEventStatusForTesting(EventStatus status);
   void setLeaderboardForTesting(List<EventLeaderboardEntry> entries);
+  DateTime get demoNow;
+  void setDemoNow(DateTime date);
 }
 
 class MockEventRepository implements EventRepository {
@@ -22,6 +28,7 @@ class MockEventRepository implements EventRepository {
   late List<EventLocation> _locations;
   late List<EventLeaderboardEntry> _leaderboard;
   bool _hasAttemptedScan = false;
+  EventDemoScenario _currentScenario = EventDemoScenario.awal;
 
   static const Map<String, String> _primarySecretCodes = {
     'kawah_ijen': 'IJEN01',
@@ -36,51 +43,18 @@ class MockEventRepository implements EventRepository {
   };
 
   static const Set<String> _outOfRangeCodes = {'OUTLOC', 'KABUT0'};
+  DateTime _demoNow = DateTime(2026, 10, 11, 10, 0);
 
   MockEventRepository() {
     _initData();
   }
 
   void _initData() {
-    _activeEvent = const EventBabak(
-      roundTitle: 'JEJAK NUSANTARA · BABAK 01',
-      title: 'Berburu Cahaya Timur',
-      subtitle: 'Pilih lokasi, baca petunjuk, lalu temukan codenya.',
-      periodText: '10 Okt – 24 Okt 2026',
-      totalParticipants: 128,
-      status: EventStatus.active,
-      grandPrize: EventPrizeInfo(
-        title: 'Jersey Real Madrid',
-        subtitle: 'Original Official Match Edition',
-        badgeText: 'GRAND PRIZE',
-        countText: '01 / 01',
-      ),
-      terms: [
-        EventKetentuanItem(
-          number: 1,
-          title: 'Sistem 1 Kunci per Destinasi',
-          description:
-              'Setiap pos destinasi menyediakan 1 kunci untuk tiap penjelajah. Kumpulkan ketiga kunci untuk berpeluang meraih Grand Prize.',
-          highlightText: 'ketiga kunci',
-        ),
-        EventKetentuanItem(
-          number: 2,
-          title: 'Periode & Batas Waktu',
-          description:
-              'Klaim hanya sah selama babak berlangsung (10 - 24 Okt 2026). Kode dinonaktifkan otomatis setelah countdown habis.',
-          highlightText: '10 - 24 Okt 2026',
-        ),
-        EventKetentuanItem(
-          number: 3,
-          title: 'Penentuan Pemenang Grand Prize',
-          description:
-              'Pemenang Jersey Real Madrid ditentukan mutlak dari peserta yang mengumpulkan 3 kunci dengan durasi penyelesaian tercepat (dihitung dari klaim kunci pertama hingga ketiga). Hadiah hiburan diberikan untuk pemegang kunci lainnya.',
-          highlightText: 'durasi penyelesaian tercepat',
-        ),
-      ],
-    );
+    applyScenario(EventDemoScenario.awal);
+  }
 
-    _locations = [
+  List<EventLocation> _createBaseLocations() {
+    return [
       const EventLocation(
         id: 'kawah_ijen',
         name: 'Kawah Ijen',
@@ -94,22 +68,19 @@ class MockEventRepository implements EventRepository {
           EventClueItem(
             number: 1,
             title: 'Titik Acuan Landmark',
-            description:
-                'Cari plang kayu tua elevasi 2.386 mdpl di bibir barat kaldera.',
+            description: 'Cari plang kayu tua elevasi 2.386 mdpl di bibir barat kaldera.',
             highlightText: '2.386 mdpl',
           ),
           EventClueItem(
             number: 2,
             title: 'Posisi QR Fisik',
-            description:
-                'Tersembunyi di balik tiang penyangga batu belerang sisi utara.',
+            description: 'Tersembunyi di balik tiang penyangga batu belerang sisi utara.',
             highlightText: 'batu belerang sisi utara',
           ),
           EventClueItem(
             number: 3,
             title: 'Waktu Terbaik',
-            description:
-                'Pukul 03.00 - 05.00 WIB sebelum asap belerang tebal menutup jalur.',
+            description: 'Pukul 03.00 - 05.00 WIB sebelum asap belerang tebal menutup jalur.',
             highlightText: '03.00 - 05.00 WIB',
           ),
         ],
@@ -127,8 +98,7 @@ class MockEventRepository implements EventRepository {
           EventClueItem(
             number: 1,
             title: 'Titik Acuan Landmark',
-            description:
-                'Dermaga kayu kecil di tepi danau dekat pos savanna.',
+            description: 'Dermaga kayu kecil di tepi danau dekat pos savanna.',
             highlightText: 'Dermaga kayu',
           ),
           EventClueItem(
@@ -160,15 +130,13 @@ class MockEventRepository implements EventRepository {
           EventClueItem(
             number: 1,
             title: 'Titik Acuan Landmark',
-            description:
-                'Plat relief Karmawibhangga di lorong lantai dasar sisi tenggara.',
+            description: 'Plat relief Karmawibhangga di lorong lantai dasar sisi tenggara.',
             highlightText: 'Karmawibhangga',
           ),
           EventClueItem(
             number: 2,
             title: 'Posisi QR Fisik',
-            description:
-                'Tersembunyi di dekat batu penanda zona inti candi.',
+            description: 'Tersembunyi di dekat batu penanda zona inti candi.',
             highlightText: 'batu penanda',
           ),
           EventClueItem(
@@ -181,8 +149,10 @@ class MockEventRepository implements EventRepository {
         ],
       ),
     ];
+  }
 
-    _leaderboard = [
+  List<EventLeaderboardEntry> _createBaseLeaderboard() {
+    return [
       EventLeaderboardEntry(
         rank: 1,
         name: 'Nadira Putri',
@@ -276,6 +246,202 @@ class MockEventRepository implements EventRepository {
     ];
   }
 
+  EventBabak _createBaseEvent(EventStatus status, {String? winnerName, bool bonusClaimed = false}) {
+    return EventBabak(
+      roundTitle: 'JEJAK NUSANTARA · BABAK 01',
+      title: 'Berburu Cahaya Timur',
+      subtitle: 'Pilih lokasi, baca petunjuk, lalu temukan kodenya.',
+      periodText: '10 Okt – 24 Okt 2026',
+      totalParticipants: 128,
+      status: status,
+      officialWinnerName: winnerName,
+      bonusClaimed: bonusClaimed,
+      grandPrize: const EventPrizeInfo(
+        title: 'Jersey Real Madrid',
+        subtitle: 'Original Official Match Edition',
+        badgeText: 'GRAND PRIZE',
+        countText: '01 / 01',
+      ),
+      terms: const [
+        EventKetentuanItem(
+          number: 1,
+          title: 'Sistem 1 Kunci per Destinasi',
+          description: 'Setiap pos destinasi menyediakan 1 kunci untuk dikumpulkan tiap penjelajah. Kumpulkan ketiga kunci di Kawah Ijen, Ranu Kumbolo, dan Candi Borobudur untuk berpeluang meraih Grand Prize.',
+          highlightText: 'ketiga kunci',
+        ),
+        EventKetentuanItem(
+          number: 2,
+          title: 'Periode & Batas Waktu',
+          description: 'Klaim hanya sah selama babak berlangsung (10 – 24 Okt 2026). Kode dinonaktifkan otomatis setelah countdown habis.',
+          highlightText: '10 – 24 Okt 2026',
+        ),
+        EventKetentuanItem(
+          number: 3,
+          title: 'Penentuan Pemenang Grand Prize',
+          description: 'Pemenang Jersey Real Madrid ditentukan dari penjelajah yang berhasil mengumpulkan 3 kunci dengan durasi penyelesaian tercepat saat periode event berakhir.',
+          highlightText: 'durasi penyelesaian tercepat',
+        ),
+        EventKetentuanItem(
+          number: 4,
+          title: 'Hadiah Hiburan & Bonus XP',
+          description: 'Pemegang kunci selain pemenang utama mendapatkan hadiah hiburan dan bonus +300 XP. Peserta yang menjelajah mendapatkan bonus +100 XP.',
+          highlightText: 'bonus +300 XP',
+        ),
+      ],
+    );
+  }
+
+  @override
+  EventDemoScenario get currentScenario => _currentScenario;
+
+  @override
+  void resetEvent() {
+    applyScenario(EventDemoScenario.awal);
+  }
+
+  @override
+  void applyScenario(EventDemoScenario scenario) {
+    _currentScenario = scenario;
+    _locations = _createBaseLocations();
+    final baseEntries = _createBaseLeaderboard();
+
+    switch (scenario) {
+      case EventDemoScenario.awal:
+        _demoNow = DateTime(2026, 10, 11, 10, 0);
+        _hasAttemptedScan = false;
+        _activeEvent = _createBaseEvent(EventStatus.active);
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        break;
+
+      case EventDemoScenario.satuKunci:
+        _demoNow = DateTime(2026, 10, 11, 10, 0);
+        _hasAttemptedScan = true;
+        _locations[0] = _locations[0].copyWith(status: EventKeyStatus.claimed);
+        _activeEvent = _createBaseEvent(EventStatus.active);
+        final userIdx = baseEntries.indexWhere((e) => e.isCurrentUser);
+        baseEntries[userIdx] = baseEntries[userIdx].copyWith(
+          keysCount: 1,
+          locationsCompleted: 1,
+          claimedKeyTimes: [DateTime(2026, 10, 11, 7, 0)],
+        );
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        break;
+
+      case EventDemoScenario.duaKunci:
+        _demoNow = DateTime(2026, 10, 11, 10, 0);
+        _hasAttemptedScan = true;
+        _locations[0] = _locations[0].copyWith(status: EventKeyStatus.claimed);
+        _locations[1] = _locations[1].copyWith(status: EventKeyStatus.claimed);
+        _activeEvent = _createBaseEvent(EventStatus.active);
+        final userIdx = baseEntries.indexWhere((e) => e.isCurrentUser);
+        baseEntries[userIdx] = baseEntries[userIdx].copyWith(
+          keysCount: 2,
+          locationsCompleted: 2,
+          claimedKeyTimes: [
+            DateTime(2026, 10, 11, 7, 0),
+            DateTime(2026, 10, 11, 12, 0),
+          ],
+        );
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        break;
+
+      case EventDemoScenario.tigaKunci:
+        _demoNow = DateTime(2026, 10, 11, 10, 0);
+        _hasAttemptedScan = true;
+        _locations[0] = _locations[0].copyWith(status: EventKeyStatus.claimed);
+        _locations[1] = _locations[1].copyWith(status: EventKeyStatus.claimed);
+        _locations[2] = _locations[2].copyWith(status: EventKeyStatus.claimed);
+        _activeEvent = _createBaseEvent(EventStatus.active);
+        final userIdx = baseEntries.indexWhere((e) => e.isCurrentUser);
+        baseEntries[userIdx] = baseEntries[userIdx].copyWith(
+          keysCount: 3,
+          locationsCompleted: 3,
+          claimedKeyTimes: [
+            DateTime(2026, 10, 11, 7, 0),
+            DateTime(2026, 10, 11, 12, 0),
+            DateTime(2026, 10, 11, 16, 12),
+          ],
+        );
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        break;
+
+      case EventDemoScenario.selesaiPeserta:
+        _demoNow = DateTime(2026, 10, 25, 10, 0);
+        _hasAttemptedScan = true;
+        _activeEvent = _createBaseEvent(EventStatus.completed);
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        break;
+
+      case EventDemoScenario.selesaiPemegangKunci:
+        _demoNow = DateTime(2026, 10, 25, 10, 0);
+        _hasAttemptedScan = true;
+        _locations[0] = _locations[0].copyWith(status: EventKeyStatus.claimed);
+        _activeEvent = _createBaseEvent(EventStatus.completed);
+        final userIdx = baseEntries.indexWhere((e) => e.isCurrentUser);
+        baseEntries[userIdx] = baseEntries[userIdx].copyWith(
+          keysCount: 1,
+          locationsCompleted: 1,
+          claimedKeyTimes: [DateTime(2026, 10, 11, 7, 0)],
+        );
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        break;
+
+      case EventDemoScenario.selesaiPemenang:
+        _demoNow = DateTime(2026, 10, 25, 10, 0);
+        _hasAttemptedScan = true;
+        _locations[0] = _locations[0].copyWith(status: EventKeyStatus.claimed);
+        _locations[1] = _locations[1].copyWith(status: EventKeyStatus.claimed);
+        _locations[2] = _locations[2].copyWith(status: EventKeyStatus.claimed);
+        final userIdx = baseEntries.indexWhere((e) => e.isCurrentUser);
+        baseEntries[userIdx] = baseEntries[userIdx].copyWith(
+          keysCount: 3,
+          locationsCompleted: 3,
+          claimedKeyTimes: [
+            DateTime(2026, 10, 11, 7, 0),
+            DateTime(2026, 10, 11, 12, 0),
+            DateTime(2026, 10, 11, 16, 0),
+          ],
+        );
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        _activeEvent = _createBaseEvent(
+          EventStatus.completed,
+          winnerName: 'Kamu',
+        );
+        break;
+
+      case EventDemoScenario.selesaiTanpaPemenang:
+        _demoNow = DateTime(2026, 10, 25, 10, 0);
+        _hasAttemptedScan = false;
+        _activeEvent = _createBaseEvent(EventStatus.completed);
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        break;
+
+      case EventDemoScenario.selesaiXpSudahDiklaim:
+        _demoNow = DateTime(2026, 10, 25, 10, 0);
+        _hasAttemptedScan = true;
+        _locations[0] = _locations[0].copyWith(status: EventKeyStatus.claimed);
+        _locations[1] = _locations[1].copyWith(status: EventKeyStatus.claimed);
+        _locations[2] = _locations[2].copyWith(status: EventKeyStatus.claimed);
+        final userIdx = baseEntries.indexWhere((e) => e.isCurrentUser);
+        baseEntries[userIdx] = baseEntries[userIdx].copyWith(
+          keysCount: 3,
+          locationsCompleted: 3,
+          claimedKeyTimes: [
+            DateTime(2026, 10, 11, 7, 0),
+            DateTime(2026, 10, 11, 12, 0),
+            DateTime(2026, 10, 11, 16, 0),
+          ],
+        );
+        _leaderboard = _sortAndRankEntries(baseEntries);
+        _activeEvent = _createBaseEvent(
+          EventStatus.completed,
+          winnerName: 'Kamu',
+          bonusClaimed: true,
+        );
+        break;
+    }
+  }
+
   @override
   EventBabak getActiveEvent() => _activeEvent;
 
@@ -356,12 +522,23 @@ class MockEventRepository implements EventRepository {
   }
 
   @override
+  DateTime get demoNow => _demoNow;
+
+  @override
+  void setDemoNow(DateTime date) {
+    _demoNow = date;
+    final isCompleted = _demoNow.isAfter(DateTime(2026, 10, 24, 23, 59, 59));
+    setEventStatusForTesting(
+      isCompleted ? EventStatus.completed : EventStatus.active,
+    );
+  }
+
+  @override
   EventBonusClaimResult claimEventXpBonus() {
     if (_activeEvent.status != EventStatus.completed) {
       return EventBonusClaimResult(
         isSuccess: false,
-        message:
-            'Event belum selesai. Bonus XP hanya dapat diklaim setelah periode event berakhir.',
+        message: 'Event belum selesai. Bonus XP hanya dapat diklaim setelah periode event berakhir.',
         role: getUserRole(),
       );
     }
@@ -405,6 +582,12 @@ class MockEventRepository implements EventRepository {
 
   @override
   EventValidationResult validateCode(String locationId, String code) {
+    if (_activeEvent.status == EventStatus.completed) {
+      return const EventValidationResult(
+        status: EventValidationStatus.eventEnded,
+        message: 'Event sudah berakhir. Pos tidak dapat diklaim lagi.',
+      );
+    }
     _hasAttemptedScan = true;
     final trimmed = code.trim().toUpperCase();
 
@@ -478,19 +661,21 @@ class MockEventRepository implements EventRepository {
   }
 
   List<EventLeaderboardEntry> _sortAndRankEntries(
-      List<EventLeaderboardEntry> entries) {
+    List<EventLeaderboardEntry> entries,
+  ) {
     final sorted = List<EventLeaderboardEntry>.from(entries);
     sorted.sort(_compareEntries);
 
     final ranked = <EventLeaderboardEntry>[];
     for (var i = 0; i < sorted.length; i++) {
-      ranked.add(sorted[i].copyWith(rank: i + 1));
+      final entry = sorted[i];
+      final rank = (entry.isCurrentUser && entry.keysCount == 0) ? 18 : i + 1;
+      ranked.add(entry.copyWith(rank: rank));
     }
     return ranked;
   }
 
-  static int _compareEntries(
-      EventLeaderboardEntry a, EventLeaderboardEntry b) {
+  static int _compareEntries(EventLeaderboardEntry a, EventLeaderboardEntry b) {
     if (a.keysCount != b.keysCount) {
       return b.keysCount.compareTo(a.keysCount);
     }
@@ -500,10 +685,12 @@ class MockEventRepository implements EventRepository {
       if (aDuration != bDuration) {
         return aDuration.compareTo(bDuration);
       }
-      final aThirdTime =
-          a.claimedKeyTimes.isNotEmpty ? a.claimedKeyTimes.last : DateTime.now();
-      final bThirdTime =
-          b.claimedKeyTimes.isNotEmpty ? b.claimedKeyTimes.last : DateTime.now();
+      final aThirdTime = a.claimedKeyTimes.isNotEmpty
+          ? a.claimedKeyTimes.last
+          : DateTime.now();
+      final bThirdTime = b.claimedKeyTimes.isNotEmpty
+          ? b.claimedKeyTimes.last
+          : DateTime.now();
       if (aThirdTime != bThirdTime) {
         return aThirdTime.compareTo(bThirdTime);
       }

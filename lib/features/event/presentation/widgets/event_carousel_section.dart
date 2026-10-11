@@ -9,6 +9,7 @@ class EventCarouselSection extends StatefulWidget {
   final int initialIndex;
   final ValueChanged<int> onPageChanged;
   final ValueChanged<EventLocation> onScan;
+  final bool isEventCompleted;
 
   const EventCarouselSection({
     super.key,
@@ -16,6 +17,7 @@ class EventCarouselSection extends StatefulWidget {
     required this.initialIndex,
     required this.onPageChanged,
     required this.onScan,
+    this.isEventCompleted = false,
   });
 
   @override
@@ -48,11 +50,13 @@ class _EventCarouselSectionState extends State<EventCarouselSection> {
 
     final activeLocation = widget.locations[_currentPage];
     final isClaimed = activeLocation.status == EventKeyStatus.claimed;
-    final canScan = !isClaimed;
+    final canScan = !isClaimed && !widget.isEventCompleted;
 
     String scanButtonText;
     if (isClaimed) {
       scanButtonText = 'KUNCI DIPEROLEH';
+    } else if (widget.isEventCompleted) {
+      scanButtonText = 'Event Berakhir';
     } else {
       scanButtonText = 'SCAN CODE';
     }

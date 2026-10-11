@@ -69,7 +69,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
 
   void _handleSubmit() {
     final code = _controller.text.trim().toUpperCase();
-    if (code.isNotEmpty) {
+    if (code.length == 6) {
       Navigator.of(context).pop(code);
     }
   }
@@ -77,7 +77,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
   @override
   Widget build(BuildContext context) {
     final code = _controller.text;
-    final isFilled = code.isNotEmpty;
+    final isComplete = code.length == 6;
 
     return Dialog(
       backgroundColor: AppColors.transparent,
@@ -326,7 +326,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: isFilled ? _handleSubmit : null,
+                        onPressed: isComplete ? _handleSubmit : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.brandBlue,
                           disabledBackgroundColor:

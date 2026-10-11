@@ -4,12 +4,65 @@
 IN_PROGRESS
 
 ## Last Updated
-2026-10-11 13:52:44
+2026-10-11 17:26:41
 
 ## Current Task
-Tahap 3 Modul Event "Jejak Nusantara - Berburu Cahaya Timur" (EventScannerView, EventManualCodeDialog, EventValidationResultSheet) selesai
+Tahap 5: Provider XP bersama dan sinkronisasi data event di Home dan Hub Misi selesai dengan 85/85 test lulus (70/70 test modul event)
 
 ## Completed
+- Mengimplementasikan domain model `UserProgress` (`lib/features/home/domain/models/user_progress.dart`) dengan formula level-up rollover (`nextLevelXp = 5000 + (level - 14) * 1000`), rasio progres level/liga, target liga mingguan, dan konstanta bernama sentral (`initialUserLevel = 14`, `initialCurrentXp = 4200`, `initialNextLevelXp = 5000`, `initialWeeklyXp = 880`, `xpPerLevelIncrement = 1000`, `weeklyTierTargetXp = 1200`, `xpPerKey = 400`).
+- Mengimplementasikan `UserProgressNotifier` (`lib/features/home/presentation/view_models/user_progress_view_model.dart`) dan provider `userProgressProvider` (Riverpod `NotifierProvider`) dengan method `addXp(xp)`, `reset()`, dan `applyScenario(scenario)`.
+- Mengintegrasikan jalur mutasi XP tunggal melalui `EventViewModel`: `validateCode` dan `simulateQrScan` menambahkan `+400 XP` pada klaim kunci pertama per pos, dan `claimEventXpBonus` menambahkan bonus XP sesuai peran (`+500 XP` winner, `+300 XP` keyHolder, `+100 XP` participant).
+- Menampilkan chip `"+400 XP"` pada modal sheet hasil sukses klaim kunci (`EventValidationResultSheet`).
+- Menyelaraskan tampilan `HomeHeaderWidget`: level badge dinamis (`Lvl ${userProgress.level}`), LinearProgressIndicator dinamis dari rasio level, dan ringkasan XP dinamis (`userProgress.formattedXpSummary`, misal `"4.200/5.000 XP"`).
+- Menyelaraskan `HomeEventBannerWidget`: badge status `"EVENT AKTIF"` / `"EVENT SELESAI"`, label/nilai timer `"SISA WAKTU: 13h 13j"` / `"STATUS: Berakhir"`, progres kunci `N/3 kunci (N%)` dengan 3 segmen indikator dinamis, dan tombol aksi `"Lanjutkan Event"` / `"Lihat Hasil"`.
+- Menyelaraskan baris ringkas variasi Home Secondary V2 (`HomeSecondaryV2View`): subtext dinamis `"${eventState.userKeysCount}/3 kunci · sisa ${eventState.remainingTimeFormatted}"` atau `"${eventState.userKeysCount}/3 kunci · Event berakhir"`.
+- Menyelaraskan Hub Misi (`HubMisiView`):
+  - Kartu liga gabungan: teks level dinamis (`Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}`), progress bar liga dinamis (`userProgress.tierProgressRatio`), teks target liga dinamis (`"${userProgress.formattedXpToNextTier} XP lagi ke Liga Emas · reset 3 hari lagi"` atau `"Promosi ke Liga Emas tercapai! · reset 3 hari lagi"`), dan chip mingguan dinamis (`"${userProgress.formattedWeeklyXp} XP minggu ini"`).
+  - Kartu hero event aktif: badge `"EVENT AKTIF"` / `"EVENT SELESAI"`, timer dinamis (`"13h 13j"` / `"Berakhir"`), subtitle dinamis (`Eksplorasi sunrise point eksotis · N/3 kunci (N%)` / `Event berakhir`), 3 segmen dinamis, peringkat `#${eventState.currentUserEntry.rank}`, dan tombol `"Lanjutkan Event"` / `"Lihat Hasil"` terhubung langsung ke `openEventView(context)`.
+- Menambahkan 9 pengujian baru di `test/event_view_model_test.dart` mencakup domain model UserProgress, UserProgressNotifier, integrasi mutasi XP di EventViewModel, rendering dinamis HomeHeaderWidget, HomeEventBannerWidget, HubMisiView, dan layout responsif di layar sempit 360dp tanpa overflow (total 70/70 test modul event lulus; 85/85 test seluruh proyek lulus).
+- Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+- Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file yang diubah.
+- Memperbarui dokumentasi spesifikasi di `docs/specs/event-module.md` bagian i.
+- Menambahkan status validasi `EventValidationStatus.eventEnded` pada `lib/features/event/domain/models/event_validation_result.dart`.
+- Mengimplementasikan penolakan dini pada `validateCode` dan `simulateQrScan` di `MockEventRepository` saat `EventStatus.completed` sebelum pengecekan kode, menghasilkan `EventValidationStatus.eventEnded`.
+- Memastikan percobaan scan setelah event selesai TIDAK menandai peran `participant` (`_hasAttemptedScan` tetap `false`), peran tetap `nonParticipant`, dan tidak mengubah state.
+- Memperbarui tombol "SCAN CODE" pada Carousel dan "SCAN" pada List menjadi nonaktif (`disabled`) dengan label teks "Event Berakhir" saat `EventStatus.completed`.
+- Memperbarui `EventValidationResultSheet` dengan penanganan `EventValidationStatus.eventEnded` (ikon `Icons.event_busy_rounded`, judul "Event Sudah Berakhir", pesan informatif, dan tombol "Kembali ke Daftar Pos" yang menutup modal sheet dan scanner kembali ke daftar pos).
+- Mengimplementasikan tampilan durasi penyelesaian (`"${hours}j ${minutes}m"`, misal `"9j 12m"`) untuk 3 kunci, waktu klaim terakhir (`"${day} ${month} ${hour}:${minute}"`, misal `"10 Okt 06:15"`) untuk 1–2 kunci, dan tanpa waktu untuk 0 kunci di 3 tempat:
+  - Podium 3 besar (`EventLeaderboardPodiumWidget`)
+  - Baris klasemen (`EventLeaderboardRowWidget`)
+  - Baris melayang "Kamu" (`EventLeaderboardView._buildStickyUserBar`)
+- Standarisasi format durasi ringkas (`"${hours}j ${minutes}m"` / `"${minutes}m"`).
+- Memastikan skenario demo `selesaiPeserta` tetap menghasilkan peran `participant` dan dapat mengklaim bonus +100 XP.
+- Menambahkan 5 pengujian baru di `test/event_view_model_test.dart` (total 61/61 test event modul lulus, 76/76 test seluruh proyek lulus).
+- Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+- Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file.
+- Memperbarui `docs/specs/event-module.md` bagian h.
+- Mengimplementasikan enum `EventDemoScenario` (`lib/features/event/domain/models/event_demo_scenario.dart`) dengan 9 skenario demo lengkap (`awal`, `satuKunci`, `duaKunci`, `tigaKunci`, `selesaiPeserta`, `selesaiPemegangKunci`, `selesaiPemenang`, `selesaiTanpaPemenang`, `selesaiXpSudahDiklaim`).
+- Mengimplementasikan `DemoConfig` (`lib/core/config/demo_config.dart`) untuk kontrol visibilitas menu demo berbasis `kDebugMode` dan sakelar `enableDemoMenu`.
+- Mengimplementasikan `applyScenario(EventDemoScenario)` dan `resetEvent()` pada `EventRepository` & `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`) dengan tanggal acuan dinamis, kepemilikan kunci, pemenang sah, status klaim bonus, dan leaderboard deterministik (#18 saat 0 kunci, #2 saat 1 kunci, #1 saat 2-3 kunci).
+- Mengintegrasikan `eventDemoScenarioProvider` (Riverpod `Notifier`) dan reaktivitas otomatis pada `EventViewModel` (`lib/features/event/presentation/view_models/event_view_model.dart`).
+- Memperluas menu pill pemilih state Home pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` dengan bagian "DEMO EVENT" (9 skenario + aksi "↺ Reset Event ke Awal"), diproteksi visibilitasnya dengan `DemoConfig.isDemoMenuVisible`.
+- Menambahkan 12 unit dan widget test baru pada `test/event_view_model_test.dart` (56/56 test event lulus; 71/71 test seluruh proyek lulus).
+- Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+- Memverifikasi zero code comments dan zero hardcoded color literals di semua file.
+- Memperbarui `docs/specs/event-module.md` dengan dokumentasi lengkap sistem skenario demo, tabel 9 skenario, dan kontrol visibilitas presentasi.
+- Mengimplementasikan `EventLeaderboardView` (`lib/features/event/presentation/views/event_leaderboard_view.dart`) sesuai `Event leaderboard.png`: header foto pemandangan landscape, container sheet gelap, podium 3 besar (`EventLeaderboardPodiumWidget`), daftar penjelajah rank 4+ (`EventLeaderboardRowWidget`), dan sticky bottom bar "Kamu".
+- Mengimplementasikan `EventPrizeView` (`lib/features/event/presentation/views/event_prize_view.dart`) sesuai `Event Prize.png`: kartu Grand Prize (Jersey Real Madrid), tombol adaptif "Klaim XP" dengan 4 status role, kartu "Puncak Klasemen" dinamis dengan navigasi ke Klasemen, dan bagian "Menu Event" (Ketentuan Event, Tempat dan Lokasi Event, Periode Event 10 Okt – 24 Okt 2026).
+- Mengimplementasikan `EventKetentuanDialog` (`lib/features/event/presentation/widgets/event_ketentuan_dialog.dart`) sesuai `Ketentuan.png`: dialog modal melayang dengan chip cyan "INFO RESMI EVENT", judul "Ketentuan dan Mekanisme Event", 4 butir ketentuan terstruktur dengan ikon dan badge nomor, serta tombol tutup.
+- Mengimplementasikan titik pengaturan demo tunggal di `MockEventRepository`: konstanta tanggal acuan `demoNow` (default 11 Okt 2026 dalam rentang periode event 10-24 Okt 2026), status event aktif/selesai dihitung otomatis dari tanggal tersebut.
+- Mengintegrasikan seluruh navigasi: tombol piala di `EventView` membuka `EventPrizeView`, kartu Puncak Klasemen di `EventPrizeView` membuka `EventLeaderboardView`, tombol "Klasemen" di rank bar `EventListSection` membuka `EventLeaderboardView`, menu "Ketentuan Event" membuka dialog `EventKetentuanDialog`, dan menu "Tempat dan Lokasi Event" memanggil `Navigator.pop` kembali ke `EventView`.
+- Mengganti seluruh pemanggilan `EventPlaceholderView` dengan layar definitif dan menghapus file `lib/features/event/presentation/views/event_placeholder_view.dart`.
+- Menambahkan dan memvalidasi unit dan widget tests di `test/event_view_model_test.dart` (41/41 test lulus di modul event; 56/56 test lulus seluruh proyek).
+- Memverifikasi layout responsif di layar 360dp tanpa RenderFlex overflow.
+- Memverifikasi zero code comments dan zero hardcoded color literals di semua file.
+- Sheet `alreadyClaimed`: judul "Pos Sudah Diklaim", tombol "Kembali ke Daftar Pos" menutup sheet dan layar Scan (`EventScannerView`), kembali ke daftar pos.
+- Sheet `success`: tombol "Lihat Klasemen" dan "Kembali ke Daftar Pos" (menutup sheet dan layar Scan). Standarisasi satu istilah "Klasemen" di seluruh modul Event.
+- "Lihat Klasemen" membuka `EventPlaceholderView(title: 'Klasemen')` dengan mengganti layar Scan (`pushReplacement`), sehingga tombol back dari Klasemen langsung kembali ke daftar pos.
+- `EventManualCodeDialog`: tombol "Verifikasi Kode" nonaktif sebelum 6 karakter terisi penuh (`code.length == 6`).
+- Menambahkan dan memvalidasi unit & widget tests di `test/event_view_model_test.dart` (25/25 test lulus di modul event; 40/40 test lulus seluruh proyek).
+- Memverifikasi zero code comments dan zero hardcoded color literals di semua file yang diubah.
 - Implemented `EventScannerView` (`lib/features/event/presentation/views/event_scanner_view.dart`) matching `Scan.png` with circular dark back button, camera simulation overlay, location info card, "3 Clue" trigger, "Kode Manual" trigger, and full-width gradient scan validation button.
 - Implemented `EventScannerOverlay` (`lib/features/event/presentation/widgets/event_scanner_overlay.dart`) with responsive viewfinder, cyan corner L-brackets, watermark QR icon, glowing laser line, and guidance pill.
 - Implemented `EventManualCodeDialog` (`lib/features/event/presentation/widgets/event_manual_code_dialog.dart`) matching `Kode manual.png` as centered dialog with keyboard elevation, 6 alphanumeric input cells with actual counter, paste helper (sanitizing alphanumeric, uppercase, max 6 chars), and verification button.
@@ -277,9 +330,103 @@ Tahap 3 Modul Event "Jejak Nusantara - Berburu Cahaya Timur" (EventScannerView, 
 - None.
 
 ## Next Step
-Siap melanjutkan ke Tahap 4: Layar Leaderboard & Hadiah (`EventLeaderboardView`, `EventPrizeView`, modal `Ketentuan.png`).
+Siap untuk evaluasi / review hasil integrasi Tahap 5 Modul Event.
 
 ## Progress History
+
+### 2026-10-11 17:26:41
+- Tahap 5 Modul Event (Shared XP Provider & Home / Hub Misi Synchronization):
+  - Mengimplementasikan domain model immutable `UserProgress` (`lib/features/home/domain/models/user_progress.dart`) dengan formula level-up rollover (`nextLevelXp = 5000 + (level - 14) * 1000`), getter rasio progres level dan rasio liga, target mingguan 1200 XP, dan konstanta bernama sentral (`initialUserLevel = 14`, `initialCurrentXp = 4200`, `initialNextLevelXp = 5000`, `initialWeeklyXp = 880`, `xpPerLevelIncrement = 1000`, `weeklyTierTargetXp = 1200`, `xpPerKey = 400`).
+  - Mengimplementasikan `UserProgressNotifier` (`lib/features/home/presentation/view_models/user_progress_view_model.dart`) dan provider `userProgressProvider` (Riverpod `NotifierProvider`) dengan method `addXp(xp)`, `reset()`, dan `applyScenario(scenario)`.
+  - Mengintegrasikan jalur mutasi XP tunggal melalui `EventViewModel`: `validateCode` dan `simulateQrScan` menambahkan `+400 XP` pada klaim kunci pertama per pos, dan `claimEventXpBonus` menambahkan bonus XP sesuai peran (`+500 XP` winner, `+300 XP` keyHolder, `+100 XP` participant).
+  - Menampilkan chip `"+400 XP"` pada modal sheet hasil sukses klaim kunci (`EventValidationResultSheet`).
+  - Menyelaraskan tampilan `HomeHeaderWidget`: level badge dinamis (`Lvl ${userProgress.level}`), LinearProgressIndicator dinamis dari rasio level, dan ringkasan XP dinamis (`userProgress.formattedXpSummary`, misal `"4.200/5.000 XP"`).
+  - Menyelaraskan `HomeEventBannerWidget`: badge status `"EVENT AKTIF"` / `"EVENT SELESAI"`, label/nilai timer `"SISA WAKTU: 13h 13j"` / `"STATUS: Berakhir"`, progres kunci `N/3 kunci (N%)` dengan 3 segmen indikator dinamis, penyesuaian padding chip agar aman dari overflow pada 360dp, dan tombol aksi `"Lanjutkan Event"` / `"Lihat Hasil"`.
+  - Menyelaraskan baris ringkas variasi Home Secondary V2 (`HomeSecondaryV2View`): subtext dinamis `"${eventState.userKeysCount}/3 kunci · sisa ${eventState.remainingTimeFormatted}"` atau `"${eventState.userKeysCount}/3 kunci · Event berakhir"`.
+  - Menyelaraskan Hub Misi (`HubMisiView`):
+    1. Kartu liga gabungan: teks level dinamis (`Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}`), progress bar liga dinamis (`userProgress.tierProgressRatio`), teks target liga dinamis (`"${userProgress.formattedXpToNextTier} XP lagi ke Liga Emas · reset 3 hari lagi"` atau `"Promosi ke Liga Emas tercapai! · reset 3 hari lagi"`), dan chip mingguan dinamis (`"${userProgress.formattedWeeklyXp} XP minggu ini"`).
+    2. Kartu hero event aktif: badge `"EVENT AKTIF"` / `"EVENT SELESAI"`, timer dinamis (`"13h 13j"` / `"Berakhir"`), subtitle dinamis (`Eksplorasi sunrise point eksotis · N/3 kunci (N%)` / `Event berakhir`), 3 segmen dinamis, peringkat `#${eventState.currentUserEntry.rank}`, dan tombol `"Lanjutkan Event"` / `"Lihat Hasil"` terhubung langsung ke `openEventView(context)`.
+  - Menambahkan 9 pengujian baru di `test/event_view_model_test.dart` mencakup domain model UserProgress, UserProgressNotifier, integrasi mutasi XP di EventViewModel, rendering dinamis HomeHeaderWidget, HomeEventBannerWidget, HubMisiView, dan layout responsif di layar sempit 360dp tanpa overflow (total 70/70 test modul event lulus; 85/85 test seluruh proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+  - Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file yang diubah.
+  - Memperbarui dokumentasi spesifikasi di `docs/specs/event-module.md` bagian i.
+[2026-10-11 17:26:41] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 0
+
+### 2026-10-11 16:42:15
+- Perbaikan kecil modul Event:
+  - Mengimplementasikan `EventValidationStatus.eventEnded` pada model validasi, repository, dan sheet umpan balik.
+  - Penolakan dini saat status event `completed` pada `validateCode` dan `simulateQrScan` sebelum memeriksa kode (baik kode valid maupun salah langsung ditolak).
+  - Percobaan scan pasca-event tidak mengubah status `_hasAttemptedScan` dan tidak memberikan peran `participant`.
+  - Tombol "SCAN CODE" (carousel) dan "SCAN" (list) dinonaktifkan dengan label teks "Event Berakhir" saat babak selesai.
+  - Menampilkan durasi penyelesaian (`"${hours}j ${minutes}m"`, misal `"9j 12m"`) untuk peserta 3 kunci, waktu klaim terakhir (`"${day} ${month} ${hour}:${minute}"`, misal `"10 Okt 06:15"`) untuk peserta 1–2 kunci, dan tanpa waktu untuk peserta 0 kunci pada:
+    1. Podium 3 besar (`EventLeaderboardPodiumWidget`)
+    2. Baris klasemen (`EventLeaderboardRowWidget`)
+    3. Baris melayang "Kamu" (`EventLeaderboardView._buildStickyUserBar`)
+  - Memastikan skenario demo `selesaiPeserta` tetap menghasilkan peran `participant` dan dapat mengklaim bonus +100 XP.
+  - Menambahkan 5 pengujian baru di `test/event_view_model_test.dart` (total 61/61 test event lulus; 76/76 test seluruh proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+  - Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file.
+  - Memperbarui dokumentasi `docs/specs/event-module.md` bagian h.
+[2026-10-11 16:42:15] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-11 16:20:12
+- Menu Demo Modul Event:
+  - Mengimplementasikan enum `EventDemoScenario` (`lib/features/event/domain/models/event_demo_scenario.dart`) dengan 9 skenario lengkap (`awal`, `satuKunci`, `duaKunci`, `tigaKunci`, `selesaiPeserta`, `selesaiPemegangKunci`, `selesaiPemenang`, `selesaiTanpaPemenang`, `selesaiXpSudahDiklaim`).
+  - Mengimplementasikan `DemoConfig` (`lib/core/config/demo_config.dart`) untuk kontrol visibilitas menu demo berbasis `kDebugMode` dan sakelar `enableDemoMenu`.
+  - Mengimplementasikan `applyScenario(EventDemoScenario)` dan `resetEvent()` pada `EventRepository` & `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`) dengan penyesuaian otomatis tanggal acuan, status pos, kepemilikan kunci, peringkat deterministik, status scan, pemenang resmi, dan status klaim bonus tanpa perlu restart aplikasi.
+  - Mengintegrasikan `eventDemoScenarioProvider` (Riverpod `Notifier`) dan reaktivitas otomatis pada `EventViewModel` (`lib/features/event/presentation/view_models/event_view_model.dart`).
+  - Memperluas menu pill pemilih state Home pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` dengan pemisah dan bagian "DEMO EVENT" (9 skenario + aksi "↺ Reset Event ke Awal").
+  - Menambahkan 12 unit dan widget test baru pada `test/event_view_model_test.dart` (56/56 test event lulus; 71/71 test seluruh proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+  - Memverifikasi zero code comments dan zero hardcoded color literals di semua file.
+  - Memperbarui `docs/specs/event-module.md` dengan dokumentasi lengkap sistem skenario demo, tabel inventaris 9 skenario, dan kontrol visibilitas presentasi.
+[2026-10-11 16:20:12] Remove all code comments — COMPLETED
+Files modified: 5
+Comments removed: 0
+
+### 2026-10-11 15:54:48
+- Perbaikan kecil Tahap 4 Modul Event:
+  - Header leaderboard dikonfirmasi: "Klasemen".
+  - Label tombol aksi di `EventPrizeView` distandarisasi ke satu istilah tunggal: "Klaim XP".
+  - Subtitle item "Periode Event" di Menu Event distandarisasi menjadi "10 - 24 Okt 2026".
+  - Menambahkan test `forms participant role (+100 XP) from failed scan attempt without keys` dan `displays XP feedback corresponding to role (+100 XP for participant) after claiming` yang membuktikan peran participant dan feedback perolehan XP.
+  - Menambahkan test `renders Puncak Klasemen card with Tidak Ada Pemenang when event completed with no 3-key winner`.
+  - Memperbarui `docs/specs/event-module.md` dengan butir Ketentuan ke-4 (ditandai tidak ada di Figma), tombol Klaim XP (ditandai tidak ada di Figma), titik sambung `addXp` untuk Tahap 5, dan panduan titik demo `demoNow`.
+  - Memverifikasi: `flutter test` lulus (59/59 test lulus; modul event 44/44 test lulus), `flutter analyze --no-pub` 0 issues.
+[2026-10-11 15:54:48] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-11 15:38:02
+- Completed Tahap 4 Modul Event "Jejak Nusantara - Berburu Cahaya Timur":
+  - Implemented `EventLeaderboardView` (`lib/features/event/presentation/views/event_leaderboard_view.dart`) matching `Event leaderboard.png` with landscape image header, dark sheet container, top 3 podium (`EventLeaderboardPodiumWidget`), rank 4+ list (`EventLeaderboardRowWidget`), and sticky bottom bar for "Kamu".
+  - Implemented `EventPrizeView` (`lib/features/event/presentation/views/event_prize_view.dart`) matching `Event Prize.png` with Grand Prize card, adaptive "Klaim XP" button with 4 participant role states, dynamic "Puncak Klasemen" card with live rank #1 and "Klasemen" button, and Menu Event section.
+  - Implemented `EventKetentuanDialog` (`lib/features/event/presentation/widgets/event_ketentuan_dialog.dart`) matching `Ketentuan.png` as floating modal dialog with cyan info badge, official mechanisms header, 4 structured numbered regulation cards, and close button.
+  - Configured single demo toggle point in `MockEventRepository` via reference date `demoNow` (10-24 Okt 2026).
+  - Connected all navigation entry points across Event module; replaced all placeholder references and deleted `lib/features/event/presentation/views/event_placeholder_view.dart`.
+  - Added full test suite in `test/event_view_model_test.dart` (41/41 tests passing in event module; 56/56 tests passing across entire project).
+  - Verified zero static analysis issues (`dart analyze lib test` and `flutter analyze --no-pub`).
+  - Verified responsive rendering on 360dp narrow screens with zero RenderFlex overflow.
+  - Verified zero code comments and zero hardcoded color literals.
+[2026-10-11 15:38:02] Remove all code comments — COMPLETED
+Files modified: 10
+Comments removed: 0
+
+### 2026-10-11 15:10:04
+- Perbaikan kecil Tahap 3 Modul Event:
+  - Sheet `alreadyClaimed`: judul diperbarui menjadi "Pos Sudah Diklaim". Tombol "Kembali ke Daftar Pos" menggantikan "Tutup", menutup modal bottom sheet dan `EventScannerView` kembali ke daftar pos.
+  - Sheet `success`: tombol diperbarui menjadi "Lihat Klasemen" dan "Kembali ke Daftar Pos". Tombol kedua menutup modal bottom sheet dan `EventScannerView`. Standarisasi tunggal istilah "Klasemen" di seluruh modul Event.
+  - "Lihat Klasemen" membuka `EventPlaceholderView(title: 'Klasemen')` menggunakan `Navigator.pushReplacement`, sehingga aksi kembali (back) dari Klasemen langsung menuju ke daftar pos tanpa menumpuk scanner.
+  - `EventManualCodeDialog`: tombol "Verifikasi Kode" nonaktif jika karakter belum mencapai 6 (`code.length == 6`).
+  - Menambahkan pengujian widget untuk validasi 6 karakter tombol Verifikasi, penutupan sheet + scanner pada `alreadyClaimed`, penutupan sheet + scanner pada `success`, dan penggantian rute (`pushReplacement`) Klasemen kembali ke daftar pos.
+  - Verifikasi: `flutter test` lulus (40/40 test lulus; modul event 25/25 test lulus), `dart analyze lib test` 0 issues.
+[2026-10-11 15:10:04] Remove all code comments — COMPLETED
+Files modified: 5
+Comments removed: 0
 
 ### 2026-10-11 13:52:44
 - Completed Tahap 3 Modul Event "Jejak Nusantara - Berburu Cahaya Timur":

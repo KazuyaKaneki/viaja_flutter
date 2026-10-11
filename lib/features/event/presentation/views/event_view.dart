@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
-import 'package:viaja_app/features/event/presentation/views/event_placeholder_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_prize_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_scanner_view.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_carousel_section.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_header_widget.dart';
@@ -41,9 +43,7 @@ class EventView extends ConsumerWidget {
                 onOpenPrize: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const EventPlaceholderView(
-                        title: 'Hadiah & Menu Event',
-                      ),
+                      builder: (_) => const EventPrizeView(),
                     ),
                   );
                 },
@@ -53,6 +53,8 @@ class EventView extends ConsumerWidget {
                     ? EventListSection(
                         locations: state.locations,
                         currentUserEntry: state.currentUserEntry,
+                        isEventCompleted:
+                            state.activeBabak.status == EventStatus.completed,
                         onScan: (loc) {
                           Navigator.of(context).push(
                             MaterialPageRoute(
@@ -65,9 +67,7 @@ class EventView extends ConsumerWidget {
                         onOpenLeaderboard: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => const EventPlaceholderView(
-                                title: 'Papan Peringkat',
-                              ),
+                              builder: (_) => const EventLeaderboardView(),
                             ),
                           );
                         },
@@ -75,6 +75,8 @@ class EventView extends ConsumerWidget {
                     : EventCarouselSection(
                         locations: state.locations,
                         initialIndex: state.selectedLocationIndex,
+                        isEventCompleted:
+                            state.activeBabak.status == EventStatus.completed,
                         onPageChanged: (idx) {
                           if (idx >= 0 && idx < state.locations.length) {
                             viewModel.selectLocation(state.locations[idx].id);

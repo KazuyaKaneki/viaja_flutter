@@ -229,24 +229,153 @@ Berdasarkan kesepakatan langsung dengan pengguna:
 
 ## 9. Aturan Penetapan Pemenang & Bonus XP Event
 
-### a. Penetapan Pemenang Grand Prize (Opsi A — Klaim Tercepat)
-1. **Pemenang Grand Prize**: Peserta pertama yang berhasil mengklaim kunci pos event (waktu `claimedAt` paling awal di antara seluruh pemegang kunci).
-2. **Pemegang Kunci Lainnya**: Peserta yang berhasil mengklaim kunci pos lain (maksimal 1 kunci per peserta, total 3 pemegang kunci).
-3. **Hadiah Hiburan**: Diberikan kepada 2 pemegang kunci lainnya yang bukan pemenang Grand Prize *(catatan: klausul ini ditambahkan atas keputusan desain, tidak ada di Figma)*.
-4. **Peserta 0 Kunci**: Peserta yang belum mengklaim kunci tetap tampil di klasemen sebagai "0 Kunci" dengan peringkat berbasis urutan pendaftaran/waktu aktivitas dan `claimedAt == null`.
+### a. Penetapan Pemenang Grand Prize (Durasi Penyelesaian Tercepat)
+1. **Kepemilikan Kunci**: Setiap peserta dapat mengklaim hingga 3 kunci (1 kunci per pos per peserta). Status pos bersifat per-pengguna, bukan global.
+2. **Pemenang Grand Prize**: Peserta yang berhasil mengumpulkan ketiga kunci dengan durasi penyelesaian terpendek.
+   - `Durasi = waktu klaim kunci ketiga - waktu klaim kunci pertama`.
+   - Tie-break durasi sama: Peserta yang mengklaim kunci ketiga lebih awal menang.
+3. **Waktu Penetapan**: Pemenang resmi ditetapkan saat periode event berakhir (`EventStatus.completed`). Jika event berakhir tanpa ada peserta yang mengumpulkan 3 kunci, maka **tidak ada pemenang Grand Prize** (status chip: "Tidak Ada Pemenang").
+4. **Urutan Klasemen (Deterministik)**:
+   - Jumlah kunci terbanyak.
+   - Peserta 3 kunci: durasi penyelesaian tercepat, lalu waktu klaim ke-3 lebih awal.
+   - Peserta 1-2 kunci: waktu klaim kunci terakhir lebih awal.
+   - Peserta 0 kunci: urutan pendaftaran/aktivitas deterministik (`explorerOrder`), dengan pengguna "Kamu" tetap di peringkat #18.
 
-### b. Skema Bonus XP Saat Event Selesai
-Pemenang resmi ditetapkan ketika status event berubah menjadi `EventStatus.completed` (seluruh 3 kunci telah diklaim ATAU periode babak berakhir). Bonus XP diklaim satu kali per peserta melalui metode repository `claimEventXpBonus()`:
+### b. Butir Ketentuan & Mekanisme Event (`EventKetentuanDialog`)
+Dialog ketentuan modal menampilkan 4 butir resmi:
+1. **Butir 1: Sistem 1 Kunci per Destinasi** (Figma) — Setiap pos destinasi menyediakan 1 kunci digital unik setelah pemindaian QR fisik atau input kode manual.
+2. **Butir 2: Batas Waktu Babak** (Figma) — Periode babak berlangsung dari 10 Okt s.d. 24 Okt 2026. Semua klaim di luar batas waktu tidak dihitung.
+3. **Butir 3: Penentuan Pemenang Grand Prize** (Figma) — Peserta dengan 3 kunci dan durasi penyelesaian tercepat berhak atas Jersey Real Madrid bertanda tangan.
+4. **Butir 4: Hadiah Hiburan untuk Pemegang Kunci** (**Catatan: Tidak ada di Figma — Keputusan Desain Tambahan**) — Peserta pemegang kunci yang belum meraih Grand Prize tetap mendapatkan hadiah hiburan penjelajah serta bonus XP spesial.
 
-| Peran Peserta (`EventParticipantRole`) | Syarat Status | Bonus XP | Keterangan |
-|---|---|---|---|
-| **Pemenang Grand Prize** (`winner`) | Pemegang kunci dengan `claimedAt` tercepat | **+500 XP** | Berhak atas Grand Prize & bonus XP tertinggi |
-| **Pemegang Kunci Lainnya** (`keyHolder`) | Memegang 1 kunci pos selain pemenang | **+300 XP** | Hadiah apresiasi penakluk pos |
-| **Peserta Biasa** (`participant`) | Pernah mencoba memindai pos namun tanpa kunci | **+100 XP** | Bonus partisipasi penjelajah |
-| **Non-Peserta** (`nonParticipant`) | Belum pernah berinteraksi dengan pos event | **0 XP** | Tidak mendapatkan bonus |
+### c. Tombol & Antarmuka Klaim XP (`EventPrizeView`)
+- **Status Desain**: (**Catatan: Tidak ada di Figma — Keputusan Desain Tambahan**)
+- **Satu Istilah Tombol**: Tombol menggunakan satu istilah tetap **"Klaim XP"** (bukan "Klaim Bonus XP").
+- **4 Status Tombol**:
+  1. *Non-Peserta*: Dinonaktifkan (`disabled`) dengan label "Hanya untuk peserta event".
+  2. *Event Berjalan*: Dinonaktifkan (`disabled`) dengan label "Tersedia setelah event berakhir".
+  3. *Event Selesai & Berhak*: Aktif (`enabled`) dengan label "Klaim XP" bergradien cyan-biru.
+  4. *Sudah Diklaim*: Dinonaktifkan (`disabled`) dengan label "XP Sudah Diklaim".
+- **Skema Perolehan Bonus XP**:
+  - **Pemenang Grand Prize** (`winner`): **+500 XP**
+  - **Pemegang Kunci Lainnya** (`keyHolder`): **+300 XP**
+  - **Peserta Biasa** (`participant`): **+100 XP** (terbentuk dari percobaan memindai pos walau tanpa kunci)
+  - **Non-Peserta** (`nonParticipant`): **0 XP**
+- **Umpan Balik Dialog**: Menampilkan modal dialog dengan ikon bolt amber, judul "Bonus XP Berhasil Diklaim!", dan pesan spesifik nilai XP (misal: "Selamat! Kamu mendapatkan bonus +300 XP.").
 
-### c. Rencana Implementasi Antarmuka Bonus XP
-- **Tahap 4**: Antarmuka visual tombol klaim bonus XP ("Klaim Bonus XP") dan status kartu pemenang diimplementasikan pada layar `EventPrizeView`.
-- **Tahap 5**: Sinkronisasi penambahan bonus XP ke profil pengguna bersama, hero card Home, dan Hub Misi.
+### d. Titik Sambung `addXp` untuk Tahap 5
+Ketika penjelajah mengetuk tombol "Klaim XP", `viewModel.claimEventXpBonus()` mengembalikan objek `EventBonusClaimResult(xpAwarded: int, isSuccess: true, ...)`.
+- **Nama Method / Provider Titik Sambung**:
+  Pada Tahap 5, nilai `result.xpAwarded` akan diteruskan ke provider profil pengguna / Home state:
+  ```dart
+  // Contoh titik sambung di Tahap 5:
+  ref.read(userProfileProvider.notifier).addXp(result.xpAwarded);
+  // Atau callback antar-layar:
+  onXpClaimed?.call(result.xpAwarded);
+  ```
+  Titik ini akan memperbarui tampilan XP di `HomeHeaderWidget` (yang saat ini berstatus statis `4.200/5.000 XP`) dan widget misi harian di Home serta Hub Misi.
+
+### e. Sistem Menu Demo Interaktif (`EventDemoScenario`)
+Untuk memfasilitasi presentasi langsung tanpa memerlukan kompilasi ulang (*hot restart*) maupun modifikasi baris kode, modul Event dilengkapi sistem skenario demo terprogram:
+
+- **Lokasi Menu**: Menyatu pada widget pill pemilih state di pojok kanan bawah layar Home (`main_navigation_scaffold.dart`).
+- **Cara Membuka & Menggunakan**:
+  1. Buka tab Home (ikon rumah).
+  2. Ketuk pill melayang di kanan bawah untuk membuka menu dropdown.
+  3. Bagian bawah dropdown memuat **"DEMO EVENT"** dengan 9 pilihan skenario dan 1 aksi reset.
+  4. Ketuk salah satu skenario; seluruh tampilan modul Event (`EventView`, `EventLeaderboardView`, `EventPrizeView`) langsung memperbarui diri secara instan dan reaktif.
+  5. Ketuk **"↺ Reset Event ke Awal"** untuk mengembalikan semua data ke skenario permulaan.
+
+### f. Inventaris 9 Skenario Demo Event
+
+| No | Skenario (`EventDemoScenario`) | Status Babak | Kondisi Kunci "Kamu" | Peringkat "Kamu" | Peran Peserta | Tombol "Klaim XP" | Puncak Klasemen |
+|---|---|---|---|---|---|---|---|
+| 1 | `awal` | Berjalan | 0 Kunci (semua pos tersedia) | #18 | `nonParticipant` | Dinonaktifkan ("Tersedia setelah event berakhir") | Nadira Putri (#1, Peluang Tertinggi) |
+| 2 | `satuKunci` | Berjalan | 1 Kunci (Ijen diklaim) | #2 | `keyHolder` | Dinonaktifkan ("Tersedia setelah event berakhir") | Nadira Putri (#1, Peluang Tertinggi) |
+| 3 | `duaKunci` | Berjalan | 2 Kunci (Ijen & Kumbolo diklaim) | #1 | `keyHolder` | Dinonaktifkan ("Tersedia setelah event berakhir") | Kamu (#1, Peluang Tertinggi) |
+| 4 | `tigaKunci` | Berjalan | 3 Kunci (semua pos diklaim) | #1 (durasi 9 jam) | `winner` | Dinonaktifkan ("Tersedia setelah event berakhir") | Kamu (#1, Peluang Tertinggi) |
+| 5 | `selesaiPeserta` | Selesai | 0 Kunci (mencoba scan tanpa kunci) | #18 | `participant` | Aktif (+100 XP) | Nadira Putri (#1, Tidak Ada Pemenang) |
+| 6 | `selesaiPemegangKunci` | Selesai | 1 Kunci (Ijen diklaim) | #2 | `keyHolder` | Aktif (+300 XP) | Nadira Putri (#1, Tidak Ada Pemenang) |
+| 7 | `selesaiPemenang` | Selesai | 3 Kunci (semua pos diklaim) | #1 (durasi 9 jam) | `winner` | Aktif (+500 XP) | Kamu (#1, Pemenang Grand Prize) |
+| 8 | `selesaiTanpaPemenang` | Selesai | 0 Kunci (tidak ada peserta 3 kunci) | #18 | `nonParticipant` | Dinonaktifkan ("Hanya untuk peserta event") | Nadira Putri (#1, Tidak Ada Pemenang) |
+| 9 | `selesaiXpSudahDiklaim` | Selesai | 3 Kunci | #1 | `winner` | Dinonaktifkan ("XP Sudah Diklaim") | Kamu (#1, Pemenang Grand Prize) |
+
+### g. Pengendalian Visibilitas Menu Saat Presentasi & Mode Rilis
+- **File Konfigurasi**: `lib/core/config/demo_config.dart`.
+- **Perilaku di Mode Rilis**: Menggunakan pengecekan `kDebugMode`. Pada build rilis (`flutter run --release` atau `flutter build apk --release`), menu demo secara otomatis **100% tidak ada dan tidak dirender**.
+- **Cara Menyembunyikan Saat Presentasi Bersih**:
+  Jika presenter menginginkan tampilan layar yang bersih tanpa pill melayang saat mendemokan alur normal, cukup ubah satu konstanta di `demo_config.dart`:
+  ```dart
+  static const bool enableDemoMenu = false;
+  ```
+  Pill akan langsung hilang dari tampilan antarmuka. Ubah kembali ke `true` untuk memunculkannya kembali.
+
+### h. Penolakan Klaim Saat Event Selesai & Tampilan Waktu di Klasemen
+1. **Penolakan Klaim Saat Event Berakhir**:
+   - Status validasi baru: `EventValidationStatus.eventEnded`.
+   - Ketika status event adalah `EventStatus.completed`, pemanggilan `validateCode` maupun `simulateQrScan` langsung ditolak di awal sebelum pengecekan kode, sehingga kode yang valid sekalipun ditolak.
+   - Percobaan memindai setelah event berakhir **TIDAK** menandai peran pengguna sebagai `participant` dan tidak mengubah state apa pun.
+   - Tombol "SCAN CODE" pada Carousel dan tombol "SCAN" pada List otomatis dinonaktifkan (`disabled`) dengan label teks **"Event Berakhir"**.
+   - Jika pemindai atau dialog kode manual dibuka sebelum event selesai lalu divalidasi setelah selesai, modal sheet menampilkan ikon `Icons.event_busy_rounded`, judul "Event Sudah Berakhir", serta tombol "Kembali ke Daftar Pos" yang menutup modal dan scanner kembali ke daftar pos.
+   - Skenario demo `selesaiPeserta` tetap menghasilkan peran `participant` karena peran tersebut disiapkan langsung oleh skenario demo, bukan dari percobaan scan pasca-event.
+
+2. **Tampilan Waktu Penyelesaian & Klaim di Klasemen**:
+   - Format durasi distandarisasi menggunakan format ringkas `"${hours}j ${minutes}m"` (misal: `"9j 12m"`).
+   - Format waktu klaim terakhir untuk 1–2 kunci menggunakan `"${day} ${month} ${hour}:${minute}"` (misal: `"10 Okt 06:15"`).
+   - Penjelajah dengan 0 kunci tidak menampilkan waktu (tanpa subtitle waktu).
+   - Ketentuan ini diterapkan seragam pada 3 tempat:
+     - **Podium 3 Besar** (`EventLeaderboardPodiumWidget`): Teks durasi/waktu muncul di bawah jumlah kunci.
+     - **Baris Klasemen** (`EventLeaderboardRowWidget`): Ditampilkan pada kolom kanan bersama progres kunci (misal: `3/3 · 9j 12m` atau `1/3 · 10 Okt 06:15`).
+     - **Baris Melayang "Kamu"** (`EventLeaderboardView._buildStickyUserBar`): Ditampilkan di bawah jumlah kunci "Kamu".
+
+### i. Tahap 5: Provider XP Bersama & Sinkronisasi Modul Event di Home dan Hub Misi
+
+1. **Provider XP Bersama (Single Source of Truth)**:
+   - File model domain: `lib/features/home/domain/models/user_progress.dart`.
+   - File state management: `lib/features/home/presentation/view_models/user_progress_view_model.dart` (`userProgressProvider`).
+   - Konstanta bernama sentral:
+     - `initialUserLevel = 14`
+     - `initialCurrentXp = 4200`
+     - `initialNextLevelXp = 5000`
+     - `initialWeeklyXp = 880`
+     - `xpPerLevelIncrement = 1000`
+     - `weeklyTierTargetXp = 1200`
+     - `xpPerKey = 400`
+   - Formula kenaikan level: `nextLevelXp = 5000 + (level - 14) * 1000`. Jika `currentXp` melampaui `nextLevelXp`, level naik bertahap dan sisa XP terbawa ke level baru.
+   - Poin XP mingguan (`weeklyXp`) bertambah serentak dengan total XP.
+   - Teks pencapaian target liga mingguan (>= 1.200 XP): `"Promosi ke Liga Emas tercapai! · reset 3 hari lagi"`. (Catatan: Liga di kartu tidak berpindah otomatis selama babak berjalan; ditandai sebagai keputusan desain terkonfirmasi).
+
+2. **Jalur Mutasi XP Tunggal**:
+   - Seluruh mutasi XP event berasal secara eksklusif dari `EventViewModel` memanggil `ref.read(userProgressProvider.notifier).addXp(...)`:
+     - Pemindaian/validasi kunci sukses: menambahkan `+400 XP` (`xpPerKey`).
+     - Klaim bonus event di `EventPrizeView`: menambahkan bonus sesuai peran (`+500 XP` winner, `+300 XP` keyHolder, `+100 XP` participant).
+     - Percobaan klaim berulang pada pos yang sama atau bonus yang sudah diklaim menghasilkan 0 XP tambahan.
+
+3. **Sinkronisasi Tampilan Home**:
+   - **Header Home** (`HomeHeaderWidget`):
+     - Badge avatar: dinamis mengikuti level (`Lvl ${userProgress.level}`).
+     - Progress bar XP: dinamis dari rasio level (`userProgress.levelProgressRatio`).
+     - Ringkasan XP: dinamis (`userProgress.formattedXpSummary`, misal `"4.200/5.000 XP"`).
+   - **Banner Hero Event** (`HomeEventBannerWidget`):
+     - Badge status: `"EVENT AKTIF"` (saat berjalan) atau `"EVENT SELESAI"` (saat berakhir).
+     - Timer label dan nilai: `"SISA WAKTU: 13h 13j"` / `"STATUS: Berakhir"`.
+     - Progres kunci: dinamis `N/3 kunci (N%)` dengan 3 segmen indikator.
+     - Tombol aksi: `"Lanjutkan Event"` (aktif) atau `"Lihat Hasil"` (selesai) membuka `EventView`.
+   - **Row Variasi Home Secondary V2** (`HomeSecondaryV2View`):
+     - Subtitle event dinamis: `"${eventState.userKeysCount}/3 kunci · sisa ${eventState.remainingTimeFormatted}"` atau `"${eventState.userKeysCount}/3 kunci · Event berakhir"`.
+
+4. **Sinkronisasi Tampilan Hub Misi** (`HubMisiView`):
+   - **Kartu Liga Gabungan**:
+     - Subtitle avatar: dinamis (`Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}`).
+     - Progress bar liga: dinamis (`userProgress.tierProgressRatio`).
+     - Teks status target liga: dinamis (`"${userProgress.formattedXpToNextTier} XP lagi ke Liga Emas · reset 3 hari lagi"` atau `"Promosi ke Liga Emas tercapai! · reset 3 hari lagi"`).
+     - Chip XP mingguan: dinamis (`"${userProgress.formattedWeeklyXp} XP minggu ini"`).
+   - **Kartu Hero Event Aktif**:
+     - Badge status: `"EVENT AKTIF"` atau `"EVENT SELESAI"`.
+     - Timer: dinamis dari `remainingTimeFormatted` (`"13h 13j"` atau `"Berakhir"`).
+     - Subtitle: `Eksplorasi sunrise point eksotis · N/3 kunci (N%)` atau `Eksplorasi sunrise point eksotis · N/3 kunci · Event berakhir`.
+     - Segmen progres: dinamis 3 segmen.
+     - Chip peringkat: dinamis `Peringkat #${eventState.currentUserEntry.rank}`.
+     - Tombol aksi: `"Lanjutkan Event"` atau `"Lihat Hasil"` terhubung langsung ke `openEventView(context)`.
 
 
