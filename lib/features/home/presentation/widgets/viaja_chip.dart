@@ -39,12 +39,15 @@ class ViajaChip extends StatelessWidget {
             Icon(icon, size: fontSize + 2, color: iconColor ?? textColor),
             const SizedBox(width: 3),
           ],
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w600,
-              color: textColor,
+          Flexible(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

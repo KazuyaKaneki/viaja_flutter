@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class SearchBackButton extends StatelessWidget {
-  const SearchBackButton({super.key});
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onPressed;
+
+  const SearchBackButton({
+    super.key,
+    this.padding = const EdgeInsets.only(left: 12),
+    this.onPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 12),
+      padding: padding,
       child: Align(
         alignment: Alignment.centerLeft,
         child: SizedBox(
@@ -17,7 +24,7 @@ class SearchBackButton extends StatelessWidget {
             color: AppColors.cardWhite,
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
-              onTap: () => Navigator.of(context).maybePop(),
+              onTap: onPressed ?? () => Navigator.of(context).maybePop(),
               borderRadius: BorderRadius.circular(10),
               child: const Icon(
                 Icons.arrow_back_rounded,

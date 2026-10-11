@@ -71,7 +71,7 @@ class HomeMainView extends StatelessWidget {
           ),
           const HomeFriendsWidget(),
           const HomeAlmostUnlockedWidget(),
-          const SizedBox(height: 100),
+          const SizedBox(height: 120),
         ],
       ),
     );

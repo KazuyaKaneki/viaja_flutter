@@ -10,6 +10,9 @@ class WelcomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final logoCircleSize = (screenWidth * 0.42).clamp(150.0, 180.0);
+
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -27,9 +30,9 @@ class WelcomeView extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const AppLogo(
+                      AppLogo(
                         variant: AppLogoVariant.noBackground,
-                        size: 140,
+                        size: logoCircleSize,
                       ),
                       const SizedBox(height: 16),
                       Text(

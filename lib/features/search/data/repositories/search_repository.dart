@@ -212,4 +212,11 @@ class SearchRepository {
   void addReview(DestinationReview review) {
     _reviews.insert(0, review);
   }
+
+  List<String> getPopularKeywords() => const [
+        'Borobudur',
+        'Pantai Kuta',
+        'Bromo Sunrise',
+        'Labuan Bajo',
+      ];
 }

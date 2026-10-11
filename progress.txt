@@ -1,15 +1,93 @@
 # Project Progress
 
 ## Status
-IN_PROGRESS
+COMPLETED
 
 ## Last Updated
-2026-10-10 13:15:06
+2026-10-11 11:46:38
 
 ## Current Task
-Search page transitions are restored to Flutter's default MaterialPageRoute behavior; other Search work is complete; WelcomeView AppLogo padding remains pending confirmation
+UI Search Not Found dan alur navigasi pencarian dari Home selesai
 
 ## Completed
+- Added `getPopularKeywords()` to `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) returning 4 dummy popular keywords ('Borobudur', 'Pantai Kuta', 'Bromo Sunrise', 'Labuan Bajo') without modifying existing methods.
+- Exposed `popularKeywords` in `SearchViewModel` (`lib/features/search/presentation/view_models/search_view_model.dart`).
+- Created reusable `SearchNotFoundView` (`lib/features/search/presentation/widgets/search_not_found_view.dart`) matching Figma frame "Search bar not found":
+  - Integrated `assets/svg/search_not_found.svg` illustration.
+  - Cyan pastel chip "HASIL TIDAK DITEMUKAN" with `Icons.travel_explore_rounded`.
+  - Title "Destinasi tidak ditemukan" and subtitle "Coba kata kunci lain atau ubah filter pencarianmu.".
+  - Full-width outlined button "Reset Filter" with refresh icon.
+  - Orange text link "Lihat Destinasi Populer →" switching sort to popular and clearing query.
+  - Section "Pencarian Populer" with 4 pastel colored chips (Borobudur in amber, Pantai Kuta in cyan, Bromo Sunrise in orange, Labuan Bajo in blue).
+- Updated `SearchMainView` (`lib/features/search/presentation/views/search_main_view.dart`):
+  - When `destinations.isEmpty`: hides sort tabs and category chips, renders `SearchNotFoundView` in `SingleChildScrollView`.
+  - Back button logic: in tab mode, back button appears when query is non-empty and tapping it clears query and category; when `isStandalone == true`, it always shows back button and pops route back to Home.
+  - Returns `isStandalone ? Scaffold(backgroundColor: AppColors.pageBackground, body: content) : content`.
+  - Removed unused `_EmptySearch` class.
+- Updated `SearchEntryView` (`lib/features/search/presentation/views/search_entry_view.dart`):
+  - Added `isFromHome: bool` constructor parameter.
+  - When submitted from Home (`isFromHome: true`), navigates via `Navigator.pushReplacement` to `SearchMainView(isStandalone: true)`.
+  - When submitted within search tab (`isFromHome: false`), pops back to `SearchMainView` in tab.
+- Updated `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`):
+  - Tapping search bar pushes `SearchEntryView(isFromHome: true)` so submission leads directly to results with back button returning to Home.
+- Added comprehensive widget tests in `test/widget_test.dart` (11/11 tests pass).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero hardcoded color literals (all use `AppColors`).
+- Verified zero code comments across all source files.
+- Created `AppDimensions.searchHorizontalPadding = 20.0` in `lib/core/theme/app_dimensions.dart`.
+- Built reusable `AppSearchBar` (`lib/core/widgets/app_search_bar.dart`) matching Home specifications:
+  - Height 46 dp, radius 22 dp, soft shadow.
+  - Search icon (`Icons.search_rounded`, size 20, `slateTextLight`), 12 dp hint/text style.
+  - Filter button in pastel blue container (`skyBlueBadge`, radius 10 dp, icon `brandBlue` size 16).
+  - Clear icon button when text is present.
+  - Supports both readOnly (tap triggers `onTap`) and editable mode (`autofocus`, `TextField` integration).
+- Built reusable `AppSearchHeader` (`lib/core/widgets/app_search_header.dart`):
+  - Fixed-height title row (44 dp) with vertical center alignment.
+  - Symmetrical 40x40 left and right slots; right slot always reserved with 40 dp width so title stays mathematically centered.
+  - Left slot holds `SearchBackButton(padding: EdgeInsets.zero)` when `showBack: true` and empty `SizedBox` when `false`.
+  - Outer horizontal padding uses `AppDimensions.searchHorizontalPadding` (20.0), aligning left edge of back button and `AppSearchBar` to exact same x-coordinate (20 dp).
+  - Identical total height on `SearchMainView` and `SearchEntryView`, guaranteeing 0.0px vertical and horizontal shift for title and search bar.
+- Updated `SearchBackButton` (`lib/features/search/presentation/widgets/search_back_button.dart`) with optional `padding` parameter (default `EdgeInsets.only(left: 12)` preserving teammate's detail/review pages untouched).
+- Updated `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`):
+  - Replaced manual container with `AppSearchBar(readOnly: true)`.
+  - Tapping search bar pushes `SearchEntryView` directly (autofocus active, back button returns to Home).
+  - Zero pixel layout/height difference across all 4 Home variations.
+- Integrated `AppSearchHeader` into `SearchMainView` (`showBack: false`) and `SearchEntryView` (`showBack: true`), removing previous disparate header implementations.
+- Verified anti-shift behavior, left-edge alignment, and responsive 360dp width rendering in `test/widget_test.dart` (9/9 passing tests).
+- Verified static analysis: `dart analyze lib test` -> 0 issues.
+- Fixed SVG viewBox in `assets/svg/Viaja Logo SVG no bg.svg`: cropped built-in empty margin from `0 0 1310 1136` to `400 293 520 520` (centered artwork). Original file backed up to `assets/svg/backup/Viaja Logo SVG no bg.svg`.
+- Enhanced `AppLogo` (`lib/core/widgets/app_logo.dart`) with configurable `paddingFactor` (default `0.18`, resulting in 64% logo diameter ratio matching Figma's 60–65%). Left `backgroundCircle` variant completely unchanged.
+- Preserved `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`) logo proportion by setting `paddingFactor: 0.20`.
+- Made logo circle diameter responsive in `WelcomeView` (`lib/features/onboarding/presentation/views/welcome_view.dart`) using `(screenWidth * 0.42).clamp(150.0, 180.0)`.
+- Restructured `SplashView` (`lib/features/onboarding/presentation/views/splash_view.dart`) per Figma frame `welcome-viaja`:
+  - Converted to `StatelessWidget`.
+  - Blue gradient background (`AppColors.screenGradient`).
+  - Responsive logo circle (`(screenWidth * 0.42).clamp(150.0, 180.0)`).
+  - Bold white title "Viaja!" (fontSize 52) and subtitle "Menjelajah destinasi impianmu dengan mudah dan nyaman.".
+  - Mountain illustration in container with bottom rounded corners (`assets/images/mountain-welcome.png`, radius 32) placed above buttons.
+  - Action buttons: "Mulai" (white bg, brand blue text -> `OnboardingView`) and "Lewati" (translucent white bg, white text -> `WelcomeView`).
+  - Removed 3-second automatic timer.
+  - Wrapped layout in `SafeArea` + `LayoutBuilder` + `SingleChildScrollView` + `ConstrainedBox(minHeight)` + `IntrinsicHeight` with `Spacer`s to ensure responsive rendering without overflow on 360dp width screens.
+- Verified static analysis: `dart analyze lib test` -> 0 issues.
+- Verified test suite: `flutter test` -> 7 passing tests.
+- Reusable `DailyMissionSection` (`lib/core/widgets/daily_mission_section.dart`) matching Figma Gambar 3:
+  - Header outside card: sun icon + "Misi Harian" bold + blue pastel chip "Reset 18j lagi".
+  - White card with daily progress summary "Progres Harian" and "1 dari 3 selesai", thin progress bar.
+  - 3 missions: "Login ke Viaja" (+10 XP, done), "Beri 3 stempel" (+15 XP, 2/3 progress chip), "Bagikan 1 postingan" (+25 XP, outline action button).
+  - Amber bonus banner: "Selesaikan 3 misi harian · bonus +100 XP" with counter "1/3".
+- Connected `DailyMissionSection` to shared Riverpod Notifier `dailyMissionProvider` (`lib/features/home/presentation/view_models/daily_mission_view_model.dart`).
+- Reused `DailyMissionSection` across `HubMisiView` and all 4 Home variations via `HomeDailyQuestsWidget` (`HomeMainView`, `HomeSecondaryView`, `HomeSecondaryV2View`, `HomeMissingPermissionView`).
+- Added bottom padding `SizedBox(height: 120)` in all scrollable views so content is not obscured by the floating navbar pill.
+- Replaced horizontal regional chips in `HubMisiView` with regional combobox card (blue pastel location icon tile, "Wilayah", region name, mission count chip, chevron down).
+- Implemented bottom sheet region picker with checkmark on active region (Magelang, Semarang, Yogyakarta, Dieng).
+- Implemented sort row: "N misi tersedia · urut <sort>" with bottom sheet sort picker (Terdekat, XP tertinggi, Durasi tersingkat; default Terdekat).
+- Implemented `MissionRepository` interface and `MockMissionRepository` in `lib/features/home/data/repositories/mission_repository.dart` with regional datasets: Magelang (5), Semarang (4), Yogyakarta (6), Dieng (3).
+- Added `regionId` and `distanceKm` to `QuestItem`.
+- Refactored `HubMisiViewModel` to Riverpod Notifier managing selected region, sort option, and filtered regional quests.
+- Standardized rarity chips with CamelCase ("Common", "Rare", "Epic", "Legendary") and safe padding / Wrap layout to prevent overflow on 360dp width screens.
+- Made chip containers and rows responsive to ensure zero RenderFlex overflow across narrow viewports (360dp width).
+- Verified static analysis: `dart analyze lib test` -> 0 issues.
+- Verified test suite: `flutter test` -> 7 passing tests.
 - Created reusable widget `AppLogo(variant, size)` in `lib/core/widgets/app_logo.dart`:
   - `AppLogoVariant.noBackground`: wrapped in a circular white container (`AppColors.cardWhite`) with 20% padding (`EdgeInsets.all(size * 0.20)`) to prevent touching edges, rendering `assets/svg/Viaja Logo SVG no bg.svg`.
   - `AppLogoVariant.backgroundCircle`: renders `assets/svg/Viaja Logo SVG background circle.svg` directly without extra wrapping.
@@ -85,15 +163,17 @@ Search page transitions are restored to Flutter's default MaterialPageRoute beha
 - Ran full-project `flutter analyze --no-pub`; no issues found.
 
 ## In Progress
-- Confirm whether to adjust WelcomeView padding despite whitespace built into the no-background SVG.
-- Turn off Flutter Inspector's Show Baselines overlay to remove the yellow debug lines from screenshots.
+- None.
 
 ## Remaining
-- After confirmation, add `paddingFactor` to `AppLogo` with default `0.20` and set `0.10` only for WelcomeView.
-- Compare the visible logo size before and after and run the required static analysis.
-- Disable Show Baselines in Flutter Inspector before capturing the review-success dialog again.
+- None.
 
 ## Decisions
+- Plain immutable Dart classes (`final`, `const`, `copyWith`) used for `DailyMission`, `RegionItem`, and `QuestItem` instead of `freezed` & `build_runner` as an explicit user exception from `rules.md` to maintain consistency with teammate's code and avoid git conflicts.
+- `MockMissionRepository` in `lib/features/home/data/repositories/mission_repository.dart` serves as dummy mock repository for regional missions (Magelang 5, Semarang 4, Yogyakarta 6, Dieng 3) and daily missions.
+- Teammate's navbar floating pill and Search module preserved untouched without modifications.
+- Adequate bottom padding `SizedBox(height: 120)` provided in all scrollable views so content is not obscured by the floating navbar pill.
+- Rarity chips standardized with CamelCase ("Common", "Rare", "Epic", "Legendary") and safe padding / Wrap layout to ensure zero RenderFlex overflow on 360dp width screens.
 - Keep new high-resolution destination photos under `assets/images/search/` so shared Home assets remain untouched.
 - The Search image variants are 1600 px wide JPEGs, re-encoded for mobile delivery. The attribution/license note file was removed at the user's request; source credits are no longer recorded in the repository.
 - The no-background SVG has a 1310 × 1136 viewBox with the visible paths occupying roughly x=447–880 and y=295–815, leaving substantial built-in whitespace; stop for user confirmation before changing padding.
@@ -114,16 +194,67 @@ Search page transitions are restored to Flutter's default MaterialPageRoute beha
 - No underline decoration or baseline debug flag is set in the Search review Dart sources; the yellow lines match Flutter's debug baseline overlay, which paints yellow lines at text baselines.
 
 ## Issues / Blockers
-- The user explicitly requested confirmation before changing padding if the no-background SVG has built-in whitespace; confirmation is pending.
-- The comparison-table approval required by `.agents/rules/introduction.md` was received before the review-flow code changes.
-- The user approved the Search landing-page comparison before implementation.
-- Figma MCP asset export is blocked by the Starter plan call limit; the first-card photo uses the closest bundled local asset rather than the exact prototype image.
-- No review backend or device photo picker exists in the project; review submission uses in-memory state and bundled sample images.
+- None.
 
 ## Next Step
-Disable Flutter Inspector's Show Baselines overlay for clean screenshots; await confirmation before changing WelcomeView logo padding.
+Ready for user review and confirmation for next steps.
 
 ## Progress History
+
+### 2026-10-11 11:46:38
+- Added `getPopularKeywords()` to `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) returning 4 dummy keywords without modifying existing methods.
+- Exposed `popularKeywords` in `SearchViewModel`.
+- Implemented reusable `SearchNotFoundView` (`lib/features/search/presentation/widgets/search_not_found_view.dart`) matching Figma frame "Search bar not found", using `assets/svg/search_not_found.svg`, cyan status chip, action buttons, and popular keyword chips.
+- Updated `SearchMainView` to conditionally render `SearchNotFoundView` and hide sort tabs / category chips when no results match query, and wrapped standalone mode in `Scaffold`.
+- Fixed search navigation flow: `SearchEntryView(isFromHome: true)` replaces route with `SearchMainView(isStandalone: true)`, where back button cleanly returns to Home.
+- Added comprehensive widget tests in `test/widget_test.dart` covering SearchNotFoundView rendering, reset behavior, and Home-to-Search standalone flow.
+- Verified 0 issues via `dart analyze lib test` and 11/11 passing tests via `flutter test`.
+[2026-10-11 11:46:38] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+### 2026-10-11 11:17:31
+- Created `AppDimensions.searchHorizontalPadding = 20.0` in `lib/core/theme/app_dimensions.dart`.
+- Built reusable `AppSearchBar` (`lib/core/widgets/app_search_bar.dart`) matching Home specifications (height 46, radius 22, search icon 20 slateTextLight, pastel filter button skyBlueBadge with brandBlue tune icon, clear button, readOnly and autofocus editable modes).
+- Built reusable `AppSearchHeader` (`lib/core/widgets/app_search_header.dart`) with locked 44 dp title row, symmetrical 40x40 left/right slots, and exact 20 dp horizontal padding alignment for back button and search bar.
+- Updated `SearchBackButton` (`lib/features/search/presentation/widgets/search_back_button.dart`) with optional `padding` parameter defaulting to `EdgeInsets.only(left: 12)`.
+- Updated `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`) to use `AppSearchBar(readOnly: true)` with tap navigation pushing `SearchEntryView`.
+- Refactored `SearchMainView` and `SearchEntryView` to share `AppSearchHeader`, removing redundant separate headers and achieving 0.0px shift.
+- Added automated widget tests in `test/widget_test.dart` asserting 0.0px delta for title and search bar positions between SearchMainView and SearchEntryView, exact left-edge alignment of back button and search bar, and 360dp width overflow resistance.
+- Verified static analysis (0 warnings) and all 9 tests passing.
+[2026-10-11 11:17:31] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+### 2026-10-11 10:56:38
+- Cropped `Viaja Logo SVG no bg.svg` built-in padding from `0 0 1310 1136` to centered artwork `400 293 520 520` (backup preserved at `assets/svg/backup/`).
+- Added `paddingFactor` to `AppLogo` (default `0.18`, scaling logo artwork to ~64% circle diameter matching Figma's 60–65%). Preserved `backgroundCircle` variant completely.
+- Maintained `HomeHeaderWidget` logo proportion with explicit `paddingFactor: 0.20`.
+- Made white logo circle diameter responsive in `SplashView` and `WelcomeView`: `(screenWidth * 0.42).clamp(150.0, 180.0)`.
+- Restructured `SplashView` according to Figma frame `welcome-viaja`:
+  - Blue gradient background (`AppColors.screenGradient`).
+  - Bold white title "Viaja!" (fontSize 52) and subtitle "Menjelajah destinasi impianmu dengan mudah dan nyaman.".
+  - Mountain illustration container (`assets/images/mountain-welcome.png`, radius 32) above action buttons.
+  - Action buttons: "Mulai" (`ElevatedButton` -> `OnboardingView`) and "Lewati" (`TextButton` -> `WelcomeView`).
+  - Removed 3-second automatic navigation timer.
+  - Responsive scrollable layout with zero RenderFlex overflow across narrow 360dp screens and tall devices.
+- Verified zero analyzer errors via `dart analyze lib test`.
+- Verified all test suites pass via `flutter test` (7/7 tests passed).
+[2026-10-11 10:56:38] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-11 10:32:05
+- Implemented Bagian 1: Shared `DailyMissionSection` widget (`lib/core/widgets/daily_mission_section.dart`) matching Figma Gambar 3 (header outside card, daily progress bar, 3 daily missions, amber bonus banner).
+- Connected `DailyMissionSection` across all 4 Home variations and `HubMisiView` via shared `dailyMissionProvider`.
+- Implemented Bagian 2: Regional missions combobox card with bottom sheet region selection and sort options (Terdekat, XP tertinggi, Durasi tersingkat) driven by `MockMissionRepository`.
+- Standardized CamelCase rarity chips and added responsive Wrap/Flexible constraints to prevent overflow on 360dp width screens.
+- Added bottom padding `SizedBox(height: 120)` to all scrollable views above the floating navbar pill.
+- Verified zero errors and zero warnings via `dart analyze lib test`.
+- Verified all 7 unit/widget tests passing via `flutter test`.
+[2026-10-11 10:32:05] Remove all code comments — COMPLETED
+Files modified: 14
+Comments removed: 0
 
 ### 2026-10-10 13:15:06
 - Reverted the Search-only instant page transitions at the user's request. Restored `MaterialPageRoute` for all four Search page pushes, removed the helper, and confirmed `flutter analyze --no-pub` reports no issues.

@@ -1,5 +1,6 @@
 enum MissionDifficulty { easy, medium, hard }
 enum MissionRarity { common, rare, epic, legendary }
+enum MissionSortOption { nearest, highestXp, shortestDuration }
 
 class QuestItem {
   final String id;
@@ -16,6 +17,8 @@ class QuestItem {
   final int waypointCount;
   final MissionDifficulty difficulty;
   final int? requiredLevel;
+  final String regionId;
+  final double distanceKm;
 
   const QuestItem({
     required this.id,
@@ -32,6 +35,8 @@ class QuestItem {
     required this.waypointCount,
     required this.difficulty,
     this.requiredLevel,
+    this.regionId = 'magelang',
+    this.distanceKm = 0.0,
   });
 
   bool isLocked(int userLevel) {
@@ -54,6 +59,8 @@ class QuestItem {
     int? waypointCount,
     MissionDifficulty? difficulty,
     int? requiredLevel,
+    String? regionId,
+    double? distanceKm,
   }) {
     return QuestItem(
       id: id ?? this.id,
@@ -70,6 +77,8 @@ class QuestItem {
       waypointCount: waypointCount ?? this.waypointCount,
       difficulty: difficulty ?? this.difficulty,
       requiredLevel: requiredLevel ?? this.requiredLevel,
+      regionId: regionId ?? this.regionId,
+      distanceKm: distanceKm ?? this.distanceKm,
     );
   }
 
@@ -90,7 +99,9 @@ class QuestItem {
         other.durationMinutes == durationMinutes &&
         other.waypointCount == waypointCount &&
         other.difficulty == difficulty &&
-        other.requiredLevel == requiredLevel;
+        other.requiredLevel == requiredLevel &&
+        other.regionId == regionId &&
+        other.distanceKm == distanceKm;
   }
 
   @override
@@ -109,5 +120,7 @@ class QuestItem {
         waypointCount,
         difficulty,
         requiredLevel,
+        regionId,
+        distanceKm,
       );
 }

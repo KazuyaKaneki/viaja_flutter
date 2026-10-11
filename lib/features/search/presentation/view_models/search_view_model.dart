@@ -235,6 +235,8 @@ class SearchViewModel extends Notifier<SearchState> {
         'Ranu Kumbolo & Semeru',
       ];
 
+  List<String> get popularKeywords => _repository.getPopularKeywords();
+
   void submitSearch(String value) {
     final query = value.trim();
     if (query.isEmpty) return;

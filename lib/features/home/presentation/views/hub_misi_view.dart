@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/daily_mission_section.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -21,7 +22,7 @@ class HubMisiView extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppColors.transparent,
         automaticallyImplyLeading: false,
         title: Text(
           'Hub Misi',
@@ -40,10 +41,10 @@ class HubMisiView extends ConsumerWidget {
             _buildTwoWeeklyStatCards(),
             _buildActiveEventCard(state),
             _buildOngoingMissionCard(),
-            _buildDailyQuestsCard(),
-            _buildRegionalMissionsSection(state, viewModel),
+            const DailyMissionSection(),
+            _buildRegionalMissionsSection(context, state, viewModel),
             _buildCompletedMissionsSection(),
-            const SizedBox(height: 100),
+            const SizedBox(height: 120),
           ],
         ),
       ),
@@ -177,12 +178,16 @@ class HubMisiView extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 2),
                         ),
-                        Text(
-                          '#7 dari 30 penjelajah',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.tierSilverText,
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '#7 dari 30 penjelajah',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.tierSilverText,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -271,12 +276,15 @@ class HubMisiView extends ConsumerWidget {
                       const Icon(Icons.navigation_rounded,
                           color: AppColors.statMintIcon, size: 16),
                       const SizedBox(width: 6),
-                      Text(
-                        'Jarak tempuh',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.statMintText,
+                      Expanded(
+                        child: Text(
+                          'Jarak tempuh',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.statMintText,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -318,12 +326,15 @@ class HubMisiView extends ConsumerWidget {
                       const Icon(Icons.local_fire_department_rounded,
                           color: AppColors.statPeachIcon, size: 16),
                       const SizedBox(width: 6),
-                      Text(
-                        'Streak',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.statPeachText,
+                      Expanded(
+                        child: Text(
+                          'Streak',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.statPeachText,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -372,7 +383,7 @@ class HubMisiView extends ConsumerWidget {
             children: [
               ViajaChip(
                 label: 'EVENT AKTIF',
-                backgroundColor: Colors.transparent,
+                backgroundColor: AppColors.transparent,
                 textColor: AppColors.streakOrange,
                 fontSize: 10,
                 border: Border.all(color: AppColors.streakOrange, width: 1),
@@ -432,7 +443,9 @@ class HubMisiView extends ConsumerWidget {
             }),
           ),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
               ViajaChip(
                 label: '+1.200 XP',
@@ -442,7 +455,6 @@ class HubMisiView extends ConsumerWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
-              const SizedBox(width: 6),
               ViajaChip(
                 label: 'Lencana Cahaya Timur · Epic',
                 backgroundColor: AppColors.missionPurplePastel,
@@ -457,21 +469,27 @@ class HubMisiView extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.emoji_events_rounded,
-                      color: AppColors.rewardAmber, size: 16),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Peringkat ${state.eventRank}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.cardWhite.withValues(alpha: 0.85),
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(Icons.emoji_events_rounded,
+                        color: AppColors.rewardAmber, size: 16),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        'Peringkat ${state.eventRank}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.cardWhite.withValues(alpha: 0.85),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: () {},
                 icon: const Icon(Icons.play_arrow_rounded,
@@ -524,12 +542,16 @@ class HubMisiView extends ConsumerWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
-              Text(
-                'Tantangan #01',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.slateTextMuted,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Tantangan #01',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.slateTextMuted,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -631,7 +653,7 @@ class HubMisiView extends ConsumerWidget {
                 ),
               ),
               ViajaChip(
-                label: 'LEGENDARY',
+                label: 'Legendary',
                 backgroundColor: AppColors.rarityLegendaryPastel,
                 textColor: AppColors.rarityLegendaryText,
                 fontSize: 9,
@@ -670,239 +692,8 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
-  Widget _buildDailyQuestsCard() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Misi Harian',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
-                ),
-              ),
-              Text(
-                'Reset 18j lagi',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: AppColors.slateTextMuted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Progres Harian',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: AppColors.slateTextMuted,
-                ),
-              ),
-              Text(
-                '1 dari 3 selesai',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: const LinearProgressIndicator(
-              value: 0.33,
-              minHeight: 4,
-              backgroundColor: AppColors.slateDivider,
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _buildMissionItem(
-            title: 'Login ke Viaja',
-            subtitle: 'Masuk ke aplikasi hari ini',
-            xp: '+10 XP',
-            tileIcon: Icons.login_rounded,
-            tileColor: AppColors.brandBluePastel,
-            tileIconColor: AppColors.brandBlue,
-            isDone: true,
-          ),
-          const Divider(height: 16, color: AppColors.slateDivider),
-          _buildMissionItem(
-            title: 'Beri 3 stempel',
-            subtitle: 'Beri stempel di postingan penjelajah lain',
-            xp: '+15 XP',
-            tileIcon: Icons.favorite_rounded,
-            tileColor: AppColors.socialPinkPastel,
-            tileIconColor: AppColors.socialPink,
-            progress: '2/3',
-            isDone: false,
-          ),
-          const Divider(height: 16, color: AppColors.slateDivider),
-          _buildMissionItem(
-            title: 'Bagikan 1 postingan',
-            subtitle: 'Ceritakan perjalananmu ke Feeds',
-            xp: '+25 XP',
-            tileIcon: Icons.share_rounded,
-            tileColor: AppColors.infoCyanPastel,
-            tileIconColor: AppColors.infoCyanDark,
-            isDone: false,
-            buttonText: 'Bagikan',
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.rewardAmberPastel,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.rewardAmberBorder),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.card_giftcard_rounded,
-                    color: AppColors.rewardAmberDark, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Selesaikan 3 misi harian · bonus +100 XP',
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.rewardAmberText,
-                    ),
-                  ),
-                ),
-                Text(
-                  '1/3',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.rewardAmberText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMissionItem({
-    required String title,
-    required String subtitle,
-    required String xp,
-    required IconData tileIcon,
-    required Color tileColor,
-    required Color tileIconColor,
-    bool isDone = false,
-    String? progress,
-    String? buttonText,
-  }) {
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: tileColor,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(tileIcon, size: 16, color: tileIconColor),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDone
-                      ? AppColors.slateTextMuted
-                      : AppColors.slateTextDark,
-                  decoration: isDone ? TextDecoration.lineThrough : null,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: AppColors.slateTextLight,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (progress != null) ...[
-          ViajaChip(
-            label: progress,
-            backgroundColor: AppColors.socialPinkPastel,
-            textColor: AppColors.socialPinkText,
-            fontSize: 10,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          ),
-          const SizedBox(width: 6),
-        ],
-        if (buttonText != null)
-          SizedBox(
-            height: 28,
-            child: OutlinedButton(
-              onPressed: () {},
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.brandBlue),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-              ),
-              child: Text(
-                buttonText,
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
-                ),
-              ),
-            ),
-          )
-        else
-          ViajaChip(
-            label: xp,
-            backgroundColor: AppColors.rewardAmberPastel,
-            textColor: AppColors.rewardAmberText,
-            fontSize: 10,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          ),
-        if (isDone) ...[
-          const SizedBox(width: 6),
-          const Icon(Icons.check_circle_rounded,
-              size: 18, color: AppColors.successGreen),
-        ],
-      ],
-    );
-  }
-
   Widget _buildRegionalMissionsSection(
-      HubMisiState state, HubMisiViewModel viewModel) {
+      BuildContext context, HubMisiState state, HubMisiViewModel viewModel) {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Column(
@@ -910,69 +701,141 @@ class HubMisiView extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Text(
+              'Misi di Wilayah Ini',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateTextDark,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 20.0),
+            child: InkWell(
+              onTap: () => _showRegionBottomSheet(context, state, viewModel),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14.0, vertical: 12.0),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.slateBorder),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.brandBluePastel,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        color: AppColors.brandBlue,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Wilayah',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
+                          Text(
+                            state.selectedRegion.name,
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.slateTextDark,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    ViajaChip(
+                      label: '${state.regionalQuests.length} misi',
+                      backgroundColor: AppColors.brandBluePastel,
+                      textColor: AppColors.brandBlue,
+                      fontSize: 11,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.slateTextMuted,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Misi di Wilayah Ini',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                Expanded(
+                  child: Text(
+                    '${state.regionalQuests.length} misi tersedia · urut ${viewModel.getSortLabel(state.selectedSort).toLowerCase()}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Text(
-                  'Magelang, Jawa Tengah · 5 misi tersedia',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => _showSortBottomSheet(context, state, viewModel),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.slateBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          viewModel.getSortLabel(state.selectedSort),
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 34,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              itemCount: state.regions.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final isSelected = index == state.selectedRegionIndex;
-                return InkWell(
-                  onTap: () => viewModel.selectRegion(index),
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.brandBlue
-                          : AppColors.slateDivider,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Center(
-                      child: Text(
-                        state.regions[index],
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.cardWhite
-                              : AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -986,6 +849,214 @@ class HubMisiView extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _showRegionBottomSheet(
+      BuildContext context, HubMisiState state, HubMisiViewModel viewModel) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.slateBorderLight,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Pilih Wilayah',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...state.regions.map((region) {
+                  final isSelected = region.id == state.selectedRegion.id;
+                  return InkWell(
+                    onTap: () {
+                      viewModel.selectRegion(region);
+                      Navigator.of(ctx).pop();
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.brandBluePastel.withValues(alpha: 0.5)
+                            : AppColors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.brandBlue
+                              : AppColors.slateBorder,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_rounded,
+                            size: 20,
+                            color: isSelected
+                                ? AppColors.brandBlue
+                                : AppColors.slateTextMuted,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              region.name,
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppColors.brandBlue
+                                    : AppColors.slateTextDark,
+                              ),
+                            ),
+                          ),
+                          ViajaChip(
+                            label: '${region.missionCount} misi',
+                            backgroundColor: isSelected
+                                ? AppColors.brandBluePastel
+                                : AppColors.slateDivider,
+                            textColor: isSelected
+                                ? AppColors.brandBlue
+                                : AppColors.slateTextMuted,
+                            fontSize: 10,
+                          ),
+                          if (isSelected) ...[
+                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.check_rounded,
+                              size: 18,
+                              color: AppColors.brandBlue,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showSortBottomSheet(
+      BuildContext context, HubMisiState state, HubMisiViewModel viewModel) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.slateBorderLight,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Urutkan Misi',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...MissionSortOption.values.map((sortOpt) {
+                  final isSelected = sortOpt == state.selectedSort;
+                  return InkWell(
+                    onTap: () {
+                      viewModel.setSortOption(sortOpt);
+                      Navigator.of(ctx).pop();
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.brandBluePastel.withValues(alpha: 0.5)
+                            : AppColors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.brandBlue
+                              : AppColors.slateBorder,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              viewModel.getSortLabel(sortOpt),
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppColors.brandBlue
+                                    : AppColors.slateTextDark,
+                              ),
+                            ),
+                          ),
+                          if (isSelected)
+                            const Icon(
+                              Icons.check_rounded,
+                              size: 18,
+                              color: AppColors.brandBlue,
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -1069,7 +1140,9 @@ class HubMisiView extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
                   children: [
                     ViajaChip(
                       label: '${quest.waypointCount} waypoint',
@@ -1083,7 +1156,6 @@ class HubMisiView extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                     ),
-                    const SizedBox(width: 4),
                     ViajaChip(
                       label: viewModel.formatDuration(quest.durationMinutes),
                       backgroundColor: isLocked
@@ -1096,7 +1168,6 @@ class HubMisiView extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                     ),
-                    const SizedBox(width: 4),
                     _buildDifficultyChip(quest.difficulty, isLocked),
                   ],
                 ),
@@ -1140,6 +1211,7 @@ class HubMisiView extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: 4),
                       if (quest.badgeRarity != null) ...[
                         _buildRarityChip(quest.badgeRarity!),
                         const SizedBox(width: 4),
@@ -1148,13 +1220,14 @@ class HubMisiView extends ConsumerWidget {
                         label: '+${quest.xpReward} XP',
                         backgroundColor: AppColors.rewardAmberPastel,
                         textColor: AppColors.rewardAmberText,
-                        fontSize: 9,
+                        fontSize: 10,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 2),
+                            horizontal: 6, vertical: 2),
                       ),
+                      const SizedBox(width: 2),
                       const Icon(
                         Icons.chevron_right_rounded,
-                        size: 18,
+                        size: 16,
                         color: AppColors.slateTextLight,
                       ),
                     ],
@@ -1212,32 +1285,32 @@ class HubMisiView extends ConsumerWidget {
           label: 'Common',
           backgroundColor: AppColors.rarityCommonPastel,
           textColor: AppColors.rarityCommonText,
-          fontSize: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          fontSize: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionRarity.rare:
         return ViajaChip(
           label: 'Rare',
           backgroundColor: AppColors.rarityRarePastel,
           textColor: AppColors.rarityRareText,
-          fontSize: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          fontSize: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionRarity.epic:
         return ViajaChip(
           label: 'Epic',
           backgroundColor: AppColors.rarityEpicPastel,
           textColor: AppColors.rarityEpicText,
-          fontSize: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          fontSize: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
       case MissionRarity.legendary:
         return ViajaChip(
           label: 'Legendary',
           backgroundColor: AppColors.rarityLegendaryPastel,
           textColor: AppColors.rarityLegendaryText,
-          fontSize: 8,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          fontSize: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         );
     }
   }
