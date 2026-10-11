@@ -1,0 +1,188 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
+import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+
+final feedsRepositoryProvider =
+    Provider<FeedsRepository>((ref) => const FeedsRepository());
+
+class FeedsState {
+  final List<FeedPost> posts;
+  final List<FeedStory> stories;
+  final List<String> searchHistory;
+  final List<String> popularHashtags;
+  final List<FeedTraveler> recommendedTravelers;
+  final List<FeedDestination> popularDestinations;
+  final List<FeedNotification> notifications;
+  final Map<String, List<FeedComment>> commentsByPost;
+  final String searchQuery;
+  final bool followingOnly;
+  final Set<String> likedPostIds;
+  final Set<String> savedPostIds;
+  final Set<String> followedTravelerIds;
+  final Set<String> selectedShareTargetIds;
+
+  const FeedsState({
+    this.posts = const [],
+    this.stories = const [],
+    this.searchHistory = const [],
+    this.popularHashtags = const [],
+    this.recommendedTravelers = const [],
+    this.popularDestinations = const [],
+    this.notifications = const [],
+    this.commentsByPost = const {},
+    this.searchQuery = '',
+    this.followingOnly = true,
+    this.likedPostIds = const {},
+    this.savedPostIds = const {},
+    this.followedTravelerIds = const {},
+    this.selectedShareTargetIds = const {},
+  });
+
+  FeedsState copyWith({
+    List<FeedPost>? posts,
+    List<FeedStory>? stories,
+    List<String>? searchHistory,
+    List<String>? popularHashtags,
+    List<FeedTraveler>? recommendedTravelers,
+    List<FeedDestination>? popularDestinations,
+    List<FeedNotification>? notifications,
+    Map<String, List<FeedComment>>? commentsByPost,
+    String? searchQuery,
+    bool? followingOnly,
+    Set<String>? likedPostIds,
+    Set<String>? savedPostIds,
+    Set<String>? followedTravelerIds,
+    Set<String>? selectedShareTargetIds,
+  }) {
+    return FeedsState(
+      posts: posts ?? this.posts,
+      stories: stories ?? this.stories,
+      searchHistory: searchHistory ?? this.searchHistory,
+      popularHashtags: popularHashtags ?? this.popularHashtags,
+      recommendedTravelers:
+          recommendedTravelers ?? this.recommendedTravelers,
+      popularDestinations: popularDestinations ?? this.popularDestinations,
+      notifications: notifications ?? this.notifications,
+      commentsByPost: commentsByPost ?? this.commentsByPost,
+      searchQuery: searchQuery ?? this.searchQuery,
+      followingOnly: followingOnly ?? this.followingOnly,
+      likedPostIds: likedPostIds ?? this.likedPostIds,
+      savedPostIds: savedPostIds ?? this.savedPostIds,
+      followedTravelerIds: followedTravelerIds ?? this.followedTravelerIds,
+      selectedShareTargetIds:
+          selectedShareTargetIds ?? this.selectedShareTargetIds,
+    );
+  }
+}
+
+class FeedsViewModel extends Notifier<FeedsState> {
+  late FeedsRepository _repository;
+
+  List<FeedPost> get visiblePosts => state.followingOnly
+      ? state.posts
+            .where((post) => state.followedTravelerIds.contains(post.authorId))
+            .toList()
+      : state.posts;
+
+  @override
+  FeedsState build() {
+    _repository = ref.watch(feedsRepositoryProvider);
+    return FeedsState(
+      posts: _repository.getPosts(),
+      stories: _repository.getStories(),
+      searchHistory: _repository.getSearchHistory(),
+      popularHashtags: _repository.getPopularHashtags(),
+      recommendedTravelers: _repository.getRecommendedTravelers(),
+      popularDestinations: _repository.getPopularDestinations(),
+      commentsByPost: _repository.getInitialComments(),
+      notifications: _repository.getNotifications(),
+      followedTravelerIds: const {'rakhuy'},
+    );
+  }
+
+  void setFollowingOnly(bool value) {
+    state = state.copyWith(followingOnly: value);
+  }
+
+  void setSearchQuery(String value) {
+    state = state.copyWith(searchQuery: value);
+  }
+
+  void clearSearchQuery() {
+    state = state.copyWith(searchQuery: '');
+  }
+
+  void addSearchHistory(String value) {
+    final query = value.trim();
+    if (query.isEmpty) return;
+    final history = state.searchHistory
+        .where((item) => item.toLowerCase() != query.toLowerCase())
+        .toList();
+    state = state.copyWith(searchHistory: [query, ...history].take(6).toList());
+  }
+
+  void removeSearchHistory(String value) {
+    state = state.copyWith(
+      searchHistory:
+          state.searchHistory.where((item) => item != value).toList(),
+    );
+  }
+
+  void clearSearchHistory() {
+    state = state.copyWith(searchHistory: const []);
+  }
+
+  void toggleLike(String postId) {
+    final liked = {...state.likedPostIds};
+    if (!liked.add(postId)) liked.remove(postId);
+    state = state.copyWith(likedPostIds: liked);
+  }
+
+  void toggleSaved(String postId) {
+    final saved = {...state.savedPostIds};
+    if (!saved.add(postId)) saved.remove(postId);
+    state = state.copyWith(savedPostIds: saved);
+  }
+
+  void toggleFollow(String travelerId) {
+    final followed = {...state.followedTravelerIds};
+    if (!followed.add(travelerId)) followed.remove(travelerId);
+    state = state.copyWith(followedTravelerIds: followed);
+  }
+
+  void addComment(String postId, String text) {
+    final comment = FeedComment(
+      author: 'Rakhuy Explorer',
+      avatarPath: 'assets/images/feeds/avatar_user.png',
+      timeAgo: 'Baru saja',
+      text: text.trim(),
+      isOwner: true,
+    );
+    final comments = Map<String, List<FeedComment>>.from(state.commentsByPost);
+    comments[postId] = [comment, ...?comments[postId]];
+    state = state.copyWith(commentsByPost: comments);
+  }
+
+  void toggleShareTarget(String targetId) {
+    final selected = {...state.selectedShareTargetIds};
+    if (!selected.add(targetId)) selected.remove(targetId);
+    state = state.copyWith(selectedShareTargetIds: selected);
+  }
+
+  void clearShareTargets() {
+    state = state.copyWith(selectedShareTargetIds: const {});
+  }
+
+  List<FeedDestination> searchDestinations(String query) {
+    final normalizedQuery = query.trim().toLowerCase();
+    if (normalizedQuery.isEmpty) return state.popularDestinations;
+    return state.popularDestinations.where((destination) {
+      return '${destination.name} ${destination.location}'
+          .toLowerCase()
+          .contains(normalizedQuery);
+    }).toList();
+  }
+}
+
+final feedsViewModelProvider =
+    NotifierProvider<FeedsViewModel, FeedsState>(FeedsViewModel.new);
