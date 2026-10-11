@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
+import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_reviews_view.dart';
 import 'package:viaja_app/features/search/presentation/views/write_review_view.dart';
-import 'package:viaja_app/features/search/presentation/widgets/destination_review_card.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 
 class DestinationDetailView extends ConsumerWidget {
@@ -25,109 +26,54 @@ class DestinationDetailView extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.brandBlue,
-        foregroundColor: AppColors.cardWhite,
-        elevation: 0,
-        centerTitle: true,
-        leadingWidth: 64,
-        leading: const SearchBackButton(),
-        title: Text(
-          'Detail Destinasi',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+      body: Column(
+        children: [
+          _DetailHeader(
+            isFavorite: state.favorites.contains(destination.id),
+            onFavoriteTap: () => viewModel.toggleFavorite(destination.id),
+            onBack: () => Navigator.of(context).maybePop(),
           ),
-        ),
-      ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: _HeroImage(destination: destination)),
-          SliverToBoxAdapter(
-            child: _DestinationOverview(
-              destination: destination,
-              rating: currentRating,
-              reviewCount: destination.reviewCount +
-                  reviews.where((review) => review.isCurrentUser).length,
-              isFavorite: state.favorites.contains(destination.id),
-              onFavoriteTap: () => viewModel.toggleFavorite(destination.id),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-            sliver: SliverList.list(
-              children: [
-                _VisitInfo(destination: destination),
-                const SizedBox(height: 14),
-                _MissionCard(destination: destination),
-                const SizedBox(height: 14),
-                const _WeatherCard(),
-                const SizedBox(height: 22),
-                _SectionTitle(title: 'Tentang Destinasi'),
-                const SizedBox(height: 8),
-                Text(
-                  destination.about,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMedium,
-                    fontSize: 12,
-                    height: 1.65,
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _HeroCard(destination: destination),
+                  _MainInfoCard(
+                    destination: destination,
+                    rating: currentRating,
+                    reviewCount: destination.reviewCount +
+                        reviews.where((review) => review.isCurrentUser).length,
                   ),
-                ),
-                const SizedBox(height: 22),
-                const _SectionTitle(title: 'Fasilitas & Akses'),
-                const SizedBox(height: 10),
-                _FacilitiesGrid(facilities: destination.facilities),
-                const SizedBox(height: 22),
-                _ReviewPrompt(
-                  destination: destination,
-                  onWrite: () async {
-                    viewModel.beginReview(destination.id);
-                    await Navigator.of(context).push<bool>(
-                      MaterialPageRoute<bool>(
-                        builder: (context) => WriteReviewView(
-                          destinationId: destination.id,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SectionTitle(
-                        title: 'Ulasan Penjelajah',
-                        subtitle: '${reviews.length} ulasan',
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (context) => DestinationReviewsView(
+                  _MissionCard(destination: destination),
+                  _WeatherCard(destination: destination),
+                  _AboutCard(aboutText: destination.about),
+                  _FacilitiesCard(
+                    destination: destination,
+                    onWriteReview: () async {
+                      viewModel.beginReview(destination.id);
+                      await Navigator.of(context).push<bool>(
+                        MaterialPageRoute<bool>(
+                          builder: (context) => WriteReviewView(
                             destinationId: destination.id,
                           ),
                         ),
-                      ),
-                      child: Text(
-                        'Lihat Semua',
-                        style: GoogleFonts.poppins(
-                          color: AppColors.brandBlue,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                      );
+                    },
+                  ),
+                  _ReviewsCard(
+                    reviews: reviews,
+                    onViewAll: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => DestinationReviewsView(
+                          destinationId: destination.id,
                         ),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ...reviews.take(2).map(
-                  (review) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: DestinationReviewCard(review: review),
                   ),
-                ),
-                const SizedBox(height: 14),
-              ],
+                  const SizedBox(height: 36),
+                ],
+              ),
             ),
           ),
         ],
@@ -136,93 +82,267 @@ class DestinationDetailView extends ConsumerWidget {
   }
 }
 
-class _HeroImage extends StatelessWidget {
-  final Destination destination;
-
-  const _HeroImage({required this.destination});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 236,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            destination.imagePath,
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.high,
-          ),
-          Positioned(
-            left: 18,
-            bottom: 28,
-            child: Wrap(
-              spacing: 8,
-              children: [
-                _HeroTag(label: destination.category),
-                _HeroTag(label: '${destination.distanceKm.toStringAsFixed(1)} km'),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroTag extends StatelessWidget {
-  final String label;
-
-  const _HeroTag({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.poppins(
-          color: AppColors.slateTextDark,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _DestinationOverview extends StatelessWidget {
-  final Destination destination;
-  final double rating;
-  final int reviewCount;
+class _DetailHeader extends StatelessWidget {
   final bool isFavorite;
   final VoidCallback onFavoriteTap;
+  final VoidCallback onBack;
 
-  const _DestinationOverview({
-    required this.destination,
-    required this.rating,
-    required this.reviewCount,
+  const _DetailHeader({
     required this.isFavorite,
     required this.onFavoriteTap,
+    required this.onBack,
   });
 
   @override
   Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: AppColors.brandBlue,
+      ),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.brandBlue,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadowBrand,
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+            child: SizedBox(
+              height: 44,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: SearchBackButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: onBack,
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        'Detail Destinasi',
+                        style: GoogleFonts.poppins(
+                          color: AppColors.cardWhite,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Material(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        onTap: onFavoriteTap,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Icon(
+                          isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: isFavorite
+                              ? AppColors.socialPinkDark
+                              : AppColors.slateTextMuted,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  final Destination destination;
+
+  const _HeroCard({required this.destination});
+
+  IconData _categoryIcon(String category) {
+    final lower = category.toLowerCase();
+    if (lower.contains('budaya') || lower.contains('sejarah')) {
+      return Icons.account_balance_outlined;
+    }
+    if (lower.contains('pantai') || lower.contains('bahari')) {
+      return Icons.beach_access_outlined;
+    }
+    return Icons.landscape_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      child: Container(
+        height: 210,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowLight,
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                destination.imagePath,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: AppColors.brandBluePastel,
+                  child: const Icon(
+                    Icons.image_not_supported_outlined,
+                    color: AppColors.brandBlue,
+                    size: 40,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardWhite,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.shadowLight,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _categoryIcon(destination.category),
+                        size: 13,
+                        color: AppColors.brandBlue,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        destination.category,
+                        style: GoogleFonts.poppins(
+                          color: AppColors.brandBlue,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBlue,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.shadowBrand,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.navigation_rounded,
+                        size: 11,
+                        color: AppColors.cardWhite,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${destination.distanceKm.toStringAsFixed(1)} km',
+                        style: GoogleFonts.poppins(
+                          color: AppColors.cardWhite,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MainInfoCard extends StatelessWidget {
+  final Destination destination;
+  final double rating;
+  final int reviewCount;
+
+  const _MainInfoCard({
+    required this.destination,
+    required this.rating,
+    required this.reviewCount,
+  });
+
+  String _formatReviewCount(int count) {
+    if (count >= 1000) {
+      return '${(count / 1000).toStringAsFixed(1)}k';
+    }
+    return '$count';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tagline = destination.tagline.isNotEmpty
+        ? destination.tagline
+        : 'IKON NUSANTARA';
+    final address = destination.fullAddress.isNotEmpty
+        ? destination.fullAddress
+        : destination.location;
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 18),
+      margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.slateBorder),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
-            blurRadius: 12,
-            offset: Offset(0, 4),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -233,96 +353,114 @@ class _DestinationOverview extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  destination.name,
+                  tagline,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
-                    fontSize: 19,
+                    color: AppColors.brandBlue,
+                    fontSize: 10,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: onFavoriteTap,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  isFavorite ? Icons.favorite_rounded : Icons.favorite_border,
-                  color: isFavorite
-                      ? AppColors.socialPinkDark
-                      : AppColors.slateTextMuted,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.rewardAmberPastel,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      color: AppColors.rewardAmber,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      rating.toStringAsFixed(1),
+                      style: GoogleFonts.poppins(
+                        color: AppColors.rewardAmberText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '(${_formatReviewCount(reviewCount)})',
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextMuted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          Text(
+            destination.name,
+            style: GoogleFonts.poppins(
+              color: AppColors.slateTextDark,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 6),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.star_rounded, color: AppColors.rewardAmber, size: 18),
-              const SizedBox(width: 3),
-              Text(
-                rating.toStringAsFixed(1),
-                style: GoogleFonts.poppins(
-                  color: AppColors.slateTextDark,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.location_on_outlined,
+                  color: AppColors.brandBlue,
+                  size: 15,
                 ),
               ),
-              const SizedBox(width: 4),
-              Text(
-                '($reviewCount ulasan)',
-                style: GoogleFonts.poppins(
-                  color: AppColors.slateTextMuted,
-                  fontSize: 10,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Icon(
-                Icons.location_on_outlined,
-                color: AppColors.brandBlue,
-                size: 16,
-              ),
+              const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  destination.location,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  address,
                   style: GoogleFonts.poppins(
                     color: AppColors.slateTextMuted,
                     fontSize: 10,
+                    height: 1.4,
                   ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.schedule_rounded,
+                  title: 'Buka Hari Ini',
+                  value: destination.openingHours,
+                  valueColor: AppColors.slateTextDark,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.confirmation_number_outlined,
+                  title: 'Tiket Reguler',
+                  value: destination.ticketPrice,
+                  valueColor: AppColors.brandBlue,
                 ),
               ),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-class _VisitInfo extends StatelessWidget {
-  final Destination destination;
-
-  const _VisitInfo({required this.destination});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _InfoTile(
-            icon: Icons.schedule_rounded,
-            title: 'Jam buka',
-            value: destination.openingHours,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _InfoTile(
-            icon: Icons.confirmation_number_outlined,
-            title: 'Tiket masuk',
-            value: destination.ticketPrice,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -331,44 +469,61 @@ class _InfoTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
+  final Color valueColor;
 
   const _InfoTile({
     required this.icon,
     required this.title,
     required this.value,
+    required this.valueColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 82),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: AppColors.skyBlueBadge,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Icon(icon, color: AppColors.brandBlue, size: 18),
-          const SizedBox(height: 5),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextMuted,
-              fontSize: 9,
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.brandBluePastel,
+              borderRadius: BorderRadius.circular(10),
             ),
+            child: Icon(icon, color: AppColors.brandBlue, size: 17),
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextDark,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextMuted,
+                    fontSize: 9,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    color: valueColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -384,58 +539,120 @@ class _MissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final title = destination.missionTitle;
+    final description = destination.missionDescription;
+    if (title == null || title.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final xp = destination.missionXp ?? destination.xpReward;
+
     return Container(
-      padding: const EdgeInsets.all(15),
+      margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.brandBlue,
-        borderRadius: BorderRadius.circular(16),
+        gradient: AppColors.destinationMissionGradient,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowBrand,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Icon(
-              Icons.flag_rounded,
-              color: AppColors.cardWhite,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Misi aktif di sini',
-                  style: GoogleFonts.poppins(
-                    color: AppColors.cardWhite,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+          Row(
+            children: [
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardWhite.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.cardWhite.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.explore_outlined,
+                        color: AppColors.cardWhite,
+                        size: 13,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'MISI WAYPOINT AKTIF',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            color: AppColors.cardWhite,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  'Kunjungi dan kumpulkan XP',
-                  style: GoogleFonts.poppins(
-                    color: AppColors.cardWhite.withValues(alpha: 0.85),
-                    fontSize: 10,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.rewardAmber,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-              ],
-            ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.bolt_rounded,
+                      color: AppColors.slateTextDark,
+                      size: 13,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      '+$xp XP',
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextDark,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 10),
           Text(
-            '+${destination.xpReward} XP',
+            title,
             style: GoogleFonts.poppins(
-              color: AppColors.rewardAmberPastel,
-              fontSize: 12,
+              color: AppColors.cardWhite,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
           ),
+          if (description != null && description.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              description,
+              style: GoogleFonts.poppins(
+                color: AppColors.cardWhite.withValues(alpha: 0.9),
+                fontSize: 10,
+                height: 1.45,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -443,36 +660,204 @@ class _MissionCard extends StatelessWidget {
 }
 
 class _WeatherCard extends StatelessWidget {
-  const _WeatherCard();
+  final Destination destination;
+
+  const _WeatherCard({required this.destination});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.infoCyanPastel,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.slateBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowLight,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          const Icon(Icons.wb_sunny_rounded, color: AppColors.rewardAmber, size: 25),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Cuaca cerah, cocok untuk menjelajah',
-              style: GoogleFonts.poppins(
-                color: AppColors.slateTextMedium,
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-              ),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppColors.skyBlueBadge,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.wb_cloudy_outlined,
+              color: AppColors.brandBlue,
+              size: 22,
             ),
           ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '${destination.weatherTemperature}°C',
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextDark,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        '• ${destination.weatherCondition}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: AppColors.slateTextMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Waktu terbaik: ${destination.bestVisitTime}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    color: AppColors.brandBlue,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'INDEKS UV',
+                style: GoogleFonts.poppins(
+                  color: AppColors.slateTextLight,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.rewardAmberPastel,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  destination.uvIndex,
+                  style: GoogleFonts.poppins(
+                    color: AppColors.rewardAmberText,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutCard extends StatefulWidget {
+  final String aboutText;
+
+  const _AboutCard({required this.aboutText});
+
+  @override
+  State<_AboutCard> createState() => _AboutCardState();
+}
+
+class _AboutCardState extends State<_AboutCard> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.slateBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowLight,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
-            '27°',
+            'Tentang Destinasi',
             style: GoogleFonts.poppins(
-              color: AppColors.infoCyanText,
-              fontSize: 15,
+              color: AppColors.slateTextDark,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.aboutText,
+            maxLines: _isExpanded ? null : 3,
+            overflow:
+                _isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              color: AppColors.slateTextMedium,
+              fontSize: 11,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 6),
+          InkWell(
+            onTap: () => setState(() => _isExpanded = !_isExpanded),
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _isExpanded ? 'Tutup' : 'Baca Selengkapnya',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.brandBlue,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Icon(
+                    _isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.brandBlue,
+                    size: 15,
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -481,150 +866,413 @@ class _WeatherCard extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  final String? subtitle;
+class _FacilitiesCard extends StatelessWidget {
+  final Destination destination;
+  final VoidCallback onWriteReview;
 
-  const _SectionTitle({required this.title, this.subtitle});
+  const _FacilitiesCard({
+    required this.destination,
+    required this.onWriteReview,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: GoogleFonts.poppins(
-            color: AppColors.slateTextDark,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (subtitle != null)
-          Text(
-            subtitle!,
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextMuted,
-              fontSize: 10,
-            ),
-          ),
-      ],
-    );
+  IconData _iconForFacility(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('parkir')) return Icons.local_parking_outlined;
+    if (lower.contains('mushola') || lower.contains('masjid')) {
+      return Icons.mosque_outlined;
+    }
+    if (lower.contains('pemandu')) return Icons.person_outline_rounded;
+    if (lower.contains('difabel')) return Icons.accessible_rounded;
+    if (lower.contains('kuliner') ||
+        lower.contains('kafe') ||
+        lower.contains('warung')) {
+      return Icons.local_cafe_outlined;
+    }
+    if (lower.contains('oleh') || lower.contains('suvenir')) {
+      return Icons.shopping_bag_outlined;
+    }
+    if (lower.contains('istirahat') || lower.contains('shelter')) {
+      return Icons.chair_alt_outlined;
+    }
+    if (lower.contains('toilet') || lower.contains('wc')) return Icons.wc_rounded;
+    if (lower.contains('pos') || lower.contains('tenda')) return Icons.flag_outlined;
+    if (lower.contains('air')) return Icons.water_drop_outlined;
+    if (lower.contains('foto')) return Icons.camera_alt_outlined;
+    if (lower.contains('snorkeling') || lower.contains('selam')) {
+      return Icons.scuba_diving_outlined;
+    }
+    if (lower.contains('perahu') || lower.contains('dermaga')) {
+      return Icons.directions_boat_outlined;
+    }
+    return Icons.check_circle_outline_rounded;
   }
-}
-
-class _FacilitiesGrid extends StatelessWidget {
-  final List<String> facilities;
-
-  const _FacilitiesGrid({required this.facilities});
-
-  static const _icons = [
-    Icons.local_parking_outlined,
-    Icons.wc_rounded,
-    Icons.tour_outlined,
-    Icons.chair_alt_outlined,
-  ];
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: List.generate(facilities.length, (index) {
-        return Container(
-          width: (MediaQuery.sizeOf(context).width - 52) / 3,
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: AppColors.slateBorder),
+    final List<DestinationFacilityItem> items =
+        destination.facilityItems.isNotEmpty
+            ? destination.facilityItems
+            : destination.facilities
+                .map((f) =>
+                    DestinationFacilityItem(name: f, icon: _iconForFacility(f)))
+                .toList();
+
+    final shortName = destination.name.split(' ').first;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.slateBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowLight,
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
-          child: Column(
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Icon(
-                _icons[index % _icons.length],
-                color: AppColors.brandBlue,
-                size: 21,
+              Expanded(
+                child: Text(
+                  'Fasilitas & Akses',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextDark,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-              const SizedBox(height: 5),
               Text(
-                facilities[index],
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
+                destination.facilityStatus,
                 style: GoogleFonts.poppins(
-                  color: AppColors.slateTextMedium,
-                  fontSize: 9,
+                  color: AppColors.slateTextLight,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
-        );
-      }),
-    );
-  }
-}
-
-class _ReviewPrompt extends StatelessWidget {
-  final Destination destination;
-  final VoidCallback onWrite;
-
-  const _ReviewPrompt({required this.destination, required this.onWrite});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: AppColors.brandBluePastel,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.rate_review_outlined, color: AppColors.brandBlue, size: 27),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final double tileWidth = (constraints.maxWidth - 16) / 3;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: items.take(6).map((item) {
+                  return Container(
+                    width: tileWidth,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.skyBlueBadge,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          item.icon,
+                          color: AppColors.brandBlue,
+                          size: 21,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          item.name,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            color: AppColors.slateTextMedium,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.skyBlueBadge,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.brandBluePastel),
+            ),
+            child: Row(
               children: [
-                Text(
-                  'Pernah ke ${destination.name}?',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Pernah ke $shortName?',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: AppColors.slateTextDark,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        'Bagikan ulasanmu',
+                        style: GoogleFonts.poppins(
+                          color: AppColors.slateTextMuted,
+                          fontSize: 9,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Text(
-                  'Bagikan ulasanmu untuk penjelajah lain.',
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMedium,
-                    fontSize: 9,
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: onWriteReview,
+                  icon: const Icon(
+                    Icons.edit_note_rounded,
+                    size: 15,
+                  ),
+                  label: Text(
+                    'Tulis Ulasan',
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          FilledButton(
-            onPressed: onWrite,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.brandBlue,
-              foregroundColor: AppColors.cardWhite,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewsCard extends StatelessWidget {
+  final List<DestinationReview> reviews;
+  final VoidCallback onViewAll;
+
+  const _ReviewsCard({
+    required this.reviews,
+    required this.onViewAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.slateBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowLight,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Ulasan Penjelajah',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextDark,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
-            child: Text(
-              'Tulis Ulasan',
-              style: GoogleFonts.poppins(fontSize: 9, fontWeight: FontWeight.w600),
+              InkWell(
+                onTap: onViewAll,
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text(
+                    'Lihat Semua',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.brandBlue,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (reviews.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.rate_review_outlined,
+                      color: AppColors.brandBlueLight,
+                      size: 32,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Belum ada ulasan untuk destinasi ini.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextMuted,
+                        fontSize: 10,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Jadilah yang pertama membagikan pengalaman!',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        color: AppColors.brandBlue,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else ...[
+            _FeaturedReviewItem(review: reviews.first),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FeaturedReviewItem extends StatelessWidget {
+  final DestinationReview review;
+
+  const _FeaturedReviewItem({required this.review});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.pageBackground,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: AppColors.brandBluePastel,
+                backgroundImage: AssetImage(review.avatarPath),
+                onBackgroundImageError: (_, _) {},
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      review.author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextDark,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      review.authorLevel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        color: AppColors.brandBlue,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(
+                  5,
+                  (starIndex) => Icon(
+                    starIndex < review.rating.round()
+                        ? Icons.star_rounded
+                        : Icons.star_border_rounded,
+                    color: AppColors.rewardAmber,
+                    size: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '"${review.message}"',
+            style: GoogleFonts.poppins(
+              color: AppColors.slateTextMedium,
+              fontSize: 10,
+              height: 1.45,
             ),
           ),
+          if (review.photos.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: review.photos.take(4).map((photo) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    photo,
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         ],
       ),
     );
@@ -638,16 +1286,34 @@ class _DestinationNotFoundView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.brandBlue,
-        foregroundColor: AppColors.cardWhite,
-        leadingWidth: 64,
-        leading: const SearchBackButton(),
-      ),
-      body: Center(
-        child: Text(
-          'Destinasi tidak ditemukan',
-          style: GoogleFonts.poppins(color: AppColors.slateTextMedium),
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.location_off_rounded,
+                color: AppColors.brandBlue,
+                size: 40,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Destinasi tidak ditemukan',
+                style: GoogleFonts.poppins(color: AppColors.slateTextMedium),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(
+                  'Kembali',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.brandBlue,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

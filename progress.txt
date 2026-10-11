@@ -1,15 +1,39 @@
 # Project Progress
 
 ## Status
-COMPLETED
+IN_PROGRESS
 
 ## Last Updated
-2026-10-11 11:46:38
+2026-10-11 12:37:00
 
 ## Current Task
-UI Search Not Found dan alur navigasi pencarian dari Home selesai
+Analisis mendalam modul Event ("Jejak Nusantara - Berburu Cahaya Timur"), inventaris frame Figma/PNG, peta user flow, gap analysis, dan penulisan spesifikasi docs/specs/event-module.md
 
 ## Completed
+- Completed deep visual and structural analysis of all 10 high-resolution exported PNG frames in `docs/figma/Event-Module/` (Carousel 3 varian, List, Leaderboard, Clue, Scan, Kode manual, Event Prize, Ketentuan).
+- Identified and mapped all 4 unlinked entry points in current codebase (`home_event_banner_widget.dart`, `hub_misi_view.dart`, `home_secondary_view.dart`, `home_secondary_v2_view.dart`).
+- Identified missing feedback states (claim success, invalid code, claimed key, out-of-range, camera permission denied).
+- Analyzed design inconsistencies across frames (round numbers, location count 3 vs 4 vs 8, user rank #18 vs Nadira Putri #1, duplicate hints across cards).
+- Documented design exceptions from `colors.md` (dark immersive event theme with transparent header & circular dark back button instead of standard brand blue header).
+- Evaluated camera hardware dependencies (mobile_scanner vs mock simulated scanner view) and outlined mock code validation rules.
+- Created comprehensive specification at `docs/specs/event-module.md`.
+- Added `destinationMissionGradient` and `cyanVibrant` tokens to `AppColors` (`lib/core/theme/app_colors.dart`).
+- Extended `Destination` domain model (`lib/features/search/domain/models/destination.dart`) with backward-compatible optional fields and safe defaults: `tagline`, `fullAddress`, `missionTitle`, `missionDescription`, `missionXp`, `weatherTemperature`, `weatherCondition`, `bestVisitTime`, `uvIndex`, `facilityStatus`, and `facilityItems` (`DestinationFacilityItem`).
+- Added `authorLevel` optional field (default `'Level 12 Wayfarer'`) to `DestinationReview` domain model (`lib/features/search/domain/models/destination_review.dart`).
+- Enriched all 6 destinations in `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) with varied dummy data, active waypoint missions (Borobudur, Ranu Kumbolo, Ijen, Lawang Sewu), non-mission destinations (Pantai Pink, Coban Rondo), and destinations with 0 reviews (Ranu Kumbolo, Coban Rondo, Lawang Sewu) for empty state verification.
+- Completely refactored `DestinationDetailView` (`lib/features/search/presentation/views/destination_detail_view.dart`) matching Figma frame "Detail Destinasi":
+  - Custom blue header bar with 22 dp bottom rounded corners and soft shadow, symmetrical 40x40 slots (left: `SearchBackButton`, right: white rounded favorite button with active color toggle), and centered white title.
+  - Floating rounded hero card (margin horizontal 18 dp, radius 20 dp) with category chip top-left (white background, blue icon & text) and distance chip top-right (solid blue background, white text & navigation icon).
+  - Single white main info card uniting uppercase blue tagline, amber rating chip (`4.9 (1.2k)`), large bold destination name, full address with blue pin icon, and side-by-side tiles for "Buka Hari Ini" and "Tiket Reguler".
+  - Blue gradient mission card with "MISI WAYPOINT AKTIF" chip, "+350 XP" lightning chip, mission title, and description; automatically hidden if destination has no active mission.
+  - White weather card with pastel icon tile, temperature & condition, blue best visit time, and "INDEKS UV" amber pastel chip.
+  - White about card with 3-line truncated text and stateful "Baca Selengkapnya ⌵" / "Tutup ⌃" toggle.
+  - Single white facilities card with "Lengkap & Terawat" status label, 3-column facility grid with blue outline icons, and integrated review prompt with solid blue "Tulis Ulasan" button.
+  - White explorer reviews card with "Lihat Semua" link, author avatar, name, blue level label, 5 amber stars, quote, optional photo thumbnails, and clean empty state if no reviews exist.
+- Added comprehensive widget tests in `test/widget_test.dart` (15/15 tests passing) covering Borobudur layout, mission visibility, empty review state, 360dp width overflow resistance, and favorite state toggle.
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero hardcoded color literals (all use `AppColors`).
 - Added `getPopularKeywords()` to `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) returning 4 dummy popular keywords ('Borobudur', 'Pantai Kuta', 'Bromo Sunrise', 'Labuan Bajo') without modifying existing methods.
 - Exposed `popularKeywords` in `SearchViewModel` (`lib/features/search/presentation/view_models/search_view_model.dart`).
 - Created reusable `SearchNotFoundView` (`lib/features/search/presentation/widgets/search_not_found_view.dart`) matching Figma frame "Search bar not found":
@@ -192,14 +216,40 @@ UI Search Not Found dan alur navigasi pencarian dari Home selesai
 - The Borobudur image renders with `FilterQuality.high`; its bundled original is 496 × 280 px and no higher-resolution copy is available in the project assets.
 - The review success dialog is shown over the Tulis Ulasan route. The review draft remains until Continue clears it and pops back to Destination Detail.
 - No underline decoration or baseline debug flag is set in the Search review Dart sources; the yellow lines match Flutter's debug baseline overlay, which paints yellow lines at text baselines.
+- Event Module Decision 1: QR Scanner uses interactive mock simulation (following ScanQrView pattern) without native camera hardware dependencies or OS camera permissions.
+- Event Module Decision 2: Navigation between EventCarouselView and EventListView uses a header icon toggle button (List / Carousel).
+- Event Module Decision 3: Clue modal (Clue.png) is accessible via hint/clue chips from both Carousel cards and Scanner bottom panel.
+- Event Module Decision 4: Event module explicitly uses full immersive dark theme (#0D0B1E navy, transparent header, circular dark back button, cyan and amber accents) matching all 10 Figma frames, as an approved design exception to colors.md rule 4 (blue brand header).
+- Event Module Decision 5: Event data standardized to Babak 01 with 3 locations (Kawah Ijen, Ranu Kumbolo - claimed by Nadira Putri #1, Candi Borobudur) and logged-in user as "Kamu" (Rank #18, 0 keys).
+- Event Module Decision 6: QR/code verification feedback uses a dark bottom sheet modal (gold key on success, clear alerts on failure/already claimed).
+- Event Module Decision 7: Event Prize menu item "Tempat & Lokasi Event" routes back to Event Carousel/List, while "Periode Event" remains a static informative item.
 
 ## Issues / Blockers
 - None.
 
 ## Next Step
-Ready for user review and confirmation for next steps.
+Menunggu persetujuan pengguna untuk memulai implementasi Modul Event sesuai urutan build yang telah disepakati di docs/specs/event-module.md.
 
 ## Progress History
+
+### 2026-10-11 12:37:00
+- Completed deep analysis and /grill-me session for Event Module ("Jejak Nusantara - Berburu Cahaya Timur").
+- Inspected all 10 high-resolution exported frames in `docs/figma/Event-Module/`.
+- Created comprehensive architecture, user flow, and gap analysis specification at `docs/specs/event-module.md`.
+- Identified 4 unconnected entry points in existing Home and Hub Misi code.
+- Confirmed all 7 architectural decisions with user: (1) Mock interactive scanner without native camera deps, (2) Header icon toggle for Carousel vs List, (3) Clue accessible from both Carousel & Scanner, (4) Dark theme exception from colors.md rule 4, (5) SSOT Babak 01 with 3 locations & user as 'Kamu' (#18), (6) Dark bottom sheet feedback for claim validation, (7) Prize menu locations routed to Carousel/List.
+- Updated progress tracking without modifying any application code.
+
+### 2026-10-11 12:10:04
+- Refactored `DestinationDetailView` (`lib/features/search/presentation/views/destination_detail_view.dart`) to match Figma frame "Detail Destinasi" with modular cards, custom blue rounded header, floating hero card, main info card, blue gradient mission card, weather card, expandable about card, facilities card with review prompt, and explorer reviews card with clean empty state.
+- Added `destinationMissionGradient` and `cyanVibrant` tokens to `AppColors` (`lib/core/theme/app_colors.dart`).
+- Extended `Destination` and `DestinationReview` domain models with optional backward-compatible fields.
+- Enriched `SearchRepository` dummy data across all 6 destinations with varied states (active waypoint missions, no missions, 0 reviews).
+- Added comprehensive widget tests in `test/widget_test.dart` (15/15 tests passing) verifying layout, 360dp overflow resistance, mission visibility, and favorite toggle.
+- Verified 0 issues via `dart analyze lib test`.
+[2026-10-11 12:10:04] Remove all code comments — COMPLETED
+Files modified: 6
+Comments removed: 0
 
 ### 2026-10-11 11:46:38
 - Added `getPopularKeywords()` to `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) returning 4 dummy keywords without modifying existing methods.

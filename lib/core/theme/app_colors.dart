@@ -203,4 +203,12 @@ class AppColors {
     end: Alignment.bottomRight,
     colors: [successGreen, successGreenDark],
   );
+
+  static const Color cyanVibrant = Color(0xFF00A3FF);
+
+  static const LinearGradient destinationMissionGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [brandBlue, cyanVibrant],
+  );
 }

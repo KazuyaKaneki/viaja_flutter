@@ -7,6 +7,7 @@ class DestinationReview {
   final String message;
   final List<String> photos;
   final bool isCurrentUser;
+  final String authorLevel;
 
   const DestinationReview({
     required this.destinationId,
@@ -17,6 +18,7 @@ class DestinationReview {
     required this.message,
     this.photos = const [],
     this.isCurrentUser = false,
+    this.authorLevel = 'Level 12 Wayfarer',
   });
 }
 

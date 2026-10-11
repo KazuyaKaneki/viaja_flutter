@@ -61,3 +61,11 @@ Aturan ini berlaku di semua modul dan semua sesi. Mockup Figma adalah sumber keb
 
 - Sebelum selesai, cari Color(0x dan Colors. di folder presentation dan pastikan tidak ada di widget.
 - Jalankan flutter analyze tanpa warning.
+
+10. Pengecualian modul Event
+
+- Semua layar modul Event (carousel, list, leaderboard, clue, scan, kode manual, hadiah, ketentuan) memakai tema gelap penuh sesuai Figma. Header tidak memakai biru brand.
+- Latar navy gelap, aksen cyan, dan aksen amber dibuat sebagai token AppColors dengan awalan event. Dilarang hardcode.
+- Nilai hex dari Figma yang belum dikonfirmasi ditandai estimasi di progress.txt.
+- Pengecualian ini hanya berlaku untuk modul Event. Home, Hub Misi, dan Search tetap mengikuti aturan lain di file ini.
+- Layar Event dibuka di atas navbar dan status bar memakai ikon terang.
