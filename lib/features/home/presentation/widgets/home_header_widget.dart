@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/app_search_bar.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
+import 'package:viaja_app/features/search/presentation/views/search_entry_view.dart';
 
-class HomeHeaderWidget extends StatelessWidget {
+class HomeHeaderWidget extends ConsumerWidget {
   const HomeHeaderWidget({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userProgress = ref.watch(userProgressProvider);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.brandBlue,
@@ -33,6 +38,7 @@ class HomeHeaderWidget extends StatelessWidget {
               const AppLogo(
                 variant: AppLogoVariant.noBackground,
                 size: 36,
+                paddingFactor: 0.20,
               ),
               const SizedBox(width: 10),
               Text(
@@ -84,7 +90,7 @@ class HomeHeaderWidget extends StatelessWidget {
                           ],
                         ),
                         child: Text(
-                          'Lvl 12',
+                          'Lvl ${userProgress.level}',
                           style: GoogleFonts.poppins(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
@@ -130,7 +136,7 @@ class HomeHeaderWidget extends StatelessWidget {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
-                              value: 4200 / 5000,
+                              value: userProgress.levelProgressRatio,
                               minHeight: 5,
                               backgroundColor:
                                   AppColors.cardWhite.withValues(alpha: 0.25),
@@ -142,7 +148,7 @@ class HomeHeaderWidget extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '4.200/5.000 XP',
+                          userProgress.formattedXpSummary,
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -236,52 +242,22 @@ class HomeHeaderWidget extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Container(
-            height: 46,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+          AppSearchBar(
+            readOnly: true,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SearchEntryView(isFromHome: true),
                 ),
-              ],
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.search_rounded,
-                  color: AppColors.slateTextLight,
-                  size: 20,
+              );
+            },
+            onFilterTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SearchEntryView(isFromHome: true),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Cari destinasi, waypoint, atau event...',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: AppColors.slateTextLight,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: AppColors.skyBlueBadge,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.tune_rounded,
-                    color: AppColors.brandBlue,
-                    size: 16,
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),

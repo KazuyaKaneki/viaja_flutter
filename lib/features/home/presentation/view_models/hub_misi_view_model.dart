@@ -1,127 +1,110 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/home/data/repositories/mission_repository.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
+import 'package:viaja_app/features/home/domain/models/region_item.dart';
 
 class HubMisiState {
   final int userLevel;
   final String eventRank;
-  final int selectedRegionIndex;
-  final List<String> regions;
+  final RegionItem selectedRegion;
+  final List<RegionItem> regions;
+  final MissionSortOption selectedSort;
   final List<QuestItem> regionalQuests;
 
   const HubMisiState({
     this.userLevel = 14,
     this.eventRank = '#18',
-    this.selectedRegionIndex = 0,
+    required this.selectedRegion,
     required this.regions,
+    this.selectedSort = MissionSortOption.nearest,
     required this.regionalQuests,
   });
 
   HubMisiState copyWith({
     int? userLevel,
     String? eventRank,
-    int? selectedRegionIndex,
-    List<String>? regions,
+    RegionItem? selectedRegion,
+    List<RegionItem>? regions,
+    MissionSortOption? selectedSort,
     List<QuestItem>? regionalQuests,
   }) {
     return HubMisiState(
       userLevel: userLevel ?? this.userLevel,
       eventRank: eventRank ?? this.eventRank,
-      selectedRegionIndex: selectedRegionIndex ?? this.selectedRegionIndex,
+      selectedRegion: selectedRegion ?? this.selectedRegion,
       regions: regions ?? this.regions,
+      selectedSort: selectedSort ?? this.selectedSort,
       regionalQuests: regionalQuests ?? this.regionalQuests,
     );
   }
 }
 
 class HubMisiViewModel extends Notifier<HubMisiState> {
+  late final MissionRepository _repository;
+
   @override
   HubMisiState build() {
-    return const HubMisiState(
+    _repository = ref.watch(missionRepositoryProvider);
+    final initialRegion = const RegionItem(
+      id: 'magelang',
+      name: 'Magelang, Jawa Tengah',
+      shortName: 'Magelang',
+      missionCount: 5,
+    );
+    _initData();
+    return HubMisiState(
       userLevel: 14,
       eventRank: '#18',
-      regions: [
-        'Magelang (5)',
-        'Semarang (4)',
-        'Yogyakarta (6)',
-        'Dieng (3)',
-        'Banyuwangi (8)',
-      ],
-      regionalQuests: [
-        QuestItem(
-          id: '1',
-          title: 'Jejak Tiga Candi',
-          subtitle: 'Pawon · Mendut · Borobudur',
-          xpReward: 600,
-          currentProgress: 0,
-          maxProgress: 3,
-          waypointCount: 3,
-          durationMinutes: 120,
-          difficulty: MissionDifficulty.medium,
-          badgeRarity: MissionRarity.epic,
-          badgeTitle: 'Pejalan Tiga Candi',
-          imagePath: 'assets/images/quest_tiga_candi.png',
-        ),
-        QuestItem(
-          id: '2',
-          title: 'Sunrise Setumbu',
-          subtitle: 'Punthuk Setumbu',
-          xpReward: 350,
-          currentProgress: 0,
-          maxProgress: 2,
-          waypointCount: 2,
-          durationMinutes: 90,
-          difficulty: MissionDifficulty.easy,
-          badgeRarity: MissionRarity.rare,
-          badgeTitle: 'Pemburu Fajar',
-          imagePath: 'assets/images/quest_sunrise_setumbu.png',
-        ),
-        QuestItem(
-          id: '3',
-          title: 'Rasa Magelang',
-          subtitle: 'Kuliner khas Magelang',
-          xpReward: 400,
-          currentProgress: 0,
-          maxProgress: 4,
-          waypointCount: 4,
-          durationMinutes: 60,
-          difficulty: MissionDifficulty.easy,
-          badgeRarity: MissionRarity.rare,
-          badgeTitle: 'Penjelajah Rasa',
-          imagePath: 'assets/images/quest_rasa_magelang.png',
-        ),
-        QuestItem(
-          id: '4',
-          title: 'Bukit Rhema',
-          subtitle: 'Gereja Ayam & View Merapi',
-          xpReward: 150,
-          currentProgress: 0,
-          maxProgress: 1,
-          waypointCount: 1,
-          durationMinutes: 45,
-          difficulty: MissionDifficulty.easy,
-          badgeRarity: MissionRarity.common,
-          badgeTitle: 'Penjaga Bukit',
-          imagePath: 'assets/images/quest_bukit_rhema.png',
-        ),
-        QuestItem(
-          id: '5',
-          title: 'Jelajah Dieng Kuno',
-          subtitle: 'Dieng Plateau',
-          xpReward: 800,
-          currentProgress: 0,
-          maxProgress: 5,
-          waypointCount: 5,
-          durationMinutes: 240,
-          difficulty: MissionDifficulty.hard,
-          requiredLevel: 16,
-          imagePath: 'assets/images/quest_dieng_kuno.png',
-        ),
-      ],
+      selectedRegion: initialRegion,
+      regions: [initialRegion],
+      selectedSort: MissionSortOption.nearest,
+      regionalQuests: const [],
     );
   }
 
-  void selectRegion(int index) {
-    state = state.copyWith(selectedRegionIndex: index);
+  Future<void> _initData() async {
+    final regions = await _repository.getRegions();
+    final defaultRegion = regions.isNotEmpty ? regions.first : state.selectedRegion;
+    final quests = await _repository.getQuestsByRegion(defaultRegion.id);
+    final sorted = _sortQuests(quests, state.selectedSort);
+    state = state.copyWith(
+      regions: regions,
+      selectedRegion: defaultRegion,
+      regionalQuests: sorted,
+    );
+  }
+
+  Future<void> selectRegion(RegionItem region) async {
+    final quests = await _repository.getQuestsByRegion(region.id);
+    final sorted = _sortQuests(quests, state.selectedSort);
+    state = state.copyWith(
+      selectedRegion: region,
+      regionalQuests: sorted,
+    );
+  }
+
+  void setSortOption(MissionSortOption sortOption) {
+    final sorted = _sortQuests(List.of(state.regionalQuests), sortOption);
+    state = state.copyWith(
+      selectedSort: sortOption,
+      regionalQuests: sorted,
+    );
+  }
+
+  List<QuestItem> _sortQuests(List<QuestItem> list, MissionSortOption sortOption) {
+    final sorted = List<QuestItem>.from(list);
+    switch (sortOption) {
+      case MissionSortOption.nearest:
+        sorted.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+        break;
+      case MissionSortOption.highestXp:
+        sorted.sort((a, b) => b.xpReward.compareTo(a.xpReward));
+        break;
+      case MissionSortOption.shortestDuration:
+        sorted.sort((a, b) => a.durationMinutes.compareTo(b.durationMinutes));
+        break;
+    }
+    return sorted;
   }
 
   String formatDuration(int minutes) {
@@ -159,7 +142,20 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
         return 'Legendary';
     }
   }
+
+  String getSortLabel(MissionSortOption sortOption) {
+    switch (sortOption) {
+      case MissionSortOption.nearest:
+        return 'Terdekat';
+      case MissionSortOption.highestXp:
+        return 'XP tertinggi';
+      case MissionSortOption.shortestDuration:
+        return 'Durasi tersingkat';
+    }
+  }
 }
 
 final hubMisiViewModelProvider =
     NotifierProvider<HubMisiViewModel, HubMisiState>(HubMisiViewModel.new);
+final hubMisiProvider = hubMisiViewModelProvider;
+

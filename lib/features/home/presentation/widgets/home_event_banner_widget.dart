@@ -1,21 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/domain/models/event_info.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 
-class HomeEventBannerWidget extends StatelessWidget {
-  final String locationProgress;
-  final String buttonText;
+class HomeEventBannerWidget extends ConsumerWidget {
+  final String? locationProgress;
+  final String? buttonText;
   final VoidCallback? onAction;
 
   const HomeEventBannerWidget({
     super.key,
-    this.locationProgress = '1/3 lokasi ditemukan',
-    this.buttonText = 'Lanjutkan Event',
+    this.locationProgress,
+    this.buttonText,
     this.onAction,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final eventState = ref.watch(eventViewModelProvider);
+    final isCompleted = eventState.activeBabak.status == EventStatus.completed;
+    final keysCount = eventState.userKeysCount;
+    final percentage = eventState.userProgressPercentage;
+    final progressText = locationProgress ?? eventState.userProgressText;
+    final rankText = 'Peringkat #${eventState.currentUserEntry.rank}';
+    final timerLabel = isCompleted ? 'STATUS' : 'SELESAI DALAM';
+    final timerValue = eventState.remainingTimeFormatted;
+    final badgeLabel = isCompleted ? 'EVENT SELESAI' : 'EVENT AKTIF';
+    final badgeColor =
+        isCompleted ? AppColors.slateTextMuted : AppColors.streakOrange;
+    final resolvedButtonText =
+        buttonText ?? (isCompleted ? 'Lihat Hasil' : 'Lanjutkan Event');
+    final resolvedAction = onAction ?? () => openEventView(context);
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(18.0),
@@ -42,29 +61,30 @@ class HomeEventBannerWidget extends StatelessWidget {
             children: [
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.transparent,
+                  color: AppColors.transparent,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: AppColors.streakOrange,
+                    color: badgeColor,
                     width: 1,
                   ),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.local_fire_department_rounded,
                       size: 13,
-                      color: AppColors.streakOrange,
+                      color: badgeColor,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'EVENT AKTIF',
+                      badgeLabel,
                       style: GoogleFonts.poppins(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.streakOrange,
+                        color: badgeColor,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -73,12 +93,13 @@ class HomeEventBannerWidget extends StatelessWidget {
               ),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.rewardAmberPastel,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
                       Icons.flash_on_rounded,
@@ -151,16 +172,16 @@ class HomeEventBannerWidget extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'SELESAI DALAM',
+                    timerLabel,
                     style: GoogleFonts.poppins(
                       fontSize: 8,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.6),
+                      color: AppColors.cardWhite.withValues(alpha: 0.6),
                       letterSpacing: 0.5,
                     ),
                   ),
                   Text(
-                    '02:30:00',
+                    timerValue,
                     style: GoogleFonts.poppins(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -176,15 +197,15 @@ class HomeEventBannerWidget extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                locationProgress,
+                progressText,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: AppColors.cardWhite.withValues(alpha: 0.9),
                 ),
               ),
               Text(
-                '38%',
+                '$percentage%',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -195,76 +216,66 @@ class HomeEventBannerWidget extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Row(
-            children: [
-              Expanded(
+            children: List.generate(3, (index) {
+              final isFilled = index < keysCount;
+              return Expanded(
                 child: Container(
                   height: 6,
+                  margin: EdgeInsets.only(right: index == 2 ? 0 : 6),
                   decoration: BoxDecoration(
-                    color: AppColors.infoCyan,
+                    color: isFilled
+                        ? AppColors.infoCyan
+                        : AppColors.cardWhite.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Container(
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Container(
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
-            ],
+              );
+            }),
           ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.eventNavyEnd,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.infoCyan.withValues(alpha: 0.3),
-                    width: 1,
+              Expanded(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.eventNavyEnd,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.infoCyan.withValues(alpha: 0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.emoji_events_rounded,
+                        size: 14,
+                        color: AppColors.rewardAmber,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          rankText,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.goldPillText,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.emoji_events_rounded,
-                      size: 14,
-                      color: AppColors.rewardAmber,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Peringkat #18',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.goldPillText,
-                      ),
-                    ),
-                  ],
-                ),
               ),
+              const SizedBox(width: 8),
               SizedBox(
                 height: 38,
                 child: ElevatedButton(
-                  onPressed: onAction,
+                  onPressed: resolvedAction,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.cardWhite,
                     foregroundColor: AppColors.navyDarkText,
@@ -272,13 +283,13 @@ class HomeEventBannerWidget extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        buttonText,
+                        resolvedButtonText,
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,

@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/home/domain/models/daily_mission.dart';
+import 'package:viaja_app/features/home/presentation/view_models/daily_mission_view_model.dart';
+import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+
+class DailyMissionSection extends ConsumerWidget {
+  const DailyMissionSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(dailyMissionProvider);
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.wb_sunny_rounded,
+                        color: AppColors.rewardAmber,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Misi Harian',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slateTextDark,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ViajaChip(
+                  label: 'Reset 18j lagi',
+                  backgroundColor: AppColors.brandBluePastel,
+                  textColor: AppColors.brandBlue,
+                  fontSize: 11,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: const EdgeInsets.all(16.0),
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Progres Harian',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${state.completedCount} dari ${state.totalCount} selesai',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: state.progressRatio,
+                    minHeight: 4,
+                    backgroundColor: AppColors.slateDivider,
+                    valueColor:
+                        const AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: state.missions.length,
+                  separatorBuilder: (context, index) =>
+                      const Divider(height: 16, color: AppColors.slateDivider),
+                  itemBuilder: (context, index) {
+                    final item = state.missions[index];
+                    return _buildMissionRow(context, ref, item);
+                  },
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.rewardAmberPastel,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.rewardAmberBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.card_giftcard_rounded,
+                        color: AppColors.rewardAmberDark,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Selesaikan 3 misi harian · bonus +100 XP',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.rewardAmberText,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${state.completedCount}/${state.totalCount}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.rewardAmberText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMissionRow(
+      BuildContext context, WidgetRef ref, DailyMission item) {
+    final tileConfig = _getTileConfig(item.type);
+
+    return Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: tileConfig.backgroundColor,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(tileConfig.icon, size: 18, color: tileConfig.iconColor),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.title,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: item.isCompleted
+                      ? AppColors.slateTextMuted
+                      : AppColors.slateTextDark,
+                  decoration: item.isCompleted ? TextDecoration.lineThrough : null,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                item.subtitle,
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  color: AppColors.slateTextLight,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        ViajaChip(
+          label: '+${item.xpReward} XP',
+          backgroundColor: AppColors.rewardAmberPastel,
+          textColor: AppColors.rewardAmberText,
+          fontSize: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        ),
+        const SizedBox(width: 6),
+        if (item.isCompleted)
+          const Icon(
+            Icons.check_circle_rounded,
+            size: 20,
+            color: AppColors.successGreen,
+          )
+        else if (item.currentProgress != null && item.targetProgress != null)
+          ViajaChip(
+            label: '${item.currentProgress}/${item.targetProgress}',
+            backgroundColor: AppColors.socialPinkPastel,
+            textColor: AppColors.socialPinkText,
+            fontSize: 10,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          )
+        else if (item.actionText != null)
+          SizedBox(
+            height: 28,
+            child: OutlinedButton(
+              onPressed: () => ref
+                  .read(dailyMissionProvider.notifier)
+                  .toggleMission(item.id),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppColors.brandBlue),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                item.actionText!,
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.brandBlue,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  _MissionTileConfig _getTileConfig(DailyMissionType type) {
+    switch (type) {
+      case DailyMissionType.login:
+        return const _MissionTileConfig(
+          icon: Icons.login_rounded,
+          backgroundColor: AppColors.brandBluePastel,
+          iconColor: AppColors.brandBlue,
+        );
+      case DailyMissionType.stamp:
+        return const _MissionTileConfig(
+          icon: Icons.favorite_rounded,
+          backgroundColor: AppColors.socialPinkPastel,
+          iconColor: AppColors.socialPink,
+        );
+      case DailyMissionType.share:
+        return const _MissionTileConfig(
+          icon: Icons.share_rounded,
+          backgroundColor: AppColors.infoCyanPastel,
+          iconColor: AppColors.infoCyanDark,
+        );
+    }
+  }
+}
+
+class _MissionTileConfig {
+  final IconData icon;
+  final Color backgroundColor;
+  final Color iconColor;
+
+  const _MissionTileConfig({
+    required this.icon,
+    required this.backgroundColor,
+    required this.iconColor,
+  });
+}

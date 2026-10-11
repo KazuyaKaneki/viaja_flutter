@@ -4,12 +4,216 @@
 IN_PROGRESS
 
 ## Last Updated
-2026-10-10 13:15:06
+2026-10-11 17:26:41
 
 ## Current Task
-Search page transitions are restored to Flutter's default MaterialPageRoute behavior; other Search work is complete; WelcomeView AppLogo padding remains pending confirmation
+Tahap 5: Provider XP bersama dan sinkronisasi data event di Home dan Hub Misi selesai dengan 85/85 test lulus (70/70 test modul event)
 
 ## Completed
+- Mengimplementasikan domain model `UserProgress` (`lib/features/home/domain/models/user_progress.dart`) dengan formula level-up rollover (`nextLevelXp = 5000 + (level - 14) * 1000`), rasio progres level/liga, target liga mingguan, dan konstanta bernama sentral (`initialUserLevel = 14`, `initialCurrentXp = 4200`, `initialNextLevelXp = 5000`, `initialWeeklyXp = 880`, `xpPerLevelIncrement = 1000`, `weeklyTierTargetXp = 1200`, `xpPerKey = 400`).
+- Mengimplementasikan `UserProgressNotifier` (`lib/features/home/presentation/view_models/user_progress_view_model.dart`) dan provider `userProgressProvider` (Riverpod `NotifierProvider`) dengan method `addXp(xp)`, `reset()`, dan `applyScenario(scenario)`.
+- Mengintegrasikan jalur mutasi XP tunggal melalui `EventViewModel`: `validateCode` dan `simulateQrScan` menambahkan `+400 XP` pada klaim kunci pertama per pos, dan `claimEventXpBonus` menambahkan bonus XP sesuai peran (`+500 XP` winner, `+300 XP` keyHolder, `+100 XP` participant).
+- Menampilkan chip `"+400 XP"` pada modal sheet hasil sukses klaim kunci (`EventValidationResultSheet`).
+- Menyelaraskan tampilan `HomeHeaderWidget`: level badge dinamis (`Lvl ${userProgress.level}`), LinearProgressIndicator dinamis dari rasio level, dan ringkasan XP dinamis (`userProgress.formattedXpSummary`, misal `"4.200/5.000 XP"`).
+- Menyelaraskan `HomeEventBannerWidget`: badge status `"EVENT AKTIF"` / `"EVENT SELESAI"`, label/nilai timer `"SISA WAKTU: 13h 13j"` / `"STATUS: Berakhir"`, progres kunci `N/3 kunci (N%)` dengan 3 segmen indikator dinamis, dan tombol aksi `"Lanjutkan Event"` / `"Lihat Hasil"`.
+- Menyelaraskan baris ringkas variasi Home Secondary V2 (`HomeSecondaryV2View`): subtext dinamis `"${eventState.userKeysCount}/3 kunci · sisa ${eventState.remainingTimeFormatted}"` atau `"${eventState.userKeysCount}/3 kunci · Event berakhir"`.
+- Menyelaraskan Hub Misi (`HubMisiView`):
+  - Kartu liga gabungan: teks level dinamis (`Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}`), progress bar liga dinamis (`userProgress.tierProgressRatio`), teks target liga dinamis (`"${userProgress.formattedXpToNextTier} XP lagi ke Liga Emas · reset 3 hari lagi"` atau `"Promosi ke Liga Emas tercapai! · reset 3 hari lagi"`), dan chip mingguan dinamis (`"${userProgress.formattedWeeklyXp} XP minggu ini"`).
+  - Kartu hero event aktif: badge `"EVENT AKTIF"` / `"EVENT SELESAI"`, timer dinamis (`"13h 13j"` / `"Berakhir"`), subtitle dinamis (`Eksplorasi sunrise point eksotis · N/3 kunci (N%)` / `Event berakhir`), 3 segmen dinamis, peringkat `#${eventState.currentUserEntry.rank}`, dan tombol `"Lanjutkan Event"` / `"Lihat Hasil"` terhubung langsung ke `openEventView(context)`.
+- Menambahkan 9 pengujian baru di `test/event_view_model_test.dart` mencakup domain model UserProgress, UserProgressNotifier, integrasi mutasi XP di EventViewModel, rendering dinamis HomeHeaderWidget, HomeEventBannerWidget, HubMisiView, dan layout responsif di layar sempit 360dp tanpa overflow (total 70/70 test modul event lulus; 85/85 test seluruh proyek lulus).
+- Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+- Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file yang diubah.
+- Memperbarui dokumentasi spesifikasi di `docs/specs/event-module.md` bagian i.
+- Menambahkan status validasi `EventValidationStatus.eventEnded` pada `lib/features/event/domain/models/event_validation_result.dart`.
+- Mengimplementasikan penolakan dini pada `validateCode` dan `simulateQrScan` di `MockEventRepository` saat `EventStatus.completed` sebelum pengecekan kode, menghasilkan `EventValidationStatus.eventEnded`.
+- Memastikan percobaan scan setelah event selesai TIDAK menandai peran `participant` (`_hasAttemptedScan` tetap `false`), peran tetap `nonParticipant`, dan tidak mengubah state.
+- Memperbarui tombol "SCAN CODE" pada Carousel dan "SCAN" pada List menjadi nonaktif (`disabled`) dengan label teks "Event Berakhir" saat `EventStatus.completed`.
+- Memperbarui `EventValidationResultSheet` dengan penanganan `EventValidationStatus.eventEnded` (ikon `Icons.event_busy_rounded`, judul "Event Sudah Berakhir", pesan informatif, dan tombol "Kembali ke Daftar Pos" yang menutup modal sheet dan scanner kembali ke daftar pos).
+- Mengimplementasikan tampilan durasi penyelesaian (`"${hours}j ${minutes}m"`, misal `"9j 12m"`) untuk 3 kunci, waktu klaim terakhir (`"${day} ${month} ${hour}:${minute}"`, misal `"10 Okt 06:15"`) untuk 1–2 kunci, dan tanpa waktu untuk 0 kunci di 3 tempat:
+  - Podium 3 besar (`EventLeaderboardPodiumWidget`)
+  - Baris klasemen (`EventLeaderboardRowWidget`)
+  - Baris melayang "Kamu" (`EventLeaderboardView._buildStickyUserBar`)
+- Standarisasi format durasi ringkas (`"${hours}j ${minutes}m"` / `"${minutes}m"`).
+- Memastikan skenario demo `selesaiPeserta` tetap menghasilkan peran `participant` dan dapat mengklaim bonus +100 XP.
+- Menambahkan 5 pengujian baru di `test/event_view_model_test.dart` (total 61/61 test event modul lulus, 76/76 test seluruh proyek lulus).
+- Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+- Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file.
+- Memperbarui `docs/specs/event-module.md` bagian h.
+- Mengimplementasikan enum `EventDemoScenario` (`lib/features/event/domain/models/event_demo_scenario.dart`) dengan 9 skenario demo lengkap (`awal`, `satuKunci`, `duaKunci`, `tigaKunci`, `selesaiPeserta`, `selesaiPemegangKunci`, `selesaiPemenang`, `selesaiTanpaPemenang`, `selesaiXpSudahDiklaim`).
+- Mengimplementasikan `DemoConfig` (`lib/core/config/demo_config.dart`) untuk kontrol visibilitas menu demo berbasis `kDebugMode` dan sakelar `enableDemoMenu`.
+- Mengimplementasikan `applyScenario(EventDemoScenario)` dan `resetEvent()` pada `EventRepository` & `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`) dengan tanggal acuan dinamis, kepemilikan kunci, pemenang sah, status klaim bonus, dan leaderboard deterministik (#18 saat 0 kunci, #2 saat 1 kunci, #1 saat 2-3 kunci).
+- Mengintegrasikan `eventDemoScenarioProvider` (Riverpod `Notifier`) dan reaktivitas otomatis pada `EventViewModel` (`lib/features/event/presentation/view_models/event_view_model.dart`).
+- Memperluas menu pill pemilih state Home pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` dengan bagian "DEMO EVENT" (9 skenario + aksi "↺ Reset Event ke Awal"), diproteksi visibilitasnya dengan `DemoConfig.isDemoMenuVisible`.
+- Menambahkan 12 unit dan widget test baru pada `test/event_view_model_test.dart` (56/56 test event lulus; 71/71 test seluruh proyek lulus).
+- Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+- Memverifikasi zero code comments dan zero hardcoded color literals di semua file.
+- Memperbarui `docs/specs/event-module.md` dengan dokumentasi lengkap sistem skenario demo, tabel 9 skenario, dan kontrol visibilitas presentasi.
+- Mengimplementasikan `EventLeaderboardView` (`lib/features/event/presentation/views/event_leaderboard_view.dart`) sesuai `Event leaderboard.png`: header foto pemandangan landscape, container sheet gelap, podium 3 besar (`EventLeaderboardPodiumWidget`), daftar penjelajah rank 4+ (`EventLeaderboardRowWidget`), dan sticky bottom bar "Kamu".
+- Mengimplementasikan `EventPrizeView` (`lib/features/event/presentation/views/event_prize_view.dart`) sesuai `Event Prize.png`: kartu Grand Prize (Jersey Real Madrid), tombol adaptif "Klaim XP" dengan 4 status role, kartu "Puncak Klasemen" dinamis dengan navigasi ke Klasemen, dan bagian "Menu Event" (Ketentuan Event, Tempat dan Lokasi Event, Periode Event 10 Okt – 24 Okt 2026).
+- Mengimplementasikan `EventKetentuanDialog` (`lib/features/event/presentation/widgets/event_ketentuan_dialog.dart`) sesuai `Ketentuan.png`: dialog modal melayang dengan chip cyan "INFO RESMI EVENT", judul "Ketentuan dan Mekanisme Event", 4 butir ketentuan terstruktur dengan ikon dan badge nomor, serta tombol tutup.
+- Mengimplementasikan titik pengaturan demo tunggal di `MockEventRepository`: konstanta tanggal acuan `demoNow` (default 11 Okt 2026 dalam rentang periode event 10-24 Okt 2026), status event aktif/selesai dihitung otomatis dari tanggal tersebut.
+- Mengintegrasikan seluruh navigasi: tombol piala di `EventView` membuka `EventPrizeView`, kartu Puncak Klasemen di `EventPrizeView` membuka `EventLeaderboardView`, tombol "Klasemen" di rank bar `EventListSection` membuka `EventLeaderboardView`, menu "Ketentuan Event" membuka dialog `EventKetentuanDialog`, dan menu "Tempat dan Lokasi Event" memanggil `Navigator.pop` kembali ke `EventView`.
+- Mengganti seluruh pemanggilan `EventPlaceholderView` dengan layar definitif dan menghapus file `lib/features/event/presentation/views/event_placeholder_view.dart`.
+- Menambahkan dan memvalidasi unit dan widget tests di `test/event_view_model_test.dart` (41/41 test lulus di modul event; 56/56 test lulus seluruh proyek).
+- Memverifikasi layout responsif di layar 360dp tanpa RenderFlex overflow.
+- Memverifikasi zero code comments dan zero hardcoded color literals di semua file.
+- Sheet `alreadyClaimed`: judul "Pos Sudah Diklaim", tombol "Kembali ke Daftar Pos" menutup sheet dan layar Scan (`EventScannerView`), kembali ke daftar pos.
+- Sheet `success`: tombol "Lihat Klasemen" dan "Kembali ke Daftar Pos" (menutup sheet dan layar Scan). Standarisasi satu istilah "Klasemen" di seluruh modul Event.
+- "Lihat Klasemen" membuka `EventPlaceholderView(title: 'Klasemen')` dengan mengganti layar Scan (`pushReplacement`), sehingga tombol back dari Klasemen langsung kembali ke daftar pos.
+- `EventManualCodeDialog`: tombol "Verifikasi Kode" nonaktif sebelum 6 karakter terisi penuh (`code.length == 6`).
+- Menambahkan dan memvalidasi unit & widget tests di `test/event_view_model_test.dart` (25/25 test lulus di modul event; 40/40 test lulus seluruh proyek).
+- Memverifikasi zero code comments dan zero hardcoded color literals di semua file yang diubah.
+- Implemented `EventScannerView` (`lib/features/event/presentation/views/event_scanner_view.dart`) matching `Scan.png` with circular dark back button, camera simulation overlay, location info card, "3 Clue" trigger, "Kode Manual" trigger, and full-width gradient scan validation button.
+- Implemented `EventScannerOverlay` (`lib/features/event/presentation/widgets/event_scanner_overlay.dart`) with responsive viewfinder, cyan corner L-brackets, watermark QR icon, glowing laser line, and guidance pill.
+- Implemented `EventManualCodeDialog` (`lib/features/event/presentation/widgets/event_manual_code_dialog.dart`) matching `Kode manual.png` as centered dialog with keyboard elevation, 6 alphanumeric input cells with actual counter, paste helper (sanitizing alphanumeric, uppercase, max 6 chars), and verification button.
+- Implemented `EventValidationResultSheet` (`lib/features/event/presentation/widgets/event_validation_result_sheet.dart`) handling all 4 validation states (`success` with "Kunci X dari 3 diperoleh", all collected badge, completion duration for 3rd key, user rank badge; `alreadyClaimed`; `invalidCode`; `outOfRange`).
+- Standardized status terminology across entire module to "Kunci Tersedia" and "Kunci Diperoleh" (replaced "Kunci Sudah Dimiliki", "Kunci Sudah Kamu Klaim", "Kunci Diklaim", "Diklaim").
+- Implemented `simulateQrScan(locationId)` in `MockEventRepository` using primary codes (`IJEN01`, `BORO03`, `RANU02`) without exposing secret codes to models or UI.
+- Added double-click prevention during validation in `EventViewModel` and UI buttons.
+- Connected scanner navigation in `EventView` (`onScan` opens `EventScannerView`).
+- Added comprehensive unit and widget tests in `test/event_view_model_test.dart` (21/21 tests passing; full suite 36/36 tests passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
+- Updated claim model: every participant can claim up to 3 keys (1 key per pos per participant). Location status is per-user, not global. Removed `claimedByName` from `EventLocation`.
+- Removed `EventValidationStatus.userAlreadyHasKey` and its occurrences across the codebase. `alreadyClaimed` now means user has already claimed that pos.
+- Implemented duration-based Grand Prize winner determination: duration = `thirdKeyClaimedAt - firstKeyClaimedAt`. Equal duration tie-break: earlier 3rd key claim wins.
+- Implemented deterministic leaderboard sorting: keysCount desc, 3 keys: completion duration asc (then 3rd claim asc), 1-2 keys: last claim asc, 0 keys: explorerOrder asc with "Kamu" deterministically at #18.
+- Updated UI buttons: "SCAN CODE" / "SCAN" if available, "KUNCI DIMILIKI" / "Diklaim" if already claimed by user.
+- Updated unit & widget tests in `test/event_view_model_test.dart` (14/14 tests passing; full project 29/29 tests passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
+- Implemented `EventView` (`lib/features/event/presentation/views/event_view.dart`) as main dark-theme container with toggle between Carousel and List views via header button, and public route helper `openEventView(context)`.
+- Implemented `EventHeaderWidget` (`lib/features/event/presentation/widgets/event_header_widget.dart`): circular dark back button, cyan babak subtitle, bold event title, view toggle button (list/carousel), and prize icon button.
+- Implemented `EventCarouselSection` (`lib/features/event/presentation/widgets/event_carousel_section.dart`): PageView with scale transition, order indicator chip, clue bottom-sheet trigger, high-res photos, and bottom scan button with dynamic status ("SCAN CODE", "Telah Diklaim", "Sudah punya kunci").
+- Implemented `EventListSection` (`lib/features/event/presentation/widgets/event_list_section.dart`): vertical list of event locations with compact status badges ("Kunci Tersedia", "Kunci Diklaim"), clue button, action button ("SCAN", "Diklaim", "Terkunci"), and sticky bottom `EventUserRankBar` displaying dynamic user ranking (#18 or recalculated #2).
+- Implemented `EventClueSheet` (`lib/features/event/presentation/widgets/event_clue_sheet.dart`): dark modal bottom sheet displaying 3 location clues (Titik Acuan Landmark, Posisi QR Fisik, Waktu Terbaik).
+- Implemented `EventPlaceholderView` (`lib/features/event/presentation/views/event_placeholder_view.dart`): reusable dark placeholder screen for subsequent stages.
+- Connected 3 Home entry points without altering Home layout or padding:
+  - `HomeMainView`: `HomeEventBannerWidget(onAction: () => openEventView(context))`.
+  - `HomeMissingPermissionView`: `HomeEventBannerWidget(onAction: () => openEventView(context))`.
+  - `HomeSecondaryV2View`: "Lanjutkan →" wrapped in `InkWell` (min 48dp touch target) navigating via `openEventView(context)`.
+- Implemented Grand Prize bonus XP data foundation:
+  - `EventStatus { active, completed }`, `EventParticipantRole { winner, keyHolder, participant, nonParticipant }`, `EventBonusClaimResult` in `lib/features/event/domain/models/event_info.dart`.
+  - Bonus XP claiming logic (`claimEventXpBonus()`) in `MockEventRepository` (+500 XP winner, +300 XP keyHolder, +100 XP participant, 0 XP nonParticipant, one-time only).
+  - Enforced single-key possession rule (`EventValidationStatus.userAlreadyHasKey`).
+  - Added role detection based on organic leaderboard state and claim history.
+- Added comprehensive unit and widget tests in `test/event_view_model_test.dart` (13 tests; 28/28 total project tests passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
+- Added dark event theme tokens to `AppColors` (`lib/core/theme/app_colors.dart`): `eventBackgroundDark` (`#0D0B1E`, estimasi), `eventSurfaceDark` (`#171333`, estimasi), `eventCardDark` (`#1F1A45`, estimasi), `eventCardBorder` (`#2E2666`, estimasi), `eventBorderCyan` (`#4D22D3EE`), `eventModalOverlay` (`#CC000000`). Reused `tierGoldBorder`, `tierSilverBorder`, and `tierBronzeBorder` for podium.
+- Created plain immutable Domain Models (consistent with project, no freezed, no PTS, only 'kunci'):
+  - `EventLocation` & `EventClueItem` (`lib/features/event/domain/models/event_location.dart`).
+  - `EventLeaderboardEntry` (`lib/features/event/domain/models/event_leaderboard_entry.dart`).
+  - `EventBabak`, `EventPrizeInfo`, and `EventKetentuanItem` (`lib/features/event/domain/models/event_info.dart`).
+  - `EventValidationResult` (`lib/features/event/domain/models/event_validation_result.dart`) with `EventValidationStatus { success, invalidCode, alreadyClaimed, outOfRange }`.
+- Created `EventRepository` interface and `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`):
+  - Babak 01 with 3 locations (Kawah Ijen available, Ranu Kumbolo claimed by Nadira Putri, Candi Borobudur available).
+  - Secret codes isolated in mock repository (dummy): `kawah_ijen` (`IJEN01`, `PULANG`), `candi_borobudur` (`BORO03`, `CANDI3`), `ranu_kumbolo` (claimed).
+  - Special simulation codes: `OUTLOC`, `KABUT0` for `outOfRange`.
+  - Dynamic organic leaderboard rank recalculation (keysCount desc, then claimedAt asc). When "Kamu" claims a key, rank dynamically advances from #18 to #2 behind Nadira Putri #1.
+- Created `EventViewModel` & `EventState` (`lib/features/event/presentation/view_models/event_view_model.dart`) using Riverpod `Notifier`.
+- Created comprehensive unit tests in `test/event_view_model_test.dart` (7 tests, all passing; 22/22 total project tests passing without touching `test/widget_test.dart`).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
+- Added `destinationMissionGradient` and `cyanVibrant` tokens to `AppColors` (`lib/core/theme/app_colors.dart`).
+- Extended `Destination` domain model (`lib/features/search/domain/models/destination.dart`) with backward-compatible optional fields and safe defaults: `tagline`, `fullAddress`, `missionTitle`, `missionDescription`, `missionXp`, `weatherTemperature`, `weatherCondition`, `bestVisitTime`, `uvIndex`, `facilityStatus`, and `facilityItems` (`DestinationFacilityItem`).
+- Added `authorLevel` optional field (default `'Level 12 Wayfarer'`) to `DestinationReview` domain model (`lib/features/search/domain/models/destination_review.dart`).
+- Enriched all 6 destinations in `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) with varied dummy data, active waypoint missions (Borobudur, Ranu Kumbolo, Ijen, Lawang Sewu), non-mission destinations (Pantai Pink, Coban Rondo), and destinations with 0 reviews (Ranu Kumbolo, Coban Rondo, Lawang Sewu) for empty state verification.
+- Completely refactored `DestinationDetailView` (`lib/features/search/presentation/views/destination_detail_view.dart`) matching Figma frame "Detail Destinasi":
+  - Custom blue header bar with 22 dp bottom rounded corners and soft shadow, symmetrical 40x40 slots (left: `SearchBackButton`, right: white rounded favorite button with active color toggle), and centered white title.
+  - Floating rounded hero card (margin horizontal 18 dp, radius 20 dp) with category chip top-left (white background, blue icon & text) and distance chip top-right (solid blue background, white text & navigation icon).
+  - Single white main info card uniting uppercase blue tagline, amber rating chip (`4.9 (1.2k)`), large bold destination name, full address with blue pin icon, and side-by-side tiles for "Buka Hari Ini" and "Tiket Reguler".
+  - Blue gradient mission card with "MISI WAYPOINT AKTIF" chip, "+350 XP" lightning chip, mission title, and description; automatically hidden if destination has no active mission.
+  - White weather card with pastel icon tile, temperature & condition, blue best visit time, and "INDEKS UV" amber pastel chip.
+  - White about card with 3-line truncated text and stateful "Baca Selengkapnya ⌵" / "Tutup ⌃" toggle.
+  - Single white facilities card with "Lengkap & Terawat" status label, 3-column facility grid with blue outline icons, and integrated review prompt with solid blue "Tulis Ulasan" button.
+  - White explorer reviews card with "Lihat Semua" link, author avatar, name, blue level label, 5 amber stars, quote, optional photo thumbnails, and clean empty state if no reviews exist.
+- Added comprehensive widget tests in `test/widget_test.dart` (15/15 tests passing) covering Borobudur layout, mission visibility, empty review state, 360dp width overflow resistance, and favorite state toggle.
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero hardcoded color literals (all use `AppColors`).
+- Added `getPopularKeywords()` to `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) returning 4 dummy popular keywords ('Borobudur', 'Pantai Kuta', 'Bromo Sunrise', 'Labuan Bajo') without modifying existing methods.
+- Exposed `popularKeywords` in `SearchViewModel` (`lib/features/search/presentation/view_models/search_view_model.dart`).
+- Created reusable `SearchNotFoundView` (`lib/features/search/presentation/widgets/search_not_found_view.dart`) matching Figma frame "Search bar not found":
+  - Integrated `assets/svg/search_not_found.svg` illustration.
+  - Cyan pastel chip "HASIL TIDAK DITEMUKAN" with `Icons.travel_explore_rounded`.
+  - Title "Destinasi tidak ditemukan" and subtitle "Coba kata kunci lain atau ubah filter pencarianmu.".
+  - Full-width outlined button "Reset Filter" with refresh icon.
+  - Orange text link "Lihat Destinasi Populer →" switching sort to popular and clearing query.
+  - Section "Pencarian Populer" with 4 pastel colored chips (Borobudur in amber, Pantai Kuta in cyan, Bromo Sunrise in orange, Labuan Bajo in blue).
+- Updated `SearchMainView` (`lib/features/search/presentation/views/search_main_view.dart`):
+  - When `destinations.isEmpty`: hides sort tabs and category chips, renders `SearchNotFoundView` in `SingleChildScrollView`.
+  - Back button logic: in tab mode, back button appears when query is non-empty and tapping it clears query and category; when `isStandalone == true`, it always shows back button and pops route back to Home.
+  - Returns `isStandalone ? Scaffold(backgroundColor: AppColors.pageBackground, body: content) : content`.
+  - Removed unused `_EmptySearch` class.
+- Updated `SearchEntryView` (`lib/features/search/presentation/views/search_entry_view.dart`):
+  - Added `isFromHome: bool` constructor parameter.
+  - When submitted from Home (`isFromHome: true`), navigates via `Navigator.pushReplacement` to `SearchMainView(isStandalone: true)`.
+  - When submitted within search tab (`isFromHome: false`), pops back to `SearchMainView` in tab.
+- Updated `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`):
+  - Tapping search bar pushes `SearchEntryView(isFromHome: true)` so submission leads directly to results with back button returning to Home.
+- Added comprehensive widget tests in `test/widget_test.dart` (11/11 tests pass).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero hardcoded color literals (all use `AppColors`).
+- Verified zero code comments across all source files.
+- Created `AppDimensions.searchHorizontalPadding = 20.0` in `lib/core/theme/app_dimensions.dart`.
+- Built reusable `AppSearchBar` (`lib/core/widgets/app_search_bar.dart`) matching Home specifications:
+  - Height 46 dp, radius 22 dp, soft shadow.
+  - Search icon (`Icons.search_rounded`, size 20, `slateTextLight`), 12 dp hint/text style.
+  - Filter button in pastel blue container (`skyBlueBadge`, radius 10 dp, icon `brandBlue` size 16).
+  - Clear icon button when text is present.
+  - Supports both readOnly (tap triggers `onTap`) and editable mode (`autofocus`, `TextField` integration).
+- Built reusable `AppSearchHeader` (`lib/core/widgets/app_search_header.dart`):
+  - Fixed-height title row (44 dp) with vertical center alignment.
+  - Symmetrical 40x40 left and right slots; right slot always reserved with 40 dp width so title stays mathematically centered.
+  - Left slot holds `SearchBackButton(padding: EdgeInsets.zero)` when `showBack: true` and empty `SizedBox` when `false`.
+  - Outer horizontal padding uses `AppDimensions.searchHorizontalPadding` (20.0), aligning left edge of back button and `AppSearchBar` to exact same x-coordinate (20 dp).
+  - Identical total height on `SearchMainView` and `SearchEntryView`, guaranteeing 0.0px vertical and horizontal shift for title and search bar.
+- Updated `SearchBackButton` (`lib/features/search/presentation/widgets/search_back_button.dart`) with optional `padding` parameter (default `EdgeInsets.only(left: 12)` preserving teammate's detail/review pages untouched).
+- Updated `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`):
+  - Replaced manual container with `AppSearchBar(readOnly: true)`.
+  - Tapping search bar pushes `SearchEntryView` directly (autofocus active, back button returns to Home).
+  - Zero pixel layout/height difference across all 4 Home variations.
+- Integrated `AppSearchHeader` into `SearchMainView` (`showBack: false`) and `SearchEntryView` (`showBack: true`), removing previous disparate header implementations.
+- Verified anti-shift behavior, left-edge alignment, and responsive 360dp width rendering in `test/widget_test.dart` (9/9 passing tests).
+- Verified static analysis: `dart analyze lib test` -> 0 issues.
+- Fixed SVG viewBox in `assets/svg/Viaja Logo SVG no bg.svg`: cropped built-in empty margin from `0 0 1310 1136` to `400 293 520 520` (centered artwork). Original file backed up to `assets/svg/backup/Viaja Logo SVG no bg.svg`.
+- Enhanced `AppLogo` (`lib/core/widgets/app_logo.dart`) with configurable `paddingFactor` (default `0.18`, resulting in 64% logo diameter ratio matching Figma's 60–65%). Left `backgroundCircle` variant completely unchanged.
+- Preserved `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`) logo proportion by setting `paddingFactor: 0.20`.
+- Made logo circle diameter responsive in `WelcomeView` (`lib/features/onboarding/presentation/views/welcome_view.dart`) using `(screenWidth * 0.42).clamp(150.0, 180.0)`.
+- Restructured `SplashView` (`lib/features/onboarding/presentation/views/splash_view.dart`) per Figma frame `welcome-viaja`:
+  - Converted to `StatelessWidget`.
+  - Blue gradient background (`AppColors.screenGradient`).
+  - Responsive logo circle (`(screenWidth * 0.42).clamp(150.0, 180.0)`).
+  - Bold white title "Viaja!" (fontSize 52) and subtitle "Menjelajah destinasi impianmu dengan mudah dan nyaman.".
+  - Mountain illustration in container with bottom rounded corners (`assets/images/mountain-welcome.png`, radius 32) placed above buttons.
+  - Action buttons: "Mulai" (white bg, brand blue text -> `OnboardingView`) and "Lewati" (translucent white bg, white text -> `WelcomeView`).
+  - Removed 3-second automatic timer.
+  - Wrapped layout in `SafeArea` + `LayoutBuilder` + `SingleChildScrollView` + `ConstrainedBox(minHeight)` + `IntrinsicHeight` with `Spacer`s to ensure responsive rendering without overflow on 360dp width screens.
+- Verified static analysis: `dart analyze lib test` -> 0 issues.
+- Verified test suite: `flutter test` -> 7 passing tests.
+- Reusable `DailyMissionSection` (`lib/core/widgets/daily_mission_section.dart`) matching Figma Gambar 3:
+  - Header outside card: sun icon + "Misi Harian" bold + blue pastel chip "Reset 18j lagi".
+  - White card with daily progress summary "Progres Harian" and "1 dari 3 selesai", thin progress bar.
+  - 3 missions: "Login ke Viaja" (+10 XP, done), "Beri 3 stempel" (+15 XP, 2/3 progress chip), "Bagikan 1 postingan" (+25 XP, outline action button).
+  - Amber bonus banner: "Selesaikan 3 misi harian · bonus +100 XP" with counter "1/3".
+- Connected `DailyMissionSection` to shared Riverpod Notifier `dailyMissionProvider` (`lib/features/home/presentation/view_models/daily_mission_view_model.dart`).
+- Reused `DailyMissionSection` across `HubMisiView` and all 4 Home variations via `HomeDailyQuestsWidget` (`HomeMainView`, `HomeSecondaryView`, `HomeSecondaryV2View`, `HomeMissingPermissionView`).
+- Added bottom padding `SizedBox(height: 120)` in all scrollable views so content is not obscured by the floating navbar pill.
+- Replaced horizontal regional chips in `HubMisiView` with regional combobox card (blue pastel location icon tile, "Wilayah", region name, mission count chip, chevron down).
+- Implemented bottom sheet region picker with checkmark on active region (Magelang, Semarang, Yogyakarta, Dieng).
+- Implemented sort row: "N misi tersedia · urut <sort>" with bottom sheet sort picker (Terdekat, XP tertinggi, Durasi tersingkat; default Terdekat).
+- Implemented `MissionRepository` interface and `MockMissionRepository` in `lib/features/home/data/repositories/mission_repository.dart` with regional datasets: Magelang (5), Semarang (4), Yogyakarta (6), Dieng (3).
+- Added `regionId` and `distanceKm` to `QuestItem`.
+- Refactored `HubMisiViewModel` to Riverpod Notifier managing selected region, sort option, and filtered regional quests.
+- Standardized rarity chips with CamelCase ("Common", "Rare", "Epic", "Legendary") and safe padding / Wrap layout to prevent overflow on 360dp width screens.
+- Made chip containers and rows responsive to ensure zero RenderFlex overflow across narrow viewports (360dp width).
+- Verified static analysis: `dart analyze lib test` -> 0 issues.
+- Verified test suite: `flutter test` -> 7 passing tests.
 - Created reusable widget `AppLogo(variant, size)` in `lib/core/widgets/app_logo.dart`:
   - `AppLogoVariant.noBackground`: wrapped in a circular white container (`AppColors.cardWhite`) with 20% padding (`EdgeInsets.all(size * 0.20)`) to prevent touching edges, rendering `assets/svg/Viaja Logo SVG no bg.svg`.
   - `AppLogoVariant.backgroundCircle`: renders `assets/svg/Viaja Logo SVG background circle.svg` directly without extra wrapping.
@@ -85,15 +289,17 @@ Search page transitions are restored to Flutter's default MaterialPageRoute beha
 - Ran full-project `flutter analyze --no-pub`; no issues found.
 
 ## In Progress
-- Confirm whether to adjust WelcomeView padding despite whitespace built into the no-background SVG.
-- Turn off Flutter Inspector's Show Baselines overlay to remove the yellow debug lines from screenshots.
+- None.
 
 ## Remaining
-- After confirmation, add `paddingFactor` to `AppLogo` with default `0.20` and set `0.10` only for WelcomeView.
-- Compare the visible logo size before and after and run the required static analysis.
-- Disable Show Baselines in Flutter Inspector before capturing the review-success dialog again.
+- None.
 
 ## Decisions
+- Plain immutable Dart classes (`final`, `const`, `copyWith`) used for `DailyMission`, `RegionItem`, and `QuestItem` instead of `freezed` & `build_runner` as an explicit user exception from `rules.md` to maintain consistency with teammate's code and avoid git conflicts.
+- `MockMissionRepository` in `lib/features/home/data/repositories/mission_repository.dart` serves as dummy mock repository for regional missions (Magelang 5, Semarang 4, Yogyakarta 6, Dieng 3) and daily missions.
+- Teammate's navbar floating pill and Search module preserved untouched without modifications.
+- Adequate bottom padding `SizedBox(height: 120)` provided in all scrollable views so content is not obscured by the floating navbar pill.
+- Rarity chips standardized with CamelCase ("Common", "Rare", "Epic", "Legendary") and safe padding / Wrap layout to ensure zero RenderFlex overflow on 360dp width screens.
 - Keep new high-resolution destination photos under `assets/images/search/` so shared Home assets remain untouched.
 - The Search image variants are 1600 px wide JPEGs, re-encoded for mobile delivery. The attribution/license note file was removed at the user's request; source credits are no longer recorded in the repository.
 - The no-background SVG has a 1310 × 1136 viewBox with the visible paths occupying roughly x=447–880 and y=295–815, leaving substantial built-in whitespace; stop for user confirmation before changing padding.
@@ -112,18 +318,256 @@ Search page transitions are restored to Flutter's default MaterialPageRoute beha
 - The Borobudur image renders with `FilterQuality.high`; its bundled original is 496 × 280 px and no higher-resolution copy is available in the project assets.
 - The review success dialog is shown over the Tulis Ulasan route. The review draft remains until Continue clears it and pops back to Destination Detail.
 - No underline decoration or baseline debug flag is set in the Search review Dart sources; the yellow lines match Flutter's debug baseline overlay, which paints yellow lines at text baselines.
+- Event Module Decision 1: QR Scanner uses interactive mock simulation (following ScanQrView pattern) without native camera hardware dependencies or OS camera permissions.
+- Event Module Decision 2: Navigation between EventCarouselView and EventListView uses a header icon toggle button (List / Carousel).
+- Event Module Decision 3: Clue modal (Clue.png) is accessible via hint/clue chips from both Carousel cards and Scanner bottom panel.
+- Event Module Decision 4: Event module explicitly uses full immersive dark theme (#0D0B1E navy, transparent header, circular dark back button, cyan and amber accents) matching all 10 Figma frames, as an approved design exception to colors.md rule 4 (blue brand header).
+- Event Module Decision 5: Event data standardized to Babak 01 with 3 locations (Kawah Ijen, Ranu Kumbolo - claimed by Nadira Putri #1, Candi Borobudur) and logged-in user as "Kamu" (Rank #18, 0 keys).
+- Event Module Decision 6: QR/code verification feedback uses a dark bottom sheet modal (gold key on success, clear alerts on failure/already claimed).
+- Event Module Decision 7: Event Prize menu item "Tempat & Lokasi Event" routes back to Event Carousel/List, while "Periode Event" remains a static informative item.
 
 ## Issues / Blockers
-- The user explicitly requested confirmation before changing padding if the no-background SVG has built-in whitespace; confirmation is pending.
-- The comparison-table approval required by `.agents/rules/introduction.md` was received before the review-flow code changes.
-- The user approved the Search landing-page comparison before implementation.
-- Figma MCP asset export is blocked by the Starter plan call limit; the first-card photo uses the closest bundled local asset rather than the exact prototype image.
-- No review backend or device photo picker exists in the project; review submission uses in-memory state and bundled sample images.
+- None.
 
 ## Next Step
-Disable Flutter Inspector's Show Baselines overlay for clean screenshots; await confirmation before changing WelcomeView logo padding.
+Siap untuk evaluasi / review hasil integrasi Tahap 5 Modul Event.
 
 ## Progress History
+
+### 2026-10-11 17:26:41
+- Tahap 5 Modul Event (Shared XP Provider & Home / Hub Misi Synchronization):
+  - Mengimplementasikan domain model immutable `UserProgress` (`lib/features/home/domain/models/user_progress.dart`) dengan formula level-up rollover (`nextLevelXp = 5000 + (level - 14) * 1000`), getter rasio progres level dan rasio liga, target mingguan 1200 XP, dan konstanta bernama sentral (`initialUserLevel = 14`, `initialCurrentXp = 4200`, `initialNextLevelXp = 5000`, `initialWeeklyXp = 880`, `xpPerLevelIncrement = 1000`, `weeklyTierTargetXp = 1200`, `xpPerKey = 400`).
+  - Mengimplementasikan `UserProgressNotifier` (`lib/features/home/presentation/view_models/user_progress_view_model.dart`) dan provider `userProgressProvider` (Riverpod `NotifierProvider`) dengan method `addXp(xp)`, `reset()`, dan `applyScenario(scenario)`.
+  - Mengintegrasikan jalur mutasi XP tunggal melalui `EventViewModel`: `validateCode` dan `simulateQrScan` menambahkan `+400 XP` pada klaim kunci pertama per pos, dan `claimEventXpBonus` menambahkan bonus XP sesuai peran (`+500 XP` winner, `+300 XP` keyHolder, `+100 XP` participant).
+  - Menampilkan chip `"+400 XP"` pada modal sheet hasil sukses klaim kunci (`EventValidationResultSheet`).
+  - Menyelaraskan tampilan `HomeHeaderWidget`: level badge dinamis (`Lvl ${userProgress.level}`), LinearProgressIndicator dinamis dari rasio level, dan ringkasan XP dinamis (`userProgress.formattedXpSummary`, misal `"4.200/5.000 XP"`).
+  - Menyelaraskan `HomeEventBannerWidget`: badge status `"EVENT AKTIF"` / `"EVENT SELESAI"`, label/nilai timer `"SISA WAKTU: 13h 13j"` / `"STATUS: Berakhir"`, progres kunci `N/3 kunci (N%)` dengan 3 segmen indikator dinamis, penyesuaian padding chip agar aman dari overflow pada 360dp, dan tombol aksi `"Lanjutkan Event"` / `"Lihat Hasil"`.
+  - Menyelaraskan baris ringkas variasi Home Secondary V2 (`HomeSecondaryV2View`): subtext dinamis `"${eventState.userKeysCount}/3 kunci · sisa ${eventState.remainingTimeFormatted}"` atau `"${eventState.userKeysCount}/3 kunci · Event berakhir"`.
+  - Menyelaraskan Hub Misi (`HubMisiView`):
+    1. Kartu liga gabungan: teks level dinamis (`Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}`), progress bar liga dinamis (`userProgress.tierProgressRatio`), teks target liga dinamis (`"${userProgress.formattedXpToNextTier} XP lagi ke Liga Emas · reset 3 hari lagi"` atau `"Promosi ke Liga Emas tercapai! · reset 3 hari lagi"`), dan chip mingguan dinamis (`"${userProgress.formattedWeeklyXp} XP minggu ini"`).
+    2. Kartu hero event aktif: badge `"EVENT AKTIF"` / `"EVENT SELESAI"`, timer dinamis (`"13h 13j"` / `"Berakhir"`), subtitle dinamis (`Eksplorasi sunrise point eksotis · N/3 kunci (N%)` / `Event berakhir`), 3 segmen dinamis, peringkat `#${eventState.currentUserEntry.rank}`, dan tombol `"Lanjutkan Event"` / `"Lihat Hasil"` terhubung langsung ke `openEventView(context)`.
+  - Menambahkan 9 pengujian baru di `test/event_view_model_test.dart` mencakup domain model UserProgress, UserProgressNotifier, integrasi mutasi XP di EventViewModel, rendering dinamis HomeHeaderWidget, HomeEventBannerWidget, HubMisiView, dan layout responsif di layar sempit 360dp tanpa overflow (total 70/70 test modul event lulus; 85/85 test seluruh proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+  - Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file yang diubah.
+  - Memperbarui dokumentasi spesifikasi di `docs/specs/event-module.md` bagian i.
+[2026-10-11 17:26:41] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 0
+
+### 2026-10-11 16:42:15
+- Perbaikan kecil modul Event:
+  - Mengimplementasikan `EventValidationStatus.eventEnded` pada model validasi, repository, dan sheet umpan balik.
+  - Penolakan dini saat status event `completed` pada `validateCode` dan `simulateQrScan` sebelum memeriksa kode (baik kode valid maupun salah langsung ditolak).
+  - Percobaan scan pasca-event tidak mengubah status `_hasAttemptedScan` dan tidak memberikan peran `participant`.
+  - Tombol "SCAN CODE" (carousel) dan "SCAN" (list) dinonaktifkan dengan label teks "Event Berakhir" saat babak selesai.
+  - Menampilkan durasi penyelesaian (`"${hours}j ${minutes}m"`, misal `"9j 12m"`) untuk peserta 3 kunci, waktu klaim terakhir (`"${day} ${month} ${hour}:${minute}"`, misal `"10 Okt 06:15"`) untuk peserta 1–2 kunci, dan tanpa waktu untuk peserta 0 kunci pada:
+    1. Podium 3 besar (`EventLeaderboardPodiumWidget`)
+    2. Baris klasemen (`EventLeaderboardRowWidget`)
+    3. Baris melayang "Kamu" (`EventLeaderboardView._buildStickyUserBar`)
+  - Memastikan skenario demo `selesaiPeserta` tetap menghasilkan peran `participant` dan dapat mengklaim bonus +100 XP.
+  - Menambahkan 5 pengujian baru di `test/event_view_model_test.dart` (total 61/61 test event lulus; 76/76 test seluruh proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+  - Memverifikasi zero code comments dan zero hardcoded color literals di seluruh file.
+  - Memperbarui dokumentasi `docs/specs/event-module.md` bagian h.
+[2026-10-11 16:42:15] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-11 16:20:12
+- Menu Demo Modul Event:
+  - Mengimplementasikan enum `EventDemoScenario` (`lib/features/event/domain/models/event_demo_scenario.dart`) dengan 9 skenario lengkap (`awal`, `satuKunci`, `duaKunci`, `tigaKunci`, `selesaiPeserta`, `selesaiPemegangKunci`, `selesaiPemenang`, `selesaiTanpaPemenang`, `selesaiXpSudahDiklaim`).
+  - Mengimplementasikan `DemoConfig` (`lib/core/config/demo_config.dart`) untuk kontrol visibilitas menu demo berbasis `kDebugMode` dan sakelar `enableDemoMenu`.
+  - Mengimplementasikan `applyScenario(EventDemoScenario)` dan `resetEvent()` pada `EventRepository` & `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`) dengan penyesuaian otomatis tanggal acuan, status pos, kepemilikan kunci, peringkat deterministik, status scan, pemenang resmi, dan status klaim bonus tanpa perlu restart aplikasi.
+  - Mengintegrasikan `eventDemoScenarioProvider` (Riverpod `Notifier`) dan reaktivitas otomatis pada `EventViewModel` (`lib/features/event/presentation/view_models/event_view_model.dart`).
+  - Memperluas menu pill pemilih state Home pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` dengan pemisah dan bagian "DEMO EVENT" (9 skenario + aksi "↺ Reset Event ke Awal").
+  - Menambahkan 12 unit dan widget test baru pada `test/event_view_model_test.dart` (56/56 test event lulus; 71/71 test seluruh proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub`) dengan 0 issues.
+  - Memverifikasi zero code comments dan zero hardcoded color literals di semua file.
+  - Memperbarui `docs/specs/event-module.md` dengan dokumentasi lengkap sistem skenario demo, tabel inventaris 9 skenario, dan kontrol visibilitas presentasi.
+[2026-10-11 16:20:12] Remove all code comments — COMPLETED
+Files modified: 5
+Comments removed: 0
+
+### 2026-10-11 15:54:48
+- Perbaikan kecil Tahap 4 Modul Event:
+  - Header leaderboard dikonfirmasi: "Klasemen".
+  - Label tombol aksi di `EventPrizeView` distandarisasi ke satu istilah tunggal: "Klaim XP".
+  - Subtitle item "Periode Event" di Menu Event distandarisasi menjadi "10 - 24 Okt 2026".
+  - Menambahkan test `forms participant role (+100 XP) from failed scan attempt without keys` dan `displays XP feedback corresponding to role (+100 XP for participant) after claiming` yang membuktikan peran participant dan feedback perolehan XP.
+  - Menambahkan test `renders Puncak Klasemen card with Tidak Ada Pemenang when event completed with no 3-key winner`.
+  - Memperbarui `docs/specs/event-module.md` dengan butir Ketentuan ke-4 (ditandai tidak ada di Figma), tombol Klaim XP (ditandai tidak ada di Figma), titik sambung `addXp` untuk Tahap 5, dan panduan titik demo `demoNow`.
+  - Memverifikasi: `flutter test` lulus (59/59 test lulus; modul event 44/44 test lulus), `flutter analyze --no-pub` 0 issues.
+[2026-10-11 15:54:48] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-11 15:38:02
+- Completed Tahap 4 Modul Event "Jejak Nusantara - Berburu Cahaya Timur":
+  - Implemented `EventLeaderboardView` (`lib/features/event/presentation/views/event_leaderboard_view.dart`) matching `Event leaderboard.png` with landscape image header, dark sheet container, top 3 podium (`EventLeaderboardPodiumWidget`), rank 4+ list (`EventLeaderboardRowWidget`), and sticky bottom bar for "Kamu".
+  - Implemented `EventPrizeView` (`lib/features/event/presentation/views/event_prize_view.dart`) matching `Event Prize.png` with Grand Prize card, adaptive "Klaim XP" button with 4 participant role states, dynamic "Puncak Klasemen" card with live rank #1 and "Klasemen" button, and Menu Event section.
+  - Implemented `EventKetentuanDialog` (`lib/features/event/presentation/widgets/event_ketentuan_dialog.dart`) matching `Ketentuan.png` as floating modal dialog with cyan info badge, official mechanisms header, 4 structured numbered regulation cards, and close button.
+  - Configured single demo toggle point in `MockEventRepository` via reference date `demoNow` (10-24 Okt 2026).
+  - Connected all navigation entry points across Event module; replaced all placeholder references and deleted `lib/features/event/presentation/views/event_placeholder_view.dart`.
+  - Added full test suite in `test/event_view_model_test.dart` (41/41 tests passing in event module; 56/56 tests passing across entire project).
+  - Verified zero static analysis issues (`dart analyze lib test` and `flutter analyze --no-pub`).
+  - Verified responsive rendering on 360dp narrow screens with zero RenderFlex overflow.
+  - Verified zero code comments and zero hardcoded color literals.
+[2026-10-11 15:38:02] Remove all code comments — COMPLETED
+Files modified: 10
+Comments removed: 0
+
+### 2026-10-11 15:10:04
+- Perbaikan kecil Tahap 3 Modul Event:
+  - Sheet `alreadyClaimed`: judul diperbarui menjadi "Pos Sudah Diklaim". Tombol "Kembali ke Daftar Pos" menggantikan "Tutup", menutup modal bottom sheet dan `EventScannerView` kembali ke daftar pos.
+  - Sheet `success`: tombol diperbarui menjadi "Lihat Klasemen" dan "Kembali ke Daftar Pos". Tombol kedua menutup modal bottom sheet dan `EventScannerView`. Standarisasi tunggal istilah "Klasemen" di seluruh modul Event.
+  - "Lihat Klasemen" membuka `EventPlaceholderView(title: 'Klasemen')` menggunakan `Navigator.pushReplacement`, sehingga aksi kembali (back) dari Klasemen langsung menuju ke daftar pos tanpa menumpuk scanner.
+  - `EventManualCodeDialog`: tombol "Verifikasi Kode" nonaktif jika karakter belum mencapai 6 (`code.length == 6`).
+  - Menambahkan pengujian widget untuk validasi 6 karakter tombol Verifikasi, penutupan sheet + scanner pada `alreadyClaimed`, penutupan sheet + scanner pada `success`, dan penggantian rute (`pushReplacement`) Klasemen kembali ke daftar pos.
+  - Verifikasi: `flutter test` lulus (40/40 test lulus; modul event 25/25 test lulus), `dart analyze lib test` 0 issues.
+[2026-10-11 15:10:04] Remove all code comments — COMPLETED
+Files modified: 5
+Comments removed: 0
+
+### 2026-10-11 13:52:44
+- Completed Tahap 3 Modul Event "Jejak Nusantara - Berburu Cahaya Timur":
+  - Implemented `EventScannerView` (`lib/features/event/presentation/views/event_scanner_view.dart`) matching `Scan.png` with circular dark back button, interactive simulated viewfinder, location info card, "3 Clue" trigger, "Kode Manual" trigger, and full-width gradient scan validation button.
+  - Implemented `EventScannerOverlay` (`lib/features/event/presentation/widgets/event_scanner_overlay.dart`) with responsive viewfinder, glowing cyan L-brackets, central watermark QR icon, glowing horizontal laser scan line, and guidance pill.
+  - Implemented `EventManualCodeDialog` (`lib/features/event/presentation/widgets/event_manual_code_dialog.dart`) matching `Kode manual.png` as centered dialog with keyboard elevation, 6 alphanumeric input cells with actual counter, paste helper (sanitizing alphanumeric, uppercase, max 6 chars), and verification button.
+  - Implemented `EventValidationResultSheet` (`lib/features/event/presentation/widgets/event_validation_result_sheet.dart`) handling all 4 validation states (`success` with "Kunci X dari 3 diperoleh", all collected badge, completion duration for 3rd key, user rank badge; `alreadyClaimed`; `invalidCode`; `outOfRange`).
+  - Standardized status terminology across entire module to "Kunci Tersedia" and "Kunci Diperoleh" (replaced "Kunci Sudah Dimiliki", "Kunci Sudah Kamu Klaim", "Kunci Diklaim", "Diklaim").
+  - Implemented `simulateQrScan(locationId)` in `MockEventRepository` using primary codes (`IJEN01`, `BORO03`, `RANU02`) without exposing secret codes to models or UI.
+  - Added double-click prevention during validation in `EventViewModel` and UI buttons.
+  - Connected scanner navigation in `EventView` (`onScan` opens `EventScannerView`).
+  - Added comprehensive unit and widget tests in `test/event_view_model_test.dart` (21/21 tests passing; full suite 36/36 tests passing).
+  - Verified static analysis (`dart analyze lib test` -> 0 issues found).
+  - Verified zero code comments across all source files.
+  - Verified zero direct color literals in widgets/models.
+[2026-10-11 13:52:44] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+### 2026-10-11 13:34:07
+- Completed implementation of revised claim rules and Grand Prize winner determination:
+  - Each participant can claim up to 3 keys (1 key per pos per participant). Removed global claim status and `claimedByName` from `EventLocation`.
+  - Removed `EventValidationStatus.userAlreadyHasKey` across models, repository, view model, and UI widgets. `alreadyClaimed` now specifically indicates user has claimed that pos.
+  - Implemented Grand Prize winner rule: 3 keys with shortest completion duration (`thirdKeyClaimedAt - firstKeyClaimedAt`). Equal duration tie-break: earlier 3rd key claim wins.
+  - Winner is officially resolved upon event completion (`EventStatus.completed`); no 3-key winners if event ends without 3-key participants.
+  - Implemented deterministic leaderboard tie-break: keysCount desc, 3 keys: completionDuration asc (then 3rd claim asc), 1-2 keys: lastClaimedAt asc, 0 keys: explorerOrder asc ("Kamu" strictly starts at #18).
+  - Updated UI: dynamic button label ("SCAN CODE" / "SCAN" if available, "KUNCI DIMILIKI" / "Diklaim" if already claimed by user).
+  - Updated unit & widget tests in `test/event_view_model_test.dart` (14/14 tests passing; full suite 29/29 tests passing).
+  - Verified static analysis (`dart analyze lib test` -> 0 issues found).
+  - Verified zero code comments across all source files.
+[2026-10-11 13:34:07] Remove all code comments — COMPLETED
+Files modified: 9
+Comments removed: 0
+
+### 2026-10-11 13:17:45
+- Completed Tahap 2 Modul Event "Jejak Nusantara - Berburu Cahaya Timur":
+  - Implemented `EventView` (`lib/features/event/presentation/views/event_view.dart`) with dark theme per colors.md exception, header list/carousel toggle, and reusable route helper `openEventView(context)`.
+  - Implemented `EventHeaderWidget` (`lib/features/event/presentation/widgets/event_header_widget.dart`): circular dark back button, cyan babak title, white bold round title, view mode toggle icon, and prize navigation icon.
+  - Implemented `EventCarouselSection` (`lib/features/event/presentation/widgets/event_carousel_section.dart`): PageView with scale animation, order indicator chip, clue modal trigger, high-res photos, and dynamic scan button.
+  - Implemented `EventListSection` (`lib/features/event/presentation/widgets/event_list_section.dart`): vertical list with status badges, clue modal trigger, compact scan button ("SCAN", "Diklaim", "Terkunci"), and sticky bottom `EventUserRankBar` dynamically showing user's live rank (#18 or recalculated #2).
+  - Implemented `EventClueSheet` (`lib/features/event/presentation/widgets/event_clue_sheet.dart`): dark modal bottom sheet with 3 tactical clue items.
+  - Implemented `EventPlaceholderView` (`lib/features/event/presentation/views/event_placeholder_view.dart`): dark placeholder screen for subsequent stages.
+  - Connected 3 Home entry points: `HomeMainView` and `HomeMissingPermissionView` (`HomeEventBannerWidget(onAction: () => openEventView(context))`), and `HomeSecondaryV2View` (48dp touch target `InkWell` on "Lanjutkan →").
+  - Implemented Grand Prize bonus XP data foundation: `EventStatus`, `EventParticipantRole`, `EventBonusClaimResult`, bonus XP claiming logic (+500 winner, +300 keyHolder, +100 participant, 0 nonParticipant), and single-key possession rule (`userAlreadyHasKey`).
+  - Added unit and widget tests: 28/28 tests passing (`flutter test`).
+  - Verified static analysis: 0 issues found (`dart analyze lib test`).
+  - Verified zero code comments across all source files.
+[2026-10-11 13:17:45] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-11 12:48:30
+- Completed Tahap 1 (Fondasi) Modul Event "Jejak Nusantara - Berburu Cahaya Timur".
+- Added semantic dark event tokens to `AppColors` (`lib/core/theme/app_colors.dart`): `eventBackgroundDark`, `eventSurfaceDark`, `eventCardDark`, `eventCardBorder`, `eventBorderCyan`, `eventModalOverlay`.
+- Reused existing `tierGoldBorder`, `tierSilverBorder`, and `tierBronzeBorder` for leaderboard podium.
+- Implemented immutable Domain Models without freezed and without PTS concept (only 'kunci'): `EventLocation`, `EventClueItem`, `EventLeaderboardEntry`, `EventBabak`, `EventPrizeInfo`, `EventKetentuanItem`, and `EventValidationResult`.
+- Implemented `EventRepository` and `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`):
+  - Isolated dummy secret codes for Kawah Ijen (`IJEN01`, `PULANG`), Candi Borobudur (`BORO03`, `CANDI3`), and Ranu Kumbolo (claimed).
+  - Implemented simulation codes `OUTLOC` and `KABUT0` for `outOfRange`.
+  - Implemented organic dynamic leaderboard rank recalculation (keysCount desc, claimedAt asc). User "Kamu" starts at #18 (0 keys) and advances dynamically to #2 upon claiming Kawah Ijen key (behind Nadira Putri #1).
+- Implemented `EventViewModel` & `EventState` (`lib/features/event/presentation/view_models/event_view_model.dart`) with Riverpod `Notifier`.
+- Created comprehensive unit tests in `test/event_view_model_test.dart` (7/7 tests passing; total project tests: 22/22 passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+[2026-10-11 12:48:30] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-11 12:37:00
+- Completed deep analysis and /grill-me session for Event Module ("Jejak Nusantara - Berburu Cahaya Timur").
+- Inspected all 10 high-resolution exported frames in `docs/figma/Event-Module/`.
+- Created comprehensive architecture, user flow, and gap analysis specification at `docs/specs/event-module.md`.
+- Identified 4 unconnected entry points in existing Home and Hub Misi code.
+- Confirmed all 7 architectural decisions with user: (1) Mock interactive scanner without native camera deps, (2) Header icon toggle for Carousel vs List, (3) Clue accessible from both Carousel & Scanner, (4) Dark theme exception from colors.md rule 4, (5) SSOT Babak 01 with 3 locations & user as 'Kamu' (#18), (6) Dark bottom sheet feedback for claim validation, (7) Prize menu locations routed to Carousel/List.
+- Updated progress tracking without modifying any application code.
+
+### 2026-10-11 12:10:04
+- Refactored `DestinationDetailView` (`lib/features/search/presentation/views/destination_detail_view.dart`) to match Figma frame "Detail Destinasi" with modular cards, custom blue rounded header, floating hero card, main info card, blue gradient mission card, weather card, expandable about card, facilities card with review prompt, and explorer reviews card with clean empty state.
+- Added `destinationMissionGradient` and `cyanVibrant` tokens to `AppColors` (`lib/core/theme/app_colors.dart`).
+- Extended `Destination` and `DestinationReview` domain models with optional backward-compatible fields.
+- Enriched `SearchRepository` dummy data across all 6 destinations with varied states (active waypoint missions, no missions, 0 reviews).
+- Added comprehensive widget tests in `test/widget_test.dart` (15/15 tests passing) verifying layout, 360dp overflow resistance, mission visibility, and favorite toggle.
+- Verified 0 issues via `dart analyze lib test`.
+[2026-10-11 12:10:04] Remove all code comments — COMPLETED
+Files modified: 6
+Comments removed: 0
+
+### 2026-10-11 11:46:38
+- Added `getPopularKeywords()` to `SearchRepository` (`lib/features/search/data/repositories/search_repository.dart`) returning 4 dummy keywords without modifying existing methods.
+- Exposed `popularKeywords` in `SearchViewModel`.
+- Implemented reusable `SearchNotFoundView` (`lib/features/search/presentation/widgets/search_not_found_view.dart`) matching Figma frame "Search bar not found", using `assets/svg/search_not_found.svg`, cyan status chip, action buttons, and popular keyword chips.
+- Updated `SearchMainView` to conditionally render `SearchNotFoundView` and hide sort tabs / category chips when no results match query, and wrapped standalone mode in `Scaffold`.
+- Fixed search navigation flow: `SearchEntryView(isFromHome: true)` replaces route with `SearchMainView(isStandalone: true)`, where back button cleanly returns to Home.
+- Added comprehensive widget tests in `test/widget_test.dart` covering SearchNotFoundView rendering, reset behavior, and Home-to-Search standalone flow.
+- Verified 0 issues via `dart analyze lib test` and 11/11 passing tests via `flutter test`.
+[2026-10-11 11:46:38] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+### 2026-10-11 11:17:31
+- Created `AppDimensions.searchHorizontalPadding = 20.0` in `lib/core/theme/app_dimensions.dart`.
+- Built reusable `AppSearchBar` (`lib/core/widgets/app_search_bar.dart`) matching Home specifications (height 46, radius 22, search icon 20 slateTextLight, pastel filter button skyBlueBadge with brandBlue tune icon, clear button, readOnly and autofocus editable modes).
+- Built reusable `AppSearchHeader` (`lib/core/widgets/app_search_header.dart`) with locked 44 dp title row, symmetrical 40x40 left/right slots, and exact 20 dp horizontal padding alignment for back button and search bar.
+- Updated `SearchBackButton` (`lib/features/search/presentation/widgets/search_back_button.dart`) with optional `padding` parameter defaulting to `EdgeInsets.only(left: 12)`.
+- Updated `HomeHeaderWidget` (`lib/features/home/presentation/widgets/home_header_widget.dart`) to use `AppSearchBar(readOnly: true)` with tap navigation pushing `SearchEntryView`.
+- Refactored `SearchMainView` and `SearchEntryView` to share `AppSearchHeader`, removing redundant separate headers and achieving 0.0px shift.
+- Added automated widget tests in `test/widget_test.dart` asserting 0.0px delta for title and search bar positions between SearchMainView and SearchEntryView, exact left-edge alignment of back button and search bar, and 360dp width overflow resistance.
+- Verified static analysis (0 warnings) and all 9 tests passing.
+[2026-10-11 11:17:31] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+### 2026-10-11 10:56:38
+- Cropped `Viaja Logo SVG no bg.svg` built-in padding from `0 0 1310 1136` to centered artwork `400 293 520 520` (backup preserved at `assets/svg/backup/`).
+- Added `paddingFactor` to `AppLogo` (default `0.18`, scaling logo artwork to ~64% circle diameter matching Figma's 60–65%). Preserved `backgroundCircle` variant completely.
+- Maintained `HomeHeaderWidget` logo proportion with explicit `paddingFactor: 0.20`.
+- Made white logo circle diameter responsive in `SplashView` and `WelcomeView`: `(screenWidth * 0.42).clamp(150.0, 180.0)`.
+- Restructured `SplashView` according to Figma frame `welcome-viaja`:
+  - Blue gradient background (`AppColors.screenGradient`).
+  - Bold white title "Viaja!" (fontSize 52) and subtitle "Menjelajah destinasi impianmu dengan mudah dan nyaman.".
+  - Mountain illustration container (`assets/images/mountain-welcome.png`, radius 32) above action buttons.
+  - Action buttons: "Mulai" (`ElevatedButton` -> `OnboardingView`) and "Lewati" (`TextButton` -> `WelcomeView`).
+  - Removed 3-second automatic navigation timer.
+  - Responsive scrollable layout with zero RenderFlex overflow across narrow 360dp screens and tall devices.
+- Verified zero analyzer errors via `dart analyze lib test`.
+- Verified all test suites pass via `flutter test` (7/7 tests passed).
+[2026-10-11 10:56:38] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-11 10:32:05
+- Implemented Bagian 1: Shared `DailyMissionSection` widget (`lib/core/widgets/daily_mission_section.dart`) matching Figma Gambar 3 (header outside card, daily progress bar, 3 daily missions, amber bonus banner).
+- Connected `DailyMissionSection` across all 4 Home variations and `HubMisiView` via shared `dailyMissionProvider`.
+- Implemented Bagian 2: Regional missions combobox card with bottom sheet region selection and sort options (Terdekat, XP tertinggi, Durasi tersingkat) driven by `MockMissionRepository`.
+- Standardized CamelCase rarity chips and added responsive Wrap/Flexible constraints to prevent overflow on 360dp width screens.
+- Added bottom padding `SizedBox(height: 120)` to all scrollable views above the floating navbar pill.
+- Verified zero errors and zero warnings via `dart analyze lib test`.
+- Verified all 7 unit/widget tests passing via `flutter test`.
+[2026-10-11 10:32:05] Remove all code comments — COMPLETED
+Files modified: 14
+Comments removed: 0
 
 ### 2026-10-10 13:15:06
 - Reverted the Search-only instant page transitions at the user's request. Restored `MaterialPageRoute` for all four Search page pushes, removed the helper, and confirmed `flutter analyze --no-pub` reports no issues.

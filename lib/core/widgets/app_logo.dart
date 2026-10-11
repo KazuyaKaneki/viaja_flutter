@@ -10,11 +10,13 @@ enum AppLogoVariant {
 class AppLogo extends StatelessWidget {
   final AppLogoVariant variant;
   final double size;
+  final double paddingFactor;
 
   const AppLogo({
     super.key,
     required this.variant,
     required this.size,
+    this.paddingFactor = 0.18,
   });
 
   @override
@@ -31,7 +33,7 @@ class AppLogo extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.20),
+      padding: EdgeInsets.all(size * paddingFactor),
       decoration: const BoxDecoration(
         color: AppColors.cardWhite,
         shape: BoxShape.circle,

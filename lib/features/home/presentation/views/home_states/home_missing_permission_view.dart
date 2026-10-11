@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_almost_unlocked_widget.dart';
@@ -52,7 +53,9 @@ class HomeMissingPermissionView extends StatelessWidget {
         children: [
           const HomeHeaderWidget(),
           _buildWarningBanner(context),
-          const HomeEventBannerWidget(),
+          HomeEventBannerWidget(
+            onAction: () => openEventView(context),
+          ),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),
@@ -72,7 +75,7 @@ class HomeMissingPermissionView extends StatelessWidget {
           ),
           const HomeFriendsWidget(),
           const HomeAlmostUnlockedWidget(),
-          const SizedBox(height: 100),
+          const SizedBox(height: 120),
         ],
       ),
     );
