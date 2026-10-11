@@ -4,19 +4,68 @@
 IN_PROGRESS
 
 ## Last Updated
-2026-10-11 12:37:00
+2026-10-11 13:52:44
 
 ## Current Task
-Analisis mendalam modul Event ("Jejak Nusantara - Berburu Cahaya Timur"), inventaris frame Figma/PNG, peta user flow, gap analysis, dan penulisan spesifikasi docs/specs/event-module.md
+Tahap 3 Modul Event "Jejak Nusantara - Berburu Cahaya Timur" (EventScannerView, EventManualCodeDialog, EventValidationResultSheet) selesai
 
 ## Completed
-- Completed deep visual and structural analysis of all 10 high-resolution exported PNG frames in `docs/figma/Event-Module/` (Carousel 3 varian, List, Leaderboard, Clue, Scan, Kode manual, Event Prize, Ketentuan).
-- Identified and mapped all 4 unlinked entry points in current codebase (`home_event_banner_widget.dart`, `hub_misi_view.dart`, `home_secondary_view.dart`, `home_secondary_v2_view.dart`).
-- Identified missing feedback states (claim success, invalid code, claimed key, out-of-range, camera permission denied).
-- Analyzed design inconsistencies across frames (round numbers, location count 3 vs 4 vs 8, user rank #18 vs Nadira Putri #1, duplicate hints across cards).
-- Documented design exceptions from `colors.md` (dark immersive event theme with transparent header & circular dark back button instead of standard brand blue header).
-- Evaluated camera hardware dependencies (mobile_scanner vs mock simulated scanner view) and outlined mock code validation rules.
-- Created comprehensive specification at `docs/specs/event-module.md`.
+- Implemented `EventScannerView` (`lib/features/event/presentation/views/event_scanner_view.dart`) matching `Scan.png` with circular dark back button, camera simulation overlay, location info card, "3 Clue" trigger, "Kode Manual" trigger, and full-width gradient scan validation button.
+- Implemented `EventScannerOverlay` (`lib/features/event/presentation/widgets/event_scanner_overlay.dart`) with responsive viewfinder, cyan corner L-brackets, watermark QR icon, glowing laser line, and guidance pill.
+- Implemented `EventManualCodeDialog` (`lib/features/event/presentation/widgets/event_manual_code_dialog.dart`) matching `Kode manual.png` as centered dialog with keyboard elevation, 6 alphanumeric input cells with actual counter, paste helper (sanitizing alphanumeric, uppercase, max 6 chars), and verification button.
+- Implemented `EventValidationResultSheet` (`lib/features/event/presentation/widgets/event_validation_result_sheet.dart`) handling all 4 validation states (`success` with "Kunci X dari 3 diperoleh", all collected badge, completion duration for 3rd key, user rank badge; `alreadyClaimed`; `invalidCode`; `outOfRange`).
+- Standardized status terminology across entire module to "Kunci Tersedia" and "Kunci Diperoleh" (replaced "Kunci Sudah Dimiliki", "Kunci Sudah Kamu Klaim", "Kunci Diklaim", "Diklaim").
+- Implemented `simulateQrScan(locationId)` in `MockEventRepository` using primary codes (`IJEN01`, `BORO03`, `RANU02`) without exposing secret codes to models or UI.
+- Added double-click prevention during validation in `EventViewModel` and UI buttons.
+- Connected scanner navigation in `EventView` (`onScan` opens `EventScannerView`).
+- Added comprehensive unit and widget tests in `test/event_view_model_test.dart` (21/21 tests passing; full suite 36/36 tests passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
+- Updated claim model: every participant can claim up to 3 keys (1 key per pos per participant). Location status is per-user, not global. Removed `claimedByName` from `EventLocation`.
+- Removed `EventValidationStatus.userAlreadyHasKey` and its occurrences across the codebase. `alreadyClaimed` now means user has already claimed that pos.
+- Implemented duration-based Grand Prize winner determination: duration = `thirdKeyClaimedAt - firstKeyClaimedAt`. Equal duration tie-break: earlier 3rd key claim wins.
+- Implemented deterministic leaderboard sorting: keysCount desc, 3 keys: completion duration asc (then 3rd claim asc), 1-2 keys: last claim asc, 0 keys: explorerOrder asc with "Kamu" deterministically at #18.
+- Updated UI buttons: "SCAN CODE" / "SCAN" if available, "KUNCI DIMILIKI" / "Diklaim" if already claimed by user.
+- Updated unit & widget tests in `test/event_view_model_test.dart` (14/14 tests passing; full project 29/29 tests passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
+- Implemented `EventView` (`lib/features/event/presentation/views/event_view.dart`) as main dark-theme container with toggle between Carousel and List views via header button, and public route helper `openEventView(context)`.
+- Implemented `EventHeaderWidget` (`lib/features/event/presentation/widgets/event_header_widget.dart`): circular dark back button, cyan babak subtitle, bold event title, view toggle button (list/carousel), and prize icon button.
+- Implemented `EventCarouselSection` (`lib/features/event/presentation/widgets/event_carousel_section.dart`): PageView with scale transition, order indicator chip, clue bottom-sheet trigger, high-res photos, and bottom scan button with dynamic status ("SCAN CODE", "Telah Diklaim", "Sudah punya kunci").
+- Implemented `EventListSection` (`lib/features/event/presentation/widgets/event_list_section.dart`): vertical list of event locations with compact status badges ("Kunci Tersedia", "Kunci Diklaim"), clue button, action button ("SCAN", "Diklaim", "Terkunci"), and sticky bottom `EventUserRankBar` displaying dynamic user ranking (#18 or recalculated #2).
+- Implemented `EventClueSheet` (`lib/features/event/presentation/widgets/event_clue_sheet.dart`): dark modal bottom sheet displaying 3 location clues (Titik Acuan Landmark, Posisi QR Fisik, Waktu Terbaik).
+- Implemented `EventPlaceholderView` (`lib/features/event/presentation/views/event_placeholder_view.dart`): reusable dark placeholder screen for subsequent stages.
+- Connected 3 Home entry points without altering Home layout or padding:
+  - `HomeMainView`: `HomeEventBannerWidget(onAction: () => openEventView(context))`.
+  - `HomeMissingPermissionView`: `HomeEventBannerWidget(onAction: () => openEventView(context))`.
+  - `HomeSecondaryV2View`: "Lanjutkan →" wrapped in `InkWell` (min 48dp touch target) navigating via `openEventView(context)`.
+- Implemented Grand Prize bonus XP data foundation:
+  - `EventStatus { active, completed }`, `EventParticipantRole { winner, keyHolder, participant, nonParticipant }`, `EventBonusClaimResult` in `lib/features/event/domain/models/event_info.dart`.
+  - Bonus XP claiming logic (`claimEventXpBonus()`) in `MockEventRepository` (+500 XP winner, +300 XP keyHolder, +100 XP participant, 0 XP nonParticipant, one-time only).
+  - Enforced single-key possession rule (`EventValidationStatus.userAlreadyHasKey`).
+  - Added role detection based on organic leaderboard state and claim history.
+- Added comprehensive unit and widget tests in `test/event_view_model_test.dart` (13 tests; 28/28 total project tests passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
+- Added dark event theme tokens to `AppColors` (`lib/core/theme/app_colors.dart`): `eventBackgroundDark` (`#0D0B1E`, estimasi), `eventSurfaceDark` (`#171333`, estimasi), `eventCardDark` (`#1F1A45`, estimasi), `eventCardBorder` (`#2E2666`, estimasi), `eventBorderCyan` (`#4D22D3EE`), `eventModalOverlay` (`#CC000000`). Reused `tierGoldBorder`, `tierSilverBorder`, and `tierBronzeBorder` for podium.
+- Created plain immutable Domain Models (consistent with project, no freezed, no PTS, only 'kunci'):
+  - `EventLocation` & `EventClueItem` (`lib/features/event/domain/models/event_location.dart`).
+  - `EventLeaderboardEntry` (`lib/features/event/domain/models/event_leaderboard_entry.dart`).
+  - `EventBabak`, `EventPrizeInfo`, and `EventKetentuanItem` (`lib/features/event/domain/models/event_info.dart`).
+  - `EventValidationResult` (`lib/features/event/domain/models/event_validation_result.dart`) with `EventValidationStatus { success, invalidCode, alreadyClaimed, outOfRange }`.
+- Created `EventRepository` interface and `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`):
+  - Babak 01 with 3 locations (Kawah Ijen available, Ranu Kumbolo claimed by Nadira Putri, Candi Borobudur available).
+  - Secret codes isolated in mock repository (dummy): `kawah_ijen` (`IJEN01`, `PULANG`), `candi_borobudur` (`BORO03`, `CANDI3`), `ranu_kumbolo` (claimed).
+  - Special simulation codes: `OUTLOC`, `KABUT0` for `outOfRange`.
+  - Dynamic organic leaderboard rank recalculation (keysCount desc, then claimedAt asc). When "Kamu" claims a key, rank dynamically advances from #18 to #2 behind Nadira Putri #1.
+- Created `EventViewModel` & `EventState` (`lib/features/event/presentation/view_models/event_view_model.dart`) using Riverpod `Notifier`.
+- Created comprehensive unit tests in `test/event_view_model_test.dart` (7 tests, all passing; 22/22 total project tests passing without touching `test/widget_test.dart`).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+- Verified zero direct color literals in widgets/models.
 - Added `destinationMissionGradient` and `cyanVibrant` tokens to `AppColors` (`lib/core/theme/app_colors.dart`).
 - Extended `Destination` domain model (`lib/features/search/domain/models/destination.dart`) with backward-compatible optional fields and safe defaults: `tagline`, `fullAddress`, `missionTitle`, `missionDescription`, `missionXp`, `weatherTemperature`, `weatherCondition`, `bestVisitTime`, `uvIndex`, `facilityStatus`, and `facilityItems` (`DestinationFacilityItem`).
 - Added `authorLevel` optional field (default `'Level 12 Wayfarer'`) to `DestinationReview` domain model (`lib/features/search/domain/models/destination_review.dart`).
@@ -228,9 +277,76 @@ Analisis mendalam modul Event ("Jejak Nusantara - Berburu Cahaya Timur"), invent
 - None.
 
 ## Next Step
-Menunggu persetujuan pengguna untuk memulai implementasi Modul Event sesuai urutan build yang telah disepakati di docs/specs/event-module.md.
+Siap melanjutkan ke Tahap 4: Layar Leaderboard & Hadiah (`EventLeaderboardView`, `EventPrizeView`, modal `Ketentuan.png`).
 
 ## Progress History
+
+### 2026-10-11 13:52:44
+- Completed Tahap 3 Modul Event "Jejak Nusantara - Berburu Cahaya Timur":
+  - Implemented `EventScannerView` (`lib/features/event/presentation/views/event_scanner_view.dart`) matching `Scan.png` with circular dark back button, interactive simulated viewfinder, location info card, "3 Clue" trigger, "Kode Manual" trigger, and full-width gradient scan validation button.
+  - Implemented `EventScannerOverlay` (`lib/features/event/presentation/widgets/event_scanner_overlay.dart`) with responsive viewfinder, glowing cyan L-brackets, central watermark QR icon, glowing horizontal laser scan line, and guidance pill.
+  - Implemented `EventManualCodeDialog` (`lib/features/event/presentation/widgets/event_manual_code_dialog.dart`) matching `Kode manual.png` as centered dialog with keyboard elevation, 6 alphanumeric input cells with actual counter, paste helper (sanitizing alphanumeric, uppercase, max 6 chars), and verification button.
+  - Implemented `EventValidationResultSheet` (`lib/features/event/presentation/widgets/event_validation_result_sheet.dart`) handling all 4 validation states (`success` with "Kunci X dari 3 diperoleh", all collected badge, completion duration for 3rd key, user rank badge; `alreadyClaimed`; `invalidCode`; `outOfRange`).
+  - Standardized status terminology across entire module to "Kunci Tersedia" and "Kunci Diperoleh" (replaced "Kunci Sudah Dimiliki", "Kunci Sudah Kamu Klaim", "Kunci Diklaim", "Diklaim").
+  - Implemented `simulateQrScan(locationId)` in `MockEventRepository` using primary codes (`IJEN01`, `BORO03`, `RANU02`) without exposing secret codes to models or UI.
+  - Added double-click prevention during validation in `EventViewModel` and UI buttons.
+  - Connected scanner navigation in `EventView` (`onScan` opens `EventScannerView`).
+  - Added comprehensive unit and widget tests in `test/event_view_model_test.dart` (21/21 tests passing; full suite 36/36 tests passing).
+  - Verified static analysis (`dart analyze lib test` -> 0 issues found).
+  - Verified zero code comments across all source files.
+  - Verified zero direct color literals in widgets/models.
+[2026-10-11 13:52:44] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+### 2026-10-11 13:34:07
+- Completed implementation of revised claim rules and Grand Prize winner determination:
+  - Each participant can claim up to 3 keys (1 key per pos per participant). Removed global claim status and `claimedByName` from `EventLocation`.
+  - Removed `EventValidationStatus.userAlreadyHasKey` across models, repository, view model, and UI widgets. `alreadyClaimed` now specifically indicates user has claimed that pos.
+  - Implemented Grand Prize winner rule: 3 keys with shortest completion duration (`thirdKeyClaimedAt - firstKeyClaimedAt`). Equal duration tie-break: earlier 3rd key claim wins.
+  - Winner is officially resolved upon event completion (`EventStatus.completed`); no 3-key winners if event ends without 3-key participants.
+  - Implemented deterministic leaderboard tie-break: keysCount desc, 3 keys: completionDuration asc (then 3rd claim asc), 1-2 keys: lastClaimedAt asc, 0 keys: explorerOrder asc ("Kamu" strictly starts at #18).
+  - Updated UI: dynamic button label ("SCAN CODE" / "SCAN" if available, "KUNCI DIMILIKI" / "Diklaim" if already claimed by user).
+  - Updated unit & widget tests in `test/event_view_model_test.dart` (14/14 tests passing; full suite 29/29 tests passing).
+  - Verified static analysis (`dart analyze lib test` -> 0 issues found).
+  - Verified zero code comments across all source files.
+[2026-10-11 13:34:07] Remove all code comments — COMPLETED
+Files modified: 9
+Comments removed: 0
+
+### 2026-10-11 13:17:45
+- Completed Tahap 2 Modul Event "Jejak Nusantara - Berburu Cahaya Timur":
+  - Implemented `EventView` (`lib/features/event/presentation/views/event_view.dart`) with dark theme per colors.md exception, header list/carousel toggle, and reusable route helper `openEventView(context)`.
+  - Implemented `EventHeaderWidget` (`lib/features/event/presentation/widgets/event_header_widget.dart`): circular dark back button, cyan babak title, white bold round title, view mode toggle icon, and prize navigation icon.
+  - Implemented `EventCarouselSection` (`lib/features/event/presentation/widgets/event_carousel_section.dart`): PageView with scale animation, order indicator chip, clue modal trigger, high-res photos, and dynamic scan button.
+  - Implemented `EventListSection` (`lib/features/event/presentation/widgets/event_list_section.dart`): vertical list with status badges, clue modal trigger, compact scan button ("SCAN", "Diklaim", "Terkunci"), and sticky bottom `EventUserRankBar` dynamically showing user's live rank (#18 or recalculated #2).
+  - Implemented `EventClueSheet` (`lib/features/event/presentation/widgets/event_clue_sheet.dart`): dark modal bottom sheet with 3 tactical clue items.
+  - Implemented `EventPlaceholderView` (`lib/features/event/presentation/views/event_placeholder_view.dart`): dark placeholder screen for subsequent stages.
+  - Connected 3 Home entry points: `HomeMainView` and `HomeMissingPermissionView` (`HomeEventBannerWidget(onAction: () => openEventView(context))`), and `HomeSecondaryV2View` (48dp touch target `InkWell` on "Lanjutkan →").
+  - Implemented Grand Prize bonus XP data foundation: `EventStatus`, `EventParticipantRole`, `EventBonusClaimResult`, bonus XP claiming logic (+500 winner, +300 keyHolder, +100 participant, 0 nonParticipant), and single-key possession rule (`userAlreadyHasKey`).
+  - Added unit and widget tests: 28/28 tests passing (`flutter test`).
+  - Verified static analysis: 0 issues found (`dart analyze lib test`).
+  - Verified zero code comments across all source files.
+[2026-10-11 13:17:45] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-11 12:48:30
+- Completed Tahap 1 (Fondasi) Modul Event "Jejak Nusantara - Berburu Cahaya Timur".
+- Added semantic dark event tokens to `AppColors` (`lib/core/theme/app_colors.dart`): `eventBackgroundDark`, `eventSurfaceDark`, `eventCardDark`, `eventCardBorder`, `eventBorderCyan`, `eventModalOverlay`.
+- Reused existing `tierGoldBorder`, `tierSilverBorder`, and `tierBronzeBorder` for leaderboard podium.
+- Implemented immutable Domain Models without freezed and without PTS concept (only 'kunci'): `EventLocation`, `EventClueItem`, `EventLeaderboardEntry`, `EventBabak`, `EventPrizeInfo`, `EventKetentuanItem`, and `EventValidationResult`.
+- Implemented `EventRepository` and `MockEventRepository` (`lib/features/event/data/repositories/event_repository.dart`):
+  - Isolated dummy secret codes for Kawah Ijen (`IJEN01`, `PULANG`), Candi Borobudur (`BORO03`, `CANDI3`), and Ranu Kumbolo (claimed).
+  - Implemented simulation codes `OUTLOC` and `KABUT0` for `outOfRange`.
+  - Implemented organic dynamic leaderboard rank recalculation (keysCount desc, claimedAt asc). User "Kamu" starts at #18 (0 keys) and advances dynamically to #2 upon claiming Kawah Ijen key (behind Nadira Putri #1).
+- Implemented `EventViewModel` & `EventState` (`lib/features/event/presentation/view_models/event_view_model.dart`) with Riverpod `Notifier`.
+- Created comprehensive unit tests in `test/event_view_model_test.dart` (7/7 tests passing; total project tests: 22/22 passing).
+- Verified static analysis (`dart analyze lib test` -> 0 issues found).
+- Verified zero code comments across all source files.
+[2026-10-11 12:48:30] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
 
 ### 2026-10-11 12:37:00
 - Completed deep analysis and /grill-me session for Event Module ("Jejak Nusantara - Berburu Cahaya Timur").

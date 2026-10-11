@@ -58,6 +58,12 @@ class AppColors {
   static const Color eventNavyStart = Color(0xFF1B1840);
   static const Color eventNavyEnd = Color(0xFF2B2160);
   static const Color navyDarkText = Color(0xFF1B1840);
+  static const Color eventBackgroundDark = Color(0xFF0D0B1E);
+  static const Color eventSurfaceDark = Color(0xFF171333);
+  static const Color eventCardDark = Color(0xFF1F1A45);
+  static const Color eventCardBorder = Color(0xFF2E2666);
+  static const Color eventBorderCyan = Color(0x4D22D3EE);
+  static const Color eventModalOverlay = Color(0xCC000000);
 
   static const Color difficultyEasy = Color(0xFF10B981);
   static const Color difficultyEasyPastel = Color(0xFFDCFCE7);

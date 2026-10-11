@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_almost_unlocked_widget.dart';
@@ -62,7 +63,7 @@ class HomeSecondaryV2View extends StatelessWidget {
         children: [
           const HomeHeaderWidget(),
           _buildArrivedDestinationCard(context),
-          _buildCompactEventBanner(),
+          _buildCompactEventBanner(context),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),
@@ -191,7 +192,7 @@ class HomeSecondaryV2View extends StatelessWidget {
     );
   }
 
-  Widget _buildCompactEventBanner() {
+  Widget _buildCompactEventBanner(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
@@ -237,12 +238,25 @@ class HomeSecondaryV2View extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            'Lanjutkan →',
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.brandBlue,
+          InkWell(
+            onTap: () => openEventView(context),
+            borderRadius: BorderRadius.circular(8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: 48,
+                minWidth: 48,
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'Lanjutkan →',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brandBlue,
+                  ),
+                ),
+              ),
             ),
           ),
         ],

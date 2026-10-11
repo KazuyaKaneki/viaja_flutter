@@ -199,9 +199,9 @@ Agar modul dapat diuji secara menyeluruh tanpa backend:
    - Bangun `EventCarouselView` (PageView geser horizontal + indikator + tombol "SCAN CODE").
    - Bangun `EventListView` (tampilan vertikal dengan status kunci per pos dan sticky bottom bar).
 3. **Tahap 3: Pemindai & Input Kode Manual**:
-   - Bangun `EventScannerView` (tampilan viewfinder, status lokasi aktif, tombol alih manual).
-   - Bangun modal `EventManualCodeModal` (`Kode manual.png`) dengan interaksi 6 sel dan tombol verifikasi.
-   - Buat dialog modal feedback untuk hasil klaim sukses dan gagal.
+   - Bangun `EventScannerView` (nama layar resmi: tampilan viewfinder, status lokasi aktif "Kunci Tersedia" / "Kunci Diperoleh", chip "3 Clue", dan tombol "Kode Manual").
+   - Bangun dialog `EventManualCodeDialog` (`Kode manual.png`) centered floating dialog dengan interaksi 6 sel alfanumerik, proteksi keyboard, paste helper, dan verifikasi.
+   - Bangun bottom sheet `EventValidationResultSheet` untuk feedback 4 status validasi (Sukses dengan "Kunci X dari 3 diperoleh" & durasi untuk kunci ke-3, alreadyClaimed, invalidCode, outOfRange).
 4. **Tahap 4: Layar Leaderboard & Hadiah**:
    - Bangun `EventLeaderboardView` (podium 3 besar + list peringkat penjelajah + sticky bottom bar pengguna #18).
    - Bangun `EventPrizeView` (kartu grand prize jersey, pemuncak klasemen, dan menu navigasi).
@@ -224,4 +224,29 @@ Berdasarkan kesepakatan langsung dengan pengguna:
 5. **Standarisasi SSOT Data Event**: **Babak 01, 3 Pos Lokasi, Pengguna Peringkat #18** — Babak aktif: 'Babak 01', 3 Pos: Kawah Ijen (Tersedia), Ranu Kumbolo (Telah Diklaim oleh Nadira Putri #1), Candi Borobudur (Tersedia). Pengguna yang login adalah 'Kamu' (#18, 0 Kunci). Petunjuk teks dibuat unik untuk tiap destinasi.
 6. **Bentuk Feedback Validasi**: **Modal Bottom Sheet Gelap (Sederhana & Tanpa Navigasi Panjang)** — Menampilkan modal interaktif berlatar gelap: Sukses menampilkan kunci emas bersinar, perolehan PTS, dan tombol ke Klasemen; Gagal/Sudah Diklaim menampilkan pesan peringatan yang jelas dengan tombol coba lagi.
 7. **Menu Event Prize**: **Arahkan ke Event Carousel / List & Jadikan Periode Statis** — Mengetuk 'Tempat & Lokasi Event' membawa pengguna ke Event Carousel / List (karena layar tersebut adalah representasi 3 pos lokasi), sedangkan 'Periode Event' bersifat baris informasi statis (tanpa rute baru).
+
+---
+
+## 9. Aturan Penetapan Pemenang & Bonus XP Event
+
+### a. Penetapan Pemenang Grand Prize (Opsi A — Klaim Tercepat)
+1. **Pemenang Grand Prize**: Peserta pertama yang berhasil mengklaim kunci pos event (waktu `claimedAt` paling awal di antara seluruh pemegang kunci).
+2. **Pemegang Kunci Lainnya**: Peserta yang berhasil mengklaim kunci pos lain (maksimal 1 kunci per peserta, total 3 pemegang kunci).
+3. **Hadiah Hiburan**: Diberikan kepada 2 pemegang kunci lainnya yang bukan pemenang Grand Prize *(catatan: klausul ini ditambahkan atas keputusan desain, tidak ada di Figma)*.
+4. **Peserta 0 Kunci**: Peserta yang belum mengklaim kunci tetap tampil di klasemen sebagai "0 Kunci" dengan peringkat berbasis urutan pendaftaran/waktu aktivitas dan `claimedAt == null`.
+
+### b. Skema Bonus XP Saat Event Selesai
+Pemenang resmi ditetapkan ketika status event berubah menjadi `EventStatus.completed` (seluruh 3 kunci telah diklaim ATAU periode babak berakhir). Bonus XP diklaim satu kali per peserta melalui metode repository `claimEventXpBonus()`:
+
+| Peran Peserta (`EventParticipantRole`) | Syarat Status | Bonus XP | Keterangan |
+|---|---|---|---|
+| **Pemenang Grand Prize** (`winner`) | Pemegang kunci dengan `claimedAt` tercepat | **+500 XP** | Berhak atas Grand Prize & bonus XP tertinggi |
+| **Pemegang Kunci Lainnya** (`keyHolder`) | Memegang 1 kunci pos selain pemenang | **+300 XP** | Hadiah apresiasi penakluk pos |
+| **Peserta Biasa** (`participant`) | Pernah mencoba memindai pos namun tanpa kunci | **+100 XP** | Bonus partisipasi penjelajah |
+| **Non-Peserta** (`nonParticipant`) | Belum pernah berinteraksi dengan pos event | **0 XP** | Tidak mendapatkan bonus |
+
+### c. Rencana Implementasi Antarmuka Bonus XP
+- **Tahap 4**: Antarmuka visual tombol klaim bonus XP ("Klaim Bonus XP") dan status kartu pemenang diimplementasikan pada layar `EventPrizeView`.
+- **Tahap 5**: Sinkronisasi penambahan bonus XP ke profil pengguna bersama, hero card Home, dan Hub Misi.
+
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_almost_unlocked_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_daily_quests_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_event_banner_widget.dart';
@@ -59,7 +60,9 @@ class HomeMainView extends StatelessWidget {
       child: Column(
         children: [
           const HomeHeaderWidget(),
-          const HomeEventBannerWidget(),
+          HomeEventBannerWidget(
+            onAction: () => openEventView(context),
+          ),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),
