@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 
-class HomeFriendsWidget extends StatelessWidget {
+class HomeFriendsWidget extends ConsumerWidget {
   const HomeFriendsWidget({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final friends = [
-      {'name': 'Bahrul', 'image': 'assets/images/avatar_bahrul.png'},
-      {'name': 'Nduy', 'image': 'assets/images/avatar_nduy.png'},
-      {'name': 'Magelang', 'image': 'assets/images/avatar_magelang.png'},
-      {'name': 'Farel', 'image': 'assets/images/avatar_farel.png'},
-      {'name': 'Rakhuy', 'image': 'assets/images/avatar_rakhuy.png'},
-    ];
+  Widget build(BuildContext context, WidgetRef ref) {
+    final feedsState = ref.watch(feedsViewModelProvider);
+    final allStories = feedsState.stories;
+    final friendStories =
+        allStories.where((s) => s.userId != 'kamu').toList();
+    final featuredPost = feedsState.posts.isNotEmpty
+        ? feedsState.posts.firstWhere(
+            (p) => p.id == 'danau-toba-rakhuy',
+            orElse: () => feedsState.posts.first,
+          )
+        : null;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
@@ -30,15 +39,25 @@ class HomeFriendsWidget extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.slateTextDark,
                   ),
                 ),
-                Text(
-                  'Buka Feeds →',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.buttonBlue,
+                InkWell(
+                  onTap: () {
+                    ref.read(homeViewModelProvider.notifier).setNavIndex(3);
+                  },
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Text(
+                      'Buka Feeds →',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.buttonBlue,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -50,164 +69,183 @@ class HomeFriendsWidget extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              itemCount: friends.length,
+              itemCount: friendStories.length,
               separatorBuilder: (context, index) => const SizedBox(width: 14),
               itemBuilder: (context, index) {
-                final f = friends[index];
-                return Column(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.buttonBlue,
-                          width: 2,
-                        ),
-                        image: DecorationImage(
-                          image: AssetImage(f['image']!),
-                          fit: BoxFit.cover,
+                final story = friendStories[index];
+                final storyIndex = allStories.indexOf(story);
+                final isViewed =
+                    feedsState.viewedStoryUserIds.contains(story.userId);
+
+                return InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FeedStoryView(
+                          initialIndex: storyIndex >= 0 ? storyIndex : index,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      f['name']!,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF0F172A),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(26),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isViewed
+                                ? AppColors.slateBorder
+                                : AppColors.buttonBlue,
+                            width: 2,
+                          ),
+                          image: DecorationImage(
+                            image: AssetImage(story.avatarPath),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        story.name,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.slateTextDark,
+                        ),
+                      ),
+                    ],
+                  ),
                 );
               },
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 20.0),
-            padding: const EdgeInsets.all(14.0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x06000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundImage: const AssetImage(
-                          'assets/images/avatar_rakhuy_explorer.png'),
+          if (featuredPost != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              child: Material(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  onTap: () {
+                    ref.read(homeViewModelProvider.notifier).setNavIndex(3);
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.all(14.0),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.slateBorder),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          RichText(
-                            text: TextSpan(
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: const Color(0xFF0F172A),
+                    child: Column(
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundImage:
+                                  AssetImage(featuredPost.avatarPath),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  RichText(
+                                    text: TextSpan(
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: AppColors.slateTextDark,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: '${featuredPost.author} ',
+                                          style: GoogleFonts.poppins(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const TextSpan(
+                                          text: 'menyelesaikan ',
+                                        ),
+                                        TextSpan(
+                                          text: featuredPost.completedMission?.name ??
+                                              'Misi Danau Toba',
+                                          style: GoogleFonts.poppins(
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.buttonBlue,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    featuredPost.timeAgo,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 10,
+                                      color: AppColors.slateTextLight,
+                                    ),
+                                  ),
+                                ],
                               ),
+                            ),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.asset(
+                                'assets/images/quest_danau_toba.png',
+                                width: 44,
+                                height: 44,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            StampButton(
+                              isStamped: feedsState.likedPostIds
+                                  .contains(featuredPost.id),
+                              count: featuredPost.likesCount,
+                              onTap: () {
+                                ref
+                                    .read(feedsViewModelProvider.notifier)
+                                    .toggleLike(featuredPost.id);
+                              },
+                            ),
+                            const SizedBox(width: 18),
+                            Row(
                               children: [
-                                TextSpan(
-                                  text: 'Rakhuy Explorer ',
-                                  style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.w700),
+                                const Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  size: 15,
+                                  color: AppColors.slateTextMuted,
                                 ),
-                                const TextSpan(
-                                  text: 'menyelesaikan ',
-                                ),
-                                TextSpan(
-                                  text: 'Quest Danau Toba',
+                                const SizedBox(width: 4),
+                                Text(
+                                  AppNumberFormatter.formatCompact(
+                                      featuredPost.commentsCount),
                                   style: GoogleFonts.poppins(
+                                    fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.buttonBlue,
+                                    color: AppColors.slateTextMuted,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '2 jam lalu',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              color: const Color(0xFF94A3B8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        'assets/images/quest_danau_toba.png',
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.favorite_rounded,
-                          size: 16,
-                          color: Color(0xFFEF4444),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '2,4k',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF64748B),
-                          ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(width: 18),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          size: 15,
-                          color: Color(0xFF64748B),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '128',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ],
+              ),
             ),
-          ),
         ],
       ),
     );

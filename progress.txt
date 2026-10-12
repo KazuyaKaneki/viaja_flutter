@@ -4,46 +4,138 @@
 COMPLETED
 
 ## Last Updated
-2026-10-12 04:58:00
+2026-10-12 16:50:15
 
 ## Current Task
-Revising Feeds Story Progress Bar behavior to reset to the leftmost segment per user
+Perbaikan Transparansi Background Bottom Navigation pada Home dan Misi — Selesai
 
 ## Completed
-- Completed Feeds Notifications revision to match Figma specifications.
-- Completed Feeds Search revision to match Figma specifications and aligned header with Feeds Notif.
-- Completed Feeds Main pages (feeds pages 1 & 2) revision to match Figma design.
-- Completed Comments & Stamp sheet (`_CommentsSheet`) and Share sheet (`_ShareSheet`) revision.
-- Completed Story progress bar revision (`FeedStoryView`):
-  - Progress bar is now per-user slide-based (`story.slideCount = 4`).
-  - Switched between users resets `_currentSlideIndex` to 0, ensuring the progress bar always starts from the leftmost segment for each user.
-  - Previous users' segments are no longer retained as full white bars.
-  - Tapping left/right advances slides or moves to the previous/next user seamlessly.
-  - Added horizontal swipe gesture support to switch between users.
-- Verified zero code comments in `lib/features/feeds/`.
-- Verified zero hardcoded color literals in `lib/features/feeds/presentation/`.
-- Verified static analysis (`flutter analyze --no-pub` -> 0 issues).
-- Verified test suite (`flutter test` -> 85/85 passed).
+- Memperbaiki transparansi latar belakang bottom navigation bar pada halaman Home dan Hub Misi di `lib/features/home/presentation/views/main_navigation_scaffold.dart`:
+  - Mengubah `backgroundColor` Scaffold menjadi `AppColors.pageBackground` (`#F4F7FB`), menghilangkan blok putih solid di belakang navbar floating pill.
+  - Mengatur `SafeArea(bottom: false, child: currentBody)` pada tab Home (index 0) agar status bar atas terlindungi dan konten mengalir penuh ke bawah layar di balik navbar.
+  - Memasang `currentBody` langsung pada tab Hub Misi (index 2) tanpa `SafeArea(bottom: true)` terluar, sehingga konsisten dengan tab Search dan Feeds.
+- Menerapkan animasi slide latar belakang aktif pada bottom navigation bar menggunakan `AnimatedAlign` (300 ms, `Curves.easeInOutCubic`) dan indikator lingkaran proporsional 48 × 48 px `AppColors.brandBlue`.
+- Menerapkan transisi ikon aktif filled (`Icons.*_rounded`) dan ikon nonaktif outline (`Icons.*_outlined`) dengan transisi warna halus putih (`AppColors.cardWhite`) ke slate (`AppColors.slateTextLight`) via `TweenAnimationBuilder`.
+- Menjaga touch target 50 × 50 px di atas lapisan `Stack` agar navigasi responsif dan bebas konflik gestur di semua resolusi.
+- Menghapus seluruh komentar kode di `main_navigation_scaffold.dart` per aturan `remove-code.md`.
+- Menambahkan widget test di `test/widget_test.dart` untuk memverifikasi pergeseran aktif bottom navbar dan peralihan ikon glyph.
+- Memverifikasi pengujian: 103/103 test lulus (`flutter test`).
+- Memverifikasi static analysis: 0 issues (`flutter analyze --no-pub`).
+- Memverifikasi zero code comments dan zero raw color literals.
 
 ## In Progress
-- None.
+- Selesai untuk sesi perbaikan transparansi background bottom navigation bar pada Home dan Misi.
 
 ## Remaining
-- None.
+- Sesi refactoring terpisah: Rename class, enum, variabel, dan file (`StampButton` -> `LikeButton`, `DailyMissionType.stamp` -> `like`, `stamp_button.dart` -> `like_button.dart`).
+- Integrasi backend untuk Feeds saat API backend tersedia.
 
 ## Decisions
-- Scope is strictly limited to the Feeds module (`lib/features/feeds/`). No other modules were touched.
-- Retained bottom navigation bar completely untouched.
-- Kept `GoogleFonts.poppins` typography consistent across the application.
-- Retained clean MVVM and Riverpod unidirectional data flow without code comments.
+- Mengubah wrapping `body` di `MainNavigationScaffold` agar Home menggunakan `SafeArea(bottom: false, child: currentBody)` dan Hub Misi (yang sudah memiliki Scaffold & AppBar sendiri) langsung memakai `currentBody` tanpa `SafeArea(bottom: true)`, sehingga konten mengalir penuh ke bawah layar di balik floating navbar.
+- Menyelaraskan Scaffold `backgroundColor` di `MainNavigationScaffold` menjadi `AppColors.pageBackground` agar konsisten dengan tema halaman dan tidak memunculkan blok putih solid di belakang navbar.
+- Touch target 50 × 50 px dipertahankan di lapisan atas `Row` pada `Stack` agar responsivitas sentuhan dan efek ripple tetap optimal.
 
 ## Issues / Blockers
 - None.
 
 ## Next Step
-None. Task completed.
+Menunggu instruksi atau tugas berikutnya dari user.
 
 ## Progress History
+
+### 2026-10-12 16:50:15
+- Menyelesaikan perbaikan transparansi background bottom navigation pada Home dan Misi:
+  - Mengubah Scaffold `backgroundColor` di `main_navigation_scaffold.dart` menjadi `AppColors.pageBackground`.
+  - Mengatur `SafeArea(bottom: false, child: currentBody)` untuk Home dan `currentBody` langsung untuk Hub Misi, Search, dan Feeds.
+  - Memverifikasi `flutter analyze --no-pub` (0 issues).
+  - Memverifikasi `flutter test` (103/103 test lulus).
+[2026-10-12 16:50:15] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-12 16:16:53
+- Menyelesaikan implementasi animasi active background slide pada bottom navigation bar:
+  - Mengimplementasikan `AnimatedAlign` (durasi 300 ms, `Curves.easeInOutCubic`) dengan lingkaran 48 × 48 px `AppColors.brandBlue` di `main_navigation_scaffold.dart`.
+
+### 2026-10-12 16:47:45
+- Menganalisis penyebab background bottom navigation bar tidak transparan di Home dan Hub Misi (pemotongan `SafeArea(bottom: true)` dan `backgroundColor: AppColors.cardWhite`).
+- Menyiapkan tabel perbandingan elemen sebelum modifikasi kode sesuai aturan `introduction.md`.
+- Menunggu persetujuan user.
+
+### 2026-10-12 16:16:53
+- Menyelesaikan implementasi animasi active background slide pada bottom navigation bar:
+  - Mengimplementasikan `AnimatedAlign` (durasi 300 ms, `Curves.easeInOutCubic`) dengan lingkaran 48 × 48 px `AppColors.brandBlue` di `main_navigation_scaffold.dart`.
+  - Mengintegrasikan peralihan ikon aktif filled dan nonaktif outline untuk seluruh 5 tab.
+  - Menghapus seluruh komentar kode di `main_navigation_scaffold.dart`.
+  - Menambahkan widget test verifikasi pergeseran navbar dan status ikon di `test/widget_test.dart`.
+  - Memverifikasi `flutter analyze --no-pub` (0 issues).
+  - Memverifikasi `flutter test` (103/103 test lulus).
+[2026-10-12 16:16:53] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 3
+
+### 2026-10-12 16:10:00
+- Menganalisis kebutuhan animasi active background slide pada bottom navigation bar di `main_navigation_scaffold.dart`.
+- Menyiapkan tabel perbandingan elemen (elemen, Figma, kode sekarang, perbaikan) sesuai aturan `introduction.md`.
+- Menunggu persetujuan user sebelum mengubah kode.
+
+### 2026-10-12 15:52:00
+- Menyelesaikan penyeragaman ikon suka (hati) dan istilah suka:
+  - Mengubah ikon di `StampButton` menjadi `Icons.favorite_rounded` dan `Icons.favorite_border_rounded`.
+  - Mengubah istilah stempel menjadi suka pada semantics `StampButton`, header sheet komentar (`Komentar & Suka`), dan SnackBar cerita (`Suka terkirim`).
+  - Mengubah judul misi harian menjadi `Beri 3 suka` dan deskripsinya menjadi `Beri suka di postingan penjelajah lain`.
+  - Membatalkan resmi usulan penggantian ikon tile misi harian menjadi `Icons.approval_rounded`.
+  - Memperbarui test suite (17/17 test feeds lulus; 102/102 test seluruh proyek lulus).
+  - Memverifikasi `flutter analyze --no-pub` dengan 0 issues.
+  - Memverifikasi zero code comments dan zero raw color literals.
+[2026-10-12 15:52:00] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-12 14:58:30
+- Menyelesaikan Sesi 2 (Penyesuaian UI & Visual) Modul Feeds:
+  - Mengimplementasikan `StampButton` (`lib/features/feeds/presentation/widgets/stamp_button.dart`) dengan ikon stempel (`Icons.approval_rounded`), warna pink semantik `AppColors.socialPink`, animasi bouncy (~240ms), dan min 48dp touch target di Feeds, Home, Story viewer, dan lembar komentar.
+  - Memperbarui `FeedPostCard` dengan chip misi bendera (`Icons.flag_rounded`) berlatar `AppColors.photoOverlayDark` dan chip XP terpisah berlatar `AppColors.rewardAmberPastel` yang responsif di layar sempit 360dp tanpa overflow.
+  - Menghilangkan tint abu-abu di kartu teman Home dengan `color: AppColors.cardWhite` eksplisit pada `BoxDecoration`.
+  - Menstandarisasi badge level author/preview/komentar dan badge "Pemilik" dengan `ViajaChip`.
+  - Mengimplementasikan `_FollowingEmptyState` di `FeedsMainView` dengan tombol aksi beralih ke tab Untuk Kamu.
+  - Menambahkan bottom navbar clearance di `FeedsMainView` membaca konstanta `AppDimensions.bottomNavbarHeight`.
+  - Menambahkan 3 test baru di `test/feeds_test.dart` (16/16 test feeds lulus; 101/101 test seluruh proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub` -> 0 issues).
+  - Memverifikasi zero code comments dan zero raw color literals.
+[2026-10-12 14:58:30] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 0
+
+### 2026-10-12 14:26:00
+- Menyelesaikan Sesi 1 (Data dan Perilaku) Modul Feeds:
+  - Mengimplementasikan `AppNumberFormatter.formatCompact` dengan koma desimal Indonesia.
+  - Membangun antarmuka `FeedsRepository` & `MockFeedsRepository` dengan model immutable `FeedUser`, `CompletedMission`, dan `FeedStoryItem`.
+  - Mengembangkan `FeedsViewModel` dengan sinkronisasi komentar, like, tracking story viewed, dan default tab For You.
+  - Menghubungkan gestur drag-down dismiss dan pause-on-hold di `FeedStoryView`.
+  - Menyinkronkan `HomeFriendsWidget` dengan data reaktif dari Feeds (avatar asli, story viewed indicator, formatted counts).
+  - Menambahkan test suite `test/feeds_test.dart` (13/13 test lulus; 98/98 seluruh suite proyek lulus).
+  - Memverifikasi static analysis (`flutter analyze --no-pub` -> 0 issues).
+  - Memverifikasi zero code comments dan zero raw color literals.
+[2026-10-12 14:26:00] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 0
+
+### 2026-10-12 13:44:30
+- Enabled `onTap: () => viewModel.setNavIndex(3)` on navbar item 4 in `MainNavigationScaffold`.
+- Enhanced `HomeFriendsWidget` with `ConsumerWidget` tap interactions for "Buka Feeds →", post card, and story avatars.
+- Replaced hardcoded colors in `HomeFriendsWidget` with semantic `AppColors` tokens.
+- Verified static analysis (`flutter analyze --no-pub` -> 0 issues) and full test suite (`flutter test` -> 85/85 passed).
+
+### 2026-10-12 13:34:50
+- Connected `FeedsMainView` to `selectedNavIndex == 3` in `MainNavigationScaffold` and registered `- assets/images/feeds/` in `pubspec.yaml` per user approval.
+- Verified `flutter pub get --no-example`, `flutter analyze --no-pub` (0 issues), and `flutter test` (85/85 passed).
+
+### 2026-10-12 13:32:00
+- Upgraded Flutter SDK from 3.47.2 to 3.47.7 (Dart SDK 3.13.5).
+- Fixed `environment.sdk` in `pubspec.yaml` from `^3.47.7` (Flutter version) back to `^3.13.0` (Dart SDK version), resolving `flutter pub get` failure.
+- Verified `flutter pub get --no-example` and `flutter analyze --no-pub` pass with 0 issues.
+- Identified that merge commit `e301386` (`ini module feeds`) did not include the 2-line `FeedsMainView` wiring in `main_navigation_scaffold.dart` and `- assets/images/feeds/` in `pubspec.yaml`.
 
 ### 2026-10-12 04:58:00
 - Implemented approved Feeds Story progress bar revision:

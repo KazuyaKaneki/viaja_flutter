@@ -1,3 +1,31 @@
+class CompletedMission {
+  final String name;
+  final int xp;
+
+  const CompletedMission({
+    required this.name,
+    required this.xp,
+  });
+}
+
+class FeedUser {
+  final String id;
+  final String name;
+  final String handle;
+  final String level;
+  final String avatarPath;
+  final String? shortName;
+
+  const FeedUser({
+    required this.id,
+    required this.name,
+    required this.handle,
+    required this.level,
+    required this.avatarPath,
+    this.shortName,
+  });
+}
+
 class FeedPost {
   final String id;
   final String authorId;
@@ -13,7 +41,7 @@ class FeedPost {
   final int likesCount;
   final int commentsCount;
   final String timeAgo;
-  final String questLabel;
+  final CompletedMission? completedMission;
 
   const FeedPost({
     required this.id,
@@ -30,34 +58,90 @@ class FeedPost {
     required this.likesCount,
     required this.commentsCount,
     required this.timeAgo,
-    required this.questLabel,
+    this.completedMission,
+  });
+
+  String? get questLabel => completedMission != null
+      ? 'Misi Selesai +${completedMission!.xp} XP'
+      : null;
+
+  FeedPost copyWith({
+    String? id,
+    String? authorId,
+    String? author,
+    String? handle,
+    String? location,
+    String? level,
+    String? avatarPath,
+    String? imagePath,
+    String? title,
+    String? caption,
+    List<String>? hashtags,
+    int? likesCount,
+    int? commentsCount,
+    String? timeAgo,
+    CompletedMission? completedMission,
+  }) {
+    return FeedPost(
+      id: id ?? this.id,
+      authorId: authorId ?? this.authorId,
+      author: author ?? this.author,
+      handle: handle ?? this.handle,
+      location: location ?? this.location,
+      level: level ?? this.level,
+      avatarPath: avatarPath ?? this.avatarPath,
+      imagePath: imagePath ?? this.imagePath,
+      title: title ?? this.title,
+      caption: caption ?? this.caption,
+      hashtags: hashtags ?? this.hashtags,
+      likesCount: likesCount ?? this.likesCount,
+      commentsCount: commentsCount ?? this.commentsCount,
+      timeAgo: timeAgo ?? this.timeAgo,
+      completedMission: completedMission ?? this.completedMission,
+    );
+  }
+}
+
+class FeedStoryItem {
+  final String id;
+  final String imagePath;
+  final String caption;
+  final String location;
+  final String timeAgo;
+
+  const FeedStoryItem({
+    required this.id,
+    required this.imagePath,
+    required this.caption,
+    this.location = '',
+    this.timeAgo = '2j',
   });
 }
 
 class FeedStory {
   final String id;
+  final String userId;
   final String name;
   final String avatarPath;
-  final String caption;
   final String handle;
   final String level;
-  final String location;
-  final String timeAgo;
-  final String imagePath;
-  final int slideCount;
+  final List<FeedStoryItem> items;
 
   const FeedStory({
     required this.id,
+    required this.userId,
     required this.name,
     required this.avatarPath,
-    required this.caption,
     this.handle = '',
     this.level = '',
-    this.location = '',
-    this.timeAgo = '2j',
-    this.imagePath = 'assets/images/feeds/story_background.png',
-    this.slideCount = 4,
+    required this.items,
   });
+
+  int get slideCount => items.length;
+  String get caption => items.isNotEmpty ? items.first.caption : '';
+  String get location => items.isNotEmpty ? items.first.location : '';
+  String get timeAgo => items.isNotEmpty ? items.first.timeAgo : '2j';
+  String get imagePath => items.isNotEmpty ? items.first.imagePath : '';
 }
 
 class FeedTraveler {
@@ -105,6 +189,8 @@ class FeedDestination {
 }
 
 class FeedComment {
+  final String id;
+  final String authorId;
   final String author;
   final String avatarPath;
   final String timeAgo;
@@ -113,6 +199,8 @@ class FeedComment {
   final bool isOwner;
 
   const FeedComment({
+    required this.id,
+    required this.authorId,
     required this.author,
     required this.avatarPath,
     required this.timeAgo,

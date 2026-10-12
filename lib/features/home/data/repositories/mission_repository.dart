@@ -22,8 +22,8 @@ class MockMissionRepository implements MissionRepository {
     ),
     DailyMission(
       id: 'dm-2',
-      title: 'Beri 3 stempel',
-      subtitle: 'Beri stempel di postingan penjelajah lain',
+      title: 'Beri 3 suka',
+      subtitle: 'Beri suka di postingan penjelajah lain',
       xpReward: 15,
       isCompleted: false,
       currentProgress: 2,
