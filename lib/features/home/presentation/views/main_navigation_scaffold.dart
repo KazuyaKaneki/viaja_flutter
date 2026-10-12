@@ -5,6 +5,7 @@ import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feeds_main_view.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_main_view.dart';
@@ -27,6 +28,8 @@ class MainNavigationScaffold extends ConsumerWidget {
       currentBody = const HubMisiView(showBackButton: false);
     } else if (homeState.selectedNavIndex == 1) {
       currentBody = const SearchMainView();
+    } else if (homeState.selectedNavIndex == 3) {
+      currentBody = const FeedsMainView();
     } else {
       switch (homeState.variation) {
         case HomeVariation.main:
@@ -47,7 +50,7 @@ class MainNavigationScaffold extends ConsumerWidget {
     return Scaffold(
       extendBody: true,
       backgroundColor: AppColors.cardWhite,
-      body: homeState.selectedNavIndex == 1
+      body: homeState.selectedNavIndex == 1 || homeState.selectedNavIndex == 3
           ? currentBody
           : SafeArea(child: currentBody),
       floatingActionButton: (DemoConfig.isDemoMenuVisible &&
@@ -215,54 +218,72 @@ class MainNavigationScaffold extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 7, 18, 24),
         child: SizedBox(
-          height: 54,
+          height: 56,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 350),
-              child: Container(
-                height: 54,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowMedium,
-                      blurRadius: 16,
-                      offset: Offset(0, 4),
+              constraints: const BoxConstraints(maxWidth: 345),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final horizontalPadding =
+                      ((constraints.maxWidth - 250) / 2)
+                          .clamp(0.0, 24.0)
+                          .toDouble();
+
+                  return Container(
+                    width: double.infinity,
+                    height: 56,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                      vertical: 3,
                     ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildNavItem(
-                      icon: Icons.home_outlined,
-                      isSelected: state.selectedNavIndex == 0,
-                      onTap: () => viewModel.setNavIndex(0),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(46.62),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadowMedium,
+                          blurRadius: 16,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
                     ),
-                    _buildNavItem(
-                      icon: Icons.map_outlined,
-                      isSelected: state.selectedNavIndex == 1,
-                      onTap: () => viewModel.setNavIndex(1),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildNavItem(
+                          activeIcon: Icons.home,
+                          inactiveIcon: Icons.home_outlined,
+                          isSelected: state.selectedNavIndex == 0,
+                          onTap: () => viewModel.setNavIndex(0),
+                        ),
+                        _buildNavItem(
+                          activeIcon: Icons.map,
+                          inactiveIcon: Icons.map_outlined,
+                          isSelected: state.selectedNavIndex == 1,
+                          onTap: () => viewModel.setNavIndex(1),
+                        ),
+                        _buildNavItem(
+                          activeIcon: Icons.flag,
+                          inactiveIcon: Icons.flag_outlined,
+                          isSelected: state.selectedNavIndex == 2,
+                          onTap: () => viewModel.setNavIndex(2),
+                        ),
+                        _buildNavItem(
+                          activeIcon: Icons.groups,
+                          inactiveIcon: Icons.groups_outlined,
+                          isSelected: state.selectedNavIndex == 3,
+                          onTap: () => viewModel.setNavIndex(3),
+                        ),
+                        _buildNavItem(
+                          activeIcon: Icons.person,
+                          inactiveIcon: Icons.person_outline_rounded,
+                          isSelected: state.selectedNavIndex == 4,
+                          onTap: null,
+                        ),
+                      ],
                     ),
-                    _buildNavItem(
-                      icon: Icons.flag_outlined,
-                      isSelected: state.selectedNavIndex == 2,
-                      onTap: () => viewModel.setNavIndex(2),
-                    ),
-                    _buildNavItem(
-                      icon: Icons.groups_outlined,
-                      isSelected: state.selectedNavIndex == 3,
-                      onTap: null,
-                    ),
-                    _buildNavItem(
-                      icon: Icons.person_outline_rounded,
-                      isSelected: state.selectedNavIndex == 4,
-                      onTap: null,
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ),
@@ -272,7 +293,8 @@ class MainNavigationScaffold extends ConsumerWidget {
   }
 
   Widget _buildNavItem({
-    required IconData icon,
+    required IconData activeIcon,
+    required IconData inactiveIcon,
     required bool isSelected,
     required VoidCallback? onTap,
   }) {
@@ -287,9 +309,9 @@ class MainNavigationScaffold extends ConsumerWidget {
           shape: BoxShape.circle,
         ),
         child: Icon(
-          icon,
-          color: isSelected ? AppColors.cardWhite : AppColors.slateTextLight,
-          size: 24,
+          isSelected ? activeIcon : inactiveIcon,
+          color: isSelected ? AppColors.cardWhite : AppColors.navyDarkText,
+          size: 26,
         ),
       ),
     );
