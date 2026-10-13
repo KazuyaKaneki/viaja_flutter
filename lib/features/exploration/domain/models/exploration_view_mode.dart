@@ -1,0 +1,4 @@
+enum ExplorationViewMode {
+  map,
+  list,
+}

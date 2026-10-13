@@ -1,0 +1,350 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
+import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+
+class ExplorationListCard extends StatelessWidget {
+  final ExplorationDestination destination;
+  final int? rank;
+  final bool isFavorite;
+  final VoidCallback onFavoriteToggle;
+  final VoidCallback onDetailTap;
+
+  static const double photoAspectRatio = 2.2;
+
+  const ExplorationListCard({
+    super.key,
+    required this.destination,
+    this.rank,
+    required this.isFavorite,
+    required this.onFavoriteToggle,
+    required this.onDetailTap,
+  });
+
+  LinearGradient? _getTrendingGradient(int? rank) {
+    if (rank == null) return null;
+    switch (rank) {
+      case 1:
+        return AppColors.trendingFirstGradient;
+      case 2:
+        return AppColors.trendingSecondGradient;
+      case 3:
+        return AppColors.trendingThirdGradient;
+      default:
+        return null;
+    }
+  }
+
+  Widget _buildThumbnailPlaceholder() {
+    return Container(
+      width: double.infinity,
+      color: AppColors.pageBackground,
+      child: const Center(
+        child: Icon(
+          Icons.landscape_rounded,
+          size: 48,
+          color: AppColors.slateTextMuted,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final distanceText = HaversineDistanceCalculator.formatDistance(
+      destination.distanceMeters ?? 0.0,
+    );
+    final trendingGradient = _getTrendingGradient(rank);
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.slateBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadowMedium,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            child: Stack(
+              children: [
+                AspectRatio(
+                  aspectRatio: photoAspectRatio,
+                  child: ExplorationGrayscaleFilter.apply(
+                    enabled: !destination.isOpen,
+                    child: destination.assetPath != null
+                        ? Image.asset(
+                            destination.assetPath!,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                _buildThumbnailPlaceholder(),
+                          )
+                        : _buildThumbnailPlaceholder(),
+                  ),
+                ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  right: 12,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (trendingGradient != null && rank != null && rank! <= 3) ...[
+                            Container(
+                              key: ValueKey('list-card-trending-badge-${destination.id}'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: trendingGradient,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '#$rank Trending',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.cardWhite,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardWhite,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.shadowMedium,
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 14,
+                                  color: AppColors.rewardAmber,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.slateTextDark,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      GestureDetector(
+                        key: ValueKey('list-card-favorite-button-${destination.id}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onFavoriteToggle,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: const BoxDecoration(
+                            color: AppColors.mapPhotoOverlay,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 18,
+                            color: isFavorite
+                                ? AppColors.badgeRed
+                                : AppColors.cardWhite,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  bottom: 12,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.mapPhotoOverlay,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.near_me_rounded,
+                          size: 12,
+                          color: AppColors.cardWhite,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$distanceText dari lokasimu',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        destination.name,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (destination.isVerified) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 18,
+                        color: AppColors.brandBlue,
+                      ),
+                    ],
+                    const Spacer(),
+                    ViajaChip(
+                      label: destination.isOpen ? 'Buka' : 'Tutup',
+                      backgroundColor: destination.isOpen
+                          ? AppColors.successGreenPastel
+                          : AppColors.pageBackground,
+                      textColor: destination.isOpen
+                          ? AppColors.successGreenDark
+                          : AppColors.slateTextMuted,
+                      fontSize: 10,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  destination.address,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.slateTextMuted,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    ViajaChip(
+                      label: destination.category.label,
+                      backgroundColor: AppColors.brandBluePastel,
+                      textColor: AppColors.brandBlueDark,
+                      fontSize: 10,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    ViajaChip(
+                      label: '+${destination.xpReward} XP',
+                      backgroundColor: AppColors.rewardAmberPastel,
+                      textColor: AppColors.rewardAmberText,
+                      fontSize: 10,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                GestureDetector(
+                  key: ValueKey('list-card-detail-button-${destination.id}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onDetailTap,
+                  child: Container(
+                    height: 44,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBlue,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Lihat Detail',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 16,
+                          color: AppColors.cardWhite,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

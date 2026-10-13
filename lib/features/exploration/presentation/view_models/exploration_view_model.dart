@@ -1,0 +1,242 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_state.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+
+class ExplorationViewModel extends Notifier<ExplorationState> {
+  @override
+  ExplorationState build() {
+    final repository = ref.read(explorationRepositoryProvider);
+    final clock = ref.read(currentTimeProvider);
+    final favorites = ref.read(explorationFavoritesProvider);
+    final homeState = ref.read(homeViewModelProvider);
+
+    ref.listen<Set<String>>(
+      explorationFavoritesProvider,
+      (previous, next) {
+        _refresh(favoriteIds: next);
+      },
+    );
+
+    ref.listen<bool>(
+      homeViewModelProvider.select((s) => s.isGpsEnabled),
+      (previous, next) {
+        state = state.copyWith(isGpsEnabled: next);
+      },
+    );
+
+    ref.listen<DateTime Function()>(
+      currentTimeProvider,
+      (previous, next) {
+        _refresh();
+      },
+    );
+
+    const initialFilters = ExplorationFilters();
+    const initialTab = ExplorationTab.nearest;
+    const initialSortBy = ExplorationSortBy.distance;
+
+    final destinations = repository.queryDestinations(
+      filters: initialFilters,
+      tab: initialTab,
+      sortBy: initialSortBy,
+      query: '',
+      favoriteIds: favorites,
+      subFilters: const {},
+      currentTime: clock(),
+    );
+
+    return ExplorationState(
+      destinations: destinations,
+      selectedDestination: null,
+      tab: initialTab,
+      sortBy: initialSortBy,
+      viewMode: ExplorationViewMode.map,
+      subFilters: const {},
+      filters: initialFilters,
+      searchQuery: '',
+      isGpsEnabled: homeState.isGpsEnabled,
+      canExpandRadius: true,
+      isCompactSheetOpen: false,
+      isListSheetOpen: false,
+    );
+  }
+
+  void setListSheetOpen(bool isOpen) {
+    state = state.copyWith(isListSheetOpen: isOpen);
+  }
+
+  void selectDestination(
+    ExplorationDestination destination, {
+    bool openSheet = true,
+  }) {
+    state = state.copyWith(
+      selectedDestination: () => destination,
+      isCompactSheetOpen: openSheet,
+    );
+  }
+
+  void openDetailSheet(ExplorationDestination destination) {
+    state = state.copyWith(
+      selectedDestination: () => destination,
+      isCompactSheetOpen: true,
+    );
+  }
+
+  void clearSelectedDestination() {
+    state = state.copyWith(
+      selectedDestination: () => null,
+      isCompactSheetOpen: false,
+    );
+  }
+
+  void setTab(ExplorationTab tab) {
+    _refresh(tab: tab);
+  }
+
+  void setSortBy(ExplorationSortBy sortBy) {
+    _refresh(sortBy: sortBy);
+  }
+
+  void setViewMode(ExplorationViewMode viewMode) {
+    state = state.copyWith(viewMode: viewMode);
+  }
+
+  void setSearchQuery(String query) {
+    _refresh(searchQuery: query);
+  }
+
+  void toggleSubFilter(ExplorationSubFilter subFilter) {
+    final updated = Set<ExplorationSubFilter>.from(state.subFilters);
+    if (updated.contains(subFilter)) {
+      updated.remove(subFilter);
+    } else {
+      updated.add(subFilter);
+    }
+    _refresh(subFilters: Set.unmodifiable(updated));
+  }
+
+  void applyFilters(ExplorationFilters filters) {
+    final canExpand = filters.maxRadiusKm < 20.0;
+    _refresh(
+      filters: filters,
+      canExpandRadius: canExpand,
+    );
+  }
+
+  void removeCategoryFilter(ExplorationCategory category) {
+    final updated = Set<ExplorationCategory>.from(state.filters.selectedCategories)..remove(category);
+    applyFilters(state.filters.copyWith(selectedCategories: Set.unmodifiable(updated)));
+  }
+
+  void resetFilters() {
+    _refresh(
+      filters: const ExplorationFilters(),
+      searchQuery: '',
+      canExpandRadius: true,
+    );
+  }
+
+  void expandRadius() {
+    final updated = state.filters.copyWith(maxRadiusKm: 20.0);
+    _refresh(
+      filters: updated,
+      canExpandRadius: false,
+    );
+  }
+
+  void enableGps() {
+    ref.read(homeViewModelProvider.notifier).enableGps();
+  }
+
+  void selectBorobudurRecommendation() {
+    final repo = ref.read(explorationRepositoryProvider);
+    final clock = ref.read(currentTimeProvider);
+    final borobudur = repo.getDestinationById('candi-borobudur', currentTime: clock());
+    if (borobudur != null) {
+      if (state.destinations.isEmpty) {
+        _refresh(
+          filters: const ExplorationFilters(),
+          searchQuery: '',
+          selectedDestination: () => borobudur,
+          isCompactSheetOpen: true,
+        );
+      } else {
+        selectDestination(borobudur);
+      }
+    }
+  }
+
+  void _refresh({
+    ExplorationFilters? filters,
+    ExplorationTab? tab,
+    ExplorationSortBy? sortBy,
+    ExplorationViewMode? viewMode,
+    Set<ExplorationSubFilter>? subFilters,
+    String? searchQuery,
+    bool? canExpandRadius,
+    ExplorationDestination? Function()? selectedDestination,
+    bool? isCompactSheetOpen,
+    Set<String>? favoriteIds,
+  }) {
+    final effectiveFilters = filters ?? state.filters;
+    final effectiveTab = tab ?? state.tab;
+    final effectiveSortBy = sortBy ?? state.sortBy;
+    final effectiveSubFilters = subFilters ?? state.subFilters;
+    final effectiveQuery = searchQuery ?? state.searchQuery;
+    final Set<String> effectiveFavorites =
+        favoriteIds ?? ref.read(explorationFavoritesProvider);
+
+    final repository = ref.read(explorationRepositoryProvider);
+    final clock = ref.read(currentTimeProvider);
+    final isGpsEnabled = ref.read(homeViewModelProvider).isGpsEnabled;
+
+    final newDestinations = repository.queryDestinations(
+      filters: effectiveFilters,
+      tab: effectiveTab,
+      sortBy: effectiveSortBy,
+      query: effectiveQuery,
+      favoriteIds: effectiveFavorites,
+      subFilters: effectiveSubFilters,
+      currentTime: clock(),
+    );
+
+    final currentSelected = selectedDestination != null
+        ? selectedDestination()
+        : state.selectedDestination;
+    final ExplorationDestination? matchedSelected = currentSelected == null
+        ? null
+        : newDestinations
+            .where((d) => d.id == currentSelected.id)
+            .firstOrNull;
+
+    state = state.copyWith(
+      destinations: newDestinations,
+      filters: effectiveFilters,
+      tab: effectiveTab,
+      sortBy: effectiveSortBy,
+      viewMode: viewMode ?? state.viewMode,
+      subFilters: effectiveSubFilters,
+      searchQuery: effectiveQuery,
+      isGpsEnabled: isGpsEnabled,
+      canExpandRadius: canExpandRadius ?? state.canExpandRadius,
+      selectedDestination: () => matchedSelected,
+      isCompactSheetOpen: matchedSelected != null
+          ? (isCompactSheetOpen ?? state.isCompactSheetOpen)
+          : false,
+    );
+  }
+}
+
+final explorationViewModelProvider =
+    NotifierProvider<ExplorationViewModel, ExplorationState>(
+  ExplorationViewModel.new,
+);

@@ -158,6 +158,7 @@ class AppColors {
   static const Color transparent = Colors.transparent;
   static const Color black = Color(0xFF000000);
   static const Color badgeRed = Color(0xFFEF4444);
+  static const Color errorRedPastel = Color(0xFFFEE2E2);
   static const Color shadowLight = Color(0x14000000);
   static const Color shadowMedium = Color(0x26000000);
   static const Color shadowBrand = Color(0x260286C9);
@@ -217,5 +218,33 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [brandBlue, cyanVibrant],
+  );
+
+  static const Color trendingFirstStart = Color(0xFFEF4444);
+  static const Color trendingFirstEnd = Color(0xFFE11D48);
+  static const Color trendingSecondStart = Color(0xFFF59E0B);
+  static const Color trendingSecondEnd = Color(0xFFE6AA42);
+  static const Color trendingThirdStart = Color(0xFF453DCD);
+  static const Color trendingThirdEnd = Color(0xFF2C277F);
+  static const Color mapPinMission = Color(0xFF8B5CF6);
+  static const Color mapPhotoOverlay = Color(0x99000000);
+  static const Color mapDimmedOverlay = Color(0x59FFFFFF);
+
+  static const LinearGradient trendingFirstGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [trendingFirstStart, trendingFirstEnd],
+  );
+
+  static const LinearGradient trendingSecondGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [trendingSecondStart, trendingSecondEnd],
+  );
+
+  static const LinearGradient trendingThirdGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [trendingThirdStart, trendingThirdEnd],
   );
 }

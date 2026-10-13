@@ -12,8 +12,9 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_main
 import 'package:viaja_app/features/home/presentation/views/home_states/home_missing_permission_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_v2_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
-import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
   const MainNavigationScaffold({super.key});
@@ -22,6 +23,8 @@ class MainNavigationScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final homeState = ref.watch(homeViewModelProvider);
     final homeViewModel = ref.read(homeViewModelProvider.notifier);
+    final hideNavbar = homeState.selectedNavIndex == 1 &&
+        ref.watch(isExplorationNavbarHiddenProvider);
 
     Widget currentBody = const HomeMainView();
     if (homeState.selectedNavIndex == 3) {
@@ -29,7 +32,7 @@ class MainNavigationScaffold extends ConsumerWidget {
     } else if (homeState.selectedNavIndex == 2) {
       currentBody = const HubMisiView(showBackButton: false);
     } else if (homeState.selectedNavIndex == 1) {
-      currentBody = const SearchMainView();
+      currentBody = const ExplorationMainView();
     } else {
       switch (homeState.variation) {
         case HomeVariation.main:
@@ -57,7 +60,19 @@ class MainNavigationScaffold extends ConsumerWidget {
           (DemoConfig.isDemoMenuVisible && homeState.selectedNavIndex == 0)
           ? _buildStateSwitcher(context, ref, homeState, homeViewModel)
           : null,
-      bottomNavigationBar: _buildBottomNavbar(homeState, homeViewModel),
+      bottomNavigationBar: IgnorePointer(
+        ignoring: hideNavbar,
+        child: AnimatedSlide(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOutCubic,
+          offset: hideNavbar ? const Offset(0, 1.5) : Offset.zero,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: hideNavbar ? 0.0 : 1.0,
+            child: _buildBottomNavbar(homeState, homeViewModel),
+          ),
+        ),
+      ),
     );
   }
 
