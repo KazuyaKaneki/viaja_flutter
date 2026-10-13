@@ -13,6 +13,7 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_miss
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_v2_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
@@ -30,6 +31,8 @@ class MainNavigationScaffold extends ConsumerWidget {
       currentBody = const SearchMainView();
     } else if (homeState.selectedNavIndex == 3) {
       currentBody = const FeedsMainView();
+    } else if (homeState.selectedNavIndex == 4) {
+      currentBody = const ProfileMainView();
     } else {
       switch (homeState.variation) {
         case HomeVariation.main:
@@ -50,7 +53,9 @@ class MainNavigationScaffold extends ConsumerWidget {
     return Scaffold(
       extendBody: true,
       backgroundColor: AppColors.cardWhite,
-      body: homeState.selectedNavIndex == 1 || homeState.selectedNavIndex == 3
+      body: homeState.selectedNavIndex == 1 ||
+              homeState.selectedNavIndex == 3 ||
+              homeState.selectedNavIndex == 4
           ? currentBody
           : SafeArea(child: currentBody),
       floatingActionButton: (DemoConfig.isDemoMenuVisible &&
@@ -278,7 +283,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                           activeIcon: Icons.person,
                           inactiveIcon: Icons.person_outline_rounded,
                           isSelected: state.selectedNavIndex == 4,
-                          onTap: null,
+                          onTap: () => viewModel.setNavIndex(4),
                         ),
                       ],
                     ),

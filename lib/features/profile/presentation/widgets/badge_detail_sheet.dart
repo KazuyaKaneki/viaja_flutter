@@ -1,0 +1,677 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+
+class BadgeDetailSheet extends StatelessWidget {
+  final ProfileBadge badge;
+
+  const BadgeDetailSheet({
+    super.key,
+    required this.badge,
+  });
+
+  static Future<void> show(BuildContext context, ProfileBadge badge) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => BadgeDetailSheet(badge: badge),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final maxHeight = mediaQuery.size.height * 0.90;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.slateBorder,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _getCategoryBg(badge.category),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: _getCategoryBorder(badge.category),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_getCategoryEmoji(badge.category), style: const TextStyle(fontSize: 12)),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              _getCategoryLabel(badge.category),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: _getCategoryText(badge.category),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    width: 90,
+                    height: 90,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: _getEmblemGradient(badge),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _getEmblemShadowColor(badge),
+                          blurRadius: 16,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      _getBadgeIcon(badge.iconKey),
+                      size: 46,
+                      color: AppColors.cardWhite,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: badge.isNew
+                          ? AppColors.streakOrange
+                          : badge.isUnlocked
+                              ? AppColors.successGreen
+                              : AppColors.slateTextMuted,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadowLight,
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      badge.isNew
+                          ? '✨ Baru Selesai!'
+                          : badge.isUnlocked
+                              ? '✔ Terbuka'
+                              : '🔒 Terkunci',
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '${badge.name} ${badge.subtitle}',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.location_on,
+                    size: 13,
+                    color: AppColors.brandBlue,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      badge.location,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  badge.description,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMedium,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                decoration: BoxDecoration(
+                  color: badge.isUnlocked ? AppColors.rewardAmberPastel : AppColors.pageBackgroundAlt,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: badge.isUnlocked ? AppColors.rewardAmberBorder : AppColors.slateBorder,
+                  ),
+                ),
+                child: Text(
+                  badge.isUnlocked ? '⚡ +${badge.xpReward} XP Diklaim' : '⚡ +${badge.xpReward} XP Tersedia',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: badge.isUnlocked ? AppColors.rewardAmberText : AppColors.slateTextMuted,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatBox(
+                      title: 'Tingkat Kesulitan 🔥',
+                      value: _getDifficultyLabel(badge.difficulty),
+                      subtitleWidget: Row(
+                        children: [
+                          for (int i = 0; i < 3; i++)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 3),
+                              child: Icon(
+                                Icons.circle,
+                                size: 6,
+                                color: i < _getDifficultyLevel(badge.difficulty)
+                                    ? AppColors.streakOrange
+                                    : AppColors.slateBorder,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildStatBox(
+                      title: 'Tanggal Selesai 📅',
+                      value: badge.completionDate == '-' ? 'Belum Selesai' : badge.completionDate,
+                      subtitleWidget: Text(
+                        badge.isUnlocked ? 'Terverifikasi' : 'Terkunci',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          color: badge.isUnlocked ? AppColors.successGreenText : AppColors.slateTextLight,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatBox(
+                      title: 'Penakluk Lencana',
+                      value: '${badge.collectorsCount} Penjelajah',
+                      badgeText: '${badge.collectorsRatio}%',
+                      subtitleWidget: Row(
+                        children: [
+                          for (final init in badge.collectorInitials)
+                            _buildAvatarCircle(init, _getCollectorColor(init)),
+                          const SizedBox(width: 4),
+                          Text(
+                            '+${badge.collectorsCount}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 9,
+                              color: AppColors.slateTextLight,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildStatBox(
+                      title: 'Validasi Sistem ✔',
+                      value: badge.isUnlocked ? 'Terverifikasi' : 'Menunggu Validasi',
+                      valueColor: badge.isUnlocked ? AppColors.successGreenText : AppColors.slateTextMuted,
+                      subtitleWidget: Text(
+                        badge.verificationMethod,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          color: AppColors.slateTextLight,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.pageBackgroundAlt,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.slateDivider),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '🎯 Syarat Perolehan Lencana',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.slateTextDark,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: badge.isUnlocked ? AppColors.successGreenPastel : AppColors.slateDivider,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${badge.requirements.where((r) => r.isCompleted).length}/${badge.requirements.length} Selesai',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: badge.isUnlocked ? AppColors.successGreenText : AppColors.slateTextMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    for (final req in badge.requirements)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              req.isCompleted
+                                  ? Icons.check_circle_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 14,
+                              color: req.isCompleted ? AppColors.successGreen : AppColors.slateTextLight,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                req.title,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  color: req.isCompleted ? AppColors.slateTextMedium : AppColors.slateTextLight,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Tutup Detail',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatBox({
+    required String title,
+    required String value,
+    Color? valueColor,
+    String? badgeText,
+    Widget? subtitleWidget,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.pageBackgroundAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.slateDivider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.slateTextLight,
+                  ),
+                ),
+              ),
+              if (badgeText != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: GoogleFonts.poppins(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.brandBlueDark,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: valueColor ?? AppColors.slateTextDark,
+            ),
+          ),
+          if (subtitleWidget != null) ...[
+            const SizedBox(height: 4),
+            subtitleWidget,
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAvatarCircle(String label, Color color) {
+    return Container(
+      width: 16,
+      height: 16,
+      margin: const EdgeInsets.only(right: 2),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: 0.2),
+        border: Border.all(color: AppColors.cardWhite, width: 1),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: GoogleFonts.poppins(
+          fontSize: 8,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  Color _getCollectorColor(String init) {
+    switch (init.toUpperCase()) {
+      case 'R':
+      case 'B':
+        return AppColors.brandBlue;
+      case 'A':
+      case 'S':
+        return AppColors.missionPurple;
+      case 'Y':
+      case 'D':
+        return AppColors.streakOrange;
+      default:
+        return AppColors.infoCyanDark;
+    }
+  }
+
+  LinearGradient _getEmblemGradient(ProfileBadge badge) {
+    if (!badge.isUnlocked) {
+      return const LinearGradient(
+        colors: [AppColors.slateBorder, AppColors.slateTextLight],
+      );
+    }
+    switch (badge.category) {
+      case BadgeCategory.rareAndEvent:
+        return const LinearGradient(colors: [AppColors.tierGoldStart, AppColors.rewardAmber]);
+      case BadgeCategory.unesco:
+        return const LinearGradient(colors: [AppColors.successGreen, AppColors.successGreenDark]);
+      case BadgeCategory.volcanic:
+        return const LinearGradient(colors: [AppColors.streakOrange, AppColors.badgeRed]);
+      case BadgeCategory.marine:
+        return const LinearGradient(colors: [AppColors.infoCyan, AppColors.brandBlue]);
+      case BadgeCategory.all:
+        return const LinearGradient(colors: [AppColors.brandBlueLight, AppColors.brandBlue]);
+    }
+  }
+
+  Color _getEmblemShadowColor(ProfileBadge badge) {
+    if (!badge.isUnlocked) return AppColors.shadowLight;
+    switch (badge.category) {
+      case BadgeCategory.rareAndEvent:
+        return AppColors.rewardAmber.withValues(alpha: 0.35);
+      case BadgeCategory.unesco:
+        return AppColors.successGreen.withValues(alpha: 0.35);
+      case BadgeCategory.volcanic:
+        return AppColors.badgeRed.withValues(alpha: 0.35);
+      case BadgeCategory.marine:
+        return AppColors.brandBlue.withValues(alpha: 0.35);
+      case BadgeCategory.all:
+        return AppColors.shadowBrand;
+    }
+  }
+
+  String _getCategoryLabel(BadgeCategory cat) {
+    switch (cat) {
+      case BadgeCategory.rareAndEvent:
+        return 'Lencana Langka & Event';
+      case BadgeCategory.unesco:
+        return 'Situs Warisan Dunia (UNESCO)';
+      case BadgeCategory.volcanic:
+        return 'Penakluk Puncak & Vulkanik';
+      case BadgeCategory.marine:
+        return 'Jelajah Bahari Nusantara';
+      case BadgeCategory.all:
+        return 'Koleksi Lencana';
+    }
+  }
+
+  String _getCategoryEmoji(BadgeCategory cat) {
+    switch (cat) {
+      case BadgeCategory.rareAndEvent:
+        return '⭐';
+      case BadgeCategory.unesco:
+        return '🌐';
+      case BadgeCategory.volcanic:
+        return '🌋';
+      case BadgeCategory.marine:
+        return '🌊';
+      case BadgeCategory.all:
+        return '🏆';
+    }
+  }
+
+  Color _getCategoryBg(BadgeCategory cat) {
+    switch (cat) {
+      case BadgeCategory.rareAndEvent:
+        return AppColors.rewardAmberPastel;
+      case BadgeCategory.unesco:
+        return AppColors.successGreenPastel;
+      case BadgeCategory.volcanic:
+        return AppColors.streakOrangePastel;
+      case BadgeCategory.marine:
+        return AppColors.infoCyanPastel;
+      case BadgeCategory.all:
+        return AppColors.brandBluePastel;
+    }
+  }
+
+  Color _getCategoryBorder(BadgeCategory cat) {
+    switch (cat) {
+      case BadgeCategory.rareAndEvent:
+        return AppColors.rewardAmberBorder.withValues(alpha: 0.5);
+      case BadgeCategory.unesco:
+        return AppColors.successGreenPastel;
+      case BadgeCategory.volcanic:
+        return AppColors.streakOrangePastel;
+      case BadgeCategory.marine:
+        return AppColors.infoCyanPastel;
+      case BadgeCategory.all:
+        return AppColors.brandBluePastel;
+    }
+  }
+
+  Color _getCategoryText(BadgeCategory cat) {
+    switch (cat) {
+      case BadgeCategory.rareAndEvent:
+        return AppColors.rewardAmberText;
+      case BadgeCategory.unesco:
+        return AppColors.successGreenText;
+      case BadgeCategory.volcanic:
+        return AppColors.streakOrangeText;
+      case BadgeCategory.marine:
+        return AppColors.infoCyanText;
+      case BadgeCategory.all:
+        return AppColors.brandBlueDark;
+    }
+  }
+
+  String _getDifficultyLabel(BadgeDifficulty diff) {
+    switch (diff) {
+      case BadgeDifficulty.easy:
+        return 'Mudah (Easy)';
+      case BadgeDifficulty.medium:
+        return 'Sedang (Medium)';
+      case BadgeDifficulty.hard:
+        return 'Sulit (Hard)';
+    }
+  }
+
+  int _getDifficultyLevel(BadgeDifficulty diff) {
+    switch (diff) {
+      case BadgeDifficulty.easy:
+        return 1;
+      case BadgeDifficulty.medium:
+        return 2;
+      case BadgeDifficulty.hard:
+        return 3;
+    }
+  }
+
+  IconData _getBadgeIcon(String key) {
+    switch (key) {
+      case 'star':
+        return Icons.star_rounded;
+      case 'ice':
+        return Icons.ac_unit_rounded;
+      case 'pin':
+        return Icons.location_on_rounded;
+      case 'leaf':
+        return Icons.eco_rounded;
+      case 'museum':
+        return Icons.account_balance_rounded;
+      case 'forest':
+        return Icons.forest_rounded;
+      case 'fire':
+        return Icons.local_fire_department_rounded;
+      case 'mountain':
+        return Icons.terrain_rounded;
+      case 'mountain_lake':
+        return Icons.landscape_rounded;
+      case 'water':
+        return Icons.waves_rounded;
+      case 'island':
+        return Icons.travel_explore_rounded;
+      case 'sailboat':
+        return Icons.sailing_rounded;
+      default:
+        return Icons.military_tech_rounded;
+    }
+  }
+}

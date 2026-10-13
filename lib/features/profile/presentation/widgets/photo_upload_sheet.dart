@@ -1,0 +1,481 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+
+class PhotoUploadSheet extends StatefulWidget {
+  final ValueChanged<ProfilePhoto>? onPhotoUploaded;
+
+  const PhotoUploadSheet({
+    super.key,
+    this.onPhotoUploaded,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    ValueChanged<ProfilePhoto>? onPhotoUploaded,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => PhotoUploadSheet(
+        onPhotoUploaded: onPhotoUploaded,
+      ),
+    );
+  }
+
+  @override
+  State<PhotoUploadSheet> createState() => _PhotoUploadSheetState();
+}
+
+class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
+  final List<String> _slotImagePaths = [
+    'assets/images/search/coban_rondo_hd.jpg',
+    'assets/images/search/kawah_ijen_hd.jpg',
+  ];
+
+  final List<String> _availableHdPool = const [
+    'assets/images/search/pantai_pink_hd.jpg',
+    'assets/images/search/ranu_kumbolo_hd.jpg',
+    'assets/images/search/lawang_sewu_hd.jpg',
+    'assets/images/destination_curug_lawe.png',
+  ];
+
+  void _addPhotoFromPool() {
+    if (_slotImagePaths.length >= 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Maksimal 4 foto telah tercapai.')),
+      );
+      return;
+    }
+    for (final path in _availableHdPool) {
+      if (!_slotImagePaths.contains(path)) {
+        setState(() {
+          _slotImagePaths.add(path);
+        });
+        return;
+      }
+    }
+    setState(() {
+      _slotImagePaths.add(_availableHdPool.first);
+    });
+  }
+
+  void _removePhotoAt(int index) {
+    if (index >= 0 && index < _slotImagePaths.length) {
+      setState(() {
+        _slotImagePaths.removeAt(index);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final maxHeight = mediaQuery.size.height * 0.88;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.slateBorder,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Tambah Foto Galeri',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildSourceCard(
+                      icon: Icons.camera_alt_rounded,
+                      title: 'Ambil Kamera',
+                      subtitle: 'Potret langsung momen di lokasi',
+                      onTap: _addPhotoFromPool,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildSourceCard(
+                      icon: Icons.photo_library_rounded,
+                      title: 'Pilih dari Galeri',
+                      subtitle: 'Upload foto dari galeri HP',
+                      onTap: _addPhotoFromPool,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'FOTO TERPILIH',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                  Text(
+                    '${_slotImagePaths.length}/4 Foto',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (int i = 0; i < 4; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildSlotItem(i),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.brandBluePastel.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.brandBluePastel,
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: AppColors.brandBlue,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Maksimal 4 foto (format JPG/PNG maks. 10MB per foto). Pastikan foto jelas dan orisinal.',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.brandBlueDark,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _slotImagePaths.isEmpty
+                      ? null
+                      : () {
+                          if (widget.onPhotoUploaded != null && _slotImagePaths.isNotEmpty) {
+                            final latestPath = _slotImagePaths.first;
+                            widget.onPhotoUploaded!(
+                              ProfilePhoto(
+                                id: 'uploaded-${DateTime.now().millisecondsSinceEpoch}',
+                                title: _getPhotoTitle(latestPath),
+                                location: _getPhotoLocation(latestPath),
+                                date: 'Hari Ini',
+                                likesCount: 1,
+                                imagePath: latestPath,
+                                caption: 'Dokumentasi momen baru di destinasi impian bersama Viaja.',
+                              ),
+                            );
+                          }
+                          Navigator.of(context).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Foto berhasil diunggah! +50 XP diperoleh.'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.check_circle, size: 16),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Unggah Foto',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 38,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Batal',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.slateTextMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSourceCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.pageBackgroundAlt,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.slateDivider),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.brandBluePastel,
+              ),
+              child: Icon(icon, size: 18, color: AppColors.brandBlue),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateTextDark,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                color: AppColors.slateTextLight,
+                height: 1.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlotItem(int index) {
+    if (index < _slotImagePaths.length) {
+      final imgPath = _slotImagePaths[index];
+      return AspectRatio(
+        aspectRatio: 1,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                imgPath,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (ctx, err, stack) => Container(
+                  color: AppColors.slateDivider,
+                  child: const Icon(Icons.image, size: 24, color: AppColors.slateTextLight),
+                ),
+              ),
+            ),
+            if (index == 0)
+              Positioned(
+                bottom: 4,
+                left: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBlue,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    'Utama',
+                    style: GoogleFonts.poppins(
+                      fontSize: 8,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.cardWhite,
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              top: 2,
+              right: 2,
+              child: InkWell(
+                onTap: () => _removePhotoAt(index),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.badgeRed,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    size: 13,
+                    color: AppColors.cardWhite,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (index == _slotImagePaths.length) {
+      return InkWell(
+        onTap: _addPhotoFromPool,
+        borderRadius: BorderRadius.circular(10),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.brandBluePastel.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: AppColors.brandBlue,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.camera_alt_outlined,
+                  size: 16,
+                  color: AppColors.brandBlue,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Tambah',
+                  style: GoogleFonts.poppins(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brandBlue,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      return AspectRatio(
+        aspectRatio: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.pageBackgroundAlt,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColors.slateBorder,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            'Slot ${index + 1}',
+            style: GoogleFonts.poppins(
+              fontSize: 9,
+              color: AppColors.slateTextLight,
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  String _getPhotoTitle(String path) {
+    if (path.contains('pantai_pink')) return 'Pantai Pink Horizon';
+    if (path.contains('ranu_kumbolo')) return 'Ranu Kumbolo Fajar';
+    if (path.contains('lawang_sewu')) return 'Lawang Sewu Night';
+    if (path.contains('kawah_ijen')) return 'Kawah Ijen Sunrise';
+    if (path.contains('curug_lawe')) return 'Curug Lawe Alami';
+    return 'Coban Rondo Mist';
+  }
+
+  String _getPhotoLocation(String path) {
+    if (path.contains('pantai_pink')) return 'Labuan Bajo, NTT';
+    if (path.contains('ranu_kumbolo')) return 'Semeru, Jawa Timur';
+    if (path.contains('lawang_sewu')) return 'Semarang, Jawa Tengah';
+    if (path.contains('kawah_ijen')) return 'Banyuwangi, Jawa Timur';
+    if (path.contains('curug_lawe')) return 'Ungaran, Jawa Tengah';
+    return 'Malang, Jawa Timur';
+  }
+}
