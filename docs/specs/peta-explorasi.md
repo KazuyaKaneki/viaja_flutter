@@ -310,6 +310,9 @@ Semua 8 destinasi berada di bawah radius default 10 km dari pengguna (`lat: -7.6
     - **Tap Marker**: Tidak memicu `MapOptions.onTap` sehingga sheet tidak tertutup secara tidak sengaja.
 19. **Aspek Rasio Foto Kartu Mode Daftar G2**: Foto kartu mode daftar menggunakan `AspectRatio(aspectRatio: 2.2)` [ESTIMASI] (menggantikan tinggi absolut statis 180 dp/150 dp) agar proporsional dan responsif di berbagai lebar layar.
 20. **Sub-filter Kosong**: Jika filter sub-chip (seperti `Favorit`) menghasilkan 0 hasil, ditampilkan teks satu baris (`"Belum ada destinasi favorit"` atau `"Tidak ada destinasi untuk filter ini"`) tanpa modal card G3b. Jika GPS mati dan filter kosong terjadi bersamaan, state G3a (GPS mati) tetap menjadi prioritas utama.
+21. **Penghapusan Baris Pil Moda Transportasi pada Layar Navigasi Rute (`ExplorationNavigationView`)**: Baris pil moda transportasi (`Jalan Kaki`, `Motor`, `Mobil`) dihapus sesuai keputusan user. Kartu header putih melayang hanya memuat tombol kembali `<`, judul `"Menuju ${destination.name}"`, dan subjudul alamat. Estimasi durasi waktu tempuh secara konsisten menggunakan waktu jalan kaki destinasi (`destination.walkingMinutes`).
+22. **Draggable Scrollable Sheet pada Layar Navigasi Rute**: Sheet instruksi rute (`!_hasArrivedInRoute`) menggunakan `DraggableScrollableSheet` yang dapat diciutkan secara mulus ke snap minimal (`_collapsedSnap`, 100 dp) hanya menampilkan drag handle dan ringkasan waktu & jarak tempuh, atau ditarik naik ke snap normal (`_expandedSnap`, 390 dp) untuk melihat instruksi belokan lengkap.
+23. **Alur Kedatangan Rute Mandiri untuk Destinasi Tanpa Misi**: Destinasi tanpa misi (seperti Svargabumi Borobudur dan Candi Pawon) memiliki alur kedatangan rute mandiri (`_hasArrivedInRoute`) yang tidak mengaktifkan `HomeVariation.secondaryV2` (tidak mengubah simulasi check-in Borobudur). Saat user mengetuk kapsul jarak rute, kanvas peta menampilkan kapsul `'✓ 40 m'` dan memunculkan sheet `'Kamu sudah tiba!'` khusus tanpa misi dengan tombol `'Selesai Navigasi'` dan `'Tetap di Rute'`. Menekan `'Selesai Navigasi'` mengembalikan pengguna ke sheet detail destinasi standar tanpa check-in.
 
 ### B. Elemen & Interaksi [TIDAK ADA DI FIGMA] & [ASUMSI]
 1. Tap wilayah "Magelang, Jawa Tengah", tombol "Daftar", tombol "Filter", dan tombol "Layers" pada Tahap B1–B2a (serta tautan `"Lihat detail selengkapnya ^"` pada B2a) = SnackBar info: `"Tersedia di tahap berikutnya"` [TIDAK ADA DI FIGMA].
@@ -570,6 +573,81 @@ Berikut adalah matriks pengujian lengkap di `test/features/exploration/`:
 | **T114** | `Tapping ExplorationNearDestinationsPill opens ExplorationBottomSheet and hides MainNavigationScaffold navbar; closing sheet restores navbar and pill` | `ExplorationMainView` / `MainNavigationScaffold` | Mengetuk pil melayang membuka `ExplorationBottomSheet` ke snap 0.45 dan menyembunyikan floating navbar; menutup sheet (drag ke 0.0 atau tap kanvas peta) memunculkan navbar dan pil kembali. |
 | **T115** | `In List Mode, closing ExplorationDetailSheet snaps directly to 0.0 and returns cleanly without rendering G4 compact preview sheet` | `ExplorationDetailSheet` / `ExplorationListView` | Di Mode Daftar, menutup `ExplorationDetailSheet` (drag ke bawah) langsung meluncur ke snap 0.0 tanpa mampir atau memunculkan sheet pratinjau G4 di bagian bawah layar. |
 | **T116** | `ExplorationSheetCardNear renders favorite heart button in right column and tapping it toggles favorite` | `ExplorationSheetCardNear` / Provider Favorit | Kartu destinasi terdekat merender tombol hati favorit di kolom kanan atas dan interaksi tap mengubah status favorit secara reaktif seragam dengan kartu populer. |
+| **T117** | `isAtLocation updates Borobudur distance to 40 m, GPS chip to Di lokasi, and draws 100 m radius circle` | `ExplorationRepositoryImpl` / `ExplorationGpsStatusChip` / `ExplorationMapView` | `isAtLocation == true` (`HomeVariation.secondaryV2`) memindahkan simulasi posisi user ke koordinat 40 m dari Borobudur (-7.608220, 110.203850), memperbarui chip GPS menjadi `'Di lokasi · akurasi 5 m'`, dan menggambar lingkaran hijau putus-putus radius 100 m di sekitar Borobudur beserta badge `'Radius check-in 100 m'`. |
+| **T118** | `Tapping locked Mulai Misi button displays dark toast` | `ExplorationDetailSheet` | Mengetuk tombol `'Mulai Misi (check-in dulu)'` saat misi terkunci (`!isAtLocation || !isCheckedIn`) memunculkan floating SnackBar gelap berlatar `slateTextDark`, ikon gembok `rewardAmber`, dan pesan `'Tiba di lokasi dan check-in dulu untuk membuka misi'`. |
+| **T119** | `Tapping Rute opens ExplorationNavigationView and pops on cancel` | `ExplorationRouteLauncher` / `ExplorationNavigationView` | Mengetuk tombol `'Rute'` membuka layar rute `ExplorationNavigationView`, dan tombol `'Batalkan Navigasi'` atau tombol kembali `<` mem-pop layar rute kembali ke peta. |
+| **T120** | `Transport mode pills are removed and route instruction sheet uses DraggableScrollableSheet which collapses and expands smoothly` | `ExplorationNavigationView` | Memverifikasi pil moda transportasi (`Jalan Kaki`, `Motor`, `Mobil`) telah dihapus dari header layar navigasi rute dan sheet instruksi rute menggunakan `DraggableScrollableSheet` yang dapat diciutkan ke snap minimal (100 dp ringkasan waktu & jarak) dan diperluas kembali secara mulus. |
+| **T121** | `Tapping distance pill triggers arrived state in ExplorationNavigationView` | `ExplorationNavigationView` / `HomeViewModel` | Mengetuk pil jarak gelap (`'→ 350 m'`) atau marker destinasi di layar navigasi mengaktifkan status tiba di lokasi (`HomeVariation.secondaryV2`), beralih ke state Sudah Tiba (`40 m`), dan menampilkan sheet kedatangan `'Kamu sudah tiba!'`. |
+| **T122** | `Tapping Lanjut ke Check-in closes navigation and shows compact arrival sheet` | `ExplorationNavigationView` / `ExplorationDetailSheet` | Mengetuk tombol `'Lanjut ke Check-in'` pada sheet kedatangan menutup layar navigasi dan membuka `ExplorationDetailSheet` kompak berstatus kedatangan di lokasi. |
+| **T123** | `Tapping Check-in Sekarang records check-in, adds 50 XP, and unlocks Mulai Misi` | `ExplorationDetailSheet` / `CheckedInDestinationsNotifier` / `UserProgressNotifier` | Mengetuk `'Check-in Sekarang'` menyimpan timestamp check-in, menambah `+50 XP`, menandai destinasi sebagai `'Sudah Dikunjungi'`, dan membuka tombol aktif `'Mulai Misi'`. |
+| **T124** | `ExplorationNavigationView and arrival detail sheet render on 360x640 screen without overflow` | `ExplorationNavigationView` / `ExplorationDetailSheet` | Layar navigasi rute dan sheet kedatangan kompak maupun diperluas bebas dari RenderFlex overflow pada viewport sempit 360x640. |
+| **T125** | `Tapping Tetap di Rute preserves full FlutterMap and positions floating button at bottom (dy > screenHeight * 0.70)` | `ExplorationNavigationView` | Menekan `'Tetap di Rute'` menghilangkan sheet kedatangan tanpa membuat layar putih; peta `FlutterMap` tetap render penuh dan pil tombol `'Lanjut ke Check-in (40 m)'` mengambang di bawah layar (`dy > 0.70 * height`). |
+| **T126** | `Destinations without mission (Candi Pawon, Svargabumi) at isAtLocation == true do not show check-in or 40m arrival` | `ExplorationDetailSheet` / `ExplorationNavigationView` | Destinasi tanpa misi (`destination.mission == null`) saat user di dekat Borobudur tetap menampilkan rute navigasi normal dan sheet detail standar tanpa badge/alur kedatangan check-in 40 m atau lingkaran radius 100 m. |
+| **T127** | `Radius check-in 100 m and distance pills in ExplorationNavigationView are compactly sized` | `ExplorationNavigationView` / `ExplorationMapView` | Kapsul `'Radius check-in 100 m'` dan kapsul jarak berukuran rapat membungkus kontennya dengan `UnconstrainedBox` dan `Row(mainAxisSize: min)` tanpa melar mengikuti marker. |
+| **T128** | `When isAtLocation && !isCheckedIn for Borobudur, compact sheet hides MISI TERSEDIA card and displays arrival check-in buttons` | `ExplorationDetailSheet` | Pada snap kompak G4 saat di lokasi dan belum check-in, kartu biru `MISI TERSEDIA` disembunyikan; menampilkan banner kedatangan `'Kamu sudah tiba di Candi Borobudur'`, info destinasi, tombol `'Check-in Sekarang'`, dan `'Mulai Misi (check-in dulu)'`. |
+| **T129** | `Tapping Check-in Sekarang opens ExplorationCheckInSuccessSheet modal with all metrics and info` | `ExplorationDetailSheet` / `ExplorationCheckInSuccessSheet` | Mengetuk `'Check-in Sekarang'` membuka modal sheet `'Check-in Berhasil!'` yang menampilkan ikon centang, 3 kartu metrik (`+50 XP`, `Stempel`, `550 XP`), jam check-in, kartu misi tersedia, tombol `'Mulai Misi'`, dan `'Nanti saja'`. |
+| **T130** | `Tapping Nanti saja on check-in sheet closes modal and renders Check In Tercatat compact sheet` | `ExplorationCheckInSuccessSheet` / `ExplorationDetailSheet` | Mengetuk `'Nanti saja'` menutup modal sukses dan memperbarui snap kompak G4 ke state `'Check In Tercatat'`: banner hijau `'Check-in tercatat 09:12'` dengan pil `+50 XP`, info destinasi, tombol aktif biru `'Mulai Misi'`, dan subteks spesifikasi misi. |
+| **T131** | `Tapping Mulai Misi opens ExplorationMissionBriefingView with all briefing elements` | `ExplorationMissionLauncher` / `ExplorationMissionBriefingView` | Mengetuk `'Mulai Misi'` (baik dari modal sukses check-in maupun sheet check-in tercatat) membuka layar `ExplorationMissionBriefingView` dengan header biru, kartu hero 3 chip, pilihan mode bermain, 3 langkah tindakan bernomor, aturan keselamatan, dan 3 pil kesiapan hijau. |
+| **T132** | `Default playMode is Tantangan, and tapping Santai switches mode and dynamic subtext` | `ExplorationMissionBriefingView` | Mode bermain default adalah `Tantangan` (`ExplorationMissionPlayMode.challenge`); memilih `Santai` beralih opsi secara interaktif dan mengubah subteks sticky bottom bar secara dinamis. |
+| **T133** | `Tapping Mulai Misi in ExplorationMissionBriefingView calls ExplorationActiveMissionLauncher with selected mode` | `ExplorationMissionBriefingView` / `ExplorationActiveMissionLauncher` | Mengetuk tombol `'Mulai Misi'` di sticky bottom bar briefing memanggil `launchActiveMission` pada `ExplorationActiveMissionLauncher` dengan moda permainan yang dipilih. |
+| **T134** | `ExplorationCheckInSuccessSheet, Check In Tercatat sheet, and ExplorationMissionBriefingView render on 360x640 screen without overflow` | UI Components | Modal check-in berhasil, sheet kompak check-in tercatat, dan layar briefing misi bebas dari error `RenderFlex overflow` pada layar sempit dan pendek (360x640). |
+| **T135** | `Tapping distance pill on destination without mission triggers arrival sheet with Selesai Navigasi and Tetap di Rute` | `ExplorationNavigationView` | Mengetuk kapsul jarak destinasi tanpa misi (Svargabumi) memicu state kedatangan rute mandiri (`_hasArrivedInRoute = true`) tanpa mengubah `HomeVariation` global, merender kapsul `✓ 40 m`, dan memunculkan sheet `'Kamu sudah tiba!'` khusus tanpa misi dengan tombol `'Selesai Navigasi'` dan `'Tetap di Rute'`. |
+| **T136** | `Tapping Selesai Navigasi closes ExplorationNavigationView and returns to standard detail sheet without check-in` | `ExplorationNavigationView` / `ExplorationMainView` | Mengetuk `'Selesai Navigasi'` menutup layar navigasi dan mengembalikan user ke tampilan peta dengan `ExplorationDetailSheet` standar tanpa alur check-in atau status di lokasi. |
+| **T137** | `ExplorationRoadGraph BFS and DFS produce valid paths for all 8 destinations, with BFS returning optimal path length` | `ExplorationRoadGraph` | Memverifikasi seluruh 8 destinasi Magelang terhubung dalam graf jalan, path BFS dan DFS tidak kosong, diawali dari simpul awal user (`user-start`), diakhiri di destinasi tujuan, serta panjang langkah BFS selalu $\le$ DFS. |
+| **T138** | `ExplorationNavigationView renders multi-node PolylineLayer from BFS and displays dynamic route steps` | `ExplorationNavigationView` / `ExplorationRoadGraph` | Memverifikasi `PolylineLayer` merender minimal 4 simpul jalan dari algoritma BFS untuk setiap destinasi, dan sheet instruksi rute menampilkan langkah jalan dinamis (`buildRouteSteps`) sesuai koridor jalan. |
+| **T139** | `navigation-step-forward-button advances user along BFS path, updates remaining distance, and triggers arrival at destination` | `ExplorationNavigationView` / `ExplorationRoadGraph` | Mengetuk tombol simulasi langkah maju (`navigation-step-forward-button`) menggerakkan penanda user ke simpul persimpangan jalan berikutnya, mengurangi sisa jarak dan waktu jalan secara proporsional, dan saat mencapai simpul terakhir otomatis memicu kedatangan di lokasi (sheet `'Kamu sudah tiba!'` dan kapsul `'✓ 40 m'`). |
+| **T140** | `ExplorationRoadGraph fetchOsrmOrBfsPath returns valid road nodes with fallback to BFS in test environment` | `ExplorationRoadGraph` | Memverifikasi pemanggilan asinkron `fetchOsrmOrBfsPath` mengembalikan daftar simpul jalan valid yang diawali `user-start` dan diakhiri destinasi tujuan, dengan fallback deterministik ke BFS lokal di lingkungan pengujian. |
+
+---
+
+## 11. Spesifikasi Teknis Algoritma Graf Jalan & Routing Tracker (Fase 3 Tahap D2.2)
+
+1. **Model Graf Jalan Mandiri (`ExplorationRoadGraph`)**:
+   - Ditempatkan di domain layer: `lib/features/exploration/domain/services/exploration_road_graph.dart`.
+   - Menggunakan kelas immutable murni tanpa dependensi `freezed`: `ExplorationRoadNode`, `ExplorationRoadEdge`, dan `ExplorationRouteStep`.
+   - Merepresentasikan jaringan jalan aktual OpenStreetMap kawasan Borobudur–Magelang dengan 34 simpul jalan yang menghubungkan titik awal user (`user-start` di Jl. Medang Kamulan `-7.609500, 110.206500`) ke 8 destinasi wisata (Candi Borobudur, Candi Pawon, Candi Mendut, Punthuk Setumbu, Gereja Ayam Rhema, Bukit Rhema, Svargabumi Borobudur, dan Bukit Dagi).
+   - Setiap rute menuju destinasi memiliki minimal 4 hingga 8 simpul persimpangan jalan nyata (misal: Jl. Badrawati, Jl. Balaputradewa, Jl. Syailendra Raya, Jl. Brojonalan, Jl. Raya Borobudur–Mendut, Jl. Karangrejo) sehingga garis rute pada peta mengikuti koridor jalan dan tidak menembus bangunan atau persawahan.
+
+2. **Algoritma Pencarian Rute (BFS vs DFS)**:
+   - `findPathBfs(String startNodeId, String targetDestinationId)`:
+     - Menggunakan antrian FIFO (`Queue<String>`), struktur penelusuran `visited` (`Set<String>`), dan `parentMap` (`Map<String, String>`) untuk merekonstruksi jalur terpendek berbobot simpul secara optimal.
+   - `findPathDfs(String startNodeId, String targetDestinationId)`:
+     - Menggunakan tumpukan LIFO / rekursi dengan `visited` set untuk pembuktian algoritma dan pengujian komparatif (panjang BFS selalu $\le$ panjang DFS).
+
+3. **Routing Tracker & Visualisasi 2-Layer Polyline (`ExplorationNavigationView`)**:
+   - State pelacakan pergerakan: `_currentPathIndex` (dimulai dari `0` di titik awal user dan berakhir di `path.length - 1` saat tiba di destinasi).
+   - Render `PolylineLayer` dua lapis:
+     - Lapis lintasan yang sudah dilewati: `path.sublist(0, _currentPathIndex + 1)` menggunakan warna `AppColors.slateBorder` dengan ketebalan 4.0.
+     - Lapis sisa rute aktif: `path.sublist(_currentPathIndex)` menggunakan warna `AppColors.brandBlue` dengan ketebalan 5.0.
+   - Tombol simulasi pergerakan langkah maju (`ValueKey('navigation-step-forward-button')`):
+     - Ditempatkan pada kontrol kanan peta navigasi dengan ikon `Icons.directions_walk_rounded`.
+     - Setiap ketukan menggeser marker user ke simpul jalan berikutnya, memperbarui sisa jarak dan durasi waktu jalan secara real-time, dan memicu kedatangan di lokasi ketika user mencapai simpul akhir.
+   - Pintasan instan kedatangan:
+     - Mengetuk kapsul jarak rute atau mengetuk pin destinasi langsung memajukan progress pelacakan ke simpul terakhir (`_currentPathIndex = path.length - 1`) dan memicu kedatangan secara instan.
+
+---
+
+## 12. Spesifikasi Teknis OSRM Hybrid & Koridor Timur Manohara (Fase 3 Tahap D2.3)
+
+1. **Perbaikan Snap Ciut Sheet Rute (`ExplorationNavigationView`)**:
+   - Nilai snap ciut `_collapsedSnap` dikurangi menjadi `(76.0 / screenHeight).clamp(0.08, 0.105)`.
+   - Menggunakan `ListenableBuilder` pada `_sheetController`: ketika ukuran sheet berada di dekat snap ciut (`size <= _collapsedSnap + 0.03`), widget instruksi jalan dan tombol tindakan disembunyikan (`SizedBox.shrink()`).
+   - Pada snap ciut, dijamin 100% hanya menampilkan drag handle abu-abu dan ringkasan waktu & jarak (`"5 mnt  350 m · tiba 09:12"`), tanpa ada teks instruksi yang mengintip di viewport.
+
+2. **Koreksi Koridor Jalan Timur Manohara (`ExplorationRoadGraph`)**:
+   - Titik awal `user-start` (`-7.609500, 110.206500`) keluar ke timur menuju jalan lingkar timur Manohara:
+     - `node-manohara-gate`: `-7.609650, 110.207280` (*Jl. Medang Kamulan*)
+     - `node-east-park-south`: `-7.608300, 110.207220` (*Jl. Medang Kamulan*)
+     - `node-east-park-north`: `-7.606350, 110.206750` (*Jl. Medang Kamulan*)
+     - `node-kenari-junction`: `-7.604850, 110.206350` (*Jl. Badrawati*)
+   - Dari persimpangan tersebut, rute bercabang menyusuri jalan raya nyata di luar area hijau taman candi (`lat: -7.6090 s/d -7.6050, lon: 110.2015 s/d 110.2060`), kecuali segmen terakhir yang memasuki Gerbang Utama Borobudur.
+
+3. **Hybrid OSRM Fetching dengan Fallback BFS Lokal**:
+   - Layanan asinkron `fetchOsrmOrBfsPath(ExplorationDestination destination)`:
+     - Di mode produksi/run: memanggil endpoint publik OSRM foot routing (`https://router.project-osrm.org/route/v1/foot/...`) dengan timeout 3 detik via `HttpClient`.
+     - Mengonversi geometri GeoJSON rute menjadi daftar simpul jalan `ExplorationRoadNode` yang menempel pada aspal jalan OpenStreetMap.
+     - Di lingkungan test (`Platform.environment.containsKey('FLUTTER_TEST')`) atau saat offline/timeout, langsung menggunakan hasil BFS sinkron dari graf jalan lokal.
+
 
 
 

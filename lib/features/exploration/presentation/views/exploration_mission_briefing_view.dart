@@ -1,0 +1,658 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+
+class ExplorationMissionBriefingView extends ConsumerStatefulWidget {
+  final ExplorationDestination destination;
+  final ExplorationMission? mission;
+
+  const ExplorationMissionBriefingView({
+    super.key,
+    required this.destination,
+    this.mission,
+  });
+
+  @override
+  ConsumerState<ExplorationMissionBriefingView> createState() =>
+      _ExplorationMissionBriefingViewState();
+}
+
+class _ExplorationMissionBriefingViewState
+    extends ConsumerState<ExplorationMissionBriefingView> {
+  ExplorationMissionPlayMode _selectedMode =
+      ExplorationMissionPlayMode.challenge;
+
+  @override
+  Widget build(BuildContext context) {
+    final mission = widget.mission ?? widget.destination.mission;
+    final missionTitle = mission?.title ?? widget.destination.name;
+
+    return Scaffold(
+      backgroundColor: AppColors.pageBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.brandBlue,
+        elevation: 0,
+        centerTitle: false,
+        leading: IconButton(
+          key: const ValueKey('mission-briefing-back-button'),
+          icon: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.chevron_left_rounded,
+              color: AppColors.cardWhite,
+              size: 22,
+            ),
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Briefing Misi',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.cardWhite,
+              ),
+            ),
+            Text(
+              missionTitle,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.brandBluePastel,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeroCard(mission),
+                  const SizedBox(height: 14),
+                  _buildModeSelectionCard(),
+                  const SizedBox(height: 14),
+                  _buildActionStepsCard(),
+                  const SizedBox(height: 14),
+                  _buildSafetyRulesCard(),
+                  const SizedBox(height: 14),
+                  _buildReadinessPillsRow(),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            ),
+          ),
+          _buildStickyBottomBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroCard(ExplorationMission? mission) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slateBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowLight,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+            child: Stack(
+              children: [
+                Container(
+                  height: 140,
+                  width: double.infinity,
+                  color: AppColors.slateBorder,
+                  child: widget.destination.assetPath != null
+                      ? Image.asset(
+                          widget.destination.assetPath!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              _buildHeroPlaceholder(),
+                        )
+                      : _buildHeroPlaceholder(),
+                ),
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.mapPhotoOverlay,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Misi Waypoint',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.rewardAmberPastel,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '+1.200 XP',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.rewardAmberDark,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildMetricChip(
+                    icon: Icons.flag_rounded,
+                    label: '5 waypoint',
+                    bgColor: AppColors.brandBluePastel,
+                    textColor: AppColors.brandBlueDark,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildMetricChip(
+                    icon: Icons.timer_outlined,
+                    label: '±1j 20m',
+                    bgColor: AppColors.pageBackground,
+                    textColor: AppColors.slateTextDark,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildMetricChip(
+                    icon: Icons.show_chart_rounded,
+                    label: 'Sedang',
+                    bgColor: AppColors.difficultyMediumPastel,
+                    textColor: AppColors.difficultyMediumText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroPlaceholder() {
+    return const Center(
+      child: Icon(
+        Icons.image_outlined,
+        size: 40,
+        color: AppColors.slateTextMuted,
+      ),
+    );
+  }
+
+  Widget _buildMetricChip({
+    required IconData icon,
+    required String label,
+    required Color bgColor,
+    required Color textColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 14, color: textColor),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeSelectionCard() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Mode Bermain',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _buildPlayModeOption(
+                  mode: ExplorationMissionPlayMode.relaxed,
+                  title: 'Santai',
+                  subtitle: 'Tanpa timer',
+                  keyStr: 'mission-mode-relaxed',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildPlayModeOption(
+                  mode: ExplorationMissionPlayMode.challenge,
+                  title: 'Tantangan',
+                  subtitle: 'Timer 02:00:00 · +200 XP',
+                  keyStr: 'mission-mode-challenge',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlayModeOption({
+    required ExplorationMissionPlayMode mode,
+    required String title,
+    required String subtitle,
+    required String keyStr,
+  }) {
+    final isSelected = _selectedMode == mode;
+    return GestureDetector(
+      key: ValueKey(keyStr),
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        setState(() {
+          _selectedMode = mode;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.brandBluePastel : AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? AppColors.brandBlueDark
+                          : AppColors.slateTextDark,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (isSelected) ...[
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: AppColors.brandBlue,
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+                color: isSelected
+                    ? AppColors.brandBlueDark
+                    : AppColors.slateTextMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionStepsCard() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Yang akan kamu lakukan',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildNumberedStep(
+            number: '1',
+            text: 'Datangi 5 titik waypoint di kompleks candi',
+          ),
+          const SizedBox(height: 10),
+          _buildNumberedStep(
+            number: '2',
+            text: 'Scan QR atau ambil foto di tiap titik',
+          ),
+          const SizedBox(height: 10),
+          _buildNumberedStep(
+            number: '3',
+            text: 'Selesaikan kuis sejarah di akhir misi',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNumberedStep({
+    required String number,
+    required String text,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: const BoxDecoration(
+            color: AppColors.brandBluePastel,
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Text(
+              number,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.brandBlue,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSafetyRulesCard() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.rewardAmberPastel,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.rewardAmberBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.shield_outlined,
+                size: 18,
+                color: AppColors.rewardAmberDark,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Aturan & Keselamatan',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.rewardAmberDark,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _buildRuleItem('Gunakan alas kaki yang disediakan'),
+          const SizedBox(height: 4),
+          _buildRuleItem('Jangan menyentuh relief'),
+          const SizedBox(height: 4),
+          _buildRuleItem('Waspada tangga curam'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRuleItem(String text) {
+    return Row(
+      children: [
+        const Icon(
+          Icons.check_rounded,
+          size: 14,
+          color: AppColors.rewardAmberDark,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReadinessPillsRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildReadinessPill('✓ Check-in'),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildReadinessPill('✓ GPS siap'),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildReadinessPill('✓ Kamera siap'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReadinessPill(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      decoration: BoxDecoration(
+        color: AppColors.successGreenPastel,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.successGreen, width: 1.2),
+      ),
+      child: Center(
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: AppColors.successGreenDark,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStickyBottomBar() {
+    final subtext = _selectedMode == ExplorationMissionPlayMode.challenge
+        ? 'Timer 02:00:00 dimulai saat kamu menekan tombol'
+        : 'Jelajahi dengan santai tanpa batas waktu';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: const BoxDecoration(
+        color: AppColors.cardWhite,
+        border: Border(
+          top: BorderSide(color: AppColors.slateBorder),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                key: const ValueKey('mission-briefing-start-button'),
+                onPressed: () {
+                  ref
+                      .read(explorationActiveMissionLauncherProvider)
+                      .launchActiveMission(
+                        context,
+                        widget.destination,
+                        playMode: _selectedMode,
+                      );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.brandBlue,
+                  foregroundColor: AppColors.cardWhite,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.flag_rounded,
+                      size: 18,
+                      color: AppColors.cardWhite,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Mulai Misi',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtext,
+              key: const ValueKey('mission-briefing-subtext'),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

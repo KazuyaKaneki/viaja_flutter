@@ -1,0 +1,4 @@
+enum ExplorationMissionPlayMode {
+  relaxed,
+  challenge,
+}

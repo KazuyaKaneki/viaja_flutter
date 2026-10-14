@@ -6,10 +6,12 @@ class ExplorationGpsStatusChip extends StatelessWidget {
   const ExplorationGpsStatusChip({
     super.key,
     this.isGpsEnabled = true,
+    this.isAtLocation = false,
     this.radiusKm = 10.0,
   });
 
   final bool isGpsEnabled;
+  final bool isAtLocation;
   final double radiusKm;
 
   @override
@@ -104,11 +106,18 @@ class ExplorationGpsStatusChip extends StatelessWidget {
       );
     }
 
+    final backgroundColor =
+        isAtLocation ? AppColors.successGreenPastel : AppColors.cardWhite;
+    final textColor =
+        isAtLocation ? AppColors.successGreenDark : AppColors.slateTextDark;
+    final textLabel =
+        isAtLocation ? 'Di lokasi · akurasi 5 m' : 'GPS aktif · akurasi 5 m';
+
     return Container(
       key: const ValueKey('exploration-gps-active-chip'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
@@ -132,11 +141,11 @@ class ExplorationGpsStatusChip extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'GPS aktif · akurasi 5 m',
+              textLabel,
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextDark,
+                color: textColor,
               ),
               overflow: TextOverflow.ellipsis,
             ),

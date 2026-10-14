@@ -12,6 +12,8 @@ import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_c
 class ExplorationRepositoryImpl implements ExplorationRepository {
   static const double defaultUserLatitude = -7.609500;
   static const double defaultUserLongitude = 110.206500;
+  static const double atLocationUserLatitude = -7.608220;
+  static const double atLocationUserLongitude = 110.203850;
 
   @override
   final double userLatitude;
@@ -300,8 +302,19 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   ];
 
   @override
-  List<ExplorationDestination> getAllDestinations({DateTime? currentTime}) {
-    return _attachComputedProperties(_rawDestinations, currentTime);
+  List<ExplorationDestination> getAllDestinations({
+    DateTime? currentTime,
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  }) {
+    return _attachComputedProperties(
+      _rawDestinations,
+      currentTime,
+      userLatitude: userLatitude,
+      userLongitude: userLongitude,
+      checkedInIds: checkedInIds,
+    );
   }
 
   @override
@@ -312,9 +325,18 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     String query = '',
     Set<String> favoriteIds = const {},
     Set<ExplorationSubFilter> subFilters = const {},
+    Set<String> checkedInIds = const {},
+    double? userLatitude,
+    double? userLongitude,
     DateTime? currentTime,
   }) {
-    var result = _attachComputedProperties(_rawDestinations, currentTime);
+    var result = _attachComputedProperties(
+      _rawDestinations,
+      currentTime,
+      userLatitude: userLatitude,
+      userLongitude: userLongitude,
+      checkedInIds: checkedInIds,
+    );
 
     final cleanQuery = query.trim().toLowerCase();
     if (cleanQuery.isNotEmpty) {
@@ -346,7 +368,9 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       result = result.where((d) => favoriteIds.contains(d.id)).toList();
     }
     if (subFilters.contains(ExplorationSubFilter.visited)) {
-      result = result.where((d) => d.isVisited).toList();
+      result = result
+          .where((d) => d.isVisited || checkedInIds.contains(d.id))
+          .toList();
     }
     if (subFilters.contains(ExplorationSubFilter.hiddenGems)) {
       result = result.where((d) => d.isHiddenGem).toList();
@@ -388,9 +412,19 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   }
 
   @override
-  ExplorationDestination? getDestinationById(String id,
-      {DateTime? currentTime}) {
-    for (final d in getAllDestinations(currentTime: currentTime)) {
+  ExplorationDestination? getDestinationById(
+    String id, {
+    DateTime? currentTime,
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  }) {
+    for (final d in getAllDestinations(
+      currentTime: currentTime,
+      userLatitude: userLatitude,
+      userLongitude: userLongitude,
+      checkedInIds: checkedInIds,
+    )) {
       if (d.id == id) return d;
     }
     return null;
@@ -398,21 +432,28 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
 
   List<ExplorationDestination> _attachComputedProperties(
     List<ExplorationDestination> destinations,
-    DateTime? currentTime,
-  ) {
+    DateTime? currentTime, {
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  }) {
     final now = currentTime ?? DateTime(2026, 10, 13, 10, 0);
+    final effLat = userLatitude ?? this.userLatitude;
+    final effLon = userLongitude ?? this.userLongitude;
 
     return destinations.map((d) {
       final distance = HaversineDistanceCalculator.calculateDistanceMeters(
-        userLatitude,
-        userLongitude,
+        effLat,
+        effLon,
         d.latitude,
         d.longitude,
       );
       final isOpen = _isDestinationOpen(d.openingHours, now);
+      final isVisited = d.isVisited || checkedInIds.contains(d.id);
       return d.copyWith(
         distanceMeters: distance,
         isOpen: isOpen,
+        isVisited: isVisited,
       );
     }).toList();
   }

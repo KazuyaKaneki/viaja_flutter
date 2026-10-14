@@ -4,53 +4,116 @@
 COMPLETED
 
 ## Last Updated
-2026-10-14 01:36:12
+2026-10-14 12:42:00
 
 ## Current Task
-Modul Peta Explorasi (Exploration Map) — PENCEGAHAN SHEET PRATINJAU DI MODE DAFTAR, TOMBOL FAVORIT PADA KARTU TERDEKAT, DAN ALGORITMA PEMUNCULAN SHEET DENGAN PIL LIHAT DESTINASI TERDEKAT (TOGGLE NAVBAR) — SELESAI
+Modul Peta Explorasi — FASE 3 TAHAP D2.3: INTEGRASI GEOMETRI JALAN REAL OSRM + FALLBACK GRAF BFS KORIDOR TIMUR MANOHARA & PERBAIKAN TINGGI CIUT SHEET RUTE — SELESAI
 
 ## Completed
-- Menyelesaikan 3 permintaan perubahan user (Pencegahan Sheet Pratinjau G4 di Mode Daftar, Tombol Favorit pada Kartu Terdekat, dan Algoritma Pemunculan Sheet dengan Pil Melayang serta Toggle Navbar):
-  1. Sheet detail pratinjau G4 tidak lagi muncul di Mode Daftar saat menutup sheet detail (`ExplorationDetailSheet.initialExpanded == true` menggunakan snap `[0.0, _expandedSnap]`).
-  2. Tombol hati favorit (`favorite_border_rounded` / `favorite_rounded`) ditambahkan pada kartu destinasi terdekat (`ExplorationSheetCardNear`) di kolom kanan atas, seragam dengan kartu populer.
-  3. Pemunculan sheet destinasi di sekitar via tombol pil melayang `ExplorationNearDestinationsPill` di atas navbar: saat peta dimuat, sheet tertutup dan navbar tampil; menekan tombol pil membuka sheet ke snap 0.45 dan menyembunyikan navbar (`isExplorationNavbarHiddenProvider`); menutup sheet (drag turun ke 0.0 atau tap kanvas peta) memunculkan navbar kembali.
-  4. Menambahkan 4 widget tests baru (`T113`–`T116`), memperbarui pengujian regresi, dan memverifikasi 219/219 tests workspace lulus tanpa error.
-- Menyelesaikan Penambahan Fitur Sub-Filter Mode Daftar, Jarak & Status Operasional Kartu Sheet, dan Efek Grayscale Destinasi Tutup (T110–T112, 112 tests Eksplorasi passed, 215/215 workspace passed).
-- Menyelesaikan Fase 2 Penutupan (Perbaikan Bug Flutter Run, Konsistensi Spec, Pembersihan Kode, dan 5 Widget Tests Baru T105–T109).
-- Menyelesaikan Fase 2 Tahap C2 (State G3a GPS Mati, State G3b Hasil Kosong, Efek enableGps, Pengukuran Tinggi Foto Kartu Daftar 150dp, Koreksi C1, dan 10 Widget Tests Baru T95–T104).
-- Menyelesaikan Fase 2 Tahap C1 (Mode Daftar G2a/G2b, Modal Filter G2c, Sanitasi SnackBar C6, 8 Widget Tests Baru T87–T94, dan Verifikasi 4 Pertanyaan Audit User).
-- Menyelesaikan Fase 2 Tahap B2b (Sheet Detail Diperluas G5, Koreksi B2a 1–3, Domain Service Launchers, Audit Dummy Data Netral, dan 9 Widget Tests Baru T78–T86).
-- Menyelesaikan Fase 2 Tahap B2a (Sheet Detail Kompak G4, Penyembunyian Navbar, Kunci Misi Dinamis, Pemusatan Kamera Area Peta Terlihat, dan 6 Tes Baru `T72`–`T77`).
-- Menyelesaikan 2 butir perbaikan Tahap B1.3 sebelum B2 (Grep Rekursif Valid & Perbaikan Regresi Ekspansi Sheet Multi-Frame Drag `T66`–`T71`).
-- Menyelesaikan 4 butir perbaikan Tahap B1.2 dan 14 butir perbaikan Tahap B1.1.
+- Menyelesaikan seluruh 2 butir FASE 3 TAHAP D2.3:
+  1. Perbaikan Tinggi Snap Ciut Sheet Rute (`ExplorationNavigationView`):
+     - Memperkecil `_collapsedSnap` menjadi `(76.0 / screenHeight).clamp(0.08, 0.105)` (sekitar 76 dp).
+     - Membungkus baris instruksi jalan dan tombol tindakan (`Batalkan Navigasi`, `Buka di Google Maps`, info radius check-in) dengan `ListenableBuilder` pada `_sheetController`.
+     - Ketika ukuran sheet mendekati snap ciut (`size <= _collapsedSnap + 0.03`), seluruh instruksi dan tombol disembunyikan (`SizedBox.shrink()`), menjamin 100% pada snap ciut HANYA drag handle dan baris ringkasan waktu & jarak (`"5 mnt  350 m · tiba 09:12"`) yang terlihat di viewport.
+     - Memperbarui widget test `T120` untuk memverifikasi bahwa saat ditarik ke snap ciut, teks instruksi `Lurus 200 m di Jl. Badrawati` dan tombol cancel `findsNothing`, dan muncul kembali saat ditarik ke atas.
+  2. Hybrid OSRM + Koreksi Graf BFS Koridor Timur Manohara (`ExplorationRoadGraph` & `ExplorationNavigationView`):
+     - Mengoreksi seluruh titik persimpangan koridor jalan di `ExplorationRoadGraph`: dari `user-start` (`-7.609500, 110.206500`) keluar ke timur menuju `node-manohara-gate` (`-7.609650, 110.207280`), `node-east-park-south` (`-7.608300, 110.207220`), `node-east-park-north` (`-7.606350, 110.206750`), dan `node-kenari-junction` (`-7.604850, 110.206350`).
+     - Seluruh ruas jalan bercabang ke koridor jalan raya nyata (*Jl. Badrawati* selatan `-7.611100, 110.206900`, *Jl. Balaputradewa* `-7.606200, 110.212500`, *Jl. Brojonalan*, *Jl. Raya Borobudur*, serta koridor utara ke Svargabumi & Bukit Dagi), sehingga 100% ruas jalan tidak ada yang memotong rumput hijau taman candi (`lat: -7.6090 s/d -7.6050, lon: 110.2015 s/d 110.2060`) kecuali ruas terakhir memasuki Gerbang Utama Borobudur.
+     - Menambahkan method asinkron `fetchOsrmOrBfsPath(ExplorationDestination destination)` pada `ExplorationRoadGraph`:
+       - Di lingkungan produksi (`flutter run`), melakukan HTTP GET via `dart:io` `HttpClient` (timeout 3 detik) ke endpoint publik OSRM foot routing, mengonversi titik koordinat GeoJSON menjadi `ExplorationRoadNode` yang menempel 100% pada aspal jalan OSM.
+       - Di lingkungan pengujian (`Platform.environment.containsKey('FLUTTER_TEST')`) atau saat offline/timeout, langsung menggunakan hasil sinkron `findPathBfs('user-start', destination.id)` dari graf lokal.
+     - Mengintegrasikan `_loadOsrmPath()` di `ExplorationNavigationView` yang memuat geometri OSRM secara mulus tanpa mengganggu inisialisasi sinkron awal.
+  3. Pengujian & Verifikasi:
+     - Menambahkan unit test `T140`: memverifikasi `fetchOsrmOrBfsPath` mengembalikan daftar simpul jalan valid dengan fallback deterministik ke BFS pada test environment.
+     - Seluruh 140 tests modul Eksplorasi lulus 100%.
+     - Seluruh 243 tests workspace lulus 100%.
+     - `flutter analyze` 0 issues (zero warnings/errors).
+     - 0 komentar kode (`remove-code.md`), 0 raw color literals (`colors.md`), 0 kata "tahap" di UI.
 
 ## In Progress
-- Tidak ada. Seluruh 3 fitur dan pengujian selesai.
+- Tidak ada. Seluruh butir Tahap D2.3 selesai.
 
 ## Remaining
-- Menunggu arahan dari user untuk modul berikutnya.
+- Menunggu arahan dari user untuk fase/tahap berikutnya (Fase 3 Tahap D3: Pelaksanaan Misi Aktif & Waypoint).
 
 ## Decisions
-- Sheet detail ketika dibuka dari Mode Daftar (`initialExpanded: true`) hanya menggunakan snapSizes `[0.0, _expandedSnap]` agar gesture drag turun langsung menutup sheet penuh ke 0.0 tanpa mampir di snap G4.
-- `ExplorationSheetCardNear` menambahkan tombol hati favorit pada kolom kanan atas, seragam dengan `ExplorationSheetCardPopular`.
-- `ExplorationNearDestinationsPill` melayang di atas navbar (`bottom: 96`) saat sheet peta tertutup.
-- Menekan pil membuka `ExplorationBottomSheet` ke snap 0.45 dan menyembunyikan navbar (`isExplorationNavbarHiddenProvider`). Menutup sheet (drag ke 0.0 atau tap luar) memunculkan navbar kembali.
-- Zoom level dan center kamera dipertahankan identik saat beralih tab Terdekat <-> Populer (`fitCamera` otomatis dihapus).
-- Hero favorite button menggunakan ikon hati (`favorite_border_rounded` / `favorite_rounded`).
-- Interaksi tap marker: single-tap = popup tooltip; double-tap atau tap popup = buka sheet detail; tap pin saat sheet terbuka = ganti destinasi in-place; tap area peta kosong = tutup sheet & popup.
-- Snap diperluas G5 berhenti di bawah header (`_cachedHeaderHeight`) sehingga handle tetap terlihat dan interaktif.
-- Sub-filter 0 hasil menampilkan teks satu baris tanpa modal card, dan G3a (GPS mati) tetap menjadi prioritas utama.
-- `AppColors.errorRed` dihapus (duplikat nilai dengan `badgeRed`), `errorRedPastel` ditandai `[ESTIMASI, sumber: G3a]`.
-- Aspek rasio foto kartu daftar G2 disetel `AspectRatio(aspectRatio: 2.2)` [ESTIMASI].
-- Peta Figma dikonfirmasi bergaya Google Maps berlabel jalan & POI (bukan vektor abu minimalis).
+- Tinggi snap ciut sheet rute disesuaikan menjadi ~76 dp (`(76.0 / screenHeight).clamp(0.08, 0.105)`) dan diproteksi dengan `ListenableBuilder` sehingga teks instruksi tidak pernah mengintip di viewport.
+- Koridor jalan keluar dari Manohara diarahkan ke timur terlebih dahulu (Jl. Medang Kamulan) sebelum menyebar ke utara/selatan/timur/barat, sehingga garis rute mengikuti jalan raya aspal dan tidak memotong rumput hijau taman candi.
+- OSRM foot routing digunakan secara hybrid dengan fallback lokal BFS yang sepenuhnya deterministik di test environment, menjaga seluruh test suite independen dari koneksi internet.
 
 ## Issues / Blockers
-- Tidak ada. Seluruh 219 unit & widget tests lulus (219/219 passed), zero analyzer warnings, zero komentar kode, zero raw color literals.
+- Tidak ada. Seluruh 243 tests workspace lulus (140 tests modul Eksplorasi), zero analyzer warnings, zero komentar kode, zero raw color literals.
 
 ## Next Step
-Menunggu arahan atau review dari user untuk langkah selanjutnya.
+Menunggu instruksi user untuk tahap selanjutnya.
 
 ## Progress History
+
+### 2026-10-14 12:42:00
+- Menyelesaikan FASE 3 TAHAP D2.3:
+  - Memperkecil snap ciut `_collapsedSnap` menjadi `(76.0 / screenHeight).clamp(0.08, 0.105)` dan menambahkan `ListenableBuilder` pada `_sheetController` di `ExplorationNavigationView` untuk menyembunyikan instruksi jalan dan tombol saat snap ciut.
+  - Memperbaiki koordinat simpul `ExplorationRoadGraph` menyusuri koridor jalan lingkar timur Manohara (`node-manohara-gate`, `node-east-park-south`, `node-east-park-north`, `node-kenari-junction`, `node-badrawati-south`) sehingga garis rute tidak lagi memotong taman hijau candi.
+  - Mengimplementasikan `fetchOsrmOrBfsPath` pada `ExplorationRoadGraph` yang memanggil OSRM foot routing di produksi dan fallback ke BFS lokal di test environment.
+  - Memperbarui widget test `T120` dan menambahkan unit test `T140`.
+  - Verifikasi: 243/243 tests workspace lulus (140 tests modul Eksplorasi), `flutter analyze` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-14 12:42:00] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-14 10:33:00
+- Menyelesaikan FASE 3 TAHAP D2.2:
+  - Membangun domain service `ExplorationRoadGraph` (34 node jalan nyata Borobudur–Magelang, algoritma `findPathBfs` & `findPathDfs`, perhitungan jarak simpul, dan generator instruksi jalan dinamis `buildRouteSteps`).
+  - Mengintegrasikan `explorationRoadGraphProvider` dan routing tracker di `ExplorationNavigationView` dengan 2-layer `PolylineLayer` (`slateBorder` untuk jalur yang sudah dilewati, `brandBlue` untuk sisa rute).
+  - Menambahkan tombol simulasi langkah maju `navigation-step-forward-button` dengan ikon `Icons.directions_walk_rounded` untuk memajukan posisi user simpul demi simpul hingga memicu kedatangan di lokasi.
+  - Memperbarui instruksi rute dengan langkah dinamis sesuai rute BFS ke masing-masing destinasi.
+  - Menambahkan unit dan widget tests baru: `T137`, `T138`, dan `T139`.
+  - Verifikasi: 242/242 tests workspace lulus (139 tests modul Eksplorasi), `flutter analyze` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-14 10:33:00] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-14 10:14:00
+- Menyelesaikan FASE 3 TAHAP D2.1:
+  - Menghapus baris pil moda transportasi (`Jalan Kaki`, `Motor`, `Mobil`) dari `ExplorationNavigationView`.
+  - Mengubah sheet instruksi rute menjadi `DraggableScrollableSheet` yang dapat diciutkan ke 100 dp (hanya waktu & jarak) dan ditarik kembali ke 390 dp (instruksi lengkap) secara lancar tanpa overflow.
+  - Menambahkan alur kedatangan rute lokal untuk destinasi tanpa misi (Svargabumi, Candi Pawon) dengan sheet `"Kamu sudah tiba!"`, tombol primer `"Selesai Navigasi"` (kembali ke detail sheet tanpa check-in), dan tombol teks `"Tetap di Rute"` (pil melayang `"Kamu sudah tiba (40 m)"`).
+  - Memperbarui widget test `T120` dan `T126`, serta menambahkan `T135` dan `T136`.
+  - Verifikasi: 239/239 tests workspace lulus (136 tests modul Eksplorasi), `flutter analyze` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-14 10:14:00] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-14 04:22:15
+- Menyelesaikan FASE 3 (MISI AWAL) TAHAP D2:
+  - Memperbaiki bug 1: Layar putih pada "Tetap di Rute" dan posisi tombol mengambang di paruh bawah layar (`ExplorationNavigationView`).
+  - Memperbaiki bug 2: Kapsul radius 100 m dan kapsul jarak di `ExplorationNavigationView` dan `ExplorationMapView` dibungkus `UnconstrainedBox` kompak dan ukuran `Marker` proporsional.
+  - Memperbaiki bug 3: Destinasi tanpa misi (Candi Pawon, Svargabumi) tidak memunculkan alur kedatangan 40 m maupun lingkaran radius 100 m.
+  - Mengoreksi layout snap kompak G4 di lokasi: menyembunyikan kartu `MISI TERSEDIA`, menampilkan banner tiba + tombol check-in/mulai misi terkunci sebelum check-in, dan banner hijau + pil +50 XP + tombol mulai misi aktif setelah check-in.
+  - Membangun modal `ExplorationCheckInSuccessSheet` (`Check In Berhasil.png`) lengkap dengan metrik, waktu check-in, kartu misi, tombol Mulai Misi, dan tombol Nanti saja.
+  - Membangun layar `ExplorationMissionBriefingView` (`Briefing Misi.png`) lengkap dengan hero card, mode bermain selector (Santai vs Tantangan), 3 langkah tindakan, aturan keselamatan, 3 pil kesiapan, dan sticky bottom bar.
+  - Membuat model `ExplorationMissionPlayMode` dan service `ExplorationActiveMissionLauncher`.
+  - Memperbarui `DefaultExplorationMissionLauncher` untuk menavigasi ke `ExplorationMissionBriefingView`.
+  - Menambahkan 10 widget test baru (`T125`–`T134`) dan memperbarui `T77` & `T123`.
+  - Verifikasi: 237/237 tests workspace lulus (134 tests modul Eksplorasi), `flutter analyze` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-14 04:22:15] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 0
+
+### 2026-10-14 03:48:47
+- Menyelesaikan FASE 3 (MISI AWAL) TAHAP D1:
+  - Mengimplementasikan `checkedInDestinationsProvider`, `isDestinationCheckedInProvider`, dan method `checkInDestination(String id)` dengan kredit +50 XP sekali check-in dan filter `Sudah Dikunjungi`.
+  - Mengimplementasikan pergeseran koordinat user di lokasi (-7.608220, 110.203850) menghasilkan jarak 40 m dan durasi jalan kaki 1 mnt.
+  - Mengimplementasikan aturan pembukaan misi: hanya terbuka bila `isAtLocation && isCheckedIn`.
+  - Mengimplementasikan toast gelap `_showMissionLockedToast` saat tombol Mulai Misi terkunci ditekan.
+  - Membangun `ExplorationNavigationView` lengkap dengan header melayang, 3 moda transportasi (Jalan Kaki 5 mnt, Motor 2 mnt, Mobil 1 mnt), kanvas peta FlutterMap, polyline L-shape, lingkaran hijau putus-putus 100 m, penanda tiba simulasi, bottom sheet rute, dan bottom sheet kedatangan.
+  - Mengintegrasikan rute default ke `ExplorationRouteLauncherImpl`.
+  - Memperbarui `ExplorationGpsStatusChip` menjadi `"Di lokasi · akurasi 5 m"` dan `ExplorationMapView` dengan lingkaran putus-putus 100 m saat di lokasi.
+  - Memperbarui `ExplorationDetailSheet` (kompak G4 & sticky bar G5) dengan banner kedatangan, tombol Check-in Sekarang, tombol terkunci dengan toast gelap, dan kartu misi aktif setelah check-in.
+  - Memperbaiki layout flex pada teks tombol dan chip status agar bebas overflow pada resolusi 360x640.
+  - Menambahkan 8 widget test baru (`T117`–`T124`), memperbarui `T77` & `T84`, dan memverifikasi 227/227 tests lulus (`flutter analyze` 0 issues).
+[2026-10-14 03:48:47] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 0
 
 ### 2026-10-14 01:36:12
 - Menyelesaikan 3 Permintaan Perubahan User (Sheet Pratinjau G4 di Mode Daftar, Favorit pada Kartu Terdekat, Pil Melayang & Toggle Navbar):

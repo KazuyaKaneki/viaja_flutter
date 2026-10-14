@@ -289,6 +289,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     child: ExplorationMapView(
                       mapController: _mapController,
                       showAttribution: false,
+                      isAtLocation: isAtLocation,
                       onDestinationSelected: (destination) =>
                           _handleDestinationSelected(
                         destination: destination,
@@ -318,14 +319,17 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                         Flexible(
                           child: ExplorationGpsStatusChip(
                             isGpsEnabled: state.isGpsEnabled,
+                            isAtLocation: isAtLocation,
                             radiusKm: state.filters.maxRadiusKm,
                           ),
                         ),
                         const SizedBox(width: 8),
                         ExplorationMapControls(
                           onMyLocationTap: () {
+                            final userLoc =
+                                ref.read(explorationUserLocationProvider);
                             _mapController.move(
-                              simulatedUserLocation,
+                              userLoc,
                               _mapController.camera.zoom,
                             );
                           },

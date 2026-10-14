@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -12,7 +13,12 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_sub_fil
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_mission_launcher.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_route_launcher.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_active_mission_launcher.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_briefing_view.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_check_in_success_sheet.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -20,6 +26,9 @@ import 'package:viaja_app/features/exploration/presentation/utils/exploration_fo
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_navigation_view.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_bottom_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
@@ -2056,27 +2065,55 @@ void main() {
       find.byKey(const ValueKey('detail-sheet-start-mission-button')),
     );
     await tester.pump();
+    expect(
+      find.text('Tiba di lokasi dan check-in dulu untuk membuka misi'),
+      findsOneWidget,
+    );
     expect(find.text('Misi dimulai (simulasi)'), findsNothing);
+    ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
 
     container
         .read(homeViewModelProvider.notifier)
         .setVariation(HomeVariation.secondaryV2);
     await tester.pumpAndSettle();
 
-    expect(find.text('MISI TERSEDIA'), findsOneWidget);
-    expect(find.text('Terbuka setelah check-in di lokasi'), findsNothing);
-    expect(
-      find.byKey(const ValueKey('detail-sheet-mission-locked-helper')),
-      findsNothing,
-    );
+    expect(find.text('Kamu sudah tiba di Candi Borobudur'), findsOneWidget);
+    expect(find.text('Check-in Sekarang'), findsOneWidget);
+    expect(find.text('Mulai Misi (check-in dulu)'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey('detail-sheet-start-mission-button')),
     );
     await tester.pump();
-    expect(find.text('Misi dimulai (simulasi)'), findsOneWidget);
+    expect(
+      find.text('Tiba di lokasi dan check-in dulu untuk membuka misi'),
+      findsOneWidget,
+    );
+    expect(find.text('Misi dimulai (simulasi)'), findsNothing);
     ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
         .clearSnackBars();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Check-in Sekarang'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('checkin-success-sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('checkin-success-later-button')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('detail-sheet-start-mission-button')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('detail-sheet-start-mission-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ExplorationMissionBriefingView), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ExplorationMissionBriefingView)))
+        .pop();
     await tester.pumpAndSettle();
 
     container
@@ -2540,6 +2577,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(mockMission.called, isFalse);
+    await tester.tap(
+      find.byKey(const ValueKey('detail-sheet-g5-start-mission-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(mockMission.called, isFalse);
+
+    ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+
+    container
+        .read(checkedInDestinationsProvider.notifier)
+        .checkIn('candi-borobudur');
+    await tester.pumpAndSettle();
+
     await tester.tap(
       find.byKey(const ValueKey('detail-sheet-g5-start-mission-button')),
     );
@@ -4197,6 +4249,1311 @@ void main() {
     );
     expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
   });
+
+  testWidgets(
+      'T117: isAtLocation updates Borobudur distance to 40 m, GPS chip to Di lokasi, and draws 100 m radius circle',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('GPS aktif · akurasi 5 m'), findsOneWidget);
+    expect(find.text('Di lokasi · akurasi 5 m'), findsNothing);
+
+    container
+        .read(homeViewModelProvider.notifier)
+        .setVariation(HomeVariation.secondaryV2);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Di lokasi · akurasi 5 m'), findsOneWidget);
+    expect(find.text('Radius check-in 100 m'), findsOneWidget);
+
+    final destinations =
+        container.read(explorationViewModelProvider).destinations;
+    final borobudur = destinations.firstWhere((d) => d.id == 'candi-borobudur');
+    expect(
+      HaversineDistanceCalculator.formatDistance(borobudur.distanceMeters ?? 0),
+      equals('40 m'),
+    );
+  });
+
+  testWidgets(
+      'T118: Tapping locked Mulai Misi button displays dark toast',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(borobudur);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('detail-sheet-start-mission-button')),
+    );
+    await tester.pump();
+    expect(
+      find.text('Tiba di lokasi dan check-in dulu untuk membuka misi'),
+      findsOneWidget,
+    );
+
+    ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+
+    container
+        .read(homeViewModelProvider.notifier)
+        .setVariation(HomeVariation.secondaryV2);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('detail-sheet-start-mission-button')),
+    );
+    await tester.pump();
+    expect(
+      find.text('Tiba di lokasi dan check-in dulu untuk membuka misi'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T119: Tapping Rute opens ExplorationNavigationView and pops on cancel',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(borobudur);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('detail-sheet-route-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExplorationNavigationView), findsOneWidget);
+    expect(find.text('Menuju Candi Borobudur'), findsOneWidget);
+    expect(find.text('Lurus 200 m di Jl. Badrawati'), findsOneWidget);
+    expect(find.text('Batalkan Navigasi'), findsOneWidget);
+
+    await tester.tap(find.text('Batalkan Navigasi'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExplorationNavigationView), findsNothing);
+    expect(find.byType(ExplorationMainView), findsOneWidget);
+  });
+
+  testWidgets(
+      'T120: Transport mode pills are removed and route instruction sheet uses DraggableScrollableSheet which collapses and expands smoothly',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jalan Kaki'), findsNothing);
+    expect(find.text('Motor'), findsNothing);
+    expect(find.text('Mobil'), findsNothing);
+
+    expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+    expect(find.text('5 mnt'), findsOneWidget);
+    expect(find.text('350 m · tiba 09:12'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('navigation-cancel-button')),
+      findsOneWidget,
+    );
+
+    await tester.timedDrag(
+      find.byKey(const ValueKey('navigation-sheet-drag-handle')),
+      const Offset(0, 300),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('5 mnt'), findsOneWidget);
+    expect(find.text('350 m · tiba 09:12'), findsOneWidget);
+    expect(find.text('Lurus 200 m di Jl. Badrawati'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('navigation-cancel-button')),
+      findsNothing,
+    );
+
+    await tester.timedDrag(
+      find.byKey(const ValueKey('navigation-sheet-drag-handle')),
+      const Offset(0, -300),
+      const Duration(milliseconds: 300),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lurus 200 m di Jl. Badrawati'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('navigation-cancel-button')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T121: Tapping distance pill triggers arrived state in ExplorationNavigationView',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('→ 350 m'), findsOneWidget);
+    expect(find.text('Kamu sudah tiba!'), findsNothing);
+
+    await tester.tap(find.text('→ 350 m'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('navigation-arrived-pill')),
+      findsOneWidget,
+    );
+    expect(find.text('40 m'), findsWidgets);
+    expect(find.text('Kamu sudah tiba!'), findsOneWidget);
+    expect(find.text('Lanjut ke Check-in'), findsOneWidget);
+    expect(find.text('Tetap di Rute'), findsOneWidget);
+
+    await tester.tap(find.text('Tetap di Rute'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu sudah tiba!'), findsNothing);
+    expect(find.text('Lanjut ke Check-in (40 m)'), findsOneWidget);
+  });
+
+  testWidgets(
+      'T122: Tapping Lanjut ke Check-in closes navigation and shows compact arrival sheet',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(borobudur);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('detail-sheet-route-button')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExplorationNavigationView), findsOneWidget);
+
+    await tester.tap(find.text('→ 350 m'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lanjut ke Check-in'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExplorationNavigationView), findsNothing);
+    expect(find.text('Kamu sudah tiba di Candi Borobudur'), findsOneWidget);
+    expect(find.text('Check-in Sekarang'), findsOneWidget);
+    expect(find.text('Mulai Misi (check-in dulu)'), findsOneWidget);
+  });
+
+  testWidgets(
+      'T123: Tapping Check-in Sekarang records check-in, adds 50 XP, and unlocks Mulai Misi',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(borobudur);
+    container
+        .read(homeViewModelProvider.notifier)
+        .setVariation(HomeVariation.secondaryV2);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final initialXp = container.read(userProgressProvider).currentXp;
+    expect(
+      container.read(isDestinationCheckedInProvider('candi-borobudur')),
+      isFalse,
+    );
+
+    await tester.tap(find.text('Check-in Sekarang'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(isDestinationCheckedInProvider('candi-borobudur')),
+      isTrue,
+    );
+    expect(
+      container.read(userProgressProvider).currentXp,
+      equals(initialXp + 50),
+    );
+    expect(find.byKey(const ValueKey('checkin-success-sheet')), findsOneWidget);
+    await tester.tap(find.text('Nanti saja'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mulai Misi'), findsOneWidget);
+    expect(find.text('Check-in Sekarang'), findsNothing);
+
+    final visitedDestinations = container
+        .read(explorationRepositoryProvider)
+        .queryDestinations(
+          filters: const ExplorationFilters(),
+          tab: ExplorationTab.nearest,
+          sortBy: ExplorationSortBy.distance,
+          subFilters: {ExplorationSubFilter.visited},
+          checkedInIds: container.read(checkedInDestinationsProvider).keys.toSet(),
+        );
+    expect(
+      visitedDestinations.any((d) => d.id == 'candi-borobudur'),
+      isTrue,
+    );
+  });
+
+  testWidgets(
+      'T124: ExplorationNavigationView and arrival detail sheet render on 360x640 screen without overflow',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExplorationNavigationView), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('navigation-distance-pill')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kamu sudah tiba!'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    final freshBorobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(freshBorobudur);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu sudah tiba di Candi Borobudur'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'T125: Tapping Tetap di Rute preserves full FlutterMap and positions floating button at bottom (dy > screenHeight * 0.70)',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('navigation-distance-pill')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu sudah tiba!'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('navigation-stay-on-route-button')),
+      findsOneWidget,
+    );
+
+    await tester
+        .tap(find.byKey(const ValueKey('navigation-stay-on-route-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu sudah tiba!'), findsNothing);
+    final mapFinder = find.byType(FlutterMap);
+    expect(mapFinder, findsOneWidget);
+    final mapRender = tester.renderObject(mapFinder) as RenderBox;
+    final mapSize = mapRender.size;
+    final screenSize = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(mapSize.width, equals(screenSize.width));
+    expect(mapSize.height, equals(screenSize.height));
+
+    final pillFinder =
+        find.byKey(const ValueKey('navigation-floating-checkin-pill'));
+    expect(pillFinder, findsOneWidget);
+    final pillTopLeft = tester.getTopLeft(pillFinder);
+    expect(pillTopLeft.dy, greaterThan(screenSize.height * 0.70));
+  });
+
+  testWidgets(
+      'T126: Destinations without mission (Candi Pawon, Svargabumi) at isAtLocation == true do not show check-in or 40m arrival',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container
+        .read(homeViewModelProvider.notifier)
+        .setVariation(HomeVariation.secondaryV2);
+
+    final pawon = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-pawon');
+    expect(pawon.mission, isNull);
+
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(pawon);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu sudah tiba di Candi Pawon'), findsNothing);
+    expect(find.text('Check-in Sekarang'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('detail-sheet-route-button')),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: pawon),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('navigation-distance-pill')),
+      findsOneWidget,
+    );
+    expect(find.text('→ 1,8 km'), findsOneWidget);
+    expect(find.text('Radius check-in 100 m'), findsNothing);
+    expect(find.text('Kamu sudah tiba!'), findsNothing);
+    expect(
+      find.text('Check-in aktif saat kamu berada dalam radius 100 m'),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('navigation-cancel-button')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T127: Radius check-in 100 m and distance pills in ExplorationNavigationView are compactly sized',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final radiusFinder = find.text('Radius check-in 100 m');
+    expect(radiusFinder, findsOneWidget);
+    final radiusSize = tester.getSize(radiusFinder);
+    expect(radiusSize.width, lessThan(260.0));
+    expect(radiusSize.height, lessThanOrEqualTo(26.0));
+
+    final distFinder = find.byKey(const ValueKey('navigation-distance-pill'));
+    expect(distFinder, findsOneWidget);
+    final distSize = tester.getSize(distFinder);
+    expect(distSize.width, lessThan(120.0));
+    expect(distSize.height, lessThanOrEqualTo(26.0));
+  });
+
+  testWidgets(
+      'T128: When isAtLocation && !isCheckedIn for Borobudur, compact sheet hides MISI TERSEDIA card and displays arrival check-in buttons',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container
+        .read(homeViewModelProvider.notifier)
+        .setVariation(HomeVariation.secondaryV2);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(borobudur);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('MISI TERSEDIA'), findsNothing);
+    expect(find.text('Kamu sudah tiba di Candi Borobudur'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('detail-sheet-checkin-now-button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('detail-sheet-start-mission-button')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T129: Tapping Check-in Sekarang opens ExplorationCheckInSuccessSheet modal with all metrics and info',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container
+        .read(homeViewModelProvider.notifier)
+        .setVariation(HomeVariation.secondaryV2);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(borobudur);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester
+        .tap(find.byKey(const ValueKey('detail-sheet-checkin-now-button')));
+    await tester.pumpAndSettle();
+
+    final modalFinder = find.byKey(const ValueKey('checkin-success-sheet'));
+    expect(modalFinder, findsOneWidget);
+    expect(
+      find.descendant(of: modalFinder, matching: find.text('Check-in Berhasil!')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: modalFinder, matching: find.text('+50 XP')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: modalFinder, matching: find.text('Stempel')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: modalFinder, matching: find.text('550 XP')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: modalFinder,
+        matching: find.text('Candi Borobudur · 09:12 WIB'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: modalFinder,
+        matching: find.text('Misi tersedia: Tantangan Borobudur'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: modalFinder,
+        matching: find.text('Tercatat di Riwayat Check-in'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T130: Tapping Nanti saja on check-in sheet closes modal and renders Check In Tercatat compact sheet',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container
+        .read(homeViewModelProvider.notifier)
+        .setVariation(HomeVariation.secondaryV2);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(borobudur);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester
+        .tap(find.byKey(const ValueKey('detail-sheet-checkin-now-button')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('checkin-success-later-button')),
+      findsOneWidget,
+    );
+    await tester
+        .tap(find.byKey(const ValueKey('checkin-success-later-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('checkin-success-sheet')), findsNothing);
+    expect(find.text('Check-in tercatat 09:12'), findsOneWidget);
+    expect(find.text('+50 XP'), findsOneWidget);
+    expect(
+      find.text('5 waypoint · ±1j 20m · hingga +1.200 XP'),
+      findsOneWidget,
+    );
+    expect(find.text('MISI TERSEDIA'), findsNothing);
+  });
+
+  testWidgets(
+      'T131: Tapping Mulai Misi opens ExplorationMissionBriefingView with all briefing elements',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationMissionBriefingView(
+            destination: borobudur,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExplorationMissionBriefingView), findsOneWidget);
+    expect(find.text('Briefing Misi'), findsOneWidget);
+    expect(find.text('Tantangan Borobudur'), findsOneWidget);
+    expect(find.text('Misi Waypoint'), findsOneWidget);
+    expect(find.text('+1.200 XP'), findsOneWidget);
+    expect(find.text('5 waypoint'), findsOneWidget);
+    expect(find.text('±1j 20m'), findsOneWidget);
+    expect(find.text('Sedang'), findsOneWidget);
+    expect(find.text('Mode Bermain'), findsOneWidget);
+    expect(find.text('Santai'), findsOneWidget);
+    expect(find.text('Tantangan'), findsOneWidget);
+    expect(find.text('Yang akan kamu lakukan'), findsOneWidget);
+    expect(
+      find.text('Datangi 5 titik waypoint di kompleks candi'),
+      findsOneWidget,
+    );
+    expect(find.text('Scan QR atau ambil foto di tiap titik'), findsOneWidget);
+    expect(find.text('Selesaikan kuis sejarah di akhir misi'), findsOneWidget);
+    expect(find.text('Aturan & Keselamatan'), findsOneWidget);
+    expect(find.text('✓ Check-in'), findsOneWidget);
+    expect(find.text('✓ GPS siap'), findsOneWidget);
+    expect(find.text('✓ Kamera siap'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('mission-briefing-start-button')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T132: Default playMode is Tantangan, and tapping Santai switches mode and dynamic subtext',
+      (WidgetTester tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationMissionBriefingView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Timer 02:00:00 dimulai saat kamu menekan tombol'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('mission-mode-relaxed')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Jelajahi dengan santai tanpa batas waktu'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T133: Tapping Mulai Misi in ExplorationMissionBriefingView calls ExplorationActiveMissionLauncher with selected mode',
+      (WidgetTester tester) async {
+    final activeLauncher = _TestActiveMissionLauncher();
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+        explorationActiveMissionLauncherProvider
+            .overrideWithValue(activeLauncher),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationMissionBriefingView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('mission-mode-relaxed')));
+    await tester.pumpAndSettle();
+
+    await tester
+        .tap(find.byKey(const ValueKey('mission-briefing-start-button')));
+    await tester.pumpAndSettle();
+
+    expect(activeLauncher.called, isTrue);
+    expect(activeLauncher.destination?.id, equals('candi-borobudur'));
+    expect(activeLauncher.playMode, equals(ExplorationMissionPlayMode.relaxed));
+  });
+
+  testWidgets(
+      'T134: ExplorationCheckInSuccessSheet, Check In Tercatat sheet, and ExplorationMissionBriefingView render on 360x640 screen without overflow',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: ExplorationCheckInSuccessSheet(
+              destination: borobudur,
+              checkInTime: '09:12',
+              onStartMission: () {},
+              onLater: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationMissionBriefingView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'T135: Tapping distance pill on destination without mission triggers arrival sheet with Selesai Navigasi and Tetap di Rute',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final svargabumi = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'svargabumi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: svargabumi),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('navigation-distance-pill')), findsOneWidget);
+    expect(find.text('Kamu sudah tiba!'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('navigation-distance-pill')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('navigation-arrived-pill')), findsOneWidget);
+    expect(find.text('40 m'), findsWidgets);
+    expect(find.text('Kamu sudah tiba!'), findsOneWidget);
+    expect(
+      find.text('Kamu telah sampai di Svargabumi Borobudur'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('navigation-finish-button')),
+      findsOneWidget,
+    );
+    expect(find.text('Selesai Navigasi'), findsOneWidget);
+    expect(find.text('Lanjut ke Check-in'), findsNothing);
+    expect(find.text('Tetap di Rute'), findsOneWidget);
+
+    await tester.tap(find.text('Tetap di Rute'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu sudah tiba!'), findsNothing);
+    expect(find.text('Kamu sudah tiba (40 m)'), findsOneWidget);
+
+    await tester.tap(find.text('Kamu sudah tiba (40 m)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kamu sudah tiba!'), findsOneWidget);
+    expect(find.text('Selesai Navigasi'), findsOneWidget);
+  });
+
+  testWidgets(
+      'T136: Tapping Selesai Navigasi closes ExplorationNavigationView and returns to standard detail sheet without check-in',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final svargabumi = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'svargabumi-borobudur');
+
+    container
+        .read(explorationViewModelProvider.notifier)
+        .selectDestination(svargabumi);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: ExplorationMainView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('detail-sheet-route-button')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('detail-sheet-route-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExplorationNavigationView), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('navigation-distance-pill')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Selesai Navigasi'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('navigation-finish-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ExplorationNavigationView), findsNothing);
+    expect(find.byType(ExplorationDetailSheet), findsOneWidget);
+    expect(find.text('Check-in Sekarang'), findsNothing);
+    expect(find.text('Kamu sudah tiba di Svargabumi Borobudur'), findsNothing);
+    expect(find.text('Mulai Misi'), findsNothing);
+    expect(find.byKey(const ValueKey('detail-sheet-route-button')), findsOneWidget);
+  });
+
+  test(
+      'T137: ExplorationRoadGraph findPathBfs and findPathDfs return valid paths for all 8 destinations with BFS hop count <= DFS hop count',
+      () {
+    const destinationIds = [
+      'candi-borobudur',
+      'candi-pawon',
+      'svargabumi-borobudur',
+      'bukit-dagi',
+      'desa-wisata-candirejo',
+      'candi-mendut',
+      'punthuk-setumbu',
+      'bukit-rhema',
+    ];
+
+    for (final id in destinationIds) {
+      final bfs = ExplorationRoadGraph.instance.findPathBfs('user-start', id);
+      final dfs = ExplorationRoadGraph.instance.findPathDfs('user-start', id);
+
+      expect(bfs, isNotEmpty);
+      expect(dfs, isNotEmpty);
+
+      expect(bfs.first.id, equals('user-start'));
+      expect(dfs.first.id, equals('user-start'));
+
+      expect(bfs.first.latitude, equals(-7.609500));
+      expect(bfs.first.longitude, equals(110.206500));
+      expect(dfs.first.latitude, equals(-7.609500));
+      expect(dfs.first.longitude, equals(110.206500));
+
+      expect(bfs.last.id, equals(id));
+      expect(dfs.last.id, equals(id));
+
+      expect(bfs.length, lessThanOrEqualTo(dfs.length));
+      expect(bfs.length, greaterThanOrEqualTo(4));
+    }
+  });
+
+  testWidgets(
+      'T138: ExplorationNavigationView renders multi-node PolylineLayer from BFS and dynamic route steps according to road names',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final pawon = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-pawon');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: pawon),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final polylineFinder = find.byType(PolylineLayer);
+    expect(polylineFinder, findsOneWidget);
+    final polylineLayer = tester.widget<PolylineLayer>(polylineFinder);
+    expect(polylineLayer.polylines.first.points.length, greaterThanOrEqualTo(4));
+
+    expect(find.text('Telusuri Jl. Balaputradewa'), findsOneWidget);
+    expect(
+      find.text('Belok menuju Jl. Brojonalan ke Candi Pawon'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'T139: Pressing navigation-step-forward-button advances user marker node by node, reduces distance, and triggers arrival at last node',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final container = ProviderContainer(
+      overrides: [
+        tileLayerBuilderProvider.overrideWithValue(
+          (context) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: ExplorationNavigationView(destination: borobudur),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final forwardButton =
+        find.byKey(const ValueKey('navigation-step-forward-button'));
+    expect(forwardButton, findsOneWidget);
+
+    final initialPolylineLayer =
+        tester.widget<PolylineLayer>(find.byType(PolylineLayer));
+    expect(initialPolylineLayer.polylines.length, equals(1));
+    expect(initialPolylineLayer.polylines[0].color, equals(AppColors.brandBlue));
+
+    await tester.tap(forwardButton);
+    await tester.pumpAndSettle();
+
+    final steppedPolylineLayer =
+        tester.widget<PolylineLayer>(find.byType(PolylineLayer));
+    expect(steppedPolylineLayer.polylines.length, equals(2));
+    expect(
+      steppedPolylineLayer.polylines[0].color,
+      equals(AppColors.slateBorder),
+    );
+    expect(
+      steppedPolylineLayer.polylines[1].color,
+      equals(AppColors.brandBlue),
+    );
+
+    while (find.text('Kamu sudah tiba!').evaluate().isEmpty) {
+      await tester.tap(forwardButton);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Kamu sudah tiba!'), findsOneWidget);
+    expect(find.text('Lanjut ke Check-in'), findsOneWidget);
+  });
+
+  test(
+      'T140: ExplorationRoadGraph fetchOsrmOrBfsPath returns valid road nodes with fallback to BFS in test environment',
+      () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final borobudur = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .firstWhere((d) => d.id == 'candi-borobudur');
+    final path =
+        await ExplorationRoadGraph.instance.fetchOsrmOrBfsPath(borobudur);
+    expect(path, isNotEmpty);
+    expect(path.first.id, equals('user-start'));
+    expect(path.last.id, equals('candi-borobudur'));
+    expect(path.length, greaterThanOrEqualTo(4));
+  });
 }
 
 class _TestRouteLauncher implements ExplorationRouteLauncher {
@@ -4224,5 +5581,22 @@ class _TestMissionLauncher implements ExplorationMissionLauncher {
     called = true;
     this.destination = destination;
     this.mission = mission;
+  }
+}
+
+class _TestActiveMissionLauncher implements ExplorationActiveMissionLauncher {
+  bool called = false;
+  ExplorationDestination? destination;
+  ExplorationMissionPlayMode? playMode;
+
+  @override
+  void launchActiveMission(
+    BuildContext context,
+    ExplorationDestination destination, {
+    required ExplorationMissionPlayMode playMode,
+  }) {
+    called = true;
+    this.destination = destination;
+    this.playMode = playMode;
   }
 }

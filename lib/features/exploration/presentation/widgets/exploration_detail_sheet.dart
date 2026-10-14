@@ -6,6 +6,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_check_in_success_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
@@ -181,6 +182,66 @@ class _ExplorationDetailSheetState
     }
   }
 
+  void _showMissionLockedToast(BuildContext context) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.slateTextDark,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        content: Row(
+          children: [
+            const Icon(
+              Icons.lock_rounded,
+              size: 20,
+              color: AppColors.rewardAmber,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Tiba di lokasi dan check-in dulu untuk membuka misi',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.cardWhite,
+                ),
+              ),
+            ),
+          ],
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _showCheckInSuccessModal(
+    BuildContext context,
+    ExplorationDestination destination,
+    String checkInTime,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
+      builder: (modalContext) {
+        return ExplorationCheckInSuccessSheet(
+          destination: destination,
+          checkInTime: checkInTime,
+          onStartMission: () {
+            Navigator.of(modalContext).pop();
+            _handleStartMissionTap(context);
+          },
+          onLater: () {
+            Navigator.of(modalContext).pop();
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final destination = widget.destination;
@@ -261,6 +322,372 @@ class _ExplorationDetailSheetState
     final ratingText =
         '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
     final mission = destination.mission;
+    final isCheckedIn =
+        ref.watch(isDestinationCheckedInProvider(destination.id));
+    final checkInTime =
+        ref.watch(checkedInDestinationsProvider)[destination.id] ?? '09:12';
+
+    final dragHandle = Center(
+      child: Container(
+        key: const ValueKey('detail-sheet-drag-handle'),
+        width: 36,
+        height: 4,
+        decoration: BoxDecoration(
+          color: AppColors.slateBorder,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
+
+    final expandLink = GestureDetector(
+      key: const ValueKey('detail-sheet-expand-link'),
+      onTap: _expandToFullSnap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Lihat detail selengkapnya',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.brandBlue,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_up_rounded,
+              size: 16,
+              color: AppColors.brandBlue,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final bool isAtThisDestination = widget.isAtLocation &&
+        destination.mission != null &&
+        ((destination.distanceMeters ?? 999.0) <= 100.0);
+    if (isAtThisDestination) {
+      if (!isCheckedIn) {
+        return SingleChildScrollView(
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              dragHandle,
+              const SizedBox(height: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.successGreenPastel,
+                  borderRadius: BorderRadius.circular(14),
+                  border:
+                      Border.all(color: AppColors.successGreen, width: 1.5),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: AppColors.successGreen,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Kamu sudah tiba di ${destination.name}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.successGreenDark,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            'Jarak 40 m · dalam radius check-in (100 m)',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.statMintText,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildDestinationHeaderRow(destination, ratingText, closeTime),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 44,
+                child: ElevatedButton(
+                  key: const ValueKey('detail-sheet-checkin-now-button'),
+                  onPressed: () {
+                    ref
+                        .read(checkedInDestinationsProvider.notifier)
+                        .checkIn(destination.id);
+                    final checkInTime = ref
+                            .read(checkedInDestinationsProvider)[destination.id] ??
+                        '09:12';
+                    _showCheckInSuccessModal(
+                      context,
+                      destination,
+                      checkInTime,
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 18,
+                        color: AppColors.cardWhite,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Check-in Sekarang',
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (mission != null) ...[
+                const SizedBox(height: 8),
+                GestureDetector(
+                  key: const ValueKey('detail-sheet-start-mission-button'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showMissionLockedToast(context),
+                  child: Container(
+                    height: 42,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.slateBorder,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.lock_rounded,
+                          size: 16,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Mulai Misi (check-in dulu)',
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.slateTextMuted,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Center(
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    children: [
+                      const TextSpan(text: 'Check-in memberi '),
+                      TextSpan(
+                        text: '+50 XP',
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.rewardAmberDark,
+                        ),
+                      ),
+                      const TextSpan(text: ' dan Stempel Paspor'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              expandLink,
+            ],
+          ),
+        );
+      } else {
+        return SingleChildScrollView(
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              dragHandle,
+              const SizedBox(height: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.successGreenPastel,
+                  borderRadius: BorderRadius.circular(14),
+                  border:
+                      Border.all(color: AppColors.successGreen, width: 1.5),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: const BoxDecoration(
+                        color: AppColors.successGreen,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Check-in tercatat $checkInTime',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.successGreenDark,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.rewardAmberPastel,
+                        borderRadius: BorderRadius.circular(16),
+                        border:
+                            Border.all(color: AppColors.rewardAmberBorder),
+                      ),
+                      child: Text(
+                        '+50 XP',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.rewardAmberDark,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildDestinationHeaderRow(destination, ratingText, closeTime),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 44,
+                child: ElevatedButton(
+                  key: const ValueKey('detail-sheet-start-mission-button'),
+                  onPressed: () => _handleStartMissionTap(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.flag_rounded,
+                        size: 18,
+                        color: AppColors.cardWhite,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Mulai Misi',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Text(
+                  '5 waypoint · ±1j 20m · hingga +1.200 XP',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              expandLink,
+            ],
+          ),
+        );
+      }
+    }
 
     return SingleChildScrollView(
       controller: scrollController,
@@ -273,17 +700,7 @@ class _ExplorationDetailSheetState
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 10),
-          Center(
-            child: Container(
-              key: const ValueKey('detail-sheet-drag-handle'),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.slateBorder,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
+          dragHandle,
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,7 +868,7 @@ class _ExplorationDetailSheetState
           if (mission != null) ...[
             ExplorationMissionCard(
               mission: mission,
-              isAtLocation: widget.isAtLocation,
+              isAtLocation: false,
             ),
             const SizedBox(height: 12),
           ],
@@ -497,28 +914,21 @@ class _ExplorationDetailSheetState
                 Expanded(
                   child: GestureDetector(
                     key: const ValueKey('detail-sheet-start-mission-button'),
-                    onTap: widget.isAtLocation
-                        ? () => _handleStartMissionTap(context)
-                        : null,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _showMissionLockedToast(context),
                     child: Container(
                       height: 42,
                       decoration: BoxDecoration(
-                        color: widget.isAtLocation
-                            ? AppColors.brandBlue
-                            : AppColors.slateBorder,
+                        color: AppColors.slateBorder,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            widget.isAtLocation
-                                ? Icons.play_arrow_rounded
-                                : Icons.lock_rounded,
+                          const Icon(
+                            Icons.lock_rounded,
                             size: 15,
-                            color: widget.isAtLocation
-                                ? AppColors.cardWhite
-                                : AppColors.slateTextMuted,
+                            color: AppColors.slateTextMuted,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -526,9 +936,7 @@ class _ExplorationDetailSheetState
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: widget.isAtLocation
-                                  ? AppColors.cardWhite
-                                  : AppColors.slateTextMuted,
+                              color: AppColors.slateTextMuted,
                             ),
                           ),
                         ],
@@ -539,7 +947,7 @@ class _ExplorationDetailSheetState
               ],
             ],
           ),
-          if (mission != null && !widget.isAtLocation) ...[
+          if (mission != null) ...[
             const SizedBox(height: 8),
             Center(
               child: Text(
@@ -555,35 +963,142 @@ class _ExplorationDetailSheetState
             ),
           ],
           const SizedBox(height: 10),
-          GestureDetector(
-            key: const ValueKey('detail-sheet-expand-link'),
-            onTap: _expandToFullSnap,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+          expandLink,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDestinationHeaderRow(
+    ExplorationDestination destination,
+    String ratingText,
+    String closeTime,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: destination.assetPath != null
+              ? Image.asset(
+                  destination.assetPath!,
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      _buildThumbnailPlaceholder(),
+                )
+              : _buildThumbnailPlaceholder(),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
                 children: [
-                  Text(
-                    'Lihat detail selengkapnya',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.brandBlue,
+                  Flexible(
+                    child: Text(
+                      destination.name,
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slateTextDark,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.keyboard_arrow_up_rounded,
-                    size: 16,
-                    color: AppColors.brandBlue,
+                  if (destination.isVerified) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      key: const ValueKey('detail-sheet-verified-badge'),
+                      width: 18,
+                      height: 18,
+                      decoration: const BoxDecoration(
+                        color: AppColors.brandBlue,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: 12,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                destination.address,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.slateTextMuted,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  ViajaChip(
+                    label: ratingText,
+                    backgroundColor: AppColors.rewardAmberPastel,
+                    textColor: AppColors.rewardAmberText,
+                    fontSize: 10,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardWhite,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.slateBorder),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: AppColors.successGreen,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              'Buka · Tutup $closeTime',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.slateTextDark,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -748,7 +1263,8 @@ class _ExplorationDetailSheetState
             const SizedBox(height: 14),
             ExplorationMissionCard(
               mission: mission,
-              isAtLocation: widget.isAtLocation,
+              isAtLocation: widget.isAtLocation &&
+                  ref.watch(isDestinationCheckedInProvider(destination.id)),
             ),
           ],
           const SizedBox(height: 14),
@@ -1358,6 +1874,12 @@ class _ExplorationDetailSheetState
     ExplorationDestination destination,
   ) {
     final mission = destination.mission;
+    final bool isAtThisDestination = widget.isAtLocation &&
+        mission != null &&
+        ((destination.distanceMeters ?? 999.0) <= 100.0);
+    final isCheckedIn =
+        ref.watch(isDestinationCheckedInProvider(destination.id));
+    final isMissionUnlocked = isAtThisDestination && isCheckedIn;
     final distanceText = HaversineDistanceCalculator.formatDistance(
       destination.distanceMeters ?? 0.0,
     );
@@ -1422,13 +1944,13 @@ class _ExplorationDetailSheetState
                   child: GestureDetector(
                     key: const ValueKey('detail-sheet-g5-start-mission-button'),
                     behavior: HitTestBehavior.opaque,
-                    onTap: widget.isAtLocation
+                    onTap: isMissionUnlocked
                         ? () => _handleStartMissionTap(context)
-                        : null,
+                        : () => _showMissionLockedToast(context),
                     child: Container(
                       height: 44,
                       decoration: BoxDecoration(
-                        color: widget.isAtLocation
+                        color: isMissionUnlocked
                             ? AppColors.brandBlue
                             : AppColors.slateBorder,
                         borderRadius: BorderRadius.circular(12),
@@ -1437,11 +1959,11 @@ class _ExplorationDetailSheetState
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            widget.isAtLocation
+                            isMissionUnlocked
                                 ? Icons.play_arrow_rounded
                                 : Icons.lock_rounded,
                             size: 16,
-                            color: widget.isAtLocation
+                            color: isMissionUnlocked
                                 ? AppColors.cardWhite
                                 : AppColors.slateTextMuted,
                           ),
@@ -1452,7 +1974,7 @@ class _ExplorationDetailSheetState
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: widget.isAtLocation
+                                color: isMissionUnlocked
                                     ? AppColors.cardWhite
                                     : AppColors.slateTextMuted,
                               ),
@@ -1468,10 +1990,12 @@ class _ExplorationDetailSheetState
               ],
             ],
           ),
-          if (mission != null && !widget.isAtLocation) ...[
+          if (mission != null && !isMissionUnlocked) ...[
             const SizedBox(height: 6),
             Text(
-              'Misi terbuka saat kamu tiba di lokasi ($distanceText lagi)',
+              isAtThisDestination
+                  ? 'Check-in dulu untuk membuka misi'
+                  : 'Misi terbuka saat kamu tiba di lokasi ($distanceText lagi)',
               key: const ValueKey('detail-sheet-g5-mission-locked-helper'),
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(

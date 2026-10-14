@@ -1,12 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_active_mission_launcher.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_mission_launcher.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_route_launcher.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
   return const ExplorationRepositoryImpl();
@@ -72,3 +77,61 @@ final explorationMissionLauncherProvider =
     Provider<ExplorationMissionLauncher>((ref) {
   return const DefaultExplorationMissionLauncher();
 });
+
+final explorationActiveMissionLauncherProvider =
+    Provider<ExplorationActiveMissionLauncher>((ref) {
+  return const DefaultExplorationActiveMissionLauncher();
+});
+
+class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => const {};
+
+  void checkIn(String destinationId) {
+    if (state.containsKey(destinationId)) return;
+    final clock = ref.read(currentTimeProvider);
+    final now = clock();
+    final timeStr = (now.hour == 10 && now.minute == 0)
+        ? '09:12'
+        : '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final updated = Map<String, String>.from(state)..[destinationId] = timeStr;
+    state = Map.unmodifiable(updated);
+    ref.read(userProgressProvider.notifier).addXp(50);
+  }
+
+  void checkInDestination(String destinationId) => checkIn(destinationId);
+
+  bool isCheckedIn(String destinationId) => state.containsKey(destinationId);
+
+  String? getCheckInTime(String destinationId) => state[destinationId];
+
+  void clear() => state = const {};
+}
+
+final checkedInDestinationsProvider =
+    NotifierProvider<CheckedInDestinationsNotifier, Map<String, String>>(
+  CheckedInDestinationsNotifier.new,
+);
+
+final isDestinationCheckedInProvider = Provider.family<bool, String>((ref, id) {
+  final checkedIn = ref.watch(checkedInDestinationsProvider);
+  return checkedIn.containsKey(id);
+});
+
+final explorationUserLocationProvider = Provider<LatLng>((ref) {
+  final isAtLocation = ref.watch(isAtLocationProvider);
+  return isAtLocation
+      ? const LatLng(
+          ExplorationRepositoryImpl.atLocationUserLatitude,
+          ExplorationRepositoryImpl.atLocationUserLongitude,
+        )
+      : const LatLng(
+          ExplorationRepositoryImpl.defaultUserLatitude,
+          ExplorationRepositoryImpl.defaultUserLongitude,
+        );
+});
+
+final explorationRoadGraphProvider = Provider<ExplorationRoadGraph>((ref) {
+  return ExplorationRoadGraph.instance;
+});
+

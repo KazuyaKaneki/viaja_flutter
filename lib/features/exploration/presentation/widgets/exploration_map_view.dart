@@ -9,6 +9,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_popup.dart';
@@ -21,12 +22,14 @@ class ExplorationMapView extends ConsumerStatefulWidget {
   final MapController? mapController;
   final ValueChanged<ExplorationDestination>? onDestinationSelected;
   final bool showAttribution;
+  final bool? isAtLocation;
 
   const ExplorationMapView({
     super.key,
     this.mapController,
     this.onDestinationSelected,
     this.showAttribution = true,
+    this.isAtLocation,
   });
 
   @override
@@ -98,15 +101,96 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
       }
     }
 
+    final bool isAtLocation =
+        widget.isAtLocation ?? ref.watch(isAtLocationProvider);
+    final effectiveUserLocation = ref.watch(explorationUserLocationProvider);
+
     markers.add(
-      const Marker(
-        point: simulatedUserLocation,
+      Marker(
+        point: effectiveUserLocation,
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        child: ExplorationUserMarker(),
+        child: const ExplorationUserMarker(),
       ),
     );
+
+    final List<Polygon> polygons = [];
+    if (isAtLocation) {
+      final borobudur = destinations
+          .where((d) => d.id == 'candi-borobudur')
+          .firstOrNull;
+      final borobudurLat = borobudur?.latitude ?? -7.607874;
+      final borobudurLon = borobudur?.longitude ?? 110.203751;
+      final checkInCirclePoints = _generateCirclePoints(
+        borobudurLat,
+        borobudurLon,
+        100.0,
+      );
+      polygons.add(
+        Polygon(
+          points: checkInCirclePoints,
+          color: AppColors.successGreen.withValues(alpha: 0.12),
+          borderColor: AppColors.successGreen,
+          borderStrokeWidth: 2.0,
+          pattern: StrokePattern.dashed(segments: const [6, 4]),
+        ),
+      );
+
+      final dLon = (100.0 /
+              (6371000.0 * math.cos(borobudurLat * math.pi / 180.0))) *
+          (180.0 / math.pi);
+      markers.add(
+        Marker(
+          point: LatLng(borobudurLat, borobudurLon - dLon),
+          width: 300,
+          height: 36,
+          alignment: Alignment.centerLeft,
+          child: Center(
+            child: UnconstrainedBox(
+              child: Container(
+                height: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.successGreen, width: 1.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowLight,
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppColors.successGreen,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Radius check-in 100 m',
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.successGreenDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     for (int i = 0; i < destinations.length; i++) {
       final destination = destinations[i];
@@ -192,6 +276,7 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             ),
             children: [
               tileLayerBuilder(context),
+              if (polygons.isNotEmpty) PolygonLayer(polygons: polygons),
               MarkerLayer(markers: markers),
               if (popupMarker != null) MarkerLayer(markers: [popupMarker]),
             ],
@@ -205,6 +290,27 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
         ],
       ),
     );
+  }
+
+  static List<LatLng> _generateCirclePoints(
+    double centerLat,
+    double centerLon,
+    double radiusMeters, [
+    int points = 64,
+  ]) {
+    final list = <LatLng>[];
+    const earthRadius = 6371000.0;
+    final dLat = (radiusMeters / earthRadius) * (180.0 / math.pi);
+    final dLon = (radiusMeters /
+            (earthRadius * math.cos(centerLat * math.pi / 180.0))) *
+        (180.0 / math.pi);
+    for (int i = 0; i < points; i++) {
+      final angle = 2 * math.pi * i / points;
+      final lat = centerLat + dLat * math.sin(angle);
+      final lon = centerLon + dLon * math.cos(angle);
+      list.add(LatLng(lat, lon));
+    }
+    return list;
   }
 }
 

@@ -8,7 +8,12 @@ abstract class ExplorationRepository {
   double get userLatitude;
   double get userLongitude;
 
-  List<ExplorationDestination> getAllDestinations({DateTime? currentTime});
+  List<ExplorationDestination> getAllDestinations({
+    DateTime? currentTime,
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  });
 
   List<ExplorationDestination> queryDestinations({
     required ExplorationFilters filters,
@@ -17,8 +22,17 @@ abstract class ExplorationRepository {
     String query = '',
     Set<String> favoriteIds = const {},
     Set<ExplorationSubFilter> subFilters = const {},
+    Set<String> checkedInIds = const {},
+    double? userLatitude,
+    double? userLongitude,
     DateTime? currentTime,
   });
 
-  ExplorationDestination? getDestinationById(String id, {DateTime? currentTime});
+  ExplorationDestination? getDestinationById(
+    String id, {
+    DateTime? currentTime,
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  });
 }
