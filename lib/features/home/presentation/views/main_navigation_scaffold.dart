@@ -13,6 +13,7 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_miss
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_v2_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
@@ -30,6 +31,10 @@ class MainNavigationScaffold extends ConsumerWidget {
       currentBody = const HubMisiView(showBackButton: false);
     } else if (homeState.selectedNavIndex == 1) {
       currentBody = const SearchMainView();
+    } else if (homeState.selectedNavIndex == 3) {
+      currentBody = const FeedsMainView();
+    } else if (homeState.selectedNavIndex == 4) {
+      currentBody = const ProfileMainView();
     } else {
       switch (homeState.variation) {
         case HomeVariation.main:
@@ -230,7 +235,7 @@ class MainNavigationScaffold extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 7, 18, 24),
         child: SizedBox(
-          height: 54,
+          height: 56,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 350),
