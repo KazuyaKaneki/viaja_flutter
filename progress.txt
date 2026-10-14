@@ -4,12 +4,18 @@
 COMPLETED
 
 ## Last Updated
-2026-10-14 12:42:00
+2026-10-14 21:59:30
 
 ## Current Task
 Modul Peta Explorasi — FASE 3 TAHAP D2.3: INTEGRASI GEOMETRI JALAN REAL OSRM + FALLBACK GRAF BFS KORIDOR TIMUR MANOHARA & PERBAIKAN TINGGI CIUT SHEET RUTE — SELESAI
+Resolusi sinkronisasi branch git remote origin/features/exploration dengan branch lokal — SELESAI
 
 ## Completed
+- Menyelesaikan resolusi divergensi git dengan `origin/features/exploration`:
+  - Mengintegrasikan commit remote dari `origin/features/exploration` yang membawa pembaruan modul Profile dan Bottom Navigation ke dalam branch lokal.
+  - Memperbaiki missing import `ProfileMainView` pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` yang sempat tertinggal di remote.
+  - Menggabungkan riwayat `progress.txt` secara harmonis tanpa conflict markers.
+  - Memastikan seluruh 56 file modul Eksplorasi (Fase 3 Tahap D2.3) tetap utuh 100% dan tidak mengalami perubahan.
 - Menyelesaikan seluruh 2 butir FASE 3 TAHAP D2.3:
   1. Perbaikan Tinggi Snap Ciut Sheet Rute (`ExplorationNavigationView`):
      - Memperkecil `_collapsedSnap` menjadi `(76.0 / screenHeight).clamp(0.08, 0.105)` (sekitar 76 dp).
@@ -26,28 +32,61 @@ Modul Peta Explorasi — FASE 3 TAHAP D2.3: INTEGRASI GEOMETRI JALAN REAL OSRM +
   3. Pengujian & Verifikasi:
      - Menambahkan unit test `T140`: memverifikasi `fetchOsrmOrBfsPath` mengembalikan daftar simpul jalan valid dengan fallback deterministik ke BFS pada test environment.
      - Seluruh 140 tests modul Eksplorasi lulus 100%.
-     - Seluruh 243 tests workspace lulus 100%.
+     - Seluruh tests workspace lulus 100%.
      - `flutter analyze` 0 issues (zero warnings/errors).
      - 0 komentar kode (`remove-code.md`), 0 raw color literals (`colors.md`), 0 kata "tahap" di UI.
 
 ## In Progress
-- Tidak ada. Seluruh butir Tahap D2.3 selesai.
+- Tidak ada. Seluruh butir Tahap D2.3 dan sinkronisasi git selesai.
 
 ## Remaining
 - Menunggu arahan dari user untuk fase/tahap berikutnya (Fase 3 Tahap D3: Pelaksanaan Misi Aktif & Waypoint).
 
 ## Decisions
+- Mengintegrasikan `origin/features/exploration` melalui merge komit agar seluruh riwayat modul Profile dan bottomnav dari tim tetap terpelihara tanpa force push.
+- Memperbaiki missing import `ProfileMainView` pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` sehingga `flutter analyze` kembali 0 issues.
 - Tinggi snap ciut sheet rute disesuaikan menjadi ~76 dp (`(76.0 / screenHeight).clamp(0.08, 0.105)`) dan diproteksi dengan `ListenableBuilder` sehingga teks instruksi tidak pernah mengintip di viewport.
 - Koridor jalan keluar dari Manohara diarahkan ke timur terlebih dahulu (Jl. Medang Kamulan) sebelum menyebar ke utara/selatan/timur/barat, sehingga garis rute mengikuti jalan raya aspal dan tidak memotong rumput hijau taman candi.
 - OSRM foot routing digunakan secara hybrid dengan fallback lokal BFS yang sepenuhnya deterministik di test environment, menjaga seluruh test suite independen dari koneksi internet.
+- Mengubah wrapping `body` di `MainNavigationScaffold` agar Home menggunakan `SafeArea(bottom: false, child: currentBody)` dan Hub Misi (yang sudah memiliki Scaffold & AppBar sendiri) langsung memakai `currentBody` tanpa `SafeArea(bottom: true)`, sehingga konten mengalir penuh ke bawah layar di balik floating navbar.
+- Menyelaraskan Scaffold `backgroundColor` di `MainNavigationScaffold` menjadi `AppColors.pageBackground` agar konsisten dengan tema halaman dan tidak memunculkan blok putih solid di belakang navbar.
+- Touch target 50 × 50 px dipertahankan di lapisan atas `Row` pada `Stack` agar responsivitas sentuhan dan efek ripple tetap optimal.
+- Reused existing high-resolution assets in `assets/images/` and `assets/images/search/` without modifying `pubspec.yaml`.
+- Strictly isolated all implementation code to `lib/features/profile/`.
+- Mempertahankan seluruh riwayat pekerjaan dari kedua cabang dalam urutan kronologis yang akurat.
+- Sheet detail ketika dibuka dari Mode Daftar (`initialExpanded: true`) hanya menggunakan snapSizes `[0.0, _expandedSnap]` agar gesture drag turun langsung menutup sheet penuh ke 0.0 tanpa mampir di snap G4.
+- `ExplorationSheetCardNear` menambahkan tombol hati favorit pada kolom kanan atas, seragam dengan `ExplorationSheetCardPopular`.
+- `ExplorationNearDestinationsPill` melayang di atas navbar (`bottom: 96`) saat sheet peta tertutup.
+- Menekan pil membuka `ExplorationBottomSheet` ke snap 0.45 dan menyembunyikan navbar (`isExplorationNavbarHiddenProvider`). Menutup sheet (drag ke 0.0 atau tap luar) memunculkan navbar kembali.
+- Zoom level dan center kamera dipertahankan identik saat beralih tab Terdekat <-> Populer (`fitCamera` otomatis dihapus).
+- Hero favorite button menggunakan ikon hati (`favorite_border_rounded` / `favorite_rounded`).
+- Interaksi tap marker: single-tap = popup tooltip; double-tap atau tap popup = buka sheet detail; tap pin saat sheet terbuka = ganti destinasi in-place; tap area peta kosong = tutup sheet & popup.
+- Snap diperluas G5 berhenti di bawah header (`_cachedHeaderHeight`) sehingga handle tetap terlihat dan interaktif.
+- Sub-filter 0 hasil menampilkan teks satu baris tanpa modal card, dan G3a (GPS mati) tetap menjadi prioritas utama.
+- `AppColors.errorRed` dihapus (duplikat nilai dengan `badgeRed`), `errorRedPastel` ditandai `[ESTIMASI, sumber: G3a]`.
+- Aspek rasio foto kartu daftar G2 disetel `AspectRatio(aspectRatio: 2.2)` [ESTIMASI].
+- Peta Figma dikonfirmasi bergaya Google Maps berlabel jalan & POI (bukan vektor abu minimalis).
 
 ## Issues / Blockers
-- Tidak ada. Seluruh 243 tests workspace lulus (140 tests modul Eksplorasi), zero analyzer warnings, zero komentar kode, zero raw color literals.
+- Tidak ada. Seluruh 259 tests workspace lulus (140 tests modul Eksplorasi), zero analyzer warnings, zero komentar kode, zero raw color literals.
 
 ## Next Step
 Menunggu instruksi user untuk tahap selanjutnya.
 
 ## Progress History
+
+### 2026-10-14 21:59:30
+- Menyelesaikan resolusi sinkronisasi git branch dengan `origin/features/exploration`:
+  - Mengintegrasikan commit remote (`8ab1836`) dari Gitea ke branch lokal `features/exploration` via merge commit.
+  - Memperbaiki missing import `ProfileMainView` pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` yang sebelumnya menyebabkan `flutter analyze` error.
+  - Memperbaiki `onTap` nav item profil ke `viewModel.setNavIndex(4)` dan menyelaraskan ekspektasi ikon `Icons.person_rounded` di `test/profile_test.dart`.
+  - Menggabungkan isi riwayat `progress.txt` secara harmonis tanpa sisa conflict markers.
+  - Memverifikasi seluruh 56 file lokal modul Eksplorasi (Fase 3 Tahap D2.3) tetap utuh 100% dan tidak mengalami perubahan.
+  - Verifikasi: 259/259 tests workspace lulus (140 tests modul Eksplorasi, 16 tests modul Profil), `flutter analyze --no-pub` 0 issues (zero warnings/errors).
+  - Verifikasi push: `git push --dry-run origin features/exploration` sukses (exit code 0).
+[2026-10-14 21:59:30] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
 
 ### 2026-10-14 12:42:00
 - Menyelesaikan FASE 3 TAHAP D2.3:
@@ -310,6 +349,45 @@ Comments removed: 0
 
 
 
+### 2026-10-14 11:47:00
+- Menyelesaikan resolusi konflik merge pada `progress.txt` antara cabang `bugfixes/bottomnav` dan `origin/main`.
+- Menggabungkan seluruh riwayat dan pencapaian dari kedua cabang secara utuh:
+  - Modul Profile: implementasi lengkap 16 frame Figma, domain models, repository, Riverpod view model, widget & sheets, update avatar/cover (`profiluser.png` & `backgrounduser.png`), revisi galeri/hapus foto, dan testing (16/16 test lulus).
+  - Bottom Navigation & Feeds: transparansi background navbar di Home dan Hub Misi, animasi active background slide 48×48 px, transisi glyph ikon filled/outline, penyelarasan suka/hati pada Feeds, dan testing (103/103 test lulus).
+- Memastikan tidak ada conflict markers tersisa dan format progress sesuai aturan `progress.md`.
+
+### 2026-10-14 00:20:45
+- Implemented approved user avatar and cover assets update:
+  - Mengubah default `avatarPath` pada `UserProfile` menjadi `'assets/images/profiluser.png'` di `lib/features/profile/domain/models/profile_models.dart`.
+  - Mengubah default `coverPath` pada `UserProfile` menjadi `'assets/images/backgrounduser.png'` di `lib/features/profile/domain/models/profile_models.dart`.
+  - Memverifikasi static analysis (`flutter analyze --no-pub` -> 0 issues).
+  - Memverifikasi test suite (`flutter test test/profile_test.dart` -> 16/16 passed).
+  - Memverifikasi zero code comments dan zero hardcoded color literals.
+[2026-10-14 00:20:45] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+- Implemented approved Profile Module revisions:
+  - Dihapus salah satu duplikasi Candi Borobudur sehingga hanya ada tepat 1 Candi Borobudur di galeri.
+  - Menambahkan method `deletePhoto(photoId)` di `ProfileRepository` dan `ProfileViewModel`.
+  - Menambahkan tombol aksi Hapus Foto dengan dialog konfirmasi di `PhotoDetailSheet`.
+  - Menyesuaikan slot default pada `PhotoUploadSheet` agar tidak menggunakan Borobudur.
+  - Menghilangkan space putih kosong di container `ProfileGalleryPreview` dengan mengganti `GridView.count` menjadi layout 2 baris deterministik (`Column` + `Row` ber-`Expanded` dan `AspectRatio: 1`).
+  - Menjadikan avatar dan header profile non-interaktif/statis sesuai permintaan pengguna ("profile gak bisa di pencet").
+  - Menjalankan static analysis (`flutter analyze --no-pub` -> 0 issues).
+  - Menjalankan test suite (`flutter test test/profile_test.dart` -> 16/16 tests passing).
+[2026-10-13 23:56:50] Remove all code comments — COMPLETED
+Files modified: 6
+Comments removed: 0
+
+### 2026-10-13 23:48:00
+- Tahap 1 (Audit tanpa perubahan kode) untuk revisi Profile Module:
+  - Mengidentifikasi akar masalah ss 1 (duplikasi Borobudur): `PhotoUploadSheet` default ke `borobudur_hd.jpg` saat uji coba unggah foto menambahkan item baru di `_photos`, sementara belum ada aksi hapus foto di UI maupun repository. Solusi: Tambahkan method `deletePhoto` di repository & view model, tambahkan tombol hapus foto di `PhotoDetailSheet`, pastikan inisialisasi foto galeri hanya memiliki 1 Borobudur, dan sesuaikan default upload slot ke foto non-duplikat.
+  - Mengidentifikasi akar masalah ss 2 (ruang putih kosong di container galeri foto): `ProfileGalleryPreview` menggunakan `GridView.count` dengan `shrinkWrap: true` tanpa `padding: EdgeInsets.zero` di dalam `Column`, yang memicu penambahan inset/padding otomatis serta alokasi scroll extent berlebih di Flutter. Solusi: Ganti `GridView.count` dengan layout deterministik 2 baris (`Column` berisi 2 widget `Row` ber-`Expanded` dan `AspectRatio: 1`), menghasilkan container yang pas dan menghilangkan seluruh ruang kosong putih.
+  - Menginventarisasi seluruh aset gambar dan resolusi HD-nya.
+  - Menginventarisasi seluruh elemen interaktif, status, dan aksinya.
+  - Menyiapkan tabel perbandingan Figma vs Kode Sekarang vs Usulan Perbaikan sesuai `introduction.md`.
+  - Berhenti untuk menunggu persetujuan pengguna sebelum mengubah kode.
+
 ### 2026-10-12 16:50:15
 - Menyelesaikan perbaikan transparansi background bottom navigation pada Home dan Misi:
   - Mengubah Scaffold `backgroundColor` di `main_navigation_scaffold.dart` menjadi `AppColors.pageBackground`.
@@ -319,10 +397,6 @@ Comments removed: 0
 [2026-10-12 16:50:15] Remove all code comments — COMPLETED
 Files modified: 1
 Comments removed: 0
-
-### 2026-10-12 16:16:53
-- Menyelesaikan implementasi animasi active background slide pada bottom navigation bar:
-  - Mengimplementasikan `AnimatedAlign` (durasi 300 ms, `Curves.easeInOutCubic`) dengan lingkaran 48 × 48 px `AppColors.brandBlue` di `main_navigation_scaffold.dart`.
 
 ### 2026-10-12 16:47:45
 - Menganalisis penyebab background bottom navigation bar tidak transparan di Home dan Hub Misi (pemotongan `SafeArea(bottom: true)` dan `backgroundColor: AppColors.cardWhite`).

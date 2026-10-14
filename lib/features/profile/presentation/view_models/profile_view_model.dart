@@ -1,0 +1,252 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/profile/data/repositories/profile_repository.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+
+final profileRepositoryProvider =
+    Provider<ProfileRepository>((ref) => ProfileRepository());
+
+class ProfileState {
+  final UserProfile userProfile;
+  final List<ProfileBadge> badges;
+  final List<ProfilePhoto> photos;
+  final List<FollowerUser> followers;
+  final List<FollowerUser> following;
+  final List<VisitedDestinationItem> destinations;
+  final BadgeCategory selectedBadgeCategory;
+  final String selectedBadgeStatusFilter;
+  final GalleryLayoutMode galleryLayoutMode;
+  final String selectedPhotoFilter;
+  final String selectedSort;
+  final FollowTab activeFollowTab;
+  final String searchQuery;
+  final bool isLoading;
+  final bool isSuccess;
+  final String? errorMessage;
+
+  const ProfileState({
+    required this.userProfile,
+    this.badges = const [],
+    this.photos = const [],
+    this.followers = const [],
+    this.following = const [],
+    this.destinations = const [],
+    this.selectedBadgeCategory = BadgeCategory.all,
+    this.selectedBadgeStatusFilter = 'Semua',
+    this.galleryLayoutMode = GalleryLayoutMode.twoColumn,
+    this.selectedPhotoFilter = 'Semua Foto (312)',
+    this.selectedSort = 'Terbaru',
+    this.activeFollowTab = FollowTab.following,
+    this.searchQuery = '',
+    this.isLoading = false,
+    this.isSuccess = false,
+    this.errorMessage,
+  });
+
+  ProfileState copyWith({
+    UserProfile? userProfile,
+    List<ProfileBadge>? badges,
+    List<ProfilePhoto>? photos,
+    List<FollowerUser>? followers,
+    List<FollowerUser>? following,
+    List<VisitedDestinationItem>? destinations,
+    BadgeCategory? selectedBadgeCategory,
+    String? selectedBadgeStatusFilter,
+    GalleryLayoutMode? galleryLayoutMode,
+    String? selectedPhotoFilter,
+    String? selectedSort,
+    FollowTab? activeFollowTab,
+    String? searchQuery,
+    bool? isLoading,
+    bool? isSuccess,
+    String? errorMessage,
+  }) {
+    return ProfileState(
+      userProfile: userProfile ?? this.userProfile,
+      badges: badges ?? this.badges,
+      photos: photos ?? this.photos,
+      followers: followers ?? this.followers,
+      following: following ?? this.following,
+      destinations: destinations ?? this.destinations,
+      selectedBadgeCategory:
+          selectedBadgeCategory ?? this.selectedBadgeCategory,
+      selectedBadgeStatusFilter:
+          selectedBadgeStatusFilter ?? this.selectedBadgeStatusFilter,
+      galleryLayoutMode: galleryLayoutMode ?? this.galleryLayoutMode,
+      selectedPhotoFilter:
+          selectedPhotoFilter ?? this.selectedPhotoFilter,
+      selectedSort: selectedSort ?? this.selectedSort,
+      activeFollowTab: activeFollowTab ?? this.activeFollowTab,
+      searchQuery: searchQuery ?? this.searchQuery,
+      isLoading: isLoading ?? this.isLoading,
+      isSuccess: isSuccess ?? this.isSuccess,
+      errorMessage: errorMessage,
+    );
+  }
+}
+
+class ProfileViewModel extends Notifier<ProfileState> {
+  late ProfileRepository _repository;
+
+  @override
+  ProfileState build() {
+    _repository = ref.watch(profileRepositoryProvider);
+    return ProfileState(
+      userProfile: _repository.getUserProfile(),
+      badges: _repository.getBadges(),
+      photos: _repository.getPhotos(),
+      followers: _repository.getFollowers(),
+      following: _repository.getFollowing(),
+      destinations: _repository.getVisitedDestinations(),
+    );
+  }
+
+  void refreshData() {
+    state = state.copyWith(
+      userProfile: _repository.getUserProfile(),
+      badges: _repository.getBadges(),
+      photos: _repository.getPhotos(),
+      followers: _repository.getFollowers(),
+      following: _repository.getFollowing(),
+      destinations: _repository.getVisitedDestinations(),
+    );
+  }
+
+  Future<bool> updateProfile(UserProfile updated) async {
+    state = state.copyWith(isLoading: true, isSuccess: false, errorMessage: null);
+    try {
+      final success = await _repository.updateUserProfile(updated);
+      if (success) {
+        state = state.copyWith(
+          userProfile: _repository.getUserProfile(),
+          isLoading: false,
+          isSuccess: true,
+        );
+        return true;
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Gagal memperbarui profil',
+        );
+        return false;
+      }
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.toString(),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    if (newPassword != confirmPassword) {
+      state = state.copyWith(
+        errorMessage: 'Konfirmasi kata sandi tidak cocok',
+      );
+      return false;
+    }
+
+    state = state.copyWith(isLoading: true, isSuccess: false, errorMessage: null);
+    try {
+      final success =
+          await _repository.changePassword(currentPassword, newPassword);
+      if (success) {
+        state = state.copyWith(
+          isLoading: false,
+          isSuccess: true,
+        );
+        return true;
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Kata sandi saat ini salah atau sandi baru tidak valid',
+        );
+        return false;
+      }
+    } catch (e) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.toString(),
+      );
+      return false;
+    }
+  }
+
+  void setGalleryLayoutMode(GalleryLayoutMode mode) {
+    state = state.copyWith(galleryLayoutMode: mode);
+  }
+
+  void setSelectedBadgeCategory(BadgeCategory category) {
+    state = state.copyWith(selectedBadgeCategory: category);
+  }
+
+  void setSelectedBadgeStatusFilter(String status) {
+    state = state.copyWith(selectedBadgeStatusFilter: status);
+  }
+
+  void setSelectedPhotoFilter(String filter) {
+    state = state.copyWith(selectedPhotoFilter: filter);
+  }
+
+  void setSelectedSort(String sort) {
+    final sortedPhotos = List<ProfilePhoto>.from(_repository.getPhotos());
+    if (sort == 'Terpopuler' || sort == 'Paling Disukai') {
+      sortedPhotos.sort((a, b) => b.likesCount.compareTo(a.likesCount));
+    } else if (sort == 'Terlama') {
+      sortedPhotos.sort((a, b) => a.date.compareTo(b.date));
+    }
+    state = state.copyWith(
+      selectedSort: sort,
+      photos: sortedPhotos,
+    );
+  }
+
+  void togglePhotoLike(String photoId) {
+    _repository.togglePhotoLike(photoId);
+    state = state.copyWith(
+      photos: _repository.getPhotos(),
+    );
+  }
+
+  void setFollowTab(FollowTab tab) {
+    state = state.copyWith(activeFollowTab: tab);
+  }
+
+  void setSearchQuery(String query) {
+    state = state.copyWith(searchQuery: query);
+  }
+
+  void toggleFollow(String userId) {
+    _repository.toggleFollow(userId);
+    state = state.copyWith(
+      userProfile: _repository.getUserProfile(),
+      followers: _repository.getFollowers(),
+      following: _repository.getFollowing(),
+    );
+  }
+
+  Future<void> addPhoto(ProfilePhoto photo) async {
+    await _repository.addPhoto(photo);
+    state = state.copyWith(
+      userProfile: _repository.getUserProfile(),
+      photos: _repository.getPhotos(),
+    );
+  }
+
+  void deletePhoto(String photoId) {
+    _repository.deletePhoto(photoId);
+    state = state.copyWith(
+      userProfile: _repository.getUserProfile(),
+      photos: _repository.getPhotos(),
+    );
+  }
+}
+
+final profileViewModelProvider =
+    NotifierProvider<ProfileViewModel, ProfileState>(
+  ProfileViewModel.new,
+);

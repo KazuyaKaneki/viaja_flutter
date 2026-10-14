@@ -15,6 +15,7 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_seco
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
   const MainNavigationScaffold({super.key});
@@ -27,7 +28,9 @@ class MainNavigationScaffold extends ConsumerWidget {
         ref.watch(isExplorationNavbarHiddenProvider);
 
     Widget currentBody = const HomeMainView();
-    if (homeState.selectedNavIndex == 3) {
+    if (homeState.selectedNavIndex == 4) {
+      currentBody = const ProfileMainView();
+    } else if (homeState.selectedNavIndex == 3) {
       currentBody = const FeedsMainView();
     } else if (homeState.selectedNavIndex == 2) {
       currentBody = const HubMisiView(showBackButton: false);
@@ -245,7 +248,7 @@ class MainNavigationScaffold extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 7, 18, 24),
         child: SizedBox(
-          height: 54,
+          height: 56,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 350),
@@ -314,7 +317,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                           outlineIcon: Icons.person_outline_rounded,
                           activeIcon: Icons.person_rounded,
                           isSelected: state.selectedNavIndex == 4,
-                          onTap: null,
+                          onTap: () => viewModel.setNavIndex(4),
                         ),
                       ],
                     ),
