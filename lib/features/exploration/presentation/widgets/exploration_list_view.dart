@@ -1,0 +1,496 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_empty_filter_card.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_gps_disabled_card.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_list_card.dart';
+import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+
+class ExplorationListView extends ConsumerWidget {
+  final double headerHeight;
+  final ValueChanged<ExplorationDestination> onDestinationSelected;
+
+  const ExplorationListView({
+    super.key,
+    required this.headerHeight,
+    required this.onDestinationSelected,
+  });
+
+  Widget _buildTabButton({
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.brandBlue : AppColors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: isActive ? AppColors.cardWhite : AppColors.slateTextMuted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortDropdown(
+    BuildContext context,
+    ExplorationSortBy currentSort,
+    ValueChanged<ExplorationSortBy> onChanged,
+  ) {
+    return PopupMenuButton<ExplorationSortBy>(
+      initialValue: currentSort,
+      onSelected: onChanged,
+      color: AppColors.cardWhite,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.slateBorder),
+      ),
+      elevation: 4,
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: ExplorationSortBy.distance,
+          child: Text(
+            'Jarak',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: currentSort == ExplorationSortBy.distance
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: currentSort == ExplorationSortBy.distance
+                  ? AppColors.brandBlue
+                  : AppColors.slateTextDark,
+            ),
+          ),
+        ),
+        PopupMenuItem(
+          value: ExplorationSortBy.rating,
+          child: Text(
+            'Rating',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: currentSort == ExplorationSortBy.rating
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: currentSort == ExplorationSortBy.rating
+                  ? AppColors.brandBlue
+                  : AppColors.slateTextDark,
+            ),
+          ),
+        ),
+        PopupMenuItem(
+          value: ExplorationSortBy.xp,
+          child: Text(
+            'XP',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: currentSort == ExplorationSortBy.xp
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: currentSort == ExplorationSortBy.xp
+                  ? AppColors.brandBlue
+                  : AppColors.slateTextDark,
+            ),
+          ),
+        ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.slateBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                currentSort.label,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.slateTextDark,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 16,
+              color: AppColors.slateTextMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubFilterChip({
+    required String label,
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isActive
+              ? AppColors.brandBluePastel
+              : AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isActive
+                  ? AppColors.brandBlueDark
+                  : AppColors.slateTextMuted,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: isActive
+                    ? AppColors.brandBlueDark
+                    : AppColors.slateTextMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(explorationViewModelProvider);
+    final viewModel = ref.read(explorationViewModelProvider.notifier);
+    final favorites = ref.watch(explorationFavoritesProvider);
+    final destinations = state.destinations;
+
+    return Container(
+      color: AppColors.pageBackground,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            top: headerHeight,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(0, 16, 0, 96),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Destinasi di sekitar',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.slateTextDark,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ViajaChip(
+                              label: '${destinations.length}',
+                              backgroundColor: AppColors.brandBluePastel,
+                              textColor: AppColors.brandBlueDark,
+                              fontSize: 11,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        key: const ValueKey('list-view-map-button'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () =>
+                            viewModel.setViewMode(ExplorationViewMode.map),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.brandBluePastel,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppColors.brandBlue,
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.map_outlined,
+                                size: 14,
+                                color: AppColors.brandBlue,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Peta',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.brandBlue,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardWhite,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.slateBorder),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildTabButton(
+                              label: 'Terdekat',
+                              isActive: state.tab == ExplorationTab.nearest,
+                              onTap: () =>
+                                  viewModel.setTab(ExplorationTab.nearest),
+                            ),
+                            _buildTabButton(
+                              label: 'Populer',
+                              isActive: state.tab == ExplorationTab.popular,
+                              onTap: () =>
+                                  viewModel.setTab(ExplorationTab.popular),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (state.tab == ExplorationTab.nearest)
+                        Flexible(
+                          child: _buildSortDropdown(
+                            context,
+                            state.sortBy,
+                            viewModel.setSortBy,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildSubFilterChip(
+                          label: 'Favorit',
+                          icon: Icons.favorite_rounded,
+                          isActive: state.subFilters
+                              .contains(ExplorationSubFilter.favorite),
+                          onTap: () => viewModel.toggleSubFilter(
+                              ExplorationSubFilter.favorite),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildSubFilterChip(
+                          label: 'Sudah Dikunjungi',
+                          icon: Icons.check_circle_rounded,
+                          isActive: state.subFilters
+                              .contains(ExplorationSubFilter.visited),
+                          onTap: () => viewModel.toggleSubFilter(
+                              ExplorationSubFilter.visited),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildSubFilterChip(
+                          label: 'Hidden Gems',
+                          icon: Icons.auto_awesome_rounded,
+                          isActive: state.subFilters
+                              .contains(ExplorationSubFilter.hiddenGems),
+                          onTap: () => viewModel.toggleSubFilter(
+                              ExplorationSubFilter.hiddenGems),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (!state.isGpsEnabled)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: ExplorationGpsDisabledCard(
+                      showBottomPill: false,
+                      totalDestinationsCount: destinations.length,
+                      onEnableGpsTap: viewModel.enableGps,
+                      onSettingsTap: () {
+                        final messenger = ScaffoldMessenger.maybeOf(context);
+                        if (messenger != null) {
+                          messenger.hideCurrentSnackBar();
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Buka pengaturan perangkat untuk mengaktifkan izin lokasi.',
+                              ),
+                              duration: Duration(seconds: 1),
+                            ),
+                          );
+                        }
+                      },
+                      onRecommendationTap: () =>
+                          viewModel.selectBorobudurRecommendation(),
+                    ),
+                  )
+                else if (destinations.isEmpty)
+                  if (state.subFilters.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 48,
+                      ),
+                      child: Center(
+                        child: Text(
+                          state.subFilters
+                                  .contains(ExplorationSubFilter.favorite)
+                              ? 'Belum ada destinasi favorit'
+                              : 'Tidak ada destinasi untuk filter ini',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: ExplorationEmptyFilterCard(
+                        currentRadiusKm: state.filters.maxRadiusKm,
+                        onResetTap: viewModel.resetFilters,
+                        onExpandRadiusTap: viewModel.expandRadius,
+                        onRecommendationTap: () =>
+                            viewModel.selectBorobudurRecommendation(),
+                      ),
+                    )
+                else
+                  for (var i = 0; i < destinations.length; i++) ...[
+                    ExplorationListCard(
+                      destination: destinations[i],
+                      rank: state.tab == ExplorationTab.popular ? i + 1 : null,
+                      isFavorite: favorites.contains(destinations[i].id),
+                      onFavoriteToggle: () {
+                        ref
+                            .read(explorationFavoritesProvider.notifier)
+                            .toggle(destinations[i].id);
+                      },
+                      onDetailTap: () => onDestinationSelected(destinations[i]),
+                    ),
+                  ],
+              ],
+            ),
+          ),
+          Positioned(
+            bottom: 20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: GestureDetector(
+                key: const ValueKey('list-view-floating-map-button'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => viewModel.setViewMode(ExplorationViewMode.map),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBlue,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.shadowMedium,
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.map_rounded,
+                        size: 16,
+                        color: AppColors.cardWhite,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Lihat di Peta',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.cardWhite,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
+import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+
+class ExplorationMissionCard extends StatelessWidget {
+  final ExplorationMission mission;
+  final bool isAtLocation;
+
+  const ExplorationMissionCard({
+    super.key,
+    required this.mission,
+    required this.isAtLocation,
+  });
+
+  static String formatXp(int xp) {
+    final raw = xp.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < raw.length; i++) {
+      if (i > 0 && (raw.length - i) % 3 == 0) {
+        buffer.write('.');
+      }
+      buffer.write(raw[i]);
+    }
+    return buffer.toString();
+  }
+
+  static String formatDuration(int totalMinutes) {
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+    if (hours > 0 && minutes > 0) {
+      return '±${hours}j ${minutes}m';
+    }
+    if (hours > 0) {
+      return '±${hours}j';
+    }
+    return '±${minutes}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final xpLabel = '+${formatXp(mission.xpReward)} XP';
+    final subtitleText =
+        '${mission.waypointCount} waypoint · ${formatDuration(mission.durationMinutes)} · ${mission.difficulty}';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: AppColors.destinationMissionGradient,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.brandBlue.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              ViajaChip(
+                icon: Icons.flag_rounded,
+                label: 'MISI TERSEDIA',
+                backgroundColor: AppColors.cardWhite.withValues(alpha: 0.2),
+                textColor: AppColors.cardWhite,
+                fontSize: 10,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+              ),
+              ViajaChip(
+                label: xpLabel,
+                backgroundColor: AppColors.cardWhite.withValues(alpha: 0.25),
+                textColor: AppColors.cardWhite,
+                fontSize: 11,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            mission.title,
+            style: GoogleFonts.poppins(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.cardWhite,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitleText,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: AppColors.cardWhite.withValues(alpha: 0.85),
+            ),
+          ),
+          if (!isAtLocation) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.lock_rounded,
+                    color: AppColors.rewardAmber,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Terbuka setelah check-in di lokasi',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

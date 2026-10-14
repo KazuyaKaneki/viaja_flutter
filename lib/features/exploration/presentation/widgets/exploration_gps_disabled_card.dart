@@ -1,0 +1,301 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+
+class ExplorationGpsDisabledCard extends StatelessWidget {
+  const ExplorationGpsDisabledCard({
+    super.key,
+    required this.onEnableGpsTap,
+    required this.onSettingsTap,
+    required this.onRecommendationTap,
+    this.totalDestinationsCount = 8,
+    this.showBottomPill = true,
+  });
+
+  final VoidCallback onEnableGpsTap;
+  final VoidCallback onSettingsTap;
+  final VoidCallback onRecommendationTap;
+  final int totalDestinationsCount;
+  final bool showBottomPill;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          constraints: const BoxConstraints(maxWidth: 340),
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.slateBorder),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.shadowMedium,
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 68,
+                height: 68,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: const BoxDecoration(
+                        color: AppColors.errorRedPastel,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.location_off_rounded,
+                          size: 32,
+                          color: AppColors.badgeRed,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: const BoxDecoration(
+                          color: AppColors.rewardAmberDark,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.bolt_rounded,
+                            size: 14,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Lokasi Dinonaktifkan',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text.rich(
+                TextSpan(
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.slateTextMedium,
+                    height: 1.45,
+                  ),
+                  children: [
+                    const TextSpan(
+                      text:
+                          'Aktifkan sensor GPS untuk membuka rute rahasia, klaim ',
+                    ),
+                    TextSpan(
+                      text: '+150 XP',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.rewardAmberText,
+                      ),
+                    ),
+                    const TextSpan(
+                      text: ' waypoint terdekat, dan radar jelajah secara otomatis.',
+                    ),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: ElevatedButton.icon(
+                  key: const ValueKey('gps-disabled-enable-button'),
+                  onPressed: onEnableGpsTap,
+                  icon: const Icon(
+                    Icons.navigation_rounded,
+                    size: 16,
+                    color: AppColors.cardWhite,
+                  ),
+                  label: Text(
+                    'Aktifkan Lokasi Sekarang',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.cardWhite,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 0,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                key: const ValueKey('gps-disabled-settings-button'),
+                onTap: onSettingsTap,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.settings_outlined,
+                        size: 15,
+                        color: AppColors.slateTextMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Atur manual di Pengaturan',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextMuted,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        GestureDetector(
+          key: const ValueKey('recommendation-borobudur-pill'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onRecommendationTap,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 340),
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.slateBorder),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadowLight,
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.near_me_rounded,
+                  size: 14,
+                  color: AppColors.brandBlue,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Lihat Rekomendasi di Borobudur',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.slateTextDark,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16,
+                  color: AppColors.slateTextDark,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (showBottomPill) ...[
+          const SizedBox(height: 16),
+          Container(
+            key: const ValueKey('gps-disabled-bottom-pill'),
+            constraints: const BoxConstraints(maxWidth: 340),
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppColors.slateBorder),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadowLight,
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.travel_explore_rounded,
+                  size: 20,
+                  color: AppColors.brandBlue,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '$totalDestinationsCount destinasi tersimpan di Magelang',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.slateTextDark,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: const BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.keyboard_arrow_up_rounded,
+                      size: 18,
+                      color: AppColors.brandBlueDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
