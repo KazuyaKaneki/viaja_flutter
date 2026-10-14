@@ -23,7 +23,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
     final isTwoColumn = state.galleryLayoutMode == GalleryLayoutMode.twoColumn;
 
     final displayedPhotos = state.photos.where((p) {
-      if (state.selectedPhotoFilter == 'Semua Foto (312)' ||
+      if (state.selectedPhotoFilter.startsWith('Semua') ||
           state.selectedPhotoFilter == 'Semua') {
         return true;
       }
@@ -332,21 +332,25 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                         viewModel.setSelectedPhotoFilter(category);
                       },
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 'Semua Foto (312)',
-                          child: Text('Semua Foto'),
+                        PopupMenuItem(
+                          value: 'Semua',
+                          child: Text('Semua Foto (${state.photos.length})'),
                         ),
                         const PopupMenuItem(
-                          value: 'Destinasi & Candi',
-                          child: Text('Destinasi & Candi'),
+                          value: 'Gunung & Alam',
+                          child: Text('Gunung & Alam'),
                         ),
                         const PopupMenuItem(
-                          value: 'Gunung & Trekking',
-                          child: Text('Gunung & Trekking'),
+                          value: 'Wisata Budaya',
+                          child: Text('Wisata Budaya'),
                         ),
                         const PopupMenuItem(
-                          value: 'Sunset/Sunrise',
-                          child: Text('Sunset/Sunrise'),
+                          value: 'Bahari',
+                          child: Text('Bahari'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'Kuliner',
+                          child: Text('Kuliner'),
                         ),
                       ],
                       child: Container(

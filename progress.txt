@@ -4,14 +4,73 @@
 COMPLETED
 
 ## Last Updated
-2026-10-14 11:47:00
-2026-10-14 01:36:12
+2026-10-15 02:33:45
 
 ## Current Task
-Modul Peta Explorasi (Exploration Map) — PENCEGAHAN SHEET PRATINJAU DI MODE DAFTAR, TOMBOL FAVORIT PADA KARTU TERDEKAT, DAN ALGORITMA PEMUNCULAN SHEET DENGAN PIL LIHAT DESTINASI TERDEKAT (TOGGLE NAVBAR) — SELESAI
-Resolusi konflik merge antara `bugfixes/bottomnav` dan `origin/main` pada `progress.txt` — Selesai
+Mengganti foto dataran tinggi pojok kiri bawah dengan aset foto nyata dan menghapus duplikasi teks Versi 1.1.1 pada Profil Kontributor.
 
 ## Completed
+- Mengganti aset foto dataran tinggi (kartu pojok kiri bawah, `photo-10`) di `ProfileRepository` dari gambar vektor ilustrasi `mountain-welcome.png` menjadi foto pemandangan alam nyata beresolusi tinggi `assets/images/feeds/feed_danau_toba.png`.
+- Menghapus teks duplikat `Versi 1.1.1 • Viaja!` di bagian paling bawah halaman Profil Kontributor (`ContributorProfileView`), menyisakan satu tampilan versi yang rapi di dalam `ProfileAccountSection`.
+- Memperbarui aset default di `ContributorDestinationFormView` dan `ContributorEventFormView` agar memakai foto riil `feed_danau_toba.png`.
+- Memverifikasi 21 unit & widget tests di `test/profile_test.dart` (21/21 passed).
+- Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+- Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode.
+- Menyelesaikan perataan alignment tombol '+ Foto Spot' di `ContributorDestinationFormView` Langkah 1:
+  - Mengubah alignment baris horizontal thumbnail foto menjadi `crossAxisAlignment: CrossAxisAlignment.start`.
+  - Menyamakan dimensi pembungkus `_buildAddPhotoBox` dengan `Column(children: [ container 72x72, SizedBox(height: 18) ])` sehingga border atas dan bawah kotak tepat sejajar piksel dengan thumbnail foto yang memiliki teks judul spot di bawahnya.
+- Menyesuaikan seluruh filter & kategori di modul profil dengan kategori Search:
+  - Mengganti seluruh filter lama (`Destinasi & Candi`, `Gunung & Trekking`, `Sunset/Sunrise`) menjadi 4 kategori modul Search: `Gunung & Alam`, `Wisata Budaya`, `Bahari`, dan `Kuliner`.
+  - Mengubah chip filter pertama menjadi dinamis `'Semua Foto (${photos.length})'` sehingga angka di dalam kurung mengikuti jumlah riil foto yang diunggah/ada secara otomatis.
+  - Memperbarui `ProfileGalleryPreview` dan `GalleryView` untuk memfilter foto berdasarkan 4 kategori baru serta mendukung seleksi dinamis `Semua Foto (N)`.
+  - Memperbarui `ProfileRepository` dengan 20 foto fisik valid beresolusi tinggi (5 foto per kategori: 5 Gunung & Alam, 5 Wisata Budaya, 5 Bahari, 5 Kuliner), termasuk integrasi `kotatuasemarang.jpg` dan `curuglawe.jpg`.
+  - Menjaga konstrain pengujian agar hanya ada tepat 1 foto Borobudur di galeri (`Borobudur Sunrise`).
+  - Menyelaraskan `userProfile.photosCount` secara dinamis dengan `_photos.length` (20).
+- Memverifikasi unit dan widget tests di `test/profile_test.dart` (21/21 passed).
+- Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+- Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode.
+- Menyelaraskan seluruh aset foto galeri dengan file gambar fisik yang valid di disk:
+  - Mengintegrasikan aset baru pengguna `assets/images/curuglawe.jpg` (140 KB) ke dalam kategori Gunung & Trekking.
+  - Mengintegrasikan aset baru pengguna `assets/images/kotatuasemarang.jpg` (109 KB) ke dalam kategori Destinasi & Candi.
+  - Mengganti jalur aset yang tidak ada di disk (`dieng_plateau_hd.jpg` dan `bromo_hd.jpg`) dengan aset riil `mountain-welcome.png`, `destination_kawah_ijen.png`, `destination_pantai_pink.png`, dan `foto_gallery_1.png`.
+  - Memastikan setiap kategori filter (`Gunung & Trekking`, `Destinasi & Candi`, `Sunset/Sunrise`, `Semua Foto`) memiliki 5 foto lengkap beresolusi tinggi sehingga semua thumbnail terisi foto asli tanpa kartu abu-abu/placeholder.
+  - Memperbarui daftar aset pada dialog tambah foto spot rute di `ContributorDestinationFormView`.
+  - Menambahkan test baru di `test/profile_test.dart` (21/21 tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+- Menyelesaikan 4 perbaikan berdasarkan tangkapan layar review user (SS 1 - SS 4):
+  - SS 1: Mengubah foto spot di `ContributorDestinationFormView` Langkah 1 menjadi dinamis (`_photoSpots`), counter dinamis `${_photoSpots.length} foto`, tombol hapus (delete) foto spot yang berfungsi, dan kotak `+ Foto Spot` yang membuka modal dialog untuk memilih foto destinasi serta memberi label spot baru.
+  - SS 2: Menghapus duplikasi tanda plus pada tombol Buat Event di `ContributorMyEventsView` dengan mengubah label menjadi `'Buat Event & Ekspedisi Baru'`, menyisakan tepat satu ikon plus lingkaran di kiri tombol.
+  - SS 3: Memperbaiki alignment tanda panah pada tombol navigasi bawah `ContributorDestinationFormView` (`_buildNavigationButtons`) dengan mengganti panah unicode `←` dan `→` menjadi widget `Icon(Icons.arrow_back_rounded)` dan `Icon(Icons.arrow_forward_rounded)` di dalam `Row` yang sejajar tengah secara optik dan vertikal dengan teks tombol.
+  - SS 4: Mengaktifkan pemfilteran reaktif foto petualangan pada widget `ProfileGalleryPreview` berdasarkan kategori chip aktif (`Destinasi & Candi`, `Gunung & Trekking`, `Sunset/Sunrise`, `Semua Foto (312)`), serta melengkapi foto dummy di `ProfileRepository` agar setiap kategori memiliki foto yang representatif.
+  - Menambahkan 4 widget test baru di `test/profile_test.dart` (20/20 test lulus).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+- Modul Profil Kontributor (`lib/features/profile/`):
+  - Mengimplementasikan deteksi peran kontributor melalui properti immutable `isContributor` (default: `false`) pada `UserProfile` dan dukungan opsional via parameter `ProfileMainView(isContributor: ...)`.
+  - Mengembangkan Domain Models kontributor: `ContributorDestination`, `ContributorEvent`, `ContributorMissionVerification`, `ContributorParticipant`, `ContributorPoi`, dan enum terkait di `lib/features/profile/domain/models/contributor_models.dart`.
+  - Mengembangkan `ContributorRepository` dengan data simulasi realistis dan operasi CRUD lengkap di `lib/features/profile/data/repositories/contributor_repository.dart`.
+  - Mengembangkan Riverpod Notifier `ContributorViewModel` dan provider `contributorViewModelProvider` di `lib/features/profile/presentation/view_models/contributor_view_model.dart`.
+  - Mengembangkan seluruh widget modular Profil Kontributor di `lib/features/profile/presentation/widgets/`:
+    - `ContributorCreatorSection` (Pusat Kreator & Ekspedisi dengan tombol + Destinasi, + Buat Event, dan + Buat Misi)
+    - `ContributorContentManagementSection` (Manajemen Konten Saya dengan item Destinasi Saya, Event & Ekspedisi, dan Misi & Tantangan beserta badge hitungan)
+    - `ContributorRouteSettingsSheet` (Pengaturan & Opsi Rute bottom sheet)
+    - `ContributorDeleteDialog` (Dialog konfirmasi hapus permanen rute/destinasi)
+    - `ContributorSuccessSheet` (Modal bottom sheet sukses aksi yang dapat digunakan ulang)
+  - Mengembangkan seluruh tampilan (views) alur Profil Kontributor di `lib/features/profile/presentation/views/`:
+    - `ContributorProfileView` (Tampilan utama Profil Kontributor sesuai `Profil.png`)
+    - `ContributorMyDestinationsView` (Destinasi Saya sesuai `Profil-1.png` dengan metrik, pencarian, filter status, dan kartu rute)
+    - `ContributorDestinationFormView` (Wizard 3 langkah pembuatan destinasi sesuai `Profil-2.png`, `Profil-3.png`, `Profil-10.png`, dan `Profil-8.png`)
+    - `ContributorGpsManageView` (Kelola titik GPS & waypoint sesuai `Profil-4.png`)
+    - `ContributorMyEventsView` (Event & Ekspedisi Jelajah sesuai `Event dan ekspedisi jelajah.png`)
+    - `ContributorEventFormView` (Buat Event & Ekspedisi sesuai `Event dan ekspedisi jelajah-1.png`)
+    - `ContributorEditScheduleView` (Edit Jadwal & Detail Trip sesuai `Profil-5.png`)
+    - `ContributorManageParticipantsView` (Kelola Peserta sesuai `Profil-6.png`)
+    - `ContributorMyMissionsView` (Misi & Tantangan Jelajah sesuai `Profil-7.png` dengan aksi verifikasi dan penolakan)
+  - Menambahkan switch pengujian peran akun kontributor pada `ProfileEditView`.
+  - Memverifikasi kepatuhan penuh: 100% kode murni Dart/Flutter, 0 file di luar `lib/features/profile/` yang diubah, 0 komentar kode, 0 raw color literals, touch target >= 48x48.
+  - Memverifikasi static analysis: 0 issues (`flutter analyze --no-pub`).
+  - Memverifikasi unit dan widget tests modul profil lulus.
 - Modul Profile (`lib/features/profile/`):
   - Created complete Profile Module covering all 16 target frames from `docs/figma/Profile-Module/`.
   - Implemented immutable Domain Models (`UserProfile`, `ProfileBadge`, `ProfilePhoto`, `FollowerUser`, enums) without `freezed` in `lib/features/profile/domain/models/profile_models.dart`.
@@ -64,8 +123,7 @@ Resolusi konflik merge antara `bugfixes/bottomnav` dan `origin/main` pada `progr
 - Menyelesaikan 4 butir perbaikan Tahap B1.2 dan 14 butir perbaikan Tahap B1.1.
 
 ## In Progress
-- Selesai untuk resolusi konflik merge progress.txt.
-- Tidak ada. Seluruh 3 fitur dan pengujian selesai.
+- Tidak ada. Seluruh tugas selesai.
 
 ## Remaining
 - Sesi refactoring terpisah: Rename class, enum, variabel, dan file (`StampButton` -> `LikeButton`, `DailyMissionType.stamp` -> `like`, `stamp_button.dart` -> `like_button.dart`).
@@ -76,6 +134,11 @@ Resolusi konflik merge antara `bugfixes/bottomnav` dan `origin/main` pada `progr
 - Mengubah wrapping `body` di `MainNavigationScaffold` agar Home menggunakan `SafeArea(bottom: false, child: currentBody)` dan Hub Misi (yang sudah memiliki Scaffold & AppBar sendiri) langsung memakai `currentBody` tanpa `SafeArea(bottom: true)`, sehingga konten mengalir penuh ke bawah layar di balik floating navbar.
 - Menyelaraskan Scaffold `backgroundColor` di `MainNavigationScaffold` menjadi `AppColors.pageBackground` agar konsisten dengan tema halaman dan tidak memunculkan blok putih solid di belakang navbar.
 - Touch target 50 × 50 px dipertahankan di lapisan atas `Row` pada `Stack` agar responsivitas sentuhan dan efek ripple tetap optimal.
+- Deteksi akun kontributor diimplementasikan melalui `UserProfile.isContributor` (default: `false`) dan parameter opsional `ProfileMainView(isContributor: ...)` sehingga profil reguler tidak berubah sama sekali dan aman tanpa regresi.
+- Tombol "+ Buat Misi" pada Creator Section terhubung langsung ke `ContributorMyMissionsView` (`Profil-7.png`) sesuai arahan pengguna.
+- Ikon person pada AppBar Profil Kontributor bersifat dekoratif/statis sesuai arahan pengguna.
+- Tersedia switch peran kontributor pada `ProfileEditView` untuk mempermudah verifikasi dan pengujian manual oleh pengguna.
+- Seluruh 14 file baru dan 3 file yang diubah dalam modul profil adalah 100% kode Dart/Flutter murni, tanpa kode komentar, tanpa raw color literals, dan memenuhi touch target minimal 48x48.
 - Reused existing high-resolution assets in `assets/images/` and `assets/images/search/` without modifying `pubspec.yaml`.
 - Strictly isolated all implementation code to `lib/features/profile/`.
 - Mempertahankan seluruh riwayat pekerjaan dari kedua cabang (`bugfixes/bottomnav` dan `origin/main`) dalam urutan kronologis yang akurat.
@@ -93,12 +156,118 @@ Resolusi konflik merge antara `bugfixes/bottomnav` dan `origin/main` pada `progr
 - Peta Figma dikonfirmasi bergaya Google Maps berlabel jalan & POI (bukan vektor abu minimalis).
 
 ## Issues / Blockers
-- Tidak ada. Seluruh 219 unit & widget tests lulus (219/219 passed), zero analyzer warnings, zero komentar kode, zero raw color literals.
+- Tidak ada. Seluruh pengujian dan static analysis lulus tanpa issue (0 issues pada `flutter analyze --no-pub`).
 
 ## Next Step
-Menunggu arahan atau review dari user untuk langkah selanjutnya.
+Menunggu review dan arahan dari pengguna.
 
 ## Progress History
+
+### 2026-10-15 02:33:45
+- Menyelesaikan penggantian foto dataran tinggi dan penghapusan duplikasi teks versi pada profil kontributor:
+  - Mengganti path gambar kartu foto dataran tinggi pojok kiri bawah (`photo-10`) di `ProfileRepository` dari gambar ilustrasi `mountain-welcome.png` ke foto pemandangan nyata beresolusi tinggi `assets/images/feeds/feed_danau_toba.png`.
+  - Menghapus duplikasi teks `Versi 1.1.1 • Viaja!` di bagian paling bawah `ContributorProfileView` sehingga footer hanya tampil satu kali dengan rapi.
+  - Memperbarui daftar aset default di form kontributor (`ContributorDestinationFormView` & `ContributorEventFormView`) menggunakan `feed_danau_toba.png`.
+  - Menjalankan 21 unit & widget tests di `test/profile_test.dart` (21/21 passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-15 02:33:45] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-15 02:22:15
+- Menyelesaikan perataan alignment tombol '+ Foto Spot' dan penyesuaian filter kategori galeri profil dengan modul search:
+  - Meratakan alignment vertikal `+ Foto Spot` dengan thumbnail foto spot di `ContributorDestinationFormView` Langkah 1 (`crossAxisAlignment: CrossAxisAlignment.start` dan `Column` dengan total tinggi identik 90 px).
+  - Mengubah seluruh kategori filter galeri di `ProfileGalleryPreview` dan `GalleryView` menjadi: `Gunung & Alam`, `Wisata Budaya`, `Bahari`, dan `Kuliner`.
+  - Mengubah label filter pertama menjadi dinamis `'Semua Foto (${photos.length})'` sehingga angka di dalam tanda kurung merefleksikan jumlah fisik riil foto yang diunggah/tersedia.
+  - Memperbarui 20 data foto di `ProfileRepository` (masing-masing 5 foto per kategori) menggunakan gambar lokal beresolusi tinggi (`curuglawe.jpg`, `kotatuasemarang.jpg`, `mountain-welcome.png`, dll.) dengan tepat 1 foto Candi Borobudur (`Borobudur Sunrise`).
+  - Menyelaraskan `photosCount` pada `UserProfile` secara dinamis dengan panjang list `_photos` (20 foto).
+  - Menjalankan 21 unit & widget tests di `test/profile_test.dart` (21/21 tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode yang dibuat/diubah.
+[2026-10-15 02:22:15] Remove all code comments — COMPLETED
+Files modified: 6
+Comments removed: 0
+
+### 2026-10-15 01:55:30
+- Menyelesaikan integrasi aset foto baru dan eliminasi seluruh gambar placeholder/kosong:
+  - Mengintegrasikan `assets/images/curuglawe.jpg` (Jalur Trekking Curug Lawe) ke kategori Gunung & Trekking.
+  - Mengintegrasikan `assets/images/kotatuasemarang.jpg` (Kawasan Cagar Budaya Kota Tua Semarang) ke kategori Destinasi & Candi.
+  - Mengganti seluruh path yang tidak ada di disk dengan gambar nyata (`mountain-welcome.png`, `destination_kawah_ijen.png`, `destination_pantai_pink.png`, `foto_gallery_1.png`).
+  - Menjadikan setiap kategori (`Gunung & Trekking`, `Destinasi & Candi`, `Sunset/Sunrise`, `Semua Foto`) memiliki 5 foto lengkap beresolusi tinggi, menghilangkan seluruh kartu abu-abu/placeholder.
+  - Menyelaraskan daftar aset pemilih foto spot rute di `ContributorDestinationFormView`.
+  - Menambahkan test verifikasi di `test/profile_test.dart` (21/21 tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-15 01:55:30] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-15 01:40:00
+- Menyelesaikan 4 perbaikan Profil Kontributor dan Galeri Profil (SS 1–SS 4):
+  - SS 1: Mengubah foto spot di `ContributorDestinationFormView` menjadi dinamis, counter `${_photoSpots.length} foto`, fungsionalitas hapus foto spot, dan aksi `+ Foto Spot` yang memunculkan bottom sheet pemilihan aset foto destinasi dan label spot.
+  - SS 2: Menghapus duplikasi tanda plus pada tombol Buat Event di `ContributorMyEventsView` dengan mengubah label teks menjadi `'Buat Event & Ekspedisi Baru'`.
+  - SS 3: Meratakan posisi panah tombol navigasi bawah `ContributorDestinationFormView` dengan mengganti unicode arrow menjadi widget `Icon(Icons.arrow_back_rounded)` dan `Icon(Icons.arrow_forward_rounded)` di dalam `Row(crossAxisAlignment: CrossAxisAlignment.center)`.
+  - SS 4: Mengaktifkan pemfilteran reaktif pada widget `ProfileGalleryPreview` berdasarkan `selectedFilter` dan menambahkan variasi foto dummy di `ProfileRepository` untuk masing-masing kategori filter.
+  - Menambahkan 4 widget tests baru di `test/profile_test.dart` (20/20 tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode.
+  - Memverifikasi 0 file di luar `lib/features/profile/` yang diubah (kecuali file test profil).
+[2026-10-15 01:40:00] Remove all code comments — COMPLETED
+Files modified: 5
+Comments removed: 0
+
+### 2026-10-15 01:17:00
+- Menyelesaikan perbaikan Profil Kontributor berdasarkan tangkapan layar user (SS 1, SS 2, SS 3):
+  - SS 1: Menyelaraskan data dummy event di `ContributorRepository` dengan aset destinasi nyata di `assets/images/` (`destination_borobudur.png` & `destination_curug_lawe.png`) beserta info lokasi, meeting point, dan judul trip yang realistis.
+  - SS 2: Mengembangkan widget `ContributorRouteMapWidget` dengan OpenStreetMap (`FlutterMap` + `TileLayer` + `PolylineLayer` + `MarkerLayer`) menggantikan peta statis, mengimplementasikan tombol interaktif Up/Down untuk menukar urutan koordinat POI secara dinamis, dan menambahkan dialog aksi tambah titik koordinat baru.
+  - SS 3: Memperbaiki bug `RIGHT OVERFLOWED BY 32 PIXELS` pada overlay foto kartu destinasi di `ContributorMyDestinationsView` menggunakan `Flexible` dan `TextOverflow.ellipsis`.
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode yang dibuat/diubah.
+  - Memverifikasi seluruh pengujian profil lulus (6/6 passed).
+  - Memverifikasi tidak ada file di luar `lib/features/profile/` yang disentuh.
+[2026-10-15 01:17:00] Remove all code comments — COMPLETED
+Files modified: 5
+Comments removed: 0
+
+### 2026-10-15 00:48:00
+- Menyelesaikan implementasi Modul Profil Kontributor (`lib/features/profile/`):
+  - Mengembangkan model domain kontributor di `domain/models/contributor_models.dart`.
+  - Mengembangkan repositori data `ContributorRepository` di `data/repositories/contributor_repository.dart`.
+  - Mengembangkan Riverpod Notifier `ContributorViewModel` di `presentation/view_models/contributor_view_model.dart`.
+  - Mengembangkan 5 komponen widget: `ContributorCreatorSection`, `ContributorContentManagementSection`, `ContributorRouteSettingsSheet`, `ContributorDeleteDialog`, dan `ContributorSuccessSheet`.
+  - Mengembangkan 9 tampilan alur: `ContributorProfileView`, `ContributorMyDestinationsView`, `ContributorDestinationFormView`, `ContributorGpsManageView`, `ContributorMyEventsView`, `ContributorEventFormView`, `ContributorEditScheduleView`, `ContributorManageParticipantsView`, `ContributorMyMissionsView`.
+  - Mengintegrasikan percabangan tampilan pada `ProfileMainView` berdasarkan status peran `isContributor`.
+  - Menambahkan switch peran akun kontributor pada `ProfileEditView` untuk pengujian manual.
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode yang dibuat/diubah.
+  - Memverifikasi tidak ada file di luar `lib/features/profile/` yang diubah.
+  - Memverifikasi `progress.txt` tidak memuat informasi akun atau keamanan sensitif.
+[2026-10-15 00:48:00] Remove all code comments — COMPLETED
+Files modified: 17
+Comments removed: 0
+
+### 2026-10-14 12:47:30
+- Mengaktifkan interaksi navigasi tombol Profile pada bottom navigation bar:
+  - Mengubah `onTap: null` menjadi `onTap: () => viewModel.setNavIndex(4)` pada item Profile di `lib/features/home/presentation/views/main_navigation_scaffold.dart`.
+  - Memverifikasi perpindahan tab index 4 me-render `ProfileMainView` dengan benar.
+  - Memverifikasi indikator animasi slide dan status ikon aktif berpindah ke tombol Profile.
+  - Memverifikasi tab lain (Home, Peta, Hub Misi, Feeds) tetap berfungsi normal tanpa regresi.
+  - Memverifikasi static analysis: 0 issues (`flutter analyze --no-pub`).
+[2026-10-14 12:47:30] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-14 12:34:34
+- Menyelesaikan perbaikan error baris 39 pada `lib/features/home/presentation/views/main_navigation_scaffold.dart`:
+  - Menambahkan baris import `import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';` sesuai persetujuan pengguna.
+  - Memverifikasi constructor `ProfileMainView` sudah `const` (`const ProfileMainView({super.key, this.enableInteractiveDetails = true})`) dengan semua field `final`.
+  - Memverifikasi static analysis: 0 issues (`flutter analyze --no-pub`).
+  - Memverifikasi zero code comments dan zero direct color literals.
+[2026-10-14 12:34:34] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
 
 ### 2026-10-14 01:36:12
 - Menyelesaikan 3 Permintaan Perubahan User (Sheet Pratinjau G4 di Mode Daftar, Favorit pada Kartu Terdekat, Pil Melayang & Toggle Navbar):

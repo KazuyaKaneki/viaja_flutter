@@ -19,6 +19,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
   String _selectedDomicile = 'Kota Semarang';
+  late bool _isContributor;
 
   final List<String> _domicileOptions = const [
     'Kota Semarang',
@@ -40,6 +41,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     _emailController = TextEditingController(text: profile.email);
     _phoneController = TextEditingController(text: profile.phone);
     _selectedDomicile = profile.domicile;
+    _isContributor = profile.isContributor;
   }
 
   @override
@@ -354,6 +356,70 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.pageBackground,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.slateBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: _isContributor
+                                  ? AppColors.brandBluePastel
+                                  : AppColors.slateDivider,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              Icons.verified_user_rounded,
+                              size: 20,
+                              color: _isContributor
+                                  ? AppColors.brandBlue
+                                  : AppColors.slateTextLight,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Peran Akun Kontributor',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.slateTextDark,
+                                  ),
+                                ),
+                                Text(
+                                  'Akses Pusat Kreator & Manajemen Konten',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10,
+                                    color: AppColors.slateTextMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: _isContributor,
+                            activeThumbColor: AppColors.brandBlue,
+                            activeTrackColor: AppColors.brandBluePastel,
+                            onChanged: (val) {
+                              setState(() => _isContributor = val);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 28),
                     SizedBox(
                       width: double.infinity,
@@ -369,6 +435,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                   email: _emailController.text.trim(),
                                   phone: _phoneController.text.trim(),
                                   domicile: _selectedDomicile,
+                                  isContributor: _isContributor,
                                 );
                                 final success = await ref
                                     .read(profileViewModelProvider.notifier)

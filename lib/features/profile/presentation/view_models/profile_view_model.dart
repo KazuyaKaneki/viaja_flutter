@@ -33,7 +33,7 @@ class ProfileState {
     this.selectedBadgeCategory = BadgeCategory.all,
     this.selectedBadgeStatusFilter = 'Semua',
     this.galleryLayoutMode = GalleryLayoutMode.twoColumn,
-    this.selectedPhotoFilter = 'Semua Foto (312)',
+    this.selectedPhotoFilter = 'Semua',
     this.selectedSort = 'Terbaru',
     this.activeFollowTab = FollowTab.following,
     this.searchQuery = '',
