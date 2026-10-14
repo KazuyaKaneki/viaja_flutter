@@ -6,6 +6,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 
 class FeedStoryView extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -33,9 +34,12 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     _progressController = AnimationController(
       vsync: this,
       duration: _slideDuration,
-    )
-      ..addStatusListener(_onProgressStatus)
-      ..forward();
+    )..addStatusListener(_onProgressStatus);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _markCurrentUserViewed();
+      _progressController.forward();
+    });
   }
 
   @override
@@ -46,6 +50,17 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     super.dispose();
   }
 
+  double _dragDistance = 0;
+
+  void _markCurrentUserViewed() {
+    final stories = ref.read(feedsViewModelProvider.select((s) => s.stories));
+    if (stories.isEmpty) return;
+    final safeIndex = _currentUserIndex.clamp(0, stories.length - 1);
+    ref
+        .read(feedsViewModelProvider.notifier)
+        .markStoryAsViewed(stories[safeIndex].userId);
+  }
+
   void _onProgressStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       final stories =
@@ -54,15 +69,21 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     }
   }
 
-  void _goToUser(int userIndex, List<FeedStory> stories) {
+  void _goToUser(int userIndex, List<FeedStory> stories,
+      {bool startAtEnd = false}) {
     if (userIndex < 0 || userIndex >= stories.length) {
+      _progressController.stop();
       Navigator.of(context).maybePop();
       return;
     }
     setState(() {
       _currentUserIndex = userIndex;
-      _currentSlideIndex = 0;
+      final targetStory = stories[userIndex];
+      _currentSlideIndex = startAtEnd
+          ? (targetStory.items.isNotEmpty ? targetStory.items.length - 1 : 0)
+          : 0;
     });
+    _markCurrentUserViewed();
     _progressController
       ..reset()
       ..forward();
@@ -71,7 +92,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
   void _nextSlide(List<FeedStory> stories) {
     if (stories.isEmpty) return;
     final story = stories[_currentUserIndex];
-    if (_currentSlideIndex < story.slideCount - 1) {
+    if (_currentSlideIndex < story.items.length - 1) {
       setState(() => _currentSlideIndex++);
       _progressController
         ..reset()
@@ -90,8 +111,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
         ..forward();
     } else {
       if (_currentUserIndex > 0) {
-        _goToUser(_currentUserIndex - 1, stories);
+        _goToUser(_currentUserIndex - 1, stories, startAtEnd: true);
       } else {
+        _progressController.stop();
         Navigator.of(context).maybePop();
       }
     }
@@ -109,6 +131,13 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
 
     final safeIndex = _currentUserIndex.clamp(0, stories.length - 1);
     final story = stories[safeIndex];
+    final currentItem = story.items.isNotEmpty
+        ? story.items[_currentSlideIndex.clamp(0, story.items.length - 1)]
+        : const FeedStoryItem(
+            id: '',
+            imagePath: 'assets/images/feeds/story_background.png',
+            caption: '',
+          );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -121,97 +150,117 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
       child: Scaffold(
         backgroundColor: AppColors.black,
         resizeToAvoidBottomInset: true,
-        body: GestureDetector(
-          onTapUp: (details) {
-            final width = MediaQuery.sizeOf(context).width;
-            if (details.globalPosition.dx < width / 3) {
-              _previousSlide(stories);
-            } else {
-              _nextSlide(stories);
-            }
-          },
-          onHorizontalDragEnd: (details) {
-            final velocity = details.primaryVelocity ?? 0.0;
-            if (velocity < -200) {
-              _goToUser(_currentUserIndex + 1, stories);
-            } else if (velocity > 200) {
-              _goToUser(_currentUserIndex - 1, stories);
-            }
-          },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: Image.asset(
-                  story.imagePath,
-                  key: ValueKey('${story.id}_$_currentSlideIndex'),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    color: AppColors.brandBlueDark,
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.landscape_rounded,
-                      color: AppColors.cardWhite,
-                      size: 64,
-                    ),
-                  ),
-                ),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppColors.black,
-                      AppColors.transparent,
-                      AppColors.black,
-                    ],
-                    stops: [0.0, 0.35, 1.0],
-                  ),
-                ),
-              ),
-              SafeArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                      child: Column(
-                        children: [
-                          _ProgressBarRow(
-                            slideCount: story.slideCount,
-                            currentSlideIndex: _currentSlideIndex,
-                            progressController: _progressController,
-                            onTapSlide: (i) {
-                              setState(() => _currentSlideIndex = i);
-                              _progressController
-                                ..reset()
-                                ..forward();
-                            },
-                          ),
-                          const SizedBox(height: 10),
-                          _StoryHeader(
-                            story: story,
-                            onClose: () => Navigator.of(context).maybePop(),
-                          ),
-                        ],
+        body: Listener(
+          onPointerDown: (_) => _progressController.stop(),
+          onPointerUp: (_) => _progressController.forward(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) {
+              final width = MediaQuery.sizeOf(context).width;
+              if (details.globalPosition.dx < width / 3) {
+                _previousSlide(stories);
+              } else {
+                _nextSlide(stories);
+              }
+            },
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0.0;
+              if (velocity < -200) {
+                _goToUser(_currentUserIndex + 1, stories);
+              } else if (velocity > 200) {
+                _goToUser(_currentUserIndex - 1, stories);
+              }
+            },
+            onVerticalDragUpdate: (details) {
+              _dragDistance += details.primaryDelta ?? 0.0;
+            },
+            onVerticalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0.0;
+              if (velocity > 100 || _dragDistance > 100) {
+                _progressController.stop();
+                Navigator.of(context).maybePop();
+              }
+              _dragDistance = 0.0;
+            },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: Image.asset(
+                    currentItem.imagePath,
+                    key: ValueKey('${story.id}_${currentItem.id}'),
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: AppColors.brandBlueDark,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.landscape_rounded,
+                        color: AppColors.cardWhite,
+                        size: 64,
                       ),
                     ),
-                    const Spacer(),
-                    _StoryCaption(story: story),
-                    _StoryReplyBar(
-                      story: story,
-                      replyController: _replyController,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppColors.black,
+                        AppColors.transparent,
+                        AppColors.black,
+                      ],
+                      stops: [0.0, 0.35, 1.0],
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                        child: Column(
+                          children: [
+                            _ProgressBarRow(
+                              slideCount: story.items.length,
+                              currentSlideIndex: _currentSlideIndex,
+                              progressController: _progressController,
+                              onTapSlide: (i) {
+                                setState(() => _currentSlideIndex = i);
+                                _progressController
+                                  ..reset()
+                                  ..forward();
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            _StoryHeader(
+                              story: story,
+                              currentItem: currentItem,
+                              onClose: () {
+                                _progressController.stop();
+                                Navigator.of(context).maybePop();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      _StoryCaption(caption: currentItem.caption),
+                      _StoryReplyBar(
+                        story: story,
+                        replyController: _replyController,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -234,6 +283,8 @@ class _ProgressBarRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (slideCount <= 0) return const SizedBox.shrink();
+
     return Row(
       children: List.generate(slideCount, (i) {
         return Expanded(
@@ -278,9 +329,14 @@ class _ProgressBarRow extends StatelessWidget {
 
 class _StoryHeader extends StatelessWidget {
   final FeedStory story;
+  final FeedStoryItem currentItem;
   final VoidCallback onClose;
 
-  const _StoryHeader({required this.story, required this.onClose});
+  const _StoryHeader({
+    required this.story,
+    required this.currentItem,
+    required this.onClose,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +385,7 @@ class _StoryHeader extends StatelessWidget {
                   ],
                   const SizedBox(width: 6),
                   Text(
-                    story.timeAgo,
+                    currentItem.timeAgo,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       color: AppColors.cardWhite.withValues(alpha: 0.7),
@@ -345,7 +401,7 @@ class _StoryHeader extends StatelessWidget {
                     color: AppColors.cardWhite.withValues(alpha: 0.75),
                   ),
                 ),
-              if (story.location.isNotEmpty)
+              if (currentItem.location.isNotEmpty)
                 Row(
                   children: [
                     const Icon(
@@ -356,7 +412,7 @@ class _StoryHeader extends StatelessWidget {
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(
-                        story.location,
+                        currentItem.location,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
@@ -384,20 +440,20 @@ class _StoryHeader extends StatelessWidget {
 }
 
 class _StoryCaption extends StatelessWidget {
-  final FeedStory story;
+  final String caption;
 
-  const _StoryCaption({required this.story});
+  const _StoryCaption({required this.caption});
 
   @override
   Widget build(BuildContext context) {
-    if (story.caption.isEmpty) return const SizedBox.shrink();
+    if (caption.isEmpty) return const SizedBox.shrink();
 
     final hashtagPattern = RegExp(r'#\w+');
     final spans = <TextSpan>[];
     var offset = 0;
-    for (final match in hashtagPattern.allMatches(story.caption)) {
+    for (final match in hashtagPattern.allMatches(caption)) {
       if (match.start > offset) {
-        spans.add(TextSpan(text: story.caption.substring(offset, match.start)));
+        spans.add(TextSpan(text: caption.substring(offset, match.start)));
       }
       spans.add(
         TextSpan(
@@ -410,8 +466,8 @@ class _StoryCaption extends StatelessWidget {
       );
       offset = match.end;
     }
-    if (offset < story.caption.length) {
-      spans.add(TextSpan(text: story.caption.substring(offset)));
+    if (offset < caption.length) {
+      spans.add(TextSpan(text: caption.substring(offset)));
     }
 
     return Padding(
@@ -478,13 +534,16 @@ class _StoryReplyBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _CircleStoryButton(
-            onPressed: () {},
-            child: const Icon(
-              Icons.approval_outlined,
-              color: AppColors.cardWhite,
-              size: 22,
-            ),
+          StampButton(
+            variant: StampButtonVariant.circular,
+            isStamped: false,
+            minTouchTarget: 44,
+            iconSize: 22,
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Suka terkirim')),
+              );
+            },
           ),
           const SizedBox(width: 8),
           _CircleStoryButton(

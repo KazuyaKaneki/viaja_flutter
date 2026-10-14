@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 final feedsRepositoryProvider =
-    Provider<FeedsRepository>((ref) => const FeedsRepository());
+    Provider<FeedsRepository>((ref) => const MockFeedsRepository());
 
 class FeedsState {
+  final List<FeedUser> users;
   final List<FeedPost> posts;
   final List<FeedStory> stories;
   final List<String> searchHistory;
@@ -20,8 +22,10 @@ class FeedsState {
   final Set<String> savedPostIds;
   final Set<String> followedTravelerIds;
   final Set<String> selectedShareTargetIds;
+  final Set<String> viewedStoryUserIds;
 
   const FeedsState({
+    this.users = const [],
     this.posts = const [],
     this.stories = const [],
     this.searchHistory = const [],
@@ -31,14 +35,16 @@ class FeedsState {
     this.notifications = const [],
     this.commentsByPost = const {},
     this.searchQuery = '',
-    this.followingOnly = true,
+    this.followingOnly = false,
     this.likedPostIds = const {},
     this.savedPostIds = const {},
     this.followedTravelerIds = const {},
     this.selectedShareTargetIds = const {},
+    this.viewedStoryUserIds = const {},
   });
 
   FeedsState copyWith({
+    List<FeedUser>? users,
     List<FeedPost>? posts,
     List<FeedStory>? stories,
     List<String>? searchHistory,
@@ -53,8 +59,10 @@ class FeedsState {
     Set<String>? savedPostIds,
     Set<String>? followedTravelerIds,
     Set<String>? selectedShareTargetIds,
+    Set<String>? viewedStoryUserIds,
   }) {
     return FeedsState(
+      users: users ?? this.users,
       posts: posts ?? this.posts,
       stories: stories ?? this.stories,
       searchHistory: searchHistory ?? this.searchHistory,
@@ -71,6 +79,7 @@ class FeedsState {
       followedTravelerIds: followedTravelerIds ?? this.followedTravelerIds,
       selectedShareTargetIds:
           selectedShareTargetIds ?? this.selectedShareTargetIds,
+      viewedStoryUserIds: viewedStoryUserIds ?? this.viewedStoryUserIds,
     );
   }
 }
@@ -88,6 +97,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
   FeedsState build() {
     _repository = ref.watch(feedsRepositoryProvider);
     return FeedsState(
+      users: _repository.getUsers(),
       posts: _repository.getPosts(),
       stories: _repository.getStories(),
       searchHistory: _repository.getSearchHistory(),
@@ -96,12 +106,25 @@ class FeedsViewModel extends Notifier<FeedsState> {
       popularDestinations: _repository.getPopularDestinations(),
       commentsByPost: _repository.getInitialComments(),
       notifications: _repository.getNotifications(),
+      followingOnly: false,
       followedTravelerIds: const {'rakhuy'},
+      viewedStoryUserIds: const {},
     );
   }
 
   void setFollowingOnly(bool value) {
     state = state.copyWith(followingOnly: value);
+  }
+
+  void setTab({required bool followingOnly}) {
+    setFollowingOnly(followingOnly);
+  }
+
+  void markStoryAsViewed(String userId) {
+    if (state.viewedStoryUserIds.contains(userId)) return;
+    state = state.copyWith(
+      viewedStoryUserIds: {...state.viewedStoryUserIds, userId},
+    );
   }
 
   void setSearchQuery(String value) {
@@ -134,8 +157,26 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   void toggleLike(String postId) {
     final liked = {...state.likedPostIds};
-    if (!liked.add(postId)) liked.remove(postId);
-    state = state.copyWith(likedPostIds: liked);
+    final isCurrentlyLiked = liked.contains(postId);
+    if (isCurrentlyLiked) {
+      liked.remove(postId);
+    } else {
+      liked.add(postId);
+    }
+
+    final updatedPosts = state.posts.map((post) {
+      if (post.id == postId) {
+        return post.copyWith(
+          likesCount: isCurrentlyLiked ? post.likesCount - 1 : post.likesCount + 1,
+        );
+      }
+      return post;
+    }).toList();
+
+    state = state.copyWith(
+      likedPostIds: liked,
+      posts: updatedPosts,
+    );
   }
 
   void toggleSaved(String postId) {
@@ -151,16 +192,34 @@ class FeedsViewModel extends Notifier<FeedsState> {
   }
 
   void addComment(String postId, String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+
+    final userProgress = ref.read(userProgressProvider);
     final comment = FeedComment(
-      author: 'Rakhuy Explorer',
+      id: 'c-user-${DateTime.now().microsecondsSinceEpoch}',
+      authorId: 'kamu',
+      author: 'Kamu',
       avatarPath: 'assets/images/feeds/avatar_user.png',
       timeAgo: 'Baru saja',
-      text: text.trim(),
-      isOwner: true,
+      text: trimmed,
+      level: 'Lvl ${userProgress.level}',
     );
+
     final comments = Map<String, List<FeedComment>>.from(state.commentsByPost);
     comments[postId] = [comment, ...?comments[postId]];
-    state = state.copyWith(commentsByPost: comments);
+
+    final updatedPosts = state.posts.map((post) {
+      if (post.id == postId) {
+        return post.copyWith(commentsCount: post.commentsCount + 1);
+      }
+      return post;
+    }).toList();
+
+    state = state.copyWith(
+      commentsByPost: comments,
+      posts: updatedPosts,
+    );
   }
 
   void toggleShareTarget(String targetId) {

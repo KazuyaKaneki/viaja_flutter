@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class FeedPostCard extends StatelessWidget {
   final FeedPost post;
@@ -54,16 +56,12 @@ class FeedPostCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    _InteractionButton(
-                      icon: isLiked
-                          ? Icons.front_hand_rounded
-                          : Icons.front_hand_outlined,
-                      label: _formatCount(post.likesCount + (isLiked ? 1 : 0)),
-                      color: AppColors.coralAccent,
-                      labelColor: AppColors.slateTextDark,
+                    StampButton(
+                      isStamped: isLiked,
+                      count: post.likesCount,
                       onTap: onLike,
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 8),
                     _InteractionButton(
                       icon: Icons.chat_bubble_outline_rounded,
                       color: AppColors.slateTextMuted,
@@ -147,14 +145,6 @@ class FeedPostCard extends StatelessWidget {
       ),
     );
   }
-
-  String _formatCount(int count) {
-    if (count >= 1000) {
-      final formatted = (count / 1000).toStringAsFixed(1);
-      return '${formatted.endsWith('.0') ? formatted.substring(0, formatted.length - 2) : formatted}k';
-    }
-    return count.toString();
-  }
 }
 
 class _PostAuthor extends StatelessWidget {
@@ -195,22 +185,14 @@ class _PostAuthor extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 5),
-                    Container(
+                    ViajaChip(
+                      label: post.level,
+                      backgroundColor: AppColors.brandBluePastel,
+                      textColor: AppColors.brandBlueDark,
+                      fontSize: 9,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 5,
                         vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        post.level,
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandBlueDark,
-                        ),
                       ),
                     ),
                   ],
@@ -305,36 +287,44 @@ class _PostPhoto extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 10,
-            bottom: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.navyDarkText.withValues(alpha: 0.76),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.emoji_events_rounded,
-                    size: 14,
-                    color: AppColors.rewardAmber,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    post.questLabel.replaceAll('  ', ' '),
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.cardWhite,
+          if (post.completedMission != null)
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: ViajaChip(
+                        icon: Icons.flag_rounded,
+                        iconColor: AppColors.infoCyan,
+                        label: 'Misi Selesai · ${post.completedMission!.name}',
+                        backgroundColor: AppColors.photoOverlayDark,
+                        textColor: AppColors.cardWhite,
+                        fontSize: 10,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    ViajaChip(
+                      label: '+${post.completedMission!.xp} XP',
+                      backgroundColor: AppColors.rewardAmberPastel,
+                      textColor: AppColors.rewardAmberText,
+                      fontSize: 10,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -343,19 +333,15 @@ class _PostPhoto extends StatelessWidget {
 
 class _InteractionButton extends StatelessWidget {
   final IconData icon;
-  final String? label;
   final String? semanticsLabel;
   final Color color;
-  final Color? labelColor;
   final VoidCallback onTap;
 
   const _InteractionButton({
     required this.icon,
     required this.color,
     required this.onTap,
-    this.label,
     this.semanticsLabel,
-    this.labelColor,
   });
 
   @override
@@ -368,23 +354,7 @@ class _InteractionButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: color, size: 21),
-              if (label != null) ...[
-                const SizedBox(width: 5),
-                Text(
-                  label!,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: labelColor ?? color,
-                  ),
-                ),
-              ],
-            ],
-          ),
+          child: Icon(icon, color: color, size: 21),
         ),
       ),
     );

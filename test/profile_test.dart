@@ -356,7 +356,124 @@ void main() {
 
       expect(find.text('Profil'), findsOneWidget);
       expect(find.text('ArkansasPP'), findsOneWidget);
-      expect(find.byIcon(Icons.person), findsOneWidget);
+      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+    });
+
+    testWidgets('ContributorMyEventsView button has single plus icon and exact label',
+        (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ContributorMyEventsView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buat Event & Ekspedisi Baru'), findsOneWidget);
+      expect(find.text('+ Buat Event & Ekspedisi Baru'), findsNothing);
+      expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);
+    });
+
+    testWidgets('ContributorDestinationFormView navigation buttons have centered arrow icons',
+        (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ContributorDestinationFormView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+      expect(find.text('Kembali'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+      expect(find.text('Lanjut: Titik Koordinat GPS'), findsOneWidget);
+    });
+
+    testWidgets('ContributorDestinationFormView photo spots support add and delete',
+        (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ContributorDestinationFormView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 foto'), findsOneWidget);
+      expect(find.text('Sampul Utama'), findsOneWidget);
+      expect(find.text('Pos 1 Lembah'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 foto'), findsOneWidget);
+
+      await tester.tap(find.text('+ Foto Spot'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tambah Foto Spot Rute'), findsOneWidget);
+      await tester.tap(find.text('Tambahkan Foto Spot'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 foto'), findsOneWidget);
+    });
+
+    testWidgets('ProfileGalleryPreview filters photos reactively on category chip tap',
+        (tester) async {
+      String selected = 'Semua Foto (2)';
+      final photos = [
+        const ProfilePhoto(
+          id: 'p1',
+          title: 'Candi',
+          location: 'Magelang',
+          date: '2026',
+          likesCount: 10,
+          imagePath: 'assets/images/destination_borobudur.png',
+          categoryTag: 'Wisata Budaya',
+        ),
+        const ProfilePhoto(
+          id: 'p2',
+          title: 'Gunung',
+          location: 'Dieng',
+          date: '2026',
+          likesCount: 20,
+          imagePath: 'assets/images/search/kawah_ijen_hd.jpg',
+          categoryTag: 'Gunung & Alam',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (ctx, setLocal) {
+                return ProfileGalleryPreview(
+                  photos: photos,
+                  selectedFilter: selected,
+                  onFilterSelected: (newFilter) {
+                    setLocal(() => selected = newFilter);
+                  },
+                  onViewAllTap: () {},
+                  onUploadTap: () {},
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semua Foto (2)'), findsOneWidget);
+      expect(find.text('Gunung & Alam'), findsOneWidget);
+
+      await tester.tap(find.text('Gunung & Alam'));
+      await tester.pumpAndSettle();
+
+      expect(selected, 'Gunung & Alam');
     });
 
     testWidgets('ContributorMyEventsView button has single plus icon and exact label',

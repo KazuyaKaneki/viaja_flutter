@@ -5,11 +5,13 @@ class FeedAvatar extends StatelessWidget {
   final String imagePath;
   final double size;
   final bool showStoryRing;
+  final bool isViewed;
 
   const FeedAvatar({
     required this.imagePath,
     this.size = 38,
     this.showStoryRing = false,
+    this.isViewed = false,
     super.key,
   });
 
@@ -41,11 +43,14 @@ class FeedAvatar extends StatelessWidget {
       width: size + 5,
       height: size + 5,
       padding: const EdgeInsets.all(2.5),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [AppColors.brandBlue, AppColors.infoCyan],
-        ),
+        gradient: isViewed
+            ? null
+            : const LinearGradient(
+                colors: [AppColors.brandBlue, AppColors.infoCyan],
+              ),
+        color: isViewed ? AppColors.slateBorder : null,
       ),
       child: Container(
         padding: const EdgeInsets.all(1.5),

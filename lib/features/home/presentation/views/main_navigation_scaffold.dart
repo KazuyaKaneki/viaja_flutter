@@ -12,9 +12,10 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_main
 import 'package:viaja_app/features/home/presentation/views/home_states/home_missing_permission_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_v2_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
-import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
   const MainNavigationScaffold({super.key});
@@ -23,12 +24,16 @@ class MainNavigationScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final homeState = ref.watch(homeViewModelProvider);
     final homeViewModel = ref.read(homeViewModelProvider.notifier);
+    final hideNavbar = homeState.selectedNavIndex == 1 &&
+        ref.watch(isExplorationNavbarHiddenProvider);
 
     Widget currentBody = const HomeMainView();
-    if (homeState.selectedNavIndex == 2) {
+    if (homeState.selectedNavIndex == 3) {
+      currentBody = const FeedsMainView();
+    } else if (homeState.selectedNavIndex == 2) {
       currentBody = const HubMisiView(showBackButton: false);
     } else if (homeState.selectedNavIndex == 1) {
-      currentBody = const SearchMainView();
+      currentBody = const ExplorationMainView();
     } else if (homeState.selectedNavIndex == 3) {
       currentBody = const FeedsMainView();
     } else if (homeState.selectedNavIndex == 4) {
@@ -52,17 +57,27 @@ class MainNavigationScaffold extends ConsumerWidget {
 
     return Scaffold(
       extendBody: true,
-      backgroundColor: AppColors.cardWhite,
-      body: homeState.selectedNavIndex == 1 ||
-              homeState.selectedNavIndex == 3 ||
-              homeState.selectedNavIndex == 4
-          ? currentBody
-          : SafeArea(child: currentBody),
-      floatingActionButton: (DemoConfig.isDemoMenuVisible &&
-              homeState.selectedNavIndex == 0)
+      backgroundColor: AppColors.pageBackground,
+      body: homeState.selectedNavIndex == 0
+          ? SafeArea(bottom: false, child: currentBody)
+          : currentBody,
+      floatingActionButton:
+          (DemoConfig.isDemoMenuVisible && homeState.selectedNavIndex == 0)
           ? _buildStateSwitcher(context, ref, homeState, homeViewModel)
           : null,
-      bottomNavigationBar: _buildBottomNavbar(homeState, homeViewModel),
+      bottomNavigationBar: IgnorePointer(
+        ignoring: hideNavbar,
+        child: AnimatedSlide(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOutCubic,
+          offset: hideNavbar ? const Offset(0, 1.5) : Offset.zero,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: hideNavbar ? 0.0 : 1.0,
+            child: _buildBottomNavbar(homeState, homeViewModel),
+          ),
+        ),
+      ),
     );
   }
 
@@ -190,7 +205,7 @@ class MainNavigationScaffold extends ConsumerWidget {
           color: AppColors.slateTextDark.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(16),
           boxShadow: const [
-             BoxShadow(
+            BoxShadow(
               color: AppColors.shadowMedium,
               blurRadius: 6,
               offset: Offset(0, 2),
@@ -200,7 +215,11 @@ class MainNavigationScaffold extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.layers_rounded, color: AppColors.cardWhite, size: 14),
+            const Icon(
+              Icons.layers_rounded,
+              color: AppColors.cardWhite,
+              size: 14,
+            ),
             const SizedBox(width: 5),
             Text(
               stateLabel,
@@ -210,7 +229,11 @@ class MainNavigationScaffold extends ConsumerWidget {
                 color: AppColors.cardWhite,
               ),
             ),
-            const Icon(Icons.arrow_drop_down, color: AppColors.cardWhite, size: 16),
+            const Icon(
+              Icons.arrow_drop_down,
+              color: AppColors.cardWhite,
+              size: 16,
+            ),
           ],
         ),
       ),
@@ -218,6 +241,10 @@ class MainNavigationScaffold extends ConsumerWidget {
   }
 
   Widget _buildBottomNavbar(HomeState state, HomeViewModel viewModel) {
+    const int navCount = 5;
+    final double targetAlignX =
+        -1.0 + (state.selectedNavIndex / (navCount - 1)) * 2.0;
+
     return SafeArea(
       top: false,
       child: Padding(
@@ -226,69 +253,78 @@ class MainNavigationScaffold extends ConsumerWidget {
           height: 56,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 345),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final horizontalPadding =
-                      ((constraints.maxWidth - 250) / 2)
-                          .clamp(0.0, 24.0)
-                          .toDouble();
-
-                  return Container(
-                    width: double.infinity,
-                    height: 56,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: horizontalPadding,
-                      vertical: 3,
+              constraints: const BoxConstraints(maxWidth: 350),
+              child: Container(
+                height: 54,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowMedium,
+                      blurRadius: 16,
+                      offset: Offset(0, 4),
                     ),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
-                      borderRadius: BorderRadius.circular(46.62),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.shadowMedium,
-                          blurRadius: 16,
-                          offset: Offset(0, 4),
+                  ],
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedAlign(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOutCubic,
+                      alignment: Alignment(targetAlignX, 0.0),
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / navCount,
+                        child: Center(
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: const BoxDecoration(
+                              color: AppColors.brandBlue,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _buildNavItem(
-                          activeIcon: Icons.home,
-                          inactiveIcon: Icons.home_outlined,
+                          outlineIcon: Icons.home_outlined,
+                          activeIcon: Icons.home_rounded,
                           isSelected: state.selectedNavIndex == 0,
                           onTap: () => viewModel.setNavIndex(0),
                         ),
                         _buildNavItem(
-                          activeIcon: Icons.map,
-                          inactiveIcon: Icons.map_outlined,
+                          outlineIcon: Icons.map_outlined,
+                          activeIcon: Icons.map_rounded,
                           isSelected: state.selectedNavIndex == 1,
                           onTap: () => viewModel.setNavIndex(1),
                         ),
                         _buildNavItem(
-                          activeIcon: Icons.flag,
-                          inactiveIcon: Icons.flag_outlined,
+                          outlineIcon: Icons.flag_outlined,
+                          activeIcon: Icons.flag_rounded,
                           isSelected: state.selectedNavIndex == 2,
                           onTap: () => viewModel.setNavIndex(2),
                         ),
                         _buildNavItem(
-                          activeIcon: Icons.groups,
-                          inactiveIcon: Icons.groups_outlined,
+                          outlineIcon: Icons.groups_outlined,
+                          activeIcon: Icons.groups_rounded,
                           isSelected: state.selectedNavIndex == 3,
                           onTap: () => viewModel.setNavIndex(3),
                         ),
                         _buildNavItem(
-                          activeIcon: Icons.person,
-                          inactiveIcon: Icons.person_outline_rounded,
+                          outlineIcon: Icons.person_outline_rounded,
+                          activeIcon: Icons.person_rounded,
                           isSelected: state.selectedNavIndex == 4,
                           onTap: () => viewModel.setNavIndex(4),
                         ),
                       ],
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
             ),
           ),
@@ -298,25 +334,32 @@ class MainNavigationScaffold extends ConsumerWidget {
   }
 
   Widget _buildNavItem({
+    required IconData outlineIcon,
     required IconData activeIcon,
-    required IconData inactiveIcon,
     required bool isSelected,
     required VoidCallback? onTap,
   }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(25),
-      child: Container(
+      child: SizedBox(
         width: 50,
         height: 50,
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.brandBlue : AppColors.transparent,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          isSelected ? activeIcon : inactiveIcon,
-          color: isSelected ? AppColors.cardWhite : AppColors.navyDarkText,
-          size: 26,
+        child: Center(
+          child: TweenAnimationBuilder<Color?>(
+            duration: const Duration(milliseconds: 250),
+            tween: ColorTween(
+              begin: AppColors.slateTextLight,
+              end: isSelected ? AppColors.cardWhite : AppColors.slateTextLight,
+            ),
+            builder: (context, color, child) {
+              return Icon(
+                isSelected ? activeIcon : outlineIcon,
+                color: color,
+                size: 24,
+              );
+            },
+          ),
         ),
       ),
     );
