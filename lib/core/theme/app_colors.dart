@@ -64,6 +64,7 @@ class AppColors {
   static const Color eventCardBorder = Color(0xFF2E2666);
   static const Color eventBorderCyan = Color(0x4D22D3EE);
   static const Color eventModalOverlay = Color(0xCC000000);
+  static const Color photoOverlayDark = Color(0xD91B1840);
 
   static const Color difficultyEasy = Color(0xFF10B981);
   static const Color difficultyEasyPastel = Color(0xFFDCFCE7);

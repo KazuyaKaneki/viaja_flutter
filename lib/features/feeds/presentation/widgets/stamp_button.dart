@@ -1,0 +1,229 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
+
+enum StampButtonVariant {
+  inlineWithCount,
+  badgeWithCount,
+  circular,
+}
+
+class StampButton extends StatefulWidget {
+  final bool isStamped;
+  final int? count;
+  final VoidCallback onTap;
+  final StampButtonVariant variant;
+  final Color? activeColor;
+  final Color? inactiveColor;
+  final Color? labelColor;
+  final double iconSize;
+  final double minTouchTarget;
+  final String? semanticsLabel;
+
+  const StampButton({
+    super.key,
+    required this.isStamped,
+    this.count,
+    required this.onTap,
+    this.variant = StampButtonVariant.inlineWithCount,
+    this.activeColor,
+    this.inactiveColor,
+    this.labelColor,
+    this.iconSize = 21,
+    this.minTouchTarget = 48.0,
+    this.semanticsLabel,
+  });
+
+  @override
+  State<StampButton> createState() => _StampButtonState();
+}
+
+class _StampButtonState extends State<StampButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animController;
+  late final Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    );
+    _scaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.35)
+            .chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.35, end: 1.0)
+            .chain(CurveTween(curve: Curves.elasticIn)),
+        weight: 50,
+      ),
+    ]).animate(_animController);
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _onPressed() {
+    _animController.forward(from: 0.0);
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveActive = widget.activeColor ?? AppColors.socialPink;
+    final effectiveInactive = widget.inactiveColor ?? AppColors.slateTextMuted;
+    final currentIconColor =
+        widget.isStamped ? effectiveActive : effectiveInactive;
+
+    switch (widget.variant) {
+      case StampButtonVariant.inlineWithCount:
+        return Semantics(
+          button: true,
+          label: widget.semanticsLabel ??
+              (widget.count != null ? 'Suka, ${widget.count}' : 'Suka'),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: widget.minTouchTarget,
+              minHeight: widget.minTouchTarget,
+            ),
+            child: InkWell(
+              onTap: _onPressed,
+              borderRadius: BorderRadius.circular(24),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ScaleTransition(
+                      scale: _scaleAnimation,
+                      child: Icon(
+                        widget.isStamped
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: currentIconColor,
+                        size: widget.iconSize,
+                      ),
+                    ),
+                    if (widget.count != null) ...[
+                      const SizedBox(width: 5),
+                      Text(
+                        AppNumberFormatter.formatCompact(widget.count!),
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: widget.isStamped
+                              ? effectiveActive
+                              : (widget.labelColor ?? AppColors.slateTextDark),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+      case StampButtonVariant.badgeWithCount:
+        return Semantics(
+          button: true,
+          label: widget.semanticsLabel ??
+              (widget.count != null ? 'Suka, ${widget.count}' : 'Suka'),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: widget.minTouchTarget),
+            child: InkWell(
+              onTap: _onPressed,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: widget.isStamped
+                      ? AppColors.socialPinkPastel
+                      : AppColors.pageBackgroundAlt,
+                  border: Border.all(
+                    color: widget.isStamped
+                        ? AppColors.socialPink
+                        : AppColors.slateBorder,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ScaleTransition(
+                      scale: _scaleAnimation,
+                      child: Icon(
+                        widget.isStamped
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        size: widget.iconSize,
+                        color: currentIconColor,
+                      ),
+                    ),
+                    if (widget.count != null) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        AppNumberFormatter.formatCompact(widget.count!),
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: widget.isStamped
+                              ? AppColors.socialPink
+                              : AppColors.slateTextDark,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+      case StampButtonVariant.circular:
+        return Semantics(
+          button: true,
+          label: widget.semanticsLabel ?? 'Beri suka',
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: widget.minTouchTarget,
+              minHeight: widget.minTouchTarget,
+            ),
+            child: Material(
+              color: widget.isStamped
+                  ? AppColors.socialPinkPastel
+                  : AppColors.cardWhite.withValues(alpha: 0.15),
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _onPressed,
+                child: Center(
+                  child: ScaleTransition(
+                    scale: _scaleAnimation,
+                    child: Icon(
+                      widget.isStamped
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: widget.isStamped
+                          ? AppColors.socialPink
+                          : (widget.inactiveColor ?? AppColors.cardWhite),
+                      size: widget.iconSize,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    }
+  }
+}

@@ -1,8 +1,72 @@
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 
-class FeedsRepository {
-  const FeedsRepository();
+abstract class FeedsRepository {
+  List<FeedUser> getUsers();
+  List<FeedPost> getPosts();
+  List<FeedStory> getStories();
+  List<String> getSearchHistory();
+  List<String> getPopularHashtags();
+  List<FeedTraveler> getRecommendedTravelers();
+  List<FeedDestination> getPopularDestinations();
+  Map<String, List<FeedComment>> getInitialComments();
+  List<FeedNotification> getNotifications();
+}
 
+class MockFeedsRepository implements FeedsRepository {
+  const MockFeedsRepository();
+
+  @override
+  List<FeedUser> getUsers() => const [
+        FeedUser(
+          id: 'kamu',
+          name: 'Kamu',
+          handle: '@kamu',
+          level: 'Lvl 14',
+          avatarPath: 'assets/images/feeds/avatar_user.png',
+        ),
+        FeedUser(
+          id: 'bahrul',
+          name: 'Bahrul Explorer',
+          handle: '@bahrululum',
+          level: 'Lvl 12',
+          avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+          shortName: 'Bahrul',
+        ),
+        FeedUser(
+          id: 'nduy',
+          name: 'Nduy',
+          handle: '@nduytravel',
+          level: 'Lvl 9',
+          avatarPath: 'assets/images/feeds/avatar_nduy.png',
+          shortName: 'Nduy',
+        ),
+        FeedUser(
+          id: 'rudy',
+          name: 'Rudy Petualang',
+          handle: '@magelangexplore',
+          level: 'Lvl 15',
+          avatarPath: 'assets/images/feeds/avatar_rudy.png',
+          shortName: 'Magelang',
+        ),
+        FeedUser(
+          id: 'farel',
+          name: 'Farel',
+          handle: '@fareladitya',
+          level: 'Lvl 8',
+          avatarPath: 'assets/images/feeds/avatar_farel.png',
+          shortName: 'Farel',
+        ),
+        FeedUser(
+          id: 'rakhuy',
+          name: 'Rakhuy Explorer',
+          handle: '@rakhawav',
+          level: 'Lvl 12',
+          avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
+          shortName: 'Rakhuy',
+        ),
+      ];
+
+  @override
   List<FeedPost> getPosts() => const [
         FeedPost(
           id: 'danau-toba-rakhuy',
@@ -14,107 +78,185 @@ class FeedsRepository {
           avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
           imagePath: 'assets/images/feeds/feed_danau_toba.png',
           title: 'Danau Toba',
-          caption: 'Menjelajahi keindahan Danau Toba yang menakjubkan! 🌄',
-          hashtags: ['#DanauToba', '#SumateraUtara', '#ViajaQuest'],
+          caption: 'Menjelajahi keindahan Danau Toba yang menakjubkan! 🌅',
+          hashtags: ['#DanauToba', '#SumateraUtara', '#ViajaMisi'],
           likesCount: 2400,
-          commentsCount: 18,
+          commentsCount: 3,
           timeAgo: '2 jam yang lalu',
-          questLabel: 'Quest Completed +150 XP',
+          completedMission: CompletedMission(
+            name: 'Misi Danau Toba',
+            xp: 150,
+          ),
         ),
         FeedPost(
           id: 'danau-toba-bahrul',
           authorId: 'bahrul',
           author: 'Bahrul Explorer',
-          handle: '@masalbi',
+          handle: '@bahrululum',
           location: 'Danau Toba, Sumatera Utara',
           level: 'Lvl 12',
           avatarPath: 'assets/images/feeds/avatar_bahrul.png',
           imagePath: 'assets/images/feeds/feed_danau_toba.png',
           title: 'Danau Toba',
-          caption: 'Menjelajahi keindahan Danau Toba yang menakjubkan! 🌄',
-          hashtags: ['#DanauToba', '#SumateraUtara', '#ViajaQuest'],
-          likesCount: 2400,
-          commentsCount: 18,
-          timeAgo: '2 jam yang lalu',
-          questLabel: 'Quest Completed +150 XP',
+          caption: 'Eksplorasi Danau Toba bersama teman-teman! 🏞️',
+          hashtags: ['#DanauToba', '#SumateraUtara', '#ViajaMisi'],
+          likesCount: 1850,
+          commentsCount: 2,
+          timeAgo: '3 jam yang lalu',
+          completedMission: CompletedMission(
+            name: 'Misi Danau Toba',
+            xp: 150,
+          ),
         ),
       ];
 
+  @override
   List<FeedStory> getStories() => const [
         FeedStory(
           id: 'your-story',
+          userId: 'kamu',
           name: 'Your Story',
           avatarPath: 'assets/images/feeds/avatar_user.png',
-          caption: 'Perjalanan hari ini',
           handle: '@kamu',
-          level: 'Lvl 5',
-          location: 'Lokasi kamu',
-          timeAgo: '1j',
-          imagePath: 'assets/images/feeds/story_background.png',
+          level: 'Lvl 14',
+          items: [
+            FeedStoryItem(
+              id: 's-kamu-1',
+              imagePath: 'assets/images/feeds/story_background.png',
+              caption: 'Perjalanan hari ini 🎒 #ViajaMisi',
+              location: 'Lokasi kamu',
+              timeAgo: '1j',
+            ),
+          ],
         ),
         FeedStory(
           id: 'bahrul',
+          userId: 'bahrul',
           name: 'Bahrul',
           avatarPath: 'assets/images/feeds/avatar_bahrul.png',
-          caption: 'Menikmati perjalanan 🌅 #LabouanBajo #ViajaQuest',
           handle: '@bahrululum',
           level: 'Lvl 12',
-          location: 'Pantai Pink, Labuan Bajo',
-          timeAgo: '3j',
-          imagePath: 'assets/images/feeds/story_background.png',
+          items: [
+            FeedStoryItem(
+              id: 's-bahrul-1',
+              imagePath: 'assets/images/feeds/story_background.png',
+              caption: 'Menikmati perjalanan 🌅 #LabuanBajo #ViajaMisi',
+              location: 'Pantai Pink, Labuan Bajo',
+              timeAgo: '3j',
+            ),
+            FeedStoryItem(
+              id: 's-bahrul-2',
+              imagePath: 'assets/images/feeds/destination_pantai_pink.png',
+              caption: 'Sunset terindah di Labuan Bajo ✨',
+              location: 'Pantai Pink, Labuan Bajo',
+              timeAgo: '2j',
+            ),
+          ],
         ),
         FeedStory(
           id: 'nduy',
+          userId: 'nduy',
           name: 'Nduy',
           avatarPath: 'assets/images/feeds/avatar_nduy.png',
-          caption: 'Pemandangan hari ini 📸 #DanauToba',
           handle: '@nduytravel',
           level: 'Lvl 9',
-          location: 'Danau Toba, Sumatera Utara',
-          timeAgo: '5j',
-          imagePath: 'assets/images/feeds/feed_danau_toba.png',
+          items: [
+            FeedStoryItem(
+              id: 's-nduy-1',
+              imagePath: 'assets/images/feeds/feed_danau_toba.png',
+              caption: 'Pemandangan hari ini 📸 #DanauToba #ViajaMisi',
+              location: 'Danau Toba, Sumatera Utara',
+              timeAgo: '5j',
+            ),
+          ],
         ),
         FeedStory(
           id: 'rudy',
+          userId: 'rudy',
           name: 'Magelang',
           avatarPath: 'assets/images/feeds/avatar_rudy.png',
-          caption: 'Cerita perjalanan seru nih! 🔥 #ViajaQuest',
           handle: '@magelangexplore',
-          level: 'Lvl 8',
-          location: 'Pantai Pink, Labuan Bajo',
-          timeAgo: '3j',
-          imagePath: 'assets/images/feeds/story_background.png',
+          level: 'Lvl 15',
+          items: [
+            FeedStoryItem(
+              id: 's-rudy-1',
+              imagePath: 'assets/images/feeds/story_background.png',
+              caption: 'Cerita perjalanan seru nih! 🔥 #ViajaMisi',
+              location: 'Pantai Pink, Labuan Bajo',
+              timeAgo: '3j',
+            ),
+            FeedStoryItem(
+              id: 's-rudy-2',
+              imagePath: 'assets/images/destination_borobudur.png',
+              caption: 'Pagi hari di pelataran Borobudur 🏯',
+              location: 'Magelang, Jawa Tengah',
+              timeAgo: '1j',
+            ),
+          ],
         ),
         FeedStory(
           id: 'farel',
+          userId: 'farel',
           name: 'Farel',
           avatarPath: 'assets/images/feeds/avatar_farel.png',
-          caption: 'Jelajah bareng yuk! 🚀 #LabouanBajo #ViajaQuest',
           handle: '@fareladitya',
           level: 'Lvl 8',
-          location: 'Pantai Komodo, NTT',
-          timeAgo: '6j',
-          imagePath: 'assets/images/feeds/destination_pantai_pink.png',
+          items: [
+            FeedStoryItem(
+              id: 's-farel-1',
+              imagePath: 'assets/images/feeds/destination_pantai_pink.png',
+              caption: 'Jelajah bareng yuk! 🚀 #LabuanBajo #ViajaMisi',
+              location: 'Pantai Komodo, NTT',
+              timeAgo: '6j',
+            ),
+          ],
+        ),
+        FeedStory(
+          id: 'rakhuy',
+          userId: 'rakhuy',
+          name: 'Rakhuy',
+          avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
+          handle: '@rakhawav',
+          level: 'Lvl 12',
+          items: [
+            FeedStoryItem(
+              id: 's-rakhuy-1',
+              imagePath: 'assets/images/feeds/feed_danau_toba.png',
+              caption: 'Ekspedisi Danau Toba dimulai 🌄 #ViajaMisi',
+              location: 'Danau Toba, Sumatera Utara',
+              timeAgo: '4j',
+            ),
+            FeedStoryItem(
+              id: 's-rakhuy-2',
+              imagePath: 'assets/images/destination_kawah_ijen.png',
+              caption: 'Rute berikutnya siap dijelajahi ⛰️ #ViajaMisi',
+              location: 'Kawah Ijen, Banyuwangi',
+              timeAgo: '2j',
+            ),
+          ],
         ),
       ];
 
+  @override
   List<String> getSearchHistory() => const [
         'Danau Toba',
         'Rakhuy Explorer',
         'Sumatera Utara',
       ];
 
+  @override
   List<String> getPopularHashtags() => const [
         '#DanauToba',
         '#SumateraUtara',
-        '#ViajaQuest',
+        '#ViajaMisi',
       ];
 
+  @override
   List<FeedTraveler> getRecommendedTravelers() => const [
         FeedTraveler(
           id: 'rakhuy',
           name: 'Rakhuy Explorer',
-          handle: '@rakhayav',
+          handle: '@rakhawav',
           level: 'Lvl 12',
           avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
           isVerified: true,
@@ -122,13 +264,14 @@ class FeedsRepository {
         FeedTraveler(
           id: 'bahrul',
           name: 'Bahrul Explorer',
-          handle: '@masalbi',
+          handle: '@bahrululum',
           level: 'Lvl 12',
           avatarPath: 'assets/images/feeds/avatar_bahrul.png',
           isVerified: true,
         ),
       ];
 
+  @override
   List<FeedDestination> getPopularDestinations() => const [
         FeedDestination(
           id: 'danau-toba',
@@ -154,55 +297,60 @@ class FeedsRepository {
         ),
       ];
 
+  @override
   Map<String, List<FeedComment>> getInitialComments() => const {
         'danau-toba-rakhuy': [
           FeedComment(
+            id: 'c-rakhuy-1',
+            authorId: 'farel',
             author: 'Farel',
             avatarPath: 'assets/images/feeds/avatar_farel.png',
             timeAgo: '15m lalu',
-            text: 'Keren banget view Danau Toba dari angle ini!\nQuest nya susah ga bro?',
+            text: 'Keren banget view Danau Toba dari angle ini!\nMisinya susah ga bro?',
             level: 'Lvl 8',
           ),
           FeedComment(
+            id: 'c-rakhuy-2',
+            authorId: 'rudy',
             author: 'Rudy Petualang',
             avatarPath: 'assets/images/feeds/avatar_rudy.png',
             timeAgo: '42m lalu',
-            text: 'Mantap +150 XP nya! Gua minggu depan rencana mau ambil quest Danau Toba juga nih\n🚀',
+            text: 'Mantap +150 XP nya! Gua minggu depan rencana mau ambil misi Danau Toba juga nih\n🚀',
             level: 'Lvl 15',
           ),
           FeedComment(
+            id: 'c-rakhuy-3',
+            authorId: 'rakhuy',
             author: 'Rakhuy Explorer',
             avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
             timeAgo: '10m lalu',
             text: '@David_H Gas bro! Coba check-in pagi pas sunrise, keren parah viewnya!',
-            isOwner: true,
+            level: 'Lvl 12',
           ),
         ],
         'danau-toba-bahrul': [
           FeedComment(
-            author: 'Farel',
-            avatarPath: 'assets/images/feeds/avatar_farel.png',
-            timeAgo: '15m lalu',
-            text: 'Keren banget view Danau Toba dari angle ini!\nQuest nya susah ga bro?',
-            level: 'Lvl 8',
+            id: 'c-bahrul-1',
+            authorId: 'nduy',
+            author: 'Nduy',
+            avatarPath: 'assets/images/feeds/avatar_nduy.png',
+            timeAgo: '1j lalu',
+            text: 'Keren fotonya Rul, anginnya kenceng ga di sana?',
+            level: 'Lvl 9',
           ),
           FeedComment(
-            author: 'Rudy Petualang',
-            avatarPath: 'assets/images/feeds/avatar_rudy.png',
-            timeAgo: '42m lalu',
-            text: 'Mantap +150 XP nya! Gua minggu depan rencana mau ambil quest Danau Toba juga nih\n🚀',
-            level: 'Lvl 15',
-          ),
-          FeedComment(
-            author: 'Rakhuy Explorer',
-            avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
-            timeAgo: '10m lalu',
-            text: '@David_H Gas bro! Coba check-in pagi pas sunrise, keren parah viewnya!',
-            isOwner: true,
+            id: 'c-bahrul-2',
+            authorId: 'bahrul',
+            author: 'Bahrul Explorer',
+            avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+            timeAgo: '30m lalu',
+            text: 'Lumayan kenceng Nduy, tapi seru banget!',
+            level: 'Lvl 12',
           ),
         ],
       };
 
+  @override
   List<FeedNotification> getNotifications() => const [
         FeedNotification(
           id: 'like-bahrul',

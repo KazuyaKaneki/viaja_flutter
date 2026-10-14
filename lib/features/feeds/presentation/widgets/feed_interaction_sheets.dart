@@ -7,6 +7,8 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class FeedInteractionSheets {
   const FeedInteractionSheets._();
@@ -18,7 +20,7 @@ class FeedInteractionSheets {
   }) {
     return _showBlurredPopup(
       context: context,
-      label: 'Komentar dan stamp',
+      label: 'Komentar dan suka',
       child: _CommentsSheet(post: post),
     );
   }
@@ -123,11 +125,19 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(feedsViewModelProvider);
-    final comments = state.commentsByPost[widget.post.id] ?? const [];
+    final post = state.posts.firstWhere(
+      (p) => p.id == widget.post.id,
+      orElse: () => widget.post,
+    );
+    final comments = state.commentsByPost[post.id] ?? const [];
     final screenHeight = MediaQuery.sizeOf(context).height;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final topPadding = MediaQuery.paddingOf(context).top;
+    final maxHeight = (screenHeight - bottomInset - topPadding - 32)
+        .clamp(280.0, screenHeight * 0.78);
 
     return Container(
-      constraints: BoxConstraints(maxHeight: screenHeight * 0.78),
+      constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
         color: AppColors.pageBackground,
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
@@ -153,7 +163,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Komentar & Stamp',
+                        'Komentar & Suka',
                         style: GoogleFonts.poppins(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -170,34 +180,17 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.streakOrangePastel,
-                    border: Border.all(color: AppColors.coralAccent),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.approval_rounded,
-                        size: 15,
-                        color: AppColors.coralAccent,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _formatCount(widget.post.likesCount),
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.coralAccent,
-                        ),
-                      ),
-                    ],
-                  ),
+                StampButton(
+                  variant: StampButtonVariant.badgeWithCount,
+                  isStamped: state.likedPostIds.contains(post.id),
+                  count: post.likesCount,
+                  iconSize: 15,
+                  minTouchTarget: 40,
+                  onTap: () {
+                    ref
+                        .read(feedsViewModelProvider.notifier)
+                        .toggleLike(post.id);
+                  },
                 ),
                 const SizedBox(width: 8),
                 _PopupCloseButton(onPressed: () => Navigator.of(context).pop()),
@@ -206,7 +199,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _CommentPostPreview(post: widget.post),
+            child: _CommentPostPreview(post: post),
           ),
           const SizedBox(height: 12),
           Flexible(
@@ -214,24 +207,24 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                 ? Padding(
                     padding: const EdgeInsets.all(32),
                     child: Center(
-                      child: Text(
-                        'Jadilah yang pertama berkomentar',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: AppColors.slateTextMuted,
-                        ),
+                    child: Text(
+                      'Jadilah yang pertama berkomentar',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: AppColors.slateTextMuted,
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    shrinkWrap: true,
-                    itemCount: comments.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 12),
-                    itemBuilder: (context, index) =>
-                        _CommentRow(comment: comments[index]),
                   ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  shrinkWrap: true,
+                  itemCount: comments.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (context, index) =>
+                      _CommentRow(comment: comments[index], post: post),
+                ),
           ),
           Container(
             color: AppColors.cardWhite,
@@ -305,12 +298,6 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   }
 }
 
-String _formatCount(int count) {
-  if (count < 1000) return '$count';
-  final value = count / 1000;
-  return '${value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1)}k';
-}
-
 class _CommentPostPreview extends StatelessWidget {
   final FeedPost post;
 
@@ -351,7 +338,16 @@ class _CommentPostPreview extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 5),
-                    _LevelBadge(label: post.level),
+                    ViajaChip(
+                      label: post.level,
+                      backgroundColor: AppColors.brandBluePastel,
+                      textColor: AppColors.brandBlueDark,
+                      fontSize: 9,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -429,38 +425,17 @@ class _PopupCloseButton extends StatelessWidget {
   }
 }
 
-class _LevelBadge extends StatelessWidget {
-  final String label;
-
-  const _LevelBadge({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-      decoration: BoxDecoration(
-        color: AppColors.brandBlue,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.poppins(
-          fontSize: 9,
-          fontWeight: FontWeight.w700,
-          color: AppColors.cardWhite,
-        ),
-      ),
-    );
-  }
-}
-
 class _CommentRow extends StatelessWidget {
   final FeedComment comment;
+  final FeedPost post;
 
-  const _CommentRow({required this.comment});
+  const _CommentRow({required this.comment, required this.post});
 
   @override
   Widget build(BuildContext context) {
+    final isOwner = (comment.authorId.isNotEmpty &&
+            comment.authorId == post.authorId) ||
+        comment.author == post.author;
     final spans = <TextSpan>[];
     final mentionPattern = RegExp(r'@[A-Za-z0-9_]+');
     var offset = 0;
@@ -498,7 +473,7 @@ class _CommentRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.cardWhite,
               border: Border.all(
-                color: comment.isOwner
+                color: isOwner
                     ? AppColors.brandBluePastel
                     : AppColors.slateBorder,
               ),
@@ -530,26 +505,27 @@ class _CommentRow extends StatelessWidget {
                     ),
                     if (comment.level != null) ...[
                       const SizedBox(width: 5),
-                      _LevelBadge(label: comment.level!),
+                      ViajaChip(
+                        label: comment.level!,
+                        backgroundColor: AppColors.brandBluePastel,
+                        textColor: AppColors.brandBlueDark,
+                        fontSize: 9,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                      ),
                     ],
-                    if (comment.isOwner) ...[
+                    if (isOwner) ...[
                       const SizedBox(width: 5),
-                      Container(
+                      ViajaChip(
+                        label: 'Pemilik',
+                        backgroundColor: AppColors.navyDarkText,
+                        textColor: AppColors.cardWhite,
+                        fontSize: 8,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.navyDarkText,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Pemilik',
-                          style: GoogleFonts.poppins(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.cardWhite,
-                          ),
+                          vertical: 2,
                         ),
                       ),
                     ],
@@ -589,7 +565,7 @@ class _StampPicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<String>(
-      tooltip: 'Kirim stamp',
+      tooltip: 'Kirim suka',
       padding: EdgeInsets.zero,
       onSelected: (stamp) => ref
           .read(feedsViewModelProvider.notifier)
@@ -607,11 +583,11 @@ class _StampPicker extends ConsumerWidget {
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.coralAccent),
+          border: Border.all(color: AppColors.socialPink),
         ),
         child: const Icon(
           Icons.approval_rounded,
-          color: AppColors.coralAccent,
+          color: AppColors.socialPink,
           size: 20,
         ),
       ),
