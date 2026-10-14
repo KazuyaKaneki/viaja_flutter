@@ -4,12 +4,51 @@
 COMPLETED
 
 ## Last Updated
+2026-10-14 11:47:00
 2026-10-14 01:36:12
 
 ## Current Task
 Modul Peta Explorasi (Exploration Map) — PENCEGAHAN SHEET PRATINJAU DI MODE DAFTAR, TOMBOL FAVORIT PADA KARTU TERDEKAT, DAN ALGORITMA PEMUNCULAN SHEET DENGAN PIL LIHAT DESTINASI TERDEKAT (TOGGLE NAVBAR) — SELESAI
+Resolusi konflik merge antara `bugfixes/bottomnav` dan `origin/main` pada `progress.txt` — Selesai
 
 ## Completed
+- Modul Profile (`lib/features/profile/`):
+  - Created complete Profile Module covering all 16 target frames from `docs/figma/Profile-Module/`.
+  - Implemented immutable Domain Models (`UserProfile`, `ProfileBadge`, `ProfilePhoto`, `FollowerUser`, enums) without `freezed` in `lib/features/profile/domain/models/profile_models.dart`.
+  - Implemented `ProfileRepository` as single source of truth with realistic dummy data matching Figma in `lib/features/profile/data/repositories/profile_repository.dart`.
+  - Implemented `ProfileViewModel` & `ProfileState` using Riverpod `Notifier` pattern in `lib/features/profile/presentation/view_models/profile_view_model.dart`.
+  - Implemented all presentation widgets in `lib/features/profile/presentation/widgets/`:
+    - `ProfileHeaderWidget` (cover, avatar with blue border, identity, Level 14 Wanderer & Penjelajah Sejati badges)
+    - `ProfileStatsCard` (4 metrics: 42 Destinasi, 1.8k Pengikut, 1,428.5 km Jarak, 312 Foto + Jawa & Bali Loop expedition card)
+    - `ProfileBadgesShowcase` (Top 3% badge, Borobudur, Suhu Dingin, Penakluk, and + Tambah slot)
+    - `ProfileGalleryPreview` (filter pills, 3x2 grid of 5 photo cards + +50 XP Unggah Foto action card)
+    - `ProfileAccountSection` (AKUN menu: Edit Profile, Ubah Password, Keluar dari Akun button, Versi 1.1.1 footer)
+    - `ProfileDialogs` (Sukses, Gagal, and Keluar dari Akun permanent confirmation dialog)
+    - `BadgeDetailSheet` (modal bottom sheet with glowing gold emblem, +1,200 XP Diklaim, 4-stat grid, requirements checklist)
+    - `PhotoUploadSheet` (modal bottom sheet with Kamera & Galeri cards, 4-slot grid, info banner, and action buttons)
+  - Implemented all presentation views in `lib/features/profile/presentation/views/`:
+    - `ProfileMainView` (Main Profile screen)
+    - `ProfileEditView` (Edit Profile form with user data, availability chips, and domicile selector)
+    - `ChangePasswordView` (Change Password screen with real-time strength meter and complexity guidance)
+    - `BadgesListView` (Full badges gallery with progress bar, category filters, and 4 classified badge sections)
+    - `GalleryView` (Full photo gallery with 2-column grid vs masonry view switcher, sort selector, and end-of-feed banner)
+    - `FollowersView` (Pengikut & Mengikuti tabs with search bar and relationship action buttons)
+  - Updated avatar and cover background assets to `assets/images/profiluser.png` and `assets/images/backgrounduser.png`.
+  - Implemented photo deletion, resolved Borobudur duplication, deterministic 2-row gallery layout, and static header/avatar interactions.
+  - Connected Profile navigation slot (index 4) in `lib/features/home/presentation/views/main_navigation_scaffold.dart` to `ProfileMainView`.
+  - Added comprehensive unit and widget tests in `test/profile_test.dart` (16/16 tests passed).
+- Bottom Navigation & Feeds:
+  - Memperbaiki transparansi latar belakang bottom navigation bar pada halaman Home dan Hub Misi di `lib/features/home/presentation/views/main_navigation_scaffold.dart`:
+    - Mengubah `backgroundColor` Scaffold menjadi `AppColors.pageBackground` (`#F4F7FB`), menghilangkan blok putih solid di belakang navbar floating pill.
+    - Mengatur `SafeArea(bottom: false, child: currentBody)` pada tab Home (index 0) agar status bar atas terlindungi dan konten mengalir penuh ke bawah layar di balik navbar.
+    - Memasang `currentBody` langsung pada tab Hub Misi (index 2) tanpa `SafeArea(bottom: true)` terluar, sehingga konsisten dengan tab Search dan Feeds.
+  - Menerapkan animasi slide latar belakang aktif pada bottom navigation bar menggunakan `AnimatedAlign` (300 ms, `Curves.easeInOutCubic`) dan indikator lingkaran proporsional 48 × 48 px `AppColors.brandBlue`.
+  - Menerapkan transisi ikon aktif filled (`Icons.*_rounded`) dan ikon nonaktif outline (`Icons.*_outlined`) dengan transisi warna halus putih (`AppColors.cardWhite`) ke slate (`AppColors.slateTextLight`) via `TweenAnimationBuilder`.
+  - Menjaga touch target 50 × 50 px di atas lapisan `Stack` agar navigasi responsif dan bebas konflik gestur di semua resolusi.
+  - Menyelesaikan penyesuaian UI & Visual Modul Feeds (ikon suka/hati, chip misi bendera, format desimal koma Indonesia, modal komentar & bagikan, dll.).
+  - Memverifikasi pengujian: 103/103 test lulus (`flutter test`).
+  - Memverifikasi static analysis: 0 issues (`flutter analyze --no-pub`).
+  - Memverifikasi zero code comments dan zero raw color literals.
 - Menyelesaikan 3 permintaan perubahan user (Pencegahan Sheet Pratinjau G4 di Mode Daftar, Tombol Favorit pada Kartu Terdekat, dan Algoritma Pemunculan Sheet dengan Pil Melayang serta Toggle Navbar):
   1. Sheet detail pratinjau G4 tidak lagi muncul di Mode Daftar saat menutup sheet detail (`ExplorationDetailSheet.initialExpanded == true` menggunakan snap `[0.0, _expandedSnap]`).
   2. Tombol hati favorit (`favorite_border_rounded` / `favorite_rounded`) ditambahkan pada kartu destinasi terdekat (`ExplorationSheetCardNear`) di kolom kanan atas, seragam dengan kartu populer.
@@ -25,12 +64,21 @@ Modul Peta Explorasi (Exploration Map) — PENCEGAHAN SHEET PRATINJAU DI MODE DA
 - Menyelesaikan 4 butir perbaikan Tahap B1.2 dan 14 butir perbaikan Tahap B1.1.
 
 ## In Progress
+- Selesai untuk resolusi konflik merge progress.txt.
 - Tidak ada. Seluruh 3 fitur dan pengujian selesai.
 
 ## Remaining
+- Sesi refactoring terpisah: Rename class, enum, variabel, dan file (`StampButton` -> `LikeButton`, `DailyMissionType.stamp` -> `like`, `stamp_button.dart` -> `like_button.dart`).
+- Integrasi backend untuk Feeds dan Profile saat API backend tersedia.
 - Menunggu arahan dari user untuk modul berikutnya.
 
 ## Decisions
+- Mengubah wrapping `body` di `MainNavigationScaffold` agar Home menggunakan `SafeArea(bottom: false, child: currentBody)` dan Hub Misi (yang sudah memiliki Scaffold & AppBar sendiri) langsung memakai `currentBody` tanpa `SafeArea(bottom: true)`, sehingga konten mengalir penuh ke bawah layar di balik floating navbar.
+- Menyelaraskan Scaffold `backgroundColor` di `MainNavigationScaffold` menjadi `AppColors.pageBackground` agar konsisten dengan tema halaman dan tidak memunculkan blok putih solid di belakang navbar.
+- Touch target 50 × 50 px dipertahankan di lapisan atas `Row` pada `Stack` agar responsivitas sentuhan dan efek ripple tetap optimal.
+- Reused existing high-resolution assets in `assets/images/` and `assets/images/search/` without modifying `pubspec.yaml`.
+- Strictly isolated all implementation code to `lib/features/profile/`.
+- Mempertahankan seluruh riwayat pekerjaan dari kedua cabang (`bugfixes/bottomnav` dan `origin/main`) dalam urutan kronologis yang akurat.
 - Sheet detail ketika dibuka dari Mode Daftar (`initialExpanded: true`) hanya menggunakan snapSizes `[0.0, _expandedSnap]` agar gesture drag turun langsung menutup sheet penuh ke 0.0 tanpa mampir di snap G4.
 - `ExplorationSheetCardNear` menambahkan tombol hati favorit pada kolom kanan atas, seragam dengan `ExplorationSheetCardPopular`.
 - `ExplorationNearDestinationsPill` melayang di atas navbar (`bottom: 96`) saat sheet peta tertutup.
@@ -247,6 +295,45 @@ Comments removed: 0
 
 
 
+### 2026-10-14 11:47:00
+- Menyelesaikan resolusi konflik merge pada `progress.txt` antara cabang `bugfixes/bottomnav` dan `origin/main`.
+- Menggabungkan seluruh riwayat dan pencapaian dari kedua cabang secara utuh:
+  - Modul Profile: implementasi lengkap 16 frame Figma, domain models, repository, Riverpod view model, widget & sheets, update avatar/cover (`profiluser.png` & `backgrounduser.png`), revisi galeri/hapus foto, dan testing (16/16 test lulus).
+  - Bottom Navigation & Feeds: transparansi background navbar di Home dan Hub Misi, animasi active background slide 48×48 px, transisi glyph ikon filled/outline, penyelarasan suka/hati pada Feeds, dan testing (103/103 test lulus).
+- Memastikan tidak ada conflict markers tersisa dan format progress sesuai aturan `progress.md`.
+
+### 2026-10-14 00:20:45
+- Implemented approved user avatar and cover assets update:
+  - Mengubah default `avatarPath` pada `UserProfile` menjadi `'assets/images/profiluser.png'` di `lib/features/profile/domain/models/profile_models.dart`.
+  - Mengubah default `coverPath` pada `UserProfile` menjadi `'assets/images/backgrounduser.png'` di `lib/features/profile/domain/models/profile_models.dart`.
+  - Memverifikasi static analysis (`flutter analyze --no-pub` -> 0 issues).
+  - Memverifikasi test suite (`flutter test test/profile_test.dart` -> 16/16 passed).
+  - Memverifikasi zero code comments dan zero hardcoded color literals.
+[2026-10-14 00:20:45] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+- Implemented approved Profile Module revisions:
+  - Dihapus salah satu duplikasi Candi Borobudur sehingga hanya ada tepat 1 Candi Borobudur di galeri.
+  - Menambahkan method `deletePhoto(photoId)` di `ProfileRepository` dan `ProfileViewModel`.
+  - Menambahkan tombol aksi Hapus Foto dengan dialog konfirmasi di `PhotoDetailSheet`.
+  - Menyesuaikan slot default pada `PhotoUploadSheet` agar tidak menggunakan Borobudur.
+  - Menghilangkan space putih kosong di container `ProfileGalleryPreview` dengan mengganti `GridView.count` menjadi layout 2 baris deterministik (`Column` + `Row` ber-`Expanded` dan `AspectRatio: 1`).
+  - Menjadikan avatar dan header profile non-interaktif/statis sesuai permintaan pengguna ("profile gak bisa di pencet").
+  - Menjalankan static analysis (`flutter analyze --no-pub` -> 0 issues).
+  - Menjalankan test suite (`flutter test test/profile_test.dart` -> 16/16 tests passing).
+[2026-10-13 23:56:50] Remove all code comments — COMPLETED
+Files modified: 6
+Comments removed: 0
+
+### 2026-10-13 23:48:00
+- Tahap 1 (Audit tanpa perubahan kode) untuk revisi Profile Module:
+  - Mengidentifikasi akar masalah ss 1 (duplikasi Borobudur): `PhotoUploadSheet` default ke `borobudur_hd.jpg` saat uji coba unggah foto menambahkan item baru di `_photos`, sementara belum ada aksi hapus foto di UI maupun repository. Solusi: Tambahkan method `deletePhoto` di repository & view model, tambahkan tombol hapus foto di `PhotoDetailSheet`, pastikan inisialisasi foto galeri hanya memiliki 1 Borobudur, dan sesuaikan default upload slot ke foto non-duplikat.
+  - Mengidentifikasi akar masalah ss 2 (ruang putih kosong di container galeri foto): `ProfileGalleryPreview` menggunakan `GridView.count` dengan `shrinkWrap: true` tanpa `padding: EdgeInsets.zero` di dalam `Column`, yang memicu penambahan inset/padding otomatis serta alokasi scroll extent berlebih di Flutter. Solusi: Ganti `GridView.count` dengan layout deterministik 2 baris (`Column` berisi 2 widget `Row` ber-`Expanded` dan `AspectRatio: 1`), menghasilkan container yang pas dan menghilangkan seluruh ruang kosong putih.
+  - Menginventarisasi seluruh aset gambar dan resolusi HD-nya.
+  - Menginventarisasi seluruh elemen interaktif, status, dan aksinya.
+  - Menyiapkan tabel perbandingan Figma vs Kode Sekarang vs Usulan Perbaikan sesuai `introduction.md`.
+  - Berhenti untuk menunggu persetujuan pengguna sebelum mengubah kode.
+
 ### 2026-10-12 16:50:15
 - Menyelesaikan perbaikan transparansi background bottom navigation pada Home dan Misi:
   - Mengubah Scaffold `backgroundColor` di `main_navigation_scaffold.dart` menjadi `AppColors.pageBackground`.
@@ -256,10 +343,6 @@ Comments removed: 0
 [2026-10-12 16:50:15] Remove all code comments — COMPLETED
 Files modified: 1
 Comments removed: 0
-
-### 2026-10-12 16:16:53
-- Menyelesaikan implementasi animasi active background slide pada bottom navigation bar:
-  - Mengimplementasikan `AnimatedAlign` (durasi 300 ms, `Curves.easeInOutCubic`) dengan lingkaran 48 × 48 px `AppColors.brandBlue` di `main_navigation_scaffold.dart`.
 
 ### 2026-10-12 16:47:45
 - Menganalisis penyebab background bottom navigation bar tidak transparan di Home dan Hub Misi (pemotongan `SafeArea(bottom: true)` dan `backgroundColor: AppColors.cardWhite`).

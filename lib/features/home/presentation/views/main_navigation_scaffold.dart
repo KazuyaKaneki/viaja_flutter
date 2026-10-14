@@ -33,6 +33,10 @@ class MainNavigationScaffold extends ConsumerWidget {
       currentBody = const HubMisiView(showBackButton: false);
     } else if (homeState.selectedNavIndex == 1) {
       currentBody = const ExplorationMainView();
+    } else if (homeState.selectedNavIndex == 3) {
+      currentBody = const FeedsMainView();
+    } else if (homeState.selectedNavIndex == 4) {
+      currentBody = const ProfileMainView();
     } else {
       switch (homeState.variation) {
         case HomeVariation.main:
@@ -245,7 +249,7 @@ class MainNavigationScaffold extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 7, 18, 24),
         child: SizedBox(
-          height: 54,
+          height: 56,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 350),
