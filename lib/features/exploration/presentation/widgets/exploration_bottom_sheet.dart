@@ -1,0 +1,506 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_dimensions.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_near.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_popular.dart';
+import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+
+class ExplorationBottomSheet extends ConsumerStatefulWidget {
+  static const double sheetCardListBottomBuffer = 10.0;
+
+  final List<ExplorationDestination> destinations;
+  final ValueChanged<ExplorationDestination>? onDestinationSelected;
+  final double initialChildSize;
+  final double minChildSize;
+  final double maxChildSize;
+  final DraggableScrollableController? controller;
+  final VoidCallback? onClose;
+
+  const ExplorationBottomSheet({
+    super.key,
+    required this.destinations,
+    this.onDestinationSelected,
+    this.initialChildSize = 0.45,
+    this.minChildSize = 0.0,
+    this.maxChildSize = 0.75,
+    this.controller,
+    this.onClose,
+  });
+
+  @override
+  ConsumerState<ExplorationBottomSheet> createState() =>
+      _ExplorationBottomSheetState();
+}
+
+class _ExplorationBottomSheetState
+    extends ConsumerState<ExplorationBottomSheet> {
+  late double _effectiveMaxSize;
+  late List<double> _snapSizes;
+  bool _hasTriggeredClose = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _effectiveMaxSize = widget.maxChildSize.clamp(0.50, 0.92);
+    _snapSizes = widget.minChildSize <= 0.05
+        ? List<double>.unmodifiable([0.0, 0.20, 0.45, _effectiveMaxSize])
+        : List<double>.unmodifiable([widget.minChildSize, 0.45, _effectiveMaxSize]);
+    widget.controller?.addListener(_handleControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant ExplorationBottomSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_handleControllerChanged);
+      widget.controller?.addListener(_handleControllerChanged);
+    }
+    final nextMaxSize = widget.maxChildSize.clamp(0.50, 0.92);
+    if ((nextMaxSize - _effectiveMaxSize).abs() > 0.0005) {
+      _effectiveMaxSize = nextMaxSize;
+      _snapSizes = widget.minChildSize <= 0.05
+          ? List<double>.unmodifiable([0.0, 0.20, 0.45, _effectiveMaxSize])
+          : List<double>.unmodifiable([widget.minChildSize, 0.45, _effectiveMaxSize]);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?.removeListener(_handleControllerChanged);
+    super.dispose();
+  }
+
+  void _handleControllerChanged() {
+    if (!mounted) return;
+    final ctrl = widget.controller;
+    if (ctrl == null || !ctrl.isAttached) return;
+    if (ctrl.size > 0.05) {
+      _hasTriggeredClose = false;
+    } else if (!_hasTriggeredClose) {
+      _hasTriggeredClose = true;
+      widget.onClose?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(explorationViewModelProvider);
+    final viewModel = ref.read(explorationViewModelProvider.notifier);
+    final favorites = ref.watch(explorationFavoritesProvider);
+    final favoritesNotifier = ref.read(explorationFavoritesProvider.notifier);
+
+    return DraggableScrollableSheet(
+      controller: widget.controller,
+      initialChildSize: widget.initialChildSize.clamp(widget.minChildSize, _effectiveMaxSize),
+      minChildSize: widget.minChildSize,
+      maxChildSize: _effectiveMaxSize,
+      snap: true,
+      snapSizes: _snapSizes,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(24),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.shadowMedium,
+                blurRadius: 16,
+                offset: const Offset(0, -4),
+              ),
+            ],
+          ),
+          child: CustomScrollView(
+            controller: scrollController,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 10),
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.slateBorderLight,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Destinasi di sekitar',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.slateTextDark,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                ViajaChip(
+                                  label: '${widget.destinations.length}',
+                                  backgroundColor: AppColors.brandBluePastel,
+                                  textColor: AppColors.brandBlueDark,
+                                  fontSize: 11,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            key: const ValueKey('bottom-sheet-list-button'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              viewModel.setViewMode(ExplorationViewMode.list);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.brandBluePastel,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: AppColors.brandBlue,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.format_list_bulleted_rounded,
+                                    size: 14,
+                                    color: AppColors.brandBlue,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Daftar',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.brandBlue,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: AppColors.pageBackground,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildTabButton(
+                                  label: 'Terdekat',
+                                  isActive: state.tab == ExplorationTab.nearest,
+                                  onTap: () =>
+                                      viewModel.setTab(ExplorationTab.nearest),
+                                ),
+                                _buildTabButton(
+                                  label: 'Populer',
+                                  isActive: state.tab == ExplorationTab.popular,
+                                  onTap: () =>
+                                      viewModel.setTab(ExplorationTab.popular),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (state.tab == ExplorationTab.nearest)
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: PopupMenuButton<ExplorationSortBy>(
+                                  initialValue: state.sortBy,
+                                  onSelected: viewModel.setSortBy,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.pageBackground,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            'Urutkan: ${_getSortByLabel(state.sortBy)}',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.slateTextMedium,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.keyboard_arrow_down_rounded,
+                                          size: 16,
+                                          color: AppColors.slateTextMedium,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  itemBuilder: (context) => [
+                                    const PopupMenuItem(
+                                      value: ExplorationSortBy.distance,
+                                      child: Text('Jarak'),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: ExplorationSortBy.rating,
+                                      child: Text('Rating'),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: ExplorationSortBy.xp,
+                                      child: Text('XP'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _buildSubFilterChip(
+                              label: 'Favorit',
+                              icon: Icons.favorite_rounded,
+                              isActive: state.subFilters
+                                  .contains(ExplorationSubFilter.favorite),
+                              onTap: () => viewModel.toggleSubFilter(
+                                  ExplorationSubFilter.favorite),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildSubFilterChip(
+                              label: 'Sudah Dikunjungi',
+                              icon: Icons.check_circle_rounded,
+                              isActive: state.subFilters
+                                  .contains(ExplorationSubFilter.visited),
+                              onTap: () => viewModel.toggleSubFilter(
+                                  ExplorationSubFilter.visited),
+                            ),
+                            const SizedBox(width: 8),
+                            _buildSubFilterChip(
+                              label: 'Hidden Gems',
+                              icon: Icons.auto_awesome_rounded,
+                              isActive: state.subFilters
+                                  .contains(ExplorationSubFilter.hiddenGems),
+                              onTap: () => viewModel.toggleSubFilter(
+                                  ExplorationSubFilter.hiddenGems),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ),
+              ),
+              if (widget.destinations.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 32,
+                    ),
+                    child: Center(
+                      child: Text(
+                        state.subFilters.contains(ExplorationSubFilter.favorite)
+                            ? 'Belum ada destinasi favorit'
+                            : 'Tidak ada destinasi untuk filter ini',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    4,
+                    16,
+                    AppDimensions.bottomNavbarHeight +
+                        ExplorationBottomSheet.sheetCardListBottomBuffer,
+                  ),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final destination = widget.destinations[index];
+                      if (state.tab == ExplorationTab.nearest) {
+                        return ExplorationSheetCardNear(
+                          destination: destination,
+                          isFavorite: favorites.contains(destination.id),
+                          onTap: () {
+                            viewModel.selectDestination(destination);
+                            widget.onDestinationSelected?.call(destination);
+                          },
+                          onFavoriteTap: () {
+                            favoritesNotifier.toggle(destination.id);
+                          },
+                        );
+                      } else {
+                        return ExplorationSheetCardPopular(
+                          destination: destination,
+                          rank: index + 1,
+                          isFavorite: favorites.contains(destination.id),
+                          onTap: () {
+                            viewModel.selectDestination(destination);
+                            widget.onDestinationSelected?.call(destination);
+                          },
+                          onFavoriteTap: () {
+                            favoritesNotifier.toggle(destination.id);
+                          },
+                        );
+                      }
+                    },
+                    childCount: widget.destinations.length,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTabButton({
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: isActive ? AppColors.brandBlue : AppColors.transparent,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: isActive ? AppColors.cardWhite : AppColors.slateTextMuted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubFilterChip({
+    required String label,
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isActive
+              ? AppColors.brandBluePastel
+              : AppColors.pageBackground,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isActive
+                  ? AppColors.brandBlueDark
+                  : AppColors.slateTextMuted,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: isActive
+                    ? AppColors.brandBlueDark
+                    : AppColors.slateTextMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _getSortByLabel(ExplorationSortBy sortBy) {
+    switch (sortBy) {
+      case ExplorationSortBy.distance:
+        return 'Jarak';
+      case ExplorationSortBy.rating:
+        return 'Rating';
+      case ExplorationSortBy.xp:
+        return 'XP';
+    }
+  }
+}

@@ -356,7 +356,7 @@ void main() {
 
       expect(find.text('Profil'), findsOneWidget);
       expect(find.text('ArkansasPP'), findsOneWidget);
-      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.person), findsOneWidget);
     });
 
     testWidgets('ContributorMyEventsView button has single plus icon and exact label',

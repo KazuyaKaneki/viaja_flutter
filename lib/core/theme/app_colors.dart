@@ -157,6 +157,7 @@ class AppColors {
   static const Color transparent = Colors.transparent;
   static const Color black = Color(0xFF000000);
   static const Color badgeRed = Color(0xFFEF4444);
+  static const Color errorRedPastel = Color(0xFFFEE2E2);
   static const Color shadowLight = Color(0x14000000);
   static const Color shadowMedium = Color(0x26000000);
   static const Color shadowBrand = Color(0x260286C9);
