@@ -1,7 +1,7 @@
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
 class ProfileRepository {
-  UserProfile _userProfile = const UserProfile();
+  UserProfile _userProfile = const UserProfile(photosCount: 20);
   String _currentPassword = 'Arkansukangaji123';
 
   final List<ProfileBadge> _badges = const [
@@ -364,7 +364,7 @@ class ProfileRepository {
       likesCount: 248,
       imagePath: 'assets/images/search/borobudur_hd.jpg',
       isMain: true,
-      categoryTag: 'Destinasi & Candi',
+      categoryTag: 'Wisata Budaya',
       caption:
           'Pemandangan magis Candi Borobudur saat kabut fajar menyelimuti stupa utama, memancarkan kedamaian abadi di lereng Menoreh.',
     ),
@@ -376,7 +376,7 @@ class ProfileRepository {
       likesCount: 189,
       imagePath: 'assets/images/search/kawah_ijen_hd.jpg',
       isMain: false,
-      categoryTag: 'Gunung & Trekking',
+      categoryTag: 'Gunung & Alam',
       caption:
           'Pesona fenomena api biru abadi dan danau kawah asam toska terluas di dunia, diselimuti aroma belerang fajar.',
     ),
@@ -388,7 +388,7 @@ class ProfileRepository {
       likesCount: 420,
       imagePath: 'assets/images/search/lawang_sewu_hd.jpg',
       isMain: false,
-      categoryTag: 'Destinasi & Candi',
+      categoryTag: 'Wisata Budaya',
       caption:
           'Lorong-lorong megah berarsitektur kolonial Belanda dengan ribuan pintu dan jendela kaca patri peninggalan NIS.',
     ),
@@ -400,7 +400,7 @@ class ProfileRepository {
       likesCount: 310,
       imagePath: 'assets/images/search/pantai_pink_hd.jpg',
       isMain: false,
-      categoryTag: 'Sunset/Sunrise',
+      categoryTag: 'Bahari',
       caption:
           'Hamparan pasir berwarna merah muda alami dari serpihan karang merah foraminifera berpadu dengan deburan ombak kristal Flores.',
     ),
@@ -412,33 +412,33 @@ class ProfileRepository {
       likesCount: 512,
       imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
       isMain: false,
-      categoryTag: 'Gunung & Trekking',
+      categoryTag: 'Gunung & Alam',
       caption:
           'Danau air tawar di ketinggian 2.400 mdpl lereng Gunung Semeru, tempat terbaik menyambut mentari di celah dua bukit.',
     ),
     const ProfilePhoto(
       id: 'photo-6',
-      title: 'Gunung Bromo Sea of Sand',
-      location: 'Gunung Bromo, Probolinggo',
+      title: 'Coban Rondo Resto & Alam',
+      location: 'Pujon, Malang, Jawa Timur',
       date: '20 Sep 2026',
       likesCount: 395,
       imagePath: 'assets/images/search/coban_rondo_hd.jpg',
       isMain: false,
-      categoryTag: 'Sunset/Sunrise',
+      categoryTag: 'Kuliner',
       caption:
-          'Lautan pasir kaldera Tengger membentang luas diterpa kabut dingin pagi hari sebelum menaiki tangga menuju bibir kawah aktif.',
+          'Suasana santap nikmat kuliner khas pegunungan di kawasan wisata alam Coban Rondo dengan hawa sejuk pinus.',
     ),
     const ProfilePhoto(
       id: 'photo-7',
-      title: 'Curug Lawe Benowo',
+      title: 'Curug Lawe Ungaran',
       location: 'Gunung Ungaran, Semarang',
       date: '15 Sep 2026',
       likesCount: 267,
-      imagePath: 'assets/images/destination_curug_lawe.png',
+      imagePath: 'assets/images/curuglawe.jpg',
       isMain: false,
-      categoryTag: 'Destinasi & Candi',
+      categoryTag: 'Gunung & Alam',
       caption:
-          'Gemercik air terjun kembar di tengah rimbunnya hutan tropis lereng Ungaran, menyajikan kesejukan alami penenang jiwa.',
+          'Gemercik air terjun alami di tengah rimbunnya hutan tropis lereng Ungaran, menyajikan kesejukan alami penenang jiwa.',
     ),
     const ProfilePhoto(
       id: 'photo-8',
@@ -448,9 +448,153 @@ class ProfileRepository {
       likesCount: 618,
       imagePath: 'assets/images/destination_gedong_songo.png',
       isMain: false,
-      categoryTag: 'Sunset/Sunrise',
+      categoryTag: 'Wisata Budaya',
       caption:
           'Kompleks candi Hindu peninggalan Wangsa Sanjaya di ketinggian 1.200 mdpl yang dibalut kabut tipis dan sumber air panas alami.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-9',
+      title: 'Pantai Pink Golden Hour',
+      location: 'Pulau Komodo, Manggarai Barat',
+      date: '25 Agu 2026',
+      likesCount: 472,
+      imagePath: 'assets/images/destination_pantai_pink.png',
+      isMain: false,
+      categoryTag: 'Bahari',
+      caption:
+          'Cahaya keemasan mentari tenggelam memantul lembut di atas pasir merah muda dan formasi batu karang eksotis.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-10',
+      title: 'Puncak Gunung Prau',
+      location: 'Dataran Tinggi Dieng, Jawa Tengah',
+      date: '18 Agu 2026',
+      likesCount: 531,
+      imagePath: 'assets/images/feeds/feed_danau_toba.png',
+      isMain: false,
+      categoryTag: 'Gunung & Alam',
+      caption:
+          'Savana luas bunga daisy dan panorama memukau deretan puncak Sindoro-Sumbing menyambut hangat para pendaki.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-11',
+      title: 'Kawah Ijen Vulkanik',
+      location: 'Banyuwangi, Jawa Timur',
+      date: '10 Agu 2026',
+      likesCount: 384,
+      imagePath: 'assets/images/destination_kawah_ijen.png',
+      isMain: false,
+      categoryTag: 'Gunung & Alam',
+      caption:
+          'Kawasan penambangan belerang tradisional dan lanskap kawah vulkanik megah di perbatasan Bondowoso-Banyuwangi.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-12',
+      title: 'Kota Tua Semarang',
+      location: 'Semarang Utara, Kota Semarang',
+      date: '05 Agu 2026',
+      likesCount: 456,
+      imagePath: 'assets/images/kotatuasemarang.jpg',
+      isMain: false,
+      categoryTag: 'Wisata Budaya',
+      caption:
+          'Kawasan cagar budaya bernilai sejarah tinggi dengan arsitektur kolonial abad ke-17 yang terawat megah dan menawan.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-13',
+      title: 'Kawasan Cagar Budaya',
+      location: 'Semarang, Jawa Tengah',
+      date: '28 Jul 2026',
+      likesCount: 329,
+      imagePath: 'assets/images/destination_kota_lama.png',
+      isMain: false,
+      categoryTag: 'Wisata Budaya',
+      caption:
+          'Sudut jalanan batu klasik dan bangunan cagar budaya bernuansa masa lampau yang menyimpan jejak peradaban Nusantara.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-14',
+      title: 'Panorama Pesisir Bahari',
+      location: 'Kepulauan Karimunjawa, Jepara',
+      date: '20 Jul 2026',
+      likesCount: 412,
+      imagePath: 'assets/images/foto_gallery_1.png',
+      isMain: false,
+      categoryTag: 'Bahari',
+      caption:
+          'Fajar menyingsing di atas pesisir bahari kepulauan tropis dengan deburan ombak jernih dan pasir putih lembut.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-15',
+      title: 'Pesona Karang Laut Flores',
+      location: 'Taman Nasional Komodo, NTT',
+      date: '15 Jul 2026',
+      likesCount: 498,
+      imagePath: 'assets/images/destination_pantai_pink.png',
+      isMain: false,
+      categoryTag: 'Bahari',
+      caption:
+          'Ketenangan senja di tepi laut biru jernih dengan siluet perahu pinisi dan terumbu karang yang menawan.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-16',
+      title: 'Gugusan Laut Tropis',
+      location: 'Labuan Bajo, NTT',
+      date: '08 Jul 2026',
+      likesCount: 367,
+      imagePath: 'assets/images/search/pantai_pink_hd.jpg',
+      isMain: false,
+      categoryTag: 'Bahari',
+      caption:
+          'Hamparan laut toska bening membasahi bibir pantai pasir merah muda dengan pemandangan gugusan bukit eksotis.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-17',
+      title: 'Cita Rasa Nusantara Magelang',
+      location: 'Magelang, Jawa Tengah',
+      date: '02 Jul 2026',
+      likesCount: 421,
+      imagePath: 'assets/images/quest_rasa_magelang.png',
+      isMain: false,
+      categoryTag: 'Kuliner',
+      caption:
+          'Eksplorasi hidangan legendaris khas Jawa Tengah dengan kelezatan bumbu rempah autentik warisan turun-temurun.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-18',
+      title: 'Kedai Klasik Kota Lama',
+      location: 'Kota Lama, Semarang',
+      date: '25 Jun 2026',
+      likesCount: 388,
+      imagePath: 'assets/images/kotatuasemarang.jpg',
+      isMain: false,
+      categoryTag: 'Kuliner',
+      caption:
+          'Menikmati seduhan kopi lokal dan kudapan tradisional di sudut bangunan bergaya kolonial Kota Lama.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-19',
+      title: 'Santap Hangat Lereng Ungaran',
+      location: 'Ungaran, Semarang',
+      date: '18 Jun 2026',
+      likesCount: 295,
+      imagePath: 'assets/images/curuglawe.jpg',
+      isMain: false,
+      categoryTag: 'Kuliner',
+      caption:
+          'Kudapan hangat pisang goreng aren dan teh poci melati selepas menjelajahi rute jalur curug pegunungan.',
+    ),
+    const ProfilePhoto(
+      id: 'photo-20',
+      title: 'Kuliner Tradisional Semeru',
+      location: 'Senduro, Lumajang',
+      date: '10 Jun 2026',
+      likesCount: 342,
+      imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
+      isMain: false,
+      categoryTag: 'Kuliner',
+      caption:
+          'Sajian hangat khas masyarakat lereng Semeru penyemangat para penjelajah jalur pendakian.',
     ),
   ];
 
@@ -594,7 +738,8 @@ class ProfileRepository {
     ),
   ];
 
-  UserProfile getUserProfile() => _userProfile;
+  UserProfile getUserProfile() =>
+      _userProfile.copyWith(photosCount: _photos.length);
 
   Future<bool> updateUserProfile(UserProfile updated) async {
     await Future.delayed(const Duration(milliseconds: 300));

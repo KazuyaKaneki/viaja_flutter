@@ -12,6 +12,7 @@ import 'package:viaja_app/features/profile/presentation/views/profile_edit_view.
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_info_sheets.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_profile_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_account_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_badges_showcase.dart';
@@ -22,15 +23,23 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_ca
 
 class ProfileMainView extends ConsumerWidget {
   final bool enableInteractiveDetails;
+  final bool? isContributor;
 
   const ProfileMainView({
     super.key,
     this.enableInteractiveDetails = true,
+    this.isContributor,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileViewModelProvider);
+    final isUserContributor = isContributor ?? state.userProfile.isContributor;
+    if (isUserContributor) {
+      return ContributorProfileView(
+        enableInteractiveDetails: enableInteractiveDetails,
+      );
+    }
     final viewModel = ref.read(profileViewModelProvider.notifier);
 
     return Scaffold(

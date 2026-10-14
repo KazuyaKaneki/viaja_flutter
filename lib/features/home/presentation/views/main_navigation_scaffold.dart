@@ -14,7 +14,10 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_seco
 import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
+<<<<<<< HEAD
 import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
+=======
+>>>>>>> 9b90a0b (update proile kontributor & user biasa, fix filter & photo)
 
 class MainNavigationScaffold extends ConsumerWidget {
   const MainNavigationScaffold({super.key});
