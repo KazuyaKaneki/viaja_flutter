@@ -6,6 +6,8 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_check_in_success_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -367,7 +369,23 @@ class _ExplorationDetailSheetState
       ),
     );
 
+    final activeMissionState =
+        ref.watch(explorationActiveMissionViewModelProvider);
+    final isMissionCompleted = activeMissionState.isMissionCompleted &&
+        (activeMissionState.destination?.id == destination.id ||
+            destination.id == 'candi-borobudur');
+    final isResuming = activeMissionState.isPaused &&
+        activeMissionState.completedWaypointIds.isNotEmpty &&
+        !isMissionCompleted &&
+        activeMissionState.destination?.id == destination.id;
+
+    final explorationState = ref.watch(explorationViewModelProvider);
+    final activeArrivedId = explorationState.activeArrivedDestinationId;
+    final bool isUserArrivedAtDifferentDestination =
+        activeArrivedId != null && activeArrivedId != destination.id;
+
     final bool isAtThisDestination = widget.isAtLocation &&
+        !isUserArrivedAtDifferentDestination &&
         destination.mission != null &&
         ((destination.distanceMeters ?? 999.0) <= 100.0);
     if (isAtThisDestination) {
@@ -641,7 +659,21 @@ class _ExplorationDetailSheetState
                 height: 44,
                 child: ElevatedButton(
                   key: const ValueKey('detail-sheet-start-mission-button'),
-                  onPressed: () => _handleStartMissionTap(context),
+                  onPressed: () {
+                    if (isMissionCompleted) {
+                      ref
+                          .read(
+                              explorationActiveMissionViewModelProvider.notifier)
+                          .restartMissionForReplay(destination);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ExplorationActiveMissionView(),
+                        ),
+                      );
+                    } else {
+                      _handleStartMissionTap(context);
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,
@@ -653,14 +685,20 @@ class _ExplorationDetailSheetState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.flag_rounded,
+                      Icon(
+                        isMissionCompleted
+                            ? Icons.refresh_rounded
+                            : Icons.flag_rounded,
                         size: 18,
                         color: AppColors.cardWhite,
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Mulai Misi',
+                        isMissionCompleted
+                            ? 'Ulangi Misi'
+                            : (isResuming
+                                ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+                                : 'Mulai Misi'),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -672,14 +710,48 @@ class _ExplorationDetailSheetState
               ),
               const SizedBox(height: 8),
               Center(
-                child: Text(
-                  '5 waypoint · ±1j 20m · hingga +1.200 XP',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
+                child: isMissionCompleted
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.successGreenPastel,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color:
+                                AppColors.successGreen.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              size: 14,
+                              color: AppColors.successGreenDark,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              '✓ Misi Tuntas (+1.200 XP)',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.successGreenDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Text(
+                        '5 waypoint · ±1j 20m · hingga +1.200 XP',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
               ),
               const SizedBox(height: 10),
               expandLink,
@@ -869,6 +941,7 @@ class _ExplorationDetailSheetState
             ExplorationMissionCard(
               mission: mission,
               isAtLocation: false,
+              isCompleted: isMissionCompleted,
             ),
             const SizedBox(height: 12),
           ],
@@ -897,7 +970,9 @@ class _ExplorationDetailSheetState
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Rute',
+                          destination.id == 'candi-borobudur'
+                              ? 'Mulai Rute'
+                              : 'Rute',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -915,28 +990,57 @@ class _ExplorationDetailSheetState
                   child: GestureDetector(
                     key: const ValueKey('detail-sheet-start-mission-button'),
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => _showMissionLockedToast(context),
+                    onTap: (isMissionCompleted || isResuming)
+                        ? () {
+                            if (isMissionCompleted) {
+                              ref
+                                  .read(
+                                      explorationActiveMissionViewModelProvider.notifier)
+                                  .restartMissionForReplay(destination);
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const ExplorationActiveMissionView(),
+                              ),
+                            );
+                          }
+                        : () => _showMissionLockedToast(context),
                     child: Container(
                       height: 42,
                       decoration: BoxDecoration(
-                        color: AppColors.slateBorder,
+                        color: (isMissionCompleted || isResuming)
+                            ? AppColors.brandBlue
+                            : AppColors.slateBorder,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            Icons.lock_rounded,
+                          Icon(
+                            isMissionCompleted
+                                ? Icons.refresh_rounded
+                                : (isResuming
+                                    ? Icons.play_arrow_rounded
+                                    : Icons.lock_rounded),
                             size: 15,
-                            color: AppColors.slateTextMuted,
+                            color: (isMissionCompleted || isResuming)
+                                ? AppColors.cardWhite
+                                : AppColors.slateTextMuted,
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Mulai Misi',
+                            isMissionCompleted
+                                ? 'Ulangi Misi'
+                                : (isResuming
+                                    ? 'Buka Misi Aktif'
+                                    : 'Mulai Misi'),
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextMuted,
+                              color: (isMissionCompleted || isResuming)
+                                  ? AppColors.cardWhite
+                                  : AppColors.slateTextMuted,
                             ),
                           ),
                         ],
@@ -947,7 +1051,7 @@ class _ExplorationDetailSheetState
               ],
             ],
           ),
-          if (mission != null) ...[
+          if (mission != null && !isMissionCompleted) ...[
             const SizedBox(height: 8),
             Center(
               child: Text(
@@ -1119,6 +1223,9 @@ class _ExplorationDetailSheetState
         ? 'Cagar Budaya'
         : destination.category.label;
     final mission = destination.mission;
+    final activeMissionState =
+        ref.watch(explorationActiveMissionViewModelProvider);
+    final isMissionCompleted = activeMissionState.isMissionCompleted;
 
     return SingleChildScrollView(
       controller: scrollController,
@@ -1265,6 +1372,7 @@ class _ExplorationDetailSheetState
               mission: mission,
               isAtLocation: widget.isAtLocation &&
                   ref.watch(isDestinationCheckedInProvider(destination.id)),
+              isCompleted: isMissionCompleted,
             ),
           ],
           const SizedBox(height: 14),
@@ -1874,12 +1982,28 @@ class _ExplorationDetailSheetState
     ExplorationDestination destination,
   ) {
     final mission = destination.mission;
+    final explorationState = ref.watch(explorationViewModelProvider);
+    final activeArrivedId = explorationState.activeArrivedDestinationId;
+    final bool isUserArrivedAtDifferentDestination =
+        activeArrivedId != null && activeArrivedId != destination.id;
+
     final bool isAtThisDestination = widget.isAtLocation &&
+        !isUserArrivedAtDifferentDestination &&
         mission != null &&
         ((destination.distanceMeters ?? 999.0) <= 100.0);
     final isCheckedIn =
         ref.watch(isDestinationCheckedInProvider(destination.id));
-    final isMissionUnlocked = isAtThisDestination && isCheckedIn;
+    final activeMissionState =
+        ref.watch(explorationActiveMissionViewModelProvider);
+    final isMissionCompleted = activeMissionState.isMissionCompleted &&
+        (activeMissionState.destination?.id == destination.id ||
+            destination.id == 'candi-borobudur');
+    final isResuming = activeMissionState.isPaused &&
+        activeMissionState.completedWaypointIds.isNotEmpty &&
+        !isMissionCompleted &&
+        activeMissionState.destination?.id == destination.id;
+    final isMissionUnlocked =
+        (isAtThisDestination && isCheckedIn) || isMissionCompleted;
     final distanceText = HaversineDistanceCalculator.formatDistance(
       destination.distanceMeters ?? 0.0,
     );
@@ -1945,7 +2069,23 @@ class _ExplorationDetailSheetState
                     key: const ValueKey('detail-sheet-g5-start-mission-button'),
                     behavior: HitTestBehavior.opaque,
                     onTap: isMissionUnlocked
-                        ? () => _handleStartMissionTap(context)
+                        ? () {
+                            if (isMissionCompleted) {
+                              ref
+                                  .read(
+                                      explorationActiveMissionViewModelProvider
+                                          .notifier)
+                                  .restartMissionForReplay(destination);
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const ExplorationActiveMissionView(),
+                                ),
+                              );
+                            } else {
+                              _handleStartMissionTap(context);
+                            }
+                          }
                         : () => _showMissionLockedToast(context),
                     child: Container(
                       height: 44,
@@ -1959,9 +2099,11 @@ class _ExplorationDetailSheetState
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            isMissionUnlocked
-                                ? Icons.play_arrow_rounded
-                                : Icons.lock_rounded,
+                            isMissionCompleted
+                                ? Icons.refresh_rounded
+                                : (isMissionUnlocked
+                                    ? Icons.play_arrow_rounded
+                                    : Icons.lock_rounded),
                             size: 16,
                             color: isMissionUnlocked
                                 ? AppColors.cardWhite
@@ -1970,7 +2112,11 @@ class _ExplorationDetailSheetState
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Mulai Misi',
+                              isMissionCompleted
+                                  ? 'Ulangi Misi'
+                                  : (isResuming
+                                      ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+                                      : 'Mulai Misi'),
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,

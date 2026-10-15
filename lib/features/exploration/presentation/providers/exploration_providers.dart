@@ -8,6 +8,7 @@ import 'package:viaja_app/features/exploration/domain/services/exploration_missi
 import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_route_launcher.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
@@ -134,4 +135,9 @@ final explorationUserLocationProvider = Provider<LatLng>((ref) {
 final explorationRoadGraphProvider = Provider<ExplorationRoadGraph>((ref) {
   return ExplorationRoadGraph.instance;
 });
+
+final explorationActiveMissionViewModelProvider = NotifierProvider<
+    ExplorationActiveMissionViewModel, ExplorationActiveMissionState>(
+  ExplorationActiveMissionViewModel.new,
+);
 

@@ -6,6 +6,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 
 class ExplorationMissionBriefingView extends ConsumerStatefulWidget {
   final ExplorationDestination destination;
@@ -576,6 +577,20 @@ class _ExplorationMissionBriefingViewState
   }
 
   Widget _buildStickyBottomBar() {
+    final activeMissionState =
+        ref.watch(explorationActiveMissionViewModelProvider);
+    final isResuming = activeMissionState.isPaused &&
+        activeMissionState.completedWaypointIds.isNotEmpty &&
+        !activeMissionState.isMissionCompleted &&
+        activeMissionState.destination?.id == widget.destination.id;
+
+    final isMissionCompleted = activeMissionState.isMissionCompleted &&
+        activeMissionState.destination?.id == widget.destination.id;
+
+    final buttonLabel = isResuming
+        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+        : (isMissionCompleted ? 'Ulangi Misi' : 'Mulai Misi');
+
     final subtext = _selectedMode == ExplorationMissionPlayMode.challenge
         ? 'Timer 02:00:00 dimulai saat kamu menekan tombol'
         : 'Jelajahi dengan santai tanpa batas waktu';
@@ -599,13 +614,28 @@ class _ExplorationMissionBriefingViewState
               child: ElevatedButton(
                 key: const ValueKey('mission-briefing-start-button'),
                 onPressed: () {
-                  ref
-                      .read(explorationActiveMissionLauncherProvider)
-                      .launchActiveMission(
-                        context,
-                        widget.destination,
-                        playMode: _selectedMode,
-                      );
+                  if (isMissionCompleted) {
+                    ref
+                        .read(
+                            explorationActiveMissionViewModelProvider.notifier)
+                        .restartMissionForReplay(
+                          widget.destination,
+                          playMode: _selectedMode,
+                        );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ExplorationActiveMissionView(),
+                      ),
+                    );
+                  } else {
+                    ref
+                        .read(explorationActiveMissionLauncherProvider)
+                        .launchActiveMission(
+                          context,
+                          widget.destination,
+                          playMode: _selectedMode,
+                        );
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.brandBlue,
@@ -626,7 +656,7 @@ class _ExplorationMissionBriefingViewState
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Mulai Misi',
+                        buttonLabel,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,

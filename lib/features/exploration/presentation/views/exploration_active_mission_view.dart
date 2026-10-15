@@ -1,0 +1,1976 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_dialogs.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
+
+class ExplorationActiveMissionView extends ConsumerStatefulWidget {
+  const ExplorationActiveMissionView({super.key});
+
+  @override
+  ConsumerState<ExplorationActiveMissionView> createState() =>
+      _ExplorationActiveMissionViewState();
+}
+
+class _ExplorationActiveMissionViewState
+    extends ConsumerState<ExplorationActiveMissionView> {
+  Timer? _preparingRouteTimer;
+  bool _isMissionSheetOpen = true;
+  late final DraggableScrollableController _sheetController;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetController = DraggableScrollableController();
+    _sheetController.addListener(_handleSheetChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startPreparingRouteTimerIfNeeded();
+    });
+  }
+
+  void _handleSheetChanged() {
+    if (!mounted) return;
+    if (_sheetController.isAttached &&
+        _sheetController.size <= 0.08 &&
+        _isMissionSheetOpen) {
+      setState(() {
+        _isMissionSheetOpen = false;
+      });
+    }
+  }
+
+  void _startPreparingRouteTimerIfNeeded() {
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    if (state.stage == ExplorationActiveMissionStage.preparingRoute) {
+      _preparingRouteTimer?.cancel();
+      _preparingRouteTimer = Timer(const Duration(milliseconds: 1000), () {
+        if (!mounted) return;
+        final currentState =
+            ref.read(explorationActiveMissionViewModelProvider);
+        if (currentState.stage == ExplorationActiveMissionStage.preparingRoute) {
+          ref
+              .read(explorationActiveMissionViewModelProvider.notifier)
+              .skipPreparingRoute();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _sheetController.removeListener(_handleSheetChanged);
+    _sheetController.dispose();
+    _preparingRouteTimer?.cancel();
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(
+      explorationActiveMissionViewModelProvider,
+      (previous, next) {
+        if (previous?.stage != next.stage ||
+            previous?.currentWaypointIndex != next.currentWaypointIndex) {
+          if (!_isMissionSheetOpen) {
+            setState(() {
+              _isMissionSheetOpen = true;
+            });
+          }
+          final targetSnap = next.stage ==
+                  ExplorationActiveMissionStage.waypointVerified
+              ? 0.72
+              : 0.50;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (_sheetController.isAttached) {
+              _sheetController.jumpTo(targetSnap);
+            }
+          });
+        }
+      },
+    );
+
+    final state = ref.watch(explorationActiveMissionViewModelProvider);
+    final destinationName =
+        state.destination?.name.replaceFirst('Candi ', '') ?? 'Borobudur';
+    final missionTitle = 'Misi $destinationName';
+    final modeLabel = state.playMode == ExplorationMissionPlayMode.challenge
+        ? 'Mode Tantangan'
+        : 'Mode Santai';
+
+    return Scaffold(
+      backgroundColor: AppColors.pageBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.brandBlue,
+        elevation: 0,
+        centerTitle: false,
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          key: const ValueKey('active-mission-pause-button'),
+          icon: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.pause_rounded,
+              color: AppColors.cardWhite,
+              size: 20,
+            ),
+          ),
+          onPressed: _handlePause,
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              missionTitle,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.cardWhite,
+              ),
+            ),
+            Text(
+              state.stage == ExplorationActiveMissionStage.waypointVerified
+                  ? 'Jejak Nusantara · Babak 02'
+                  : modeLabel,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.brandBluePastel,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.cardWhite.withValues(alpha: 0.4),
+                    width: 1.5,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    'AP',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.cardWhite,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          _buildLiveProgressCard(state),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ExplorationBorobudurSchematicMap(
+                    waypoints: state.waypoints,
+                    currentWaypointIndex: state.currentWaypointIndex,
+                    completedWaypointIds: state.completedWaypointIds,
+                    onArriveWaypoint: () {
+                      ref
+                          .read(
+                            explorationActiveMissionViewModelProvider.notifier,
+                          )
+                          .arriveAtCurrentWaypoint();
+                    },
+                    onOpenWaypointList: _openWaypointListSheet,
+                    onMapTap: (pos, point) {
+                      if (_isMissionSheetOpen) {
+                        setState(() {
+                          _isMissionSheetOpen = false;
+                        });
+                      }
+                    },
+                  ),
+                ),
+                if (state.stage == ExplorationActiveMissionStage.preparingRoute)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _buildPreparingRouteSheet(state),
+                  )
+                else if (_isMissionSheetOpen)
+                  Positioned.fill(
+                    child: _buildDraggableMissionSheet(state),
+                  )
+                else
+                  _buildReopenSheetPill(state),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getDisplayTimerText(ExplorationActiveMissionState state) {
+    if (state.stage == ExplorationActiveMissionStage.preparingRoute) {
+      return '02:00:00';
+    }
+    final wpNum = state.currentWaypoint.number;
+    if (wpNum == 1) return '01:59:45';
+    if (wpNum == 2 || wpNum == 3) return '01:58:10';
+    if (wpNum == 4) return '01:48:00';
+    if (wpNum == 5) return '01:43:30';
+    return state.remainingTimerText;
+  }
+
+  Widget _buildLiveProgressCard(ExplorationActiveMissionState state) {
+    final completedCount = state.completedCount;
+    final totalWaypoints = state.totalWaypoints;
+    final completionPercentage = state.completionPercentage;
+    final hasTimer = state.hasTimer;
+    final remainingTimer = _getDisplayTimerText(state);
+    final isChallenge =
+        state.playMode == ExplorationMissionPlayMode.challenge;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.slateBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowLight,
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: isChallenge
+                      ? AppColors.errorRedPastel
+                      : AppColors.brandBluePastel,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  isChallenge ? '● LIVE' : '● Santai',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: isChallenge
+                        ? AppColors.badgeRed
+                        : AppColors.brandBlueDark,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (hasTimer)
+                GestureDetector(
+                  key: const ValueKey('active-mission-timer-trigger'),
+                  onTap: _handleTimeUp,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.slateDivider,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: AppColors.slateBorderLight),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.timer_outlined,
+                          size: 12,
+                          color: AppColors.slateTextDark,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          remainingTimer,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              if (state.stage == ExplorationActiveMissionStage.preparingRoute)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '$totalWaypoints waypoint',
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.brandBlueDark,
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.rewardAmberPastel,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    '⚡ +${state.currentWaypoint.xpReward} XP',
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.rewardAmberText,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '$completedCount/$totalWaypoints Waypoint',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              Text(
+                '$completionPercentage%',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandBlue,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: List.generate(totalWaypoints, (index) {
+              final isDone = index < completedCount;
+              final isCurrent = index == completedCount;
+              final segColor = isDone
+                  ? AppColors.brandBlue
+                  : isCurrent
+                      ? AppColors.brandBlue.withValues(alpha: 0.45)
+                      : AppColors.slateDivider;
+
+              return Expanded(
+                child: Container(
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: segColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDraggableMissionSheet(ExplorationActiveMissionState state) {
+    final double initialSize =
+        state.stage == ExplorationActiveMissionStage.waypointVerified
+            ? 0.72
+            : 0.50;
+
+    return DraggableScrollableSheet(
+      key: const ValueKey('active-mission-draggable-sheet'),
+      controller: _sheetController,
+      initialChildSize: initialSize,
+      minChildSize: 0.0,
+      maxChildSize: 0.92,
+      snap: true,
+      snapSizes: const [0.0, 0.16, 0.50, 0.72],
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.shadowMedium,
+                blurRadius: 10,
+                offset: Offset(0, -2),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            top: false,
+            child: AnimatedBuilder(
+              animation: _sheetController,
+              builder: (context, _) {
+                final isMinimized = _sheetController.isAttached &&
+                    _sheetController.size <= 0.22 &&
+                    _sheetController.size > 0.05;
+
+                if (isMinimized) {
+                  return _buildMinimizedSheetBody(state, scrollController);
+                }
+
+                return _buildStageSheetBody(state, scrollController);
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDragHandle() {
+    return Center(
+      child: Container(
+        key: const ValueKey('active-mission-drag-handle'),
+        width: 36,
+        height: 4,
+        margin: const EdgeInsets.only(top: 8, bottom: 8),
+        decoration: BoxDecoration(
+          color: AppColors.slateDivider,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMinimizedSheetBody(
+    ExplorationActiveMissionState state,
+    ScrollController scrollController,
+  ) {
+    final currentWp = state.currentWaypoint;
+    final isVerified =
+        state.stage == ExplorationActiveMissionStage.waypointVerified;
+    final isNear = state.stage == ExplorationActiveMissionStage.nearWaypoint;
+
+    return SingleChildScrollView(
+      controller: scrollController,
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: ClampingScrollPhysics(),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildDragHandle(),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (_sheetController.isAttached) {
+                final targetSnap = isVerified ? 0.72 : 0.50;
+                _sheetController.animateTo(
+                  targetSnap,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                );
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: isVerified
+                          ? AppColors.successGreenPastel
+                          : AppColors.brandBluePastel,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isVerified
+                          ? Icons.check_rounded
+                          : isNear
+                              ? Icons.qr_code_scanner_rounded
+                              : Icons.turn_left_rounded,
+                      color: isVerified
+                          ? AppColors.successGreen
+                          : AppColors.brandBlue,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'WP #${currentWp.number} · ${currentWp.title}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slateTextDark,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          isNear
+                              ? '● Dalam jangkauan scan (10 m)'
+                              : isVerified
+                                  ? 'Terverifikasi (+${currentWp.xpReward} XP)'
+                                  : '${currentWp.distanceText} · ${currentWp.durationText}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: isVerified
+                                ? AppColors.successGreenDark
+                                : isNear
+                                    ? AppColors.successGreenDark
+                                    : AppColors.slateTextMuted,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.keyboard_arrow_up_rounded,
+                    color: AppColors.slateTextMuted,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStageSheetBody(
+    ExplorationActiveMissionState state,
+    ScrollController scrollController,
+  ) {
+    switch (state.stage) {
+      case ExplorationActiveMissionStage.preparingRoute:
+        return const SizedBox.shrink();
+      case ExplorationActiveMissionStage.navigating:
+        return _buildNavigatingSheet(state, scrollController: scrollController);
+      case ExplorationActiveMissionStage.nearWaypoint:
+        return _buildNearWaypointSheet(
+          state,
+          scrollController: scrollController,
+        );
+      case ExplorationActiveMissionStage.waypointVerified:
+        return _buildWaypointVerifiedSheet(
+          state,
+          scrollController: scrollController,
+        );
+    }
+  }
+
+  Widget _buildReopenSheetPill(ExplorationActiveMissionState state) {
+    final currentWp = state.currentWaypoint;
+
+    return Positioned(
+      left: 24,
+      right: 24,
+      bottom: 24,
+      child: Material(
+        color: AppColors.transparent,
+        child: InkWell(
+          key: const ValueKey('reopen-mission-sheet-pill'),
+          onTap: () {
+            setState(() {
+              _isMissionSheetOpen = true;
+            });
+          },
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.brandBlue,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadowMedium,
+                  blurRadius: 8,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Lihat Waypoint #${currentWp.number}: ${currentWp.title} ^',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.cardWhite,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(
+                  Icons.keyboard_arrow_up_rounded,
+                  color: AppColors.cardWhite,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreparingRouteSheet(ExplorationActiveMissionState state) {
+    final currentWp = state.currentWaypoint;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      decoration: const BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadowMedium,
+            blurRadius: 10,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                value: 0.75,
+                strokeWidth: 2.5,
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Misi dimulai! Menyiapkan rute...',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                  Text(
+                    'Menuju WP #${currentWp.number} · ${currentWp.title}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.slateTextMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ElevatedButton(
+              key: const ValueKey('skip-preparing-route-button'),
+              onPressed: () {
+                ref
+                    .read(
+                      explorationActiveMissionViewModelProvider.notifier,
+                    )
+                    .skipPreparingRoute();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandBluePastel,
+                foregroundColor: AppColors.brandBlueDark,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(
+                'Lewati',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavigatingSheet(
+    ExplorationActiveMissionState state, {
+    ScrollController? scrollController,
+  }) {
+    final currentWp = state.currentWaypoint;
+
+    return SingleChildScrollView(
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildDragHandle(),
+          Row(
+            children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      color: AppColors.brandBluePastel,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.turn_left_rounded,
+                      color: AppColors.brandBlue,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          currentWp.instructionTitle,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                        Text(
+                          currentWp.instructionSubtitle,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        currentWp.distanceText,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
+                      ),
+                      Text(
+                        currentWp.durationText,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: AppColors.slateBorder),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.missionPurplePastel,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'WAYPOINT #${currentWp.number}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.missionPurpleText,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBluePastel,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'Radius scan 10 m',
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlueDark,
+                      ),
+                    ),
+                  ),
+                  if (currentWp.isLastWaypoint) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.errorRedPastel,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'TITIK TERAKHIR',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.badgeRed,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                currentWp.title,
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                currentWp.subtitle,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: AppColors.slateTextMuted,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.pageBackground,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.slateBorder),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.qr_code_scanner_rounded,
+                      size: 16,
+                      color: AppColors.brandBlue,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        currentWp.autoOpenHint,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.slateTextMedium,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _openWaypointListSheet,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.slateBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.format_list_bulleted_rounded,
+                            size: 16,
+                            color: AppColors.slateTextDark,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Daftar Waypoint',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.slateTextDark,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Ikuti arah panah di peta menuju ${currentWp.title}',
+                              style: GoogleFonts.poppins(fontSize: 12),
+                            ),
+                          ),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.slateBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.lightbulb_outline_rounded,
+                            size: 16,
+                            color: AppColors.rewardAmberDark,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Petunjuk',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.slateTextDark,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+  }
+
+  Widget _buildNearWaypointSheet(
+    ExplorationActiveMissionState state, {
+    ScrollController? scrollController,
+  }) {
+    final currentWp = state.currentWaypoint;
+    final completedCount = state.completedCount;
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildDragHandle(),
+                Row(
+                  children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.missionPurplePastel,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'WAYPOINT #${currentWp.number}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.missionPurpleText,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.successGreenPastel,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '● ${currentWp.nearDistanceMeters} Meter',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.successGreenText,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.successGreenPastel,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'Dalam jangkauan scan (radius 10 m)',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.successGreenText,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _buildMiniIndicatorItem(
+                            icon: Icons.timer_outlined,
+                            label: '~1 Menit',
+                            color: AppColors.brandBlueDark,
+                            bgColor: AppColors.brandBluePastel,
+                          ),
+                          const SizedBox(width: 6),
+                          _buildMiniIndicatorItem(
+                            icon: Icons.speed_rounded,
+                            label: 'Mudah',
+                            color: AppColors.successGreenText,
+                            bgColor: AppColors.successGreenPastel,
+                          ),
+                          const SizedBox(width: 6),
+                          _buildMiniIndicatorItem(
+                            icon: Icons.group_outlined,
+                            label: '2,1k+',
+                            color: AppColors.missionPurpleText,
+                            bgColor: AppColors.missionPurplePastel,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.rewardAmberPastel,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.rewardAmberBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 16,
+                              color: AppColors.rewardAmberDark,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Pastikan plakat terbaca jelas di dalam bingkai.',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.rewardAmberText,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.pageBackground,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.slateBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'TARGET IDENTIFIKASI',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.slateTextMuted,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              currentWp.targetTitle,
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.slateTextDark,
+                              ),
+                            ),
+                            Text(
+                              currentWp.targetSubtitle,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.pageBackground,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.slateBorder),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    size: 16,
+                                    color: AppColors.socialPink,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'STEMPEL PASPOR',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.slateTextMuted,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${completedCount + 1}/5 stempel',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.slateTextDark,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.pageBackground,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.slateBorder),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.speed_rounded,
+                                    size: 16,
+                                    color: AppColors.successGreen,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'AKURASI GPS',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.slateTextMuted,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Tinggi (±3 m)',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.slateTextDark,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+                decoration: const BoxDecoration(
+                  color: AppColors.cardWhite,
+                  border: Border(
+                    top: BorderSide(color: AppColors.slateBorderLight),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: ElevatedButton(
+                        key: const ValueKey('scan-qr-plakat-button'),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ExplorationWaypointVerificationView(
+                                waypoint: currentWp,
+                              ),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.brandBlue,
+                          foregroundColor: AppColors.cardWhite,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.qr_code_scanner_rounded,
+                              size: 18,
+                              color: AppColors.cardWhite,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Scan QR Plakat',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Arahkan kamera ke plakat batu di sekitar ${currentWp.title}',
+                                style: GoogleFonts.poppins(fontSize: 12),
+                              ),
+                            ),
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppColors.slateBorder),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.lightbulb_outline_rounded,
+                              size: 16,
+                              color: AppColors.rewardAmberDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'Petunjuk',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.slateTextDark,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+  }
+
+  Widget _buildMiniIndicatorItem({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color bgColor,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWaypointVerifiedSheet(
+    ExplorationActiveMissionState state, {
+    ScrollController? scrollController,
+  }) {
+    final currentWp = state.currentWaypoint;
+    final isLastWaypoint = currentWp.number == 5;
+    final nextWpNumber = currentWp.number + 1;
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildDragHandle(),
+                Center(
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: const BoxDecoration(
+                      color: AppColors.successGreenPastel,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 32,
+                      color: AppColors.successGreen,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Text(
+                    'Waypoint #${currentWp.number} Terverifikasi!',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Center(
+                  child: currentWp.number == 1
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.brandBluePastel,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'QR terverifikasi',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.brandBlueDark,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              currentWp.verifiedLocationSubtitle,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          currentWp.verifiedLocationSubtitle,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 12),
+                _buildVerifiedMetricsRow(state, currentWp),
+                const SizedBox(height: 12),
+                _buildNextPreviewCard(currentWp, isLastWaypoint),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+          decoration: const BoxDecoration(
+            color: AppColors.cardWhite,
+            border: Border(
+              top: BorderSide(color: AppColors.slateBorderLight),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!isLastWaypoint) ...[
+                ElevatedButton(
+                  key: const ValueKey('next-waypoint-button'),
+                  onPressed: () {
+                    ref
+                        .read(explorationActiveMissionViewModelProvider.notifier)
+                        .advanceToNextWaypoint();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Lanjut ke Waypoint #$nextWpNumber →',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      key: const ValueKey('sheet-daftar-waypoint-button'),
+                      onPressed: _openWaypointListSheet,
+                      child: Text(
+                        'Daftar Waypoint',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.brandBlueDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: const BoxDecoration(
+                        color: AppColors.slateBorderLight,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      key: const ValueKey('sheet-jeda-misi-button'),
+                      onPressed: _handlePause,
+                      child: Text(
+                        'Jeda Misi',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                ElevatedButton(
+                  key: const ValueKey('finish-mission-button'),
+                  onPressed: () {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => const ExplorationMissionCompletedView(),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.rewardAmberDark,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    '🏆 Selesaikan Misi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVerifiedMetricsRow(
+    ExplorationActiveMissionState state,
+    ExplorationWaypointTask currentWp,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(
+              color: AppColors.pageBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  '+${currentWp.xpReward} XP',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.rewardAmberDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Reward waypoint',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(
+              color: AppColors.pageBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  '${state.completedCount}/5',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.brandBlueDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Waypoint',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(
+              color: AppColors.pageBackground,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  '${state.earnedWaypointXp} XP',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  currentWp.number == 5 ? 'Total waypoint' : 'Total misi',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNextPreviewCard(
+    ExplorationWaypointTask currentWp,
+    bool isLastWaypoint,
+  ) {
+    if (!isLastWaypoint) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.missionPurplePastel,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.missionPurple.withValues(alpha: 0.3),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.missionPurple.withValues(alpha: 0.3),
+                ),
+              ),
+              child: const Icon(
+                Icons.directions_walk_rounded,
+                size: 20,
+                color: AppColors.missionPurple,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    currentWp.nextPreviewText,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.missionPurpleText,
+                    ),
+                  ),
+                  Text(
+                    currentWp.nextDistanceDurationText,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.missionPurpleText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.successGreenPastel,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.successGreen),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: AppColors.cardWhite,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.emoji_events_rounded,
+                size: 22,
+                color: AppColors.rewardAmberDark,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Semua waypoint selesai!',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.successGreenText,
+                    ),
+                  ),
+                  Text(
+                    'Selesaikan misi untuk klaim hadiah',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.successGreenText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  void _handlePause() {
+    ref
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .pauseMission();
+
+    showExplorationPauseMissionDialog(
+      context,
+      onResume: () {
+        ref
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .resumeMission();
+      },
+      onSaveAndExit: () {
+        ref
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .pauseAndSaveMission();
+        Navigator.of(context).pop();
+      },
+      onCancelMission: _handleCancelMission,
+    );
+  }
+
+  void _handleCancelMission() {
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    showExplorationCancelMissionDialog(
+      context,
+      completedCount: state.completedCount,
+      earnedXp: state.earnedWaypointXp,
+      onConfirmCancel: () {
+        ref
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .cancelMission();
+        Navigator.of(context).pop();
+      },
+    );
+  }
+
+  void _handleTimeUp() {
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    showExplorationTimeUpDialog(
+      context,
+      waypointNumber: state.currentWaypoint.number,
+      onContinueWithoutTimer: () {
+        ref
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .continueWithoutTimer();
+      },
+      onExitMission: () {
+        Navigator.of(context).pop();
+      },
+    );
+  }
+
+  void _openWaypointListSheet() {
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
+      builder: (sheetContext) {
+        return ExplorationWaypointListSheet(
+          waypoints: state.waypoints,
+          currentWaypointIndex: state.currentWaypointIndex,
+          completedWaypointIds: state.completedWaypointIds,
+          onNavigateToActive: () {},
+        );
+      },
+    );
+  }
+}

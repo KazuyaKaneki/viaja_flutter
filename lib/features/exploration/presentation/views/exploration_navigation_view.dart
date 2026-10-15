@@ -15,8 +15,6 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
-import 'package:viaja_app/features/home/domain/models/home_state.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 
 class ExplorationNavigationView extends ConsumerStatefulWidget {
   final ExplorationDestination destination;
@@ -82,8 +80,15 @@ class _ExplorationNavigationViewState
         osrmPath.isNotEmpty &&
         !_hasArrivedInRoute &&
         _currentPathIndex == 0) {
+      final sanitized = List<ExplorationRoadNode>.from(osrmPath);
+      sanitized[sanitized.length - 1] = ExplorationRoadNode(
+        id: widget.destination.id,
+        latitude: widget.destination.latitude,
+        longitude: widget.destination.longitude,
+        streetName: widget.destination.name,
+      );
       setState(() {
-        _bfsPath = osrmPath;
+        _bfsPath = sanitized;
       });
     }
   }
@@ -109,15 +114,21 @@ class _ExplorationNavigationViewState
   }
 
   void _simulateArrival() {
-    if (widget.destination.mission != null) {
-      ref
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
-    }
+    ref
+        .read(explorationViewModelProvider.notifier)
+        .markArrivedAtDestination(widget.destination.id);
     setState(() {
       _currentPathIndex = _bfsPath.length - 1;
       _hasArrivedInRoute = true;
       _stayOnRoute = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _mapController.move(
+          LatLng(widget.destination.latitude, widget.destination.longitude),
+          16.5,
+        );
+      }
     });
   }
 
@@ -147,27 +158,6 @@ class _ExplorationNavigationViewState
 
   void _handleFinishNavigation() {
     Navigator.of(context).pop();
-  }
-
-  static List<LatLng> _generateCirclePoints(
-    double centerLat,
-    double centerLon,
-    double radiusMeters, [
-    int points = 64,
-  ]) {
-    final list = <LatLng>[];
-    const earthRadius = 6371000.0;
-    final dLat = (radiusMeters / earthRadius) * (180.0 / math.pi);
-    final dLon = (radiusMeters /
-            (earthRadius * math.cos(centerLat * math.pi / 180.0))) *
-        (180.0 / math.pi);
-    for (int i = 0; i < points; i++) {
-      final angle = 2 * math.pi * i / points;
-      final lat = centerLat + dLat * math.sin(angle);
-      final lon = centerLon + dLon * math.cos(angle);
-      list.add(LatLng(lat, lon));
-    }
-    return list;
   }
 
   @override
@@ -221,13 +211,6 @@ class _ExplorationNavigationViewState
       );
     }
 
-    final checkInCirclePoints = hasMission
-        ? _generateCirclePoints(destLat, destLon, 100.0)
-        : const <LatLng>[];
-    final dLon = (100.0 /
-            (6371000.0 * math.cos(destLat * math.pi / 180.0))) *
-        (180.0 / math.pi);
-
     final totalPathDist =
         ExplorationRoadGraph.instance.calculatePathDistance(_bfsPath);
     final initialDist = widget.destination.distanceMeters ??
@@ -275,175 +258,163 @@ class _ExplorationNavigationViewState
         alignment: Alignment.center,
         child: const ExplorationUserMarker(),
       ),
-      Marker(
-        point: LatLng(destLat, destLon),
-        width: 50,
-        height: 50,
-        alignment: Alignment.center,
-        child: ExplorationCategoryMarker(
-          destination: widget.destination,
-          isSelected: true,
-          onTap: _simulateArrival,
-        ),
-      ),
     ];
 
     if (hasMission) {
       markers.add(
         Marker(
-          point: LatLng(destLat, destLon - dLon),
-          width: 300,
-          height: 36,
-          alignment: Alignment.centerLeft,
-          child: Center(
-            child: UnconstrainedBox(
-              child: Container(
-                key: const ValueKey('navigation-radius-capsule'),
-                height: 22,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.successGreen, width: 1.5),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowLight,
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+          point: LatLng(destLat, destLon),
+          width: 170,
+          height: 170,
+          alignment: Alignment.center,
+          child: IgnorePointer(
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                CustomPaint(
+                  size: const Size(144, 144),
+                  painter: _DashedCirclePainter(
+                    color: AppColors.successGreen,
+                    fillColor: AppColors.successGreen.withValues(alpha: 0.12),
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.successGreen,
-                        shape: BoxShape.circle,
+                Positioned(
+                  top: 2,
+                  child: Center(
+                    child: UnconstrainedBox(
+                      child: Container(
+                        key: const ValueKey('navigation-radius-capsule'),
+                        height: 22,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardWhite,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AppColors.successGreen,
+                            width: 1.5,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.shadowLight,
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: AppColors.successGreen,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Radius check-in 100 m',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.successGreenDark,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Radius check-in 100 m',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.successGreenDark,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
       );
     }
 
-    if (!_hasArrivedInRoute) {
-      final midLat = (userLat + destLat) / 2;
-      markers.add(
-        Marker(
-          point: LatLng(midLat, destLon),
-          width: 160,
-          height: 36,
+    markers.add(
+      Marker(
+        point: LatLng(destLat, destLon),
+        width: 140,
+        height: 110,
+        alignment: Alignment.center,
+        child: Stack(
           alignment: Alignment.center,
-          child: Center(
-            child: UnconstrainedBox(
-              child: GestureDetector(
-                key: const ValueKey('navigation-distance-pill'),
-                behavior: HitTestBehavior.opaque,
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              top: 15,
+              child: ExplorationCategoryMarker(
+                destination: widget.destination,
+                isSelected: true,
                 onTap: _simulateArrival,
-                child: Container(
-                  height: 24,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.slateTextDark,
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 4,
-                        offset: Offset(0, 2),
+              ),
+            ),
+            Positioned(
+              top: 70,
+              child: Center(
+                child: UnconstrainedBox(
+                  child: GestureDetector(
+                    key: _hasArrivedInRoute
+                        ? const ValueKey('navigation-arrived-pill')
+                        : const ValueKey('navigation-distance-pill'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _simulateArrival,
+                    child: Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '→ $distanceFormatted',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.cardWhite,
-                        ),
+                      decoration: BoxDecoration(
+                        color: AppColors.slateTextDark,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadowLight,
+                            blurRadius: 4,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_hasArrivedInRoute) ...[
+                            const Icon(
+                              Icons.check_rounded,
+                              size: 12,
+                              color: AppColors.successGreen,
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            _hasArrivedInRoute
+                                ? '40 m'
+                                : '→ $distanceFormatted',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.cardWhite,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      );
-    } else {
-      markers.add(
-        Marker(
-          point: LatLng(destLat - 0.0003, destLon + 0.0003),
-          width: 160,
-          height: 36,
-          alignment: Alignment.center,
-          child: Center(
-            child: UnconstrainedBox(
-              child: GestureDetector(
-                key: const ValueKey('navigation-arrived-pill'),
-                behavior: HitTestBehavior.opaque,
-                onTap: _simulateArrival,
-                child: Container(
-                  height: 24,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.slateTextDark,
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 4,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 12,
-                        color: AppColors.successGreen,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '40 m',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.cardWhite,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+      ),
+    );
 
     final subtitle = widget.destination.id == 'candi-borobudur'
         ? 'Gerbang Utama · Taman Wisata Candi'
@@ -470,18 +441,6 @@ class _ExplorationNavigationViewState
               ),
               children: [
                 tileLayerBuilder(context),
-                if (checkInCirclePoints.isNotEmpty)
-                  PolygonLayer(
-                    polygons: [
-                      Polygon(
-                        points: checkInCirclePoints,
-                        color: AppColors.successGreen.withValues(alpha: 0.12),
-                        borderColor: AppColors.successGreen,
-                        borderStrokeWidth: 2.0,
-                        pattern: StrokePattern.dashed(segments: const [6, 4]),
-                      ),
-                    ],
-                  ),
                 PolylineLayer(
                   polylines: polylines,
                 ),
@@ -1092,3 +1051,54 @@ class _ExplorationNavigationViewState
     );
   }
 }
+
+class _DashedCirclePainter extends CustomPainter {
+  final Color color;
+  final Color fillColor;
+
+  const _DashedCirclePainter({
+    required this.color,
+    required this.fillColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 2;
+
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, radius, fillPaint);
+
+    final strokePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    const dashLength = 6.0;
+    const gapLength = 4.0;
+    final circumference = 2 * math.pi * radius;
+    final dashCount = (circumference / (dashLength + gapLength)).floor();
+    final actualDashAngle = (dashLength / circumference) * 2 * math.pi;
+    final actualGapAngle = (gapLength / circumference) * 2 * math.pi;
+
+    double currentAngle = 0.0;
+    for (int i = 0; i < dashCount; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        currentAngle,
+        actualDashAngle,
+        false,
+        strokePaint,
+      );
+      currentAngle += actualDashAngle + actualGapAngle;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) {
+    return oldDelegate.color != color || oldDelegate.fillColor != fillColor;
+  }
+}
+

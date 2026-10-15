@@ -7,11 +7,13 @@ import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 class ExplorationMissionCard extends StatelessWidget {
   final ExplorationMission mission;
   final bool isAtLocation;
+  final bool isCompleted;
 
   const ExplorationMissionCard({
     super.key,
     required this.mission,
     required this.isAtLocation,
+    this.isCompleted = false,
   });
 
   static String formatXp(int xp) {
@@ -40,6 +42,78 @@ class ExplorationMissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isCompleted) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.successGreenPastel,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.successGreen.withValues(alpha: 0.35),
+            width: 1.2,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowLight,
+              blurRadius: 8,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ViajaChip(
+                  icon: Icons.check_circle_rounded,
+                  label: '✓ Misi Tuntas (+1.200 XP)',
+                  backgroundColor: AppColors.successGreen,
+                  textColor: AppColors.cardWhite,
+                  fontSize: 10,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                ),
+                ViajaChip(
+                  label: '+1.200 XP',
+                  backgroundColor: AppColors.rewardAmberPastel,
+                  textColor: AppColors.rewardAmberText,
+                  fontSize: 11,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              mission.title,
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateTextDark,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${mission.waypointCount} waypoint · Selesai · Hadiah sudah diklaim',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.slateTextMedium,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final xpLabel = '+${formatXp(mission.xpReward)} XP';
     final subtitleText =
         '${mission.waypointCount} waypoint · ${formatDuration(mission.durationMinutes)} · ${mission.difficulty}';

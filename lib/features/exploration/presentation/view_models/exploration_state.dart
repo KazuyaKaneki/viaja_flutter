@@ -18,6 +18,7 @@ class ExplorationState {
   final bool canExpandRadius;
   final bool isCompactSheetOpen;
   final bool isListSheetOpen;
+  final String? activeArrivedDestinationId;
 
   const ExplorationState({
     this.destinations = const [],
@@ -32,6 +33,7 @@ class ExplorationState {
     this.canExpandRadius = true,
     this.isCompactSheetOpen = false,
     this.isListSheetOpen = false,
+    this.activeArrivedDestinationId,
   });
 
   int get activeFilterCount => filters.activeFilterCount;
@@ -50,6 +52,7 @@ class ExplorationState {
     bool? canExpandRadius,
     bool? isCompactSheetOpen,
     bool? isListSheetOpen,
+    String? Function()? activeArrivedDestinationId,
   }) {
     return ExplorationState(
       destinations: destinations ?? this.destinations,
@@ -66,6 +69,9 @@ class ExplorationState {
       canExpandRadius: canExpandRadius ?? this.canExpandRadius,
       isCompactSheetOpen: isCompactSheetOpen ?? this.isCompactSheetOpen,
       isListSheetOpen: isListSheetOpen ?? this.isListSheetOpen,
+      activeArrivedDestinationId: activeArrivedDestinationId != null
+          ? activeArrivedDestinationId()
+          : this.activeArrivedDestinationId,
     );
   }
 }

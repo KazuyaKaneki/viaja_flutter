@@ -122,6 +122,80 @@ class ExplorationDestination {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'category': category.name,
+      'latitude': latitude,
+      'longitude': longitude,
+      'rating': rating,
+      'reviewCount': reviewCount,
+      'xpReward': xpReward,
+      'isOpen': isOpen,
+      'openingHours': openingHours,
+      'ticketPrice': ticketPrice,
+      'isVerified': isVerified,
+      if (trendingRank != null) 'trendingRank': trendingRank,
+      'isVisited': isVisited,
+      'isHiddenGem': isHiddenGem,
+      'photosCount': photosCount,
+      'address': address,
+      'description': description,
+      'safetyRules': safetyRules,
+      'weatherText': weatherText,
+      'uvIndexText': uvIndexText,
+      'bestTimeText': bestTimeText,
+      'hashtags': hashtags,
+      if (mission != null) 'mission': mission!.toJson(),
+      if (distanceMeters != null) 'distanceMeters': distanceMeters,
+      if (assetPath != null) 'assetPath': assetPath,
+    };
+  }
+
+  factory ExplorationDestination.fromJson(Map<String, dynamic> json) {
+    return ExplorationDestination(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      category: ExplorationCategory.values.firstWhere(
+        (c) => c.name == json['category'],
+        orElse: () => ExplorationCategory.wisataBudaya,
+      ),
+      latitude: (json['latitude'] as num).toDouble(),
+      longitude: (json['longitude'] as num).toDouble(),
+      rating: (json['rating'] as num).toDouble(),
+      reviewCount: (json['reviewCount'] as num).toInt(),
+      xpReward: (json['xpReward'] as num).toInt(),
+      isOpen: json['isOpen'] as bool? ?? true,
+      openingHours: json['openingHours'] as String? ?? '',
+      ticketPrice: json['ticketPrice'] as String? ?? '',
+      isVerified: json['isVerified'] as bool? ?? false,
+      trendingRank: (json['trendingRank'] as num?)?.toInt(),
+      isVisited: json['isVisited'] as bool? ?? false,
+      isHiddenGem: json['isHiddenGem'] as bool? ?? false,
+      photosCount: (json['photosCount'] as num?)?.toInt() ?? 0,
+      address: json['address'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      safetyRules: (json['safetyRules'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      weatherText: json['weatherText'] as String? ?? '',
+      uvIndexText: json['uvIndexText'] as String? ?? '',
+      bestTimeText: json['bestTimeText'] as String? ?? '',
+      hashtags: (json['hashtags'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      mission: json['mission'] != null
+          ? ExplorationMission.fromJson(
+              json['mission'] as Map<String, dynamic>)
+          : null,
+      distanceMeters: (json['distanceMeters'] as num?)?.toDouble(),
+      assetPath: json['assetPath'] as String?,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

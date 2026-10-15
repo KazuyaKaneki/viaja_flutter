@@ -122,75 +122,82 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
           .firstOrNull;
       final borobudurLat = borobudur?.latitude ?? -7.607874;
       final borobudurLon = borobudur?.longitude ?? 110.203751;
-      final checkInCirclePoints = _generateCirclePoints(
-        borobudurLat,
-        borobudurLon,
-        100.0,
-      );
-      polygons.add(
-        Polygon(
-          points: checkInCirclePoints,
-          color: AppColors.successGreen.withValues(alpha: 0.12),
-          borderColor: AppColors.successGreen,
-          borderStrokeWidth: 2.0,
-          pattern: StrokePattern.dashed(segments: const [6, 4]),
-        ),
-      );
 
-      final dLon = (100.0 /
-              (6371000.0 * math.cos(borobudurLat * math.pi / 180.0))) *
-          (180.0 / math.pi);
       markers.add(
         Marker(
-          point: LatLng(borobudurLat, borobudurLon - dLon),
-          width: 300,
-          height: 36,
-          alignment: Alignment.centerLeft,
-          child: Center(
-            child: UnconstrainedBox(
-              child: Container(
-                height: 22,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.successGreen, width: 1.5),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowLight,
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.successGreen,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Radius check-in 100 m',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.successGreenDark,
-                      ),
-                    ),
-                  ],
+          point: LatLng(borobudurLat, borobudurLon),
+          width: 170,
+          height: 170,
+          alignment: Alignment.center,
+          child: IgnorePointer(
+            child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              CustomPaint(
+                size: const Size(144, 144),
+                painter: _DashedCirclePainter(
+                  color: AppColors.successGreen,
+                  fillColor: AppColors.successGreen.withValues(alpha: 0.12),
                 ),
               ),
-            ),
+              Positioned(
+                top: 2,
+                child: Center(
+                  child: UnconstrainedBox(
+                    child: Container(
+                      height: 22,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardWhite,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AppColors.successGreen,
+                          width: 1.5,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadowLight,
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: AppColors.successGreen,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Radius check-in 100 m',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.successGreenDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
 
     for (int i = 0; i < destinations.length; i++) {
       final destination = destinations[i];
@@ -291,27 +298,6 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
       ),
     );
   }
-
-  static List<LatLng> _generateCirclePoints(
-    double centerLat,
-    double centerLon,
-    double radiusMeters, [
-    int points = 64,
-  ]) {
-    final list = <LatLng>[];
-    const earthRadius = 6371000.0;
-    final dLat = (radiusMeters / earthRadius) * (180.0 / math.pi);
-    final dLon = (radiusMeters /
-            (earthRadius * math.cos(centerLat * math.pi / 180.0))) *
-        (180.0 / math.pi);
-    for (int i = 0; i < points; i++) {
-      final angle = 2 * math.pi * i / points;
-      final lat = centerLat + dLat * math.sin(angle);
-      final lon = centerLon + dLon * math.cos(angle);
-      list.add(LatLng(lat, lon));
-    }
-    return list;
-  }
 }
 
 class ExplorationOsmAttribution extends StatelessWidget {
@@ -394,3 +380,54 @@ class ExplorationOsmAttribution extends StatelessWidget {
     );
   }
 }
+
+class _DashedCirclePainter extends CustomPainter {
+  final Color color;
+  final Color fillColor;
+
+  const _DashedCirclePainter({
+    required this.color,
+    required this.fillColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 2;
+
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, radius, fillPaint);
+
+    final strokePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    const dashLength = 6.0;
+    const gapLength = 4.0;
+    final circumference = 2 * math.pi * radius;
+    final dashCount = (circumference / (dashLength + gapLength)).floor();
+    final actualDashAngle = (dashLength / circumference) * 2 * math.pi;
+    final actualGapAngle = (gapLength / circumference) * 2 * math.pi;
+
+    double currentAngle = 0.0;
+    for (int i = 0; i < dashCount; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        currentAngle,
+        actualDashAngle,
+        false,
+        strokePaint,
+      );
+      currentAngle += actualDashAngle + actualGapAngle;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) {
+    return oldDelegate.color != color || oldDelegate.fillColor != fillColor;
+  }
+}
+

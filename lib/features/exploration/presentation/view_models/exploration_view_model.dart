@@ -112,6 +112,25 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     );
   }
 
+  void markArrivedAtDestination(String destinationId) {
+    if (destinationId == 'candi-borobudur') {
+      state = state.copyWith(
+        activeArrivedDestinationId: () => 'candi-borobudur',
+      );
+      ref
+          .read(homeViewModelProvider.notifier)
+          .setVariation(HomeVariation.secondaryV2);
+    } else {
+      state = state.copyWith(
+        activeArrivedDestinationId: () => destinationId,
+      );
+      ref
+          .read(homeViewModelProvider.notifier)
+          .setVariation(HomeVariation.main);
+    }
+    _refresh();
+  }
+
   void openDetailSheet(ExplorationDestination destination) {
     state = state.copyWith(
       selectedDestination: () => destination,

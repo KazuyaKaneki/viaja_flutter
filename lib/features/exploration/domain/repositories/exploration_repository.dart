@@ -3,6 +3,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_filters
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 
 abstract class ExplorationRepository {
   double get userLatitude;
@@ -35,4 +36,6 @@ abstract class ExplorationRepository {
     double? userLongitude,
     Set<String> checkedInIds = const {},
   });
+
+  List<ExplorationWaypointTask> getMissionWaypoints(String missionId);
 }

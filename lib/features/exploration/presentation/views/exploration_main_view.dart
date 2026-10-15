@@ -459,7 +459,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     ),
                   ] else ...[
                     Positioned(
-                      bottom: 96,
+                      bottom: 114,
                       left: 16,
                       right: 16,
                       child: Center(
@@ -470,7 +470,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       ),
                     ),
                     Positioned(
-                      bottom: 96,
+                      bottom: 114,
                       right: 8,
                       child: const IgnorePointer(
                         child: ExplorationOsmAttribution(),

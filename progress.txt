@@ -4,45 +4,102 @@
 COMPLETED
 
 ## Last Updated
-2026-10-14 21:59:30
+2026-10-15 22:21:00
 
 ## Current Task
-Modul Peta Explorasi — FASE 3 TAHAP D2.3: INTEGRASI GEOMETRI JALAN REAL OSRM + FALLBACK GRAF BFS KORIDOR TIMUR MANOHARA & PERBAIKAN TINGGI CIUT SHEET RUTE — SELESAI
-Resolusi sinkronisasi branch git remote origin/features/exploration dengan branch lokal — SELESAI
+Modul Peta Explorasi — FASE 4 TAHAP E3.1: PENYESUAIAN BOTTOM SHEET DRAG-TO-MINIMIZE, GESTUR PAN & ZOOM PETA MISI BERJALAN, MARGIN DRAG HANDLE KOMPAK, DAN JARAK ELEVATED BUTTON NAVBAR — SELESAI
 
 ## Completed
-- Menyelesaikan resolusi divergensi git dengan `origin/features/exploration`:
-  - Mengintegrasikan commit remote dari `origin/features/exploration` yang membawa pembaruan modul Profile dan Bottom Navigation ke dalam branch lokal.
-  - Memperbaiki missing import `ProfileMainView` pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` yang sempat tertinggal di remote.
-  - Menggabungkan riwayat `progress.txt` secara harmonis tanpa conflict markers.
-  - Memastikan seluruh 56 file modul Eksplorasi (Fase 3 Tahap D2.3) tetap utuh 100% dan tidak mengalami perubahan.
-- Menyelesaikan seluruh 2 butir FASE 3 TAHAP D2.3:
-  1. Perbaikan Tinggi Snap Ciut Sheet Rute (`ExplorationNavigationView`):
-     - Memperkecil `_collapsedSnap` menjadi `(76.0 / screenHeight).clamp(0.08, 0.105)` (sekitar 76 dp).
-     - Membungkus baris instruksi jalan dan tombol tindakan (`Batalkan Navigasi`, `Buka di Google Maps`, info radius check-in) dengan `ListenableBuilder` pada `_sheetController`.
-     - Ketika ukuran sheet mendekati snap ciut (`size <= _collapsedSnap + 0.03`), seluruh instruksi dan tombol disembunyikan (`SizedBox.shrink()`), menjamin 100% pada snap ciut HANYA drag handle dan baris ringkasan waktu & jarak (`"5 mnt  350 m · tiba 09:12"`) yang terlihat di viewport.
-     - Memperbarui widget test `T120` untuk memverifikasi bahwa saat ditarik ke snap ciut, teks instruksi `Lurus 200 m di Jl. Badrawati` dan tombol cancel `findsNothing`, dan muncul kembali saat ditarik ke atas.
-  2. Hybrid OSRM + Koreksi Graf BFS Koridor Timur Manohara (`ExplorationRoadGraph` & `ExplorationNavigationView`):
-     - Mengoreksi seluruh titik persimpangan koridor jalan di `ExplorationRoadGraph`: dari `user-start` (`-7.609500, 110.206500`) keluar ke timur menuju `node-manohara-gate` (`-7.609650, 110.207280`), `node-east-park-south` (`-7.608300, 110.207220`), `node-east-park-north` (`-7.606350, 110.206750`), dan `node-kenari-junction` (`-7.604850, 110.206350`).
-     - Seluruh ruas jalan bercabang ke koridor jalan raya nyata (*Jl. Badrawati* selatan `-7.611100, 110.206900`, *Jl. Balaputradewa* `-7.606200, 110.212500`, *Jl. Brojonalan*, *Jl. Raya Borobudur*, serta koridor utara ke Svargabumi & Bukit Dagi), sehingga 100% ruas jalan tidak ada yang memotong rumput hijau taman candi (`lat: -7.6090 s/d -7.6050, lon: 110.2015 s/d 110.2060`) kecuali ruas terakhir memasuki Gerbang Utama Borobudur.
-     - Menambahkan method asinkron `fetchOsrmOrBfsPath(ExplorationDestination destination)` pada `ExplorationRoadGraph`:
-       - Di lingkungan produksi (`flutter run`), melakukan HTTP GET via `dart:io` `HttpClient` (timeout 3 detik) ke endpoint publik OSRM foot routing, mengonversi titik koordinat GeoJSON menjadi `ExplorationRoadNode` yang menempel 100% pada aspal jalan OSM.
-       - Di lingkungan pengujian (`Platform.environment.containsKey('FLUTTER_TEST')`) atau saat offline/timeout, langsung menggunakan hasil sinkron `findPathBfs('user-start', destination.id)` dari graf lokal.
-     - Mengintegrasikan `_loadOsrmPath()` di `ExplorationNavigationView` yang memuat geometri OSRM secara mulus tanpa mengganggu inisialisasi sinkron awal.
-  3. Pengujian & Verifikasi:
-     - Menambahkan unit test `T140`: memverifikasi `fetchOsrmOrBfsPath` mengembalikan daftar simpul jalan valid dengan fallback deterministik ke BFS pada test environment.
-     - Seluruh 140 tests modul Eksplorasi lulus 100%.
-     - Seluruh tests workspace lulus 100%.
-     - `flutter analyze` 0 issues (zero warnings/errors).
-     - 0 komentar kode (`remove-code.md`), 0 raw color literals (`colors.md`), 0 kata "tahap" di UI.
+- Bottom Sheet Misi Berjalan Drag-to-Minimize & Tutup Penuh:
+  - Menghilangkan tombol aksi ciutkan terpisah (`collapse-mission-sheet-button`) dan menggantikannya dengan gestur native drag ke bawah via `active-mission-drag-handle` (dimensi 36x4, margin `top: 8, bottom: 8`) yang ditempatkan langsung di dalam `SingleChildScrollView(controller: scrollController)` pada setiap stage misi berjalan.
+  - Mendukung dua tingkat penutupan: snap `0.16` (minimized sheet bar horizontal yang menampilkan ringkasan waypoint dan dapat diketuk untuk membuka kembali) dan snap `0.0` (tutup penuh yang memunculkan pil melayang `'reopen-mission-sheet-pill'`).
+- Kanvas Peta Misi Berjalan Pan & Zoom Interaktif:
+  - Menghapus overlay `Positioned.fill` gesture blocker di `ExplorationActiveMissionView` sehingga peta OSM (`FlutterMap`) di belakang sheet dapat secara leluasa digeser (pan) dan di-zoom (pinch) dengan `InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate)`.
+- Penataan Spacing Elevated Button & Navbar:
+  - Memberikan jarak nyaman (~18 dp) antara elevated button / pil "Lihat Destinasi terdekat" (`ExplorationNearDestinationsPill`) dan floating navigation bar di bawahnya dengan menaikkan posisi ke `Positioned(bottom: 114)`.
+- Pengujian & Validasi:
+  - Menyelaraskan pengujian `T163` di `test/features/exploration/presentation/exploration_main_view_test.dart` untuk memverifikasi drag ke bawah, minimized, penutupan via tap peta, dan pembukaan kembali via pil melayang.
+  - Seluruh 166 tests modul Eksplorasi lulus 100% (`166/166 passed` di suite `test/features/exploration/`).
+  - `flutter analyze --no-pub` 0 issues (zero warnings/errors).
+  - Scan rekursif: 0 komentar kode (`remove-code.md`), 0 raw color literals di presentation (`colors.md`), 0 kata "tahap" di UI strings.
 
 ## In Progress
-- Tidak ada. Seluruh butir Tahap D2.3 dan sinkronisasi git selesai.
+- Tidak ada. Seluruh butir penyempurnaan Fase 4 Tahap E3.1 selesai.
 
 ## Remaining
-- Menunggu arahan dari user untuk fase/tahap berikutnya (Fase 3 Tahap D3: Pelaksanaan Misi Aktif & Waypoint).
+- Menunggu arahan dari user untuk fase/tahap berikutnya.
 
 ## Decisions
+- Drag handle native diletakkan langsung di dalam `SingleChildScrollView(controller: scrollController)` agar `DraggableScrollableSheet` mendeteksi tarikan secara native tanpa gesture conflicts.
+- Gesture overlay `Positioned.fill` di atas peta dihilangkan untuk mengembalikan interaktivitas zoom dan pan pada peta selama misi aktif berjalan.
+- Posisi `ExplorationNearDestinationsPill` dan atribusi OSM dinaikkan ke `bottom: 114` agar tidak berhimpitan dengan floating bottom navigation bar.
+
+## Issues / Blockers
+- Tidak ada. Seluruh 166 tests modul Eksplorasi lulus, zero analyzer warnings, zero komentar kode, zero raw color literals.
+
+## Next Step
+Menunggu instruksi user untuk tahap selanjutnya.
+
+## Progress History
+
+### 2026-10-15 22:21:00
+- Menyelesaikan Penyesuaian UX Fase 4 Tahap E3.1 (Misi Berjalan & Peta Eksplorasi):
+  - Mengubah bottom sheet misi berjalan (`ExplorationActiveMissionView`) agar dapat diminimized langsung dengan menarik ke bawah ke snap `0.16` (menghapus tombol aksi ciutkan `collapse-mission-sheet-button`).
+  - Merapikan margin drag handle menjadi kompak `EdgeInsets.only(top: 8, bottom: 8)` dekat tepi atas sheet.
+  - Menghapus pembungkus gesture blocker pada kanvas `ExplorationActiveMissionView` dan mengaktifkan pan & zoom interaktif pada `FlutterMap` saat misi aktif berjalan.
+  - Memberi jarak nyaman antara elevated button "Lihat Destinasi terdekat" (`Positioned(bottom: 114)`) dan floating bottom navigation bar.
+  - Menyelaraskan widget test `T163` untuk memverifikasi gestur drag, minimized bar, tap kanvas peta, dan reopen pill.
+  - Verifikasi: 166/166 tests modul Eksplorasi lulus 100%, `flutter analyze --no-pub` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-15 22:21:00] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-15 04:05:43
+- Menyelesaikan FASE 4 TAHAP E3: PERBAIKAN BUG DARI VIDEO FLUTTER RUN CHROME, PENYAMBUNGAN USER FLOW (SIMPAN SEMENTARA, KONFIRMASI BATAL, STATUS MISI TUNTAS), DAN STANDARISASI MODEL DB-READY (fromJson / toJson):
+  - Memperbaiki bug kamera peta navigasi rute saat tiba di tujuan agar tidak terlempar ke luar area dan mempertahankan zoom dekat 16.5 pada `destination`.
+  - Memperbaiki paruh bawah layar kosong frame pertama di `ExplorationActiveMissionView` menggunakan `Positioned` penuh di dasar `Stack` dan auto-advance timer 1.000 ms.
+  - Menyelaraskan kartu progres atas dan skala denah skematik Candi Borobudur ke 75% tanpa clipping, timer dinamis per waypoint, chip status, dan 5 segmen bar progres terpisah.
+  - Memisahkan sheet geofence nearWaypoint menjadi scrollable upper body dan sticky bottom bar (Scan QR Plakat dan Petunjuk).
+  - Menyesuaikan frame foto AI Vision ke full width 220dp dan membungkus komponen layar misi selesai dengan `Expanded`/`Flexible` untuk layar 360dp.
+  - Mengimplementasikan `pauseAndSaveMission()` dengan tombol "Lanjutkan Misi (X/5 Waypoint)" pada briefing view.
+  - Mengimplementasikan `cancelMission()` dengan modal konfirmasi batal dan reset state bersih ke beranda/detail destinasi.
+  - Mencegah eksploit duplikasi XP lintas pembatalan/pengulangan sesi via `_creditedWaypointIds`.
+  - Menambahkan badge hijau "✓ Misi Tuntas (+1.200 XP)" dan tombol "Ulangi Misi" saat `isMissionCompleted = true`.
+  - Menambahkan standardisasi model DB-ready (`toJson()` & `fromJson()`) pada `ExplorationGeoPoint`, `ExplorationMission`, `ExplorationDestination`, dan `ExplorationWaypointTask` (dengan 5 field database baru), membuat model `ExplorationCheckInRecord`, serta method `getMissionWaypoints()` pada repository.
+  - Memperbarui tes `T142`, `T144`, `T146`, `T155`, `T157`, `T158` dan menambahkan pengujian baru `T159`–`T162`.
+  - Verifikasi: 281/281 tests workspace lulus (162 tests modul Eksplorasi), `flutter analyze --no-pub` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-15 04:05:43] Remove all code comments — COMPLETED
+Files modified: 18
+Comments removed: 0
+
+### 2026-10-15 03:03:27
+- Menyelesaikan FASE 4 (MISI BERJALAN) TAHAP E2: LAYAR VERIFIKASI FOTO AI VISION (MENGANALISIS, COCOK, TIDAK COCOK), SHEET WAYPOINT #1–#5 TERVERIFIKASI, DAN LAYAR MISI SELESAI (KLAIM HADIAH & LENCANA):
+  - Memperbaiki dialog batal misi `showExplorationCancelMissionDialog` (`batal misi.png`) dengan subtitle `'Progres $completedCount/5 waypoint akan direset. XP waypoint yang sudah kamu raih ($earnedXp XP) tetap aman.'` dan kotak peringatan pink `'Bonus penyelesaian dan Mode Tantangan tidak bisa didapat jika misi dibatalkan.'`.
+  - Memperluas enum `ExplorationActiveMissionStage` dengan stage `waypointVerified` dan menambahkan 6 field teks verifikasi di `ExplorationWaypointTask` untuk 5 waypoint SSOT Borobudur di `lib/features/exploration/domain/models/exploration_waypoint_task.dart`.
+  - Memperbarui `ExplorationActiveMissionViewModel` dengan method `markCurrentWaypointVerified()`, `advanceToNextWaypoint()`, and `claimFinalMissionRewards()`.
+  - Membuat layar verifikasi foto AI Vision `ExplorationWaypointVerificationView` (`lib/features/exploration/presentation/views/exploration_waypoint_verification_view.dart`) dengan 3 status (analyzing, matched, mismatched), frame foto 1.05 L-bracket, pil status, pil trigger AI Vision Borobudur, auto-timer 1.2s yang dibersihkan pada dispose, checklist analyzing, hasil matched centang hijau dengan info box jurnal, serta mismatched tips perbaikan dan opsi kode plakat.
+  - Memperbarui `ExplorationActiveMissionView` (`lib/features/exploration/presentation/views/exploration_active_mission_view.dart`): tombol scan QR plakat navigasi ke layar verifikasi, header subtitle berubah ke "Jejak Nusantara · Babak 02", dan mengimplementasikan bottom sheet waypoint terverifikasi (`_buildWaypointVerifiedSheet`, `_buildVerifiedMetricsRow`, `_buildNextPreviewCard`) dengan pemisahan aksi WP 1–4 ("Lanjut ke Waypoint #X →", "Daftar Waypoint", "Jeda Misi") dan WP 5 ("🏆 Selesaikan Misi").
+  - Membuat layar misi selesai `ExplorationMissionCompletedView` (`lib/features/exploration/presentation/views/exploration_mission_completed_view.dart`) dengan medali emas piala, pil status tuntas 5/5, rincian reward amber (+1.200 XP breakdown 3 baris: 800 XP + 200 XP + 200 XP), lencana Borobudur Master Legendary, 2 kartu statistik waktu dan akurasi, kartu share ke Feeds (+50 XP), dan sticky bottom bar klaim hadiah.
+  - Memperbarui `T145` dan menambahkan 8 unit/widget tests baru `T149`–`T156` di `test/features/exploration/presentation/exploration_main_view_test.dart`.
+  - Verifikasi: 275/275 tests workspace lulus (156 tests modul Eksplorasi), `flutter analyze --no-pub` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-15 03:03:27] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-15 02:40:00
+- Menyelesaikan FASE 4 (MISI BERJALAN) TAHAP E1: PETA SKEMATIK MISI BOROBUDUR, NAVIGASI & GEOFENCE 5 WAYPOINT, DAFTAR WAYPOINT, DAN DIALOG JEDA / BATAL / WAKTU HABIS:
+  - Membuat model immutable `ExplorationWaypointTask` dan `ExplorationActiveMissionStage` beserta 5 waypoint Borobudur SSOT di `lib/features/exploration/domain/models/exploration_waypoint_task.dart`.
+  - Mengimplementasikan `ExplorationActiveMissionViewModel` dan `ExplorationActiveMissionState` di `lib/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart` serta mendaftarkan `explorationActiveMissionViewModelProvider` di `exploration_providers.dart`.
+  - Memperbarui `DefaultExplorationActiveMissionLauncher` di `lib/features/exploration/domain/services/exploration_active_mission_launcher.dart` untuk inisialisasi misi dan push ke `ExplorationActiveMissionView`.
+  - Mengimplementasikan 3 dialog kontrol misi di `lib/features/exploration/presentation/widgets/exploration_mission_dialogs.dart`.
+  - Mengimplementasikan `ExplorationWaypointListSheet` di `lib/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart`.
+  - Mengimplementasikan canvas skematik Borobudur `ExplorationBorobudurSchematicMap` di `lib/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart`.
+  - Mengimplementasikan layar utama misi aktif `ExplorationActiveMissionView` di `lib/features/exploration/presentation/views/exploration_active_mission_view.dart`.
+  - Menambahkan pengujian `T141`–`T148` di `test/features/exploration/presentation/exploration_main_view_test.dart`.
+  - Verifikasi: 267/267 tests workspace lulus (148 tests modul Eksplorasi), `flutter analyze --no-pub` 0 issues, 0 komentar kode, 0 raw color literals, 0 kata "tahap".
+[2026-10-15 02:40:00] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
 - Mengintegrasikan `origin/features/exploration` melalui merge komit agar seluruh riwayat modul Profile dan bottomnav dari tim tetap terpelihara tanpa force push.
 - Memperbaiki missing import `ProfileMainView` pada `lib/features/home/presentation/views/main_navigation_scaffold.dart` sehingga `flutter analyze` kembali 0 issues.
 - Tinggi snap ciut sheet rute disesuaikan menjadi ~76 dp (`(76.0 / screenHeight).clamp(0.08, 0.105)`) dan diproteksi dengan `ListenableBuilder` sehingga teks instruksi tidak pernah mengintip di viewport.

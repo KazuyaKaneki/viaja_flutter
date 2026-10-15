@@ -6,6 +6,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_mission
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 
@@ -68,28 +69,28 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         waypoints: [
           ExplorationGeoPoint(
             latitude: -7.607874,
-            longitude: 110.205250,
+            longitude: 110.205500,
             label: 'Gerbang Utama',
           ),
           ExplorationGeoPoint(
-            latitude: -7.609200,
-            longitude: 110.205100,
+            latitude: -7.609400,
+            longitude: 110.203751,
+            label: 'Relief Barat',
+          ),
+          ExplorationGeoPoint(
+            latitude: -7.607874,
+            longitude: 110.201800,
             label: 'Relief Karmawibhangga',
           ),
           ExplorationGeoPoint(
-            latitude: -7.609400,
-            longitude: 110.202150,
-            label: 'Rupadhatu',
+            latitude: -7.606300,
+            longitude: 110.203751,
+            label: 'Stupa Utama',
           ),
           ExplorationGeoPoint(
-            latitude: -7.606100,
-            longitude: 110.201950,
-            label: 'Arupadhatu',
-          ),
-          ExplorationGeoPoint(
-            latitude: -7.605600,
-            longitude: 110.205650,
-            label: 'Stupa Induk',
+            latitude: -7.607200,
+            longitude: 110.203100,
+            label: 'Taman Aksobya',
           ),
         ],
       ),
@@ -472,5 +473,13 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     } catch (_) {
       return true;
     }
+  }
+
+  @override
+  List<ExplorationWaypointTask> getMissionWaypoints(String missionId) {
+    if (missionId == 'mgl-borobudur-challenge' || missionId == 'm-borobudur') {
+      return borobudurWaypointTasks;
+    }
+    return const [];
   }
 }
