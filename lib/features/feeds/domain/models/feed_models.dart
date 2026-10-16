@@ -35,6 +35,7 @@ class FeedPost {
   final String level;
   final String avatarPath;
   final String imagePath;
+  final List<String> images;
   final String title;
   final String caption;
   final List<String> hashtags;
@@ -52,6 +53,7 @@ class FeedPost {
     required this.level,
     required this.avatarPath,
     required this.imagePath,
+    this.images = const [],
     required this.title,
     required this.caption,
     required this.hashtags,
@@ -60,6 +62,9 @@ class FeedPost {
     required this.timeAgo,
     this.completedMission,
   });
+
+  List<String> get allImages =>
+      images.isNotEmpty ? images : (imagePath.isNotEmpty ? [imagePath] : const []);
 
   String? get questLabel => completedMission != null
       ? 'Misi Selesai +${completedMission!.xp} XP'
@@ -74,6 +79,7 @@ class FeedPost {
     String? level,
     String? avatarPath,
     String? imagePath,
+    List<String>? images,
     String? title,
     String? caption,
     List<String>? hashtags,
@@ -91,6 +97,7 @@ class FeedPost {
       level: level ?? this.level,
       avatarPath: avatarPath ?? this.avatarPath,
       imagePath: imagePath ?? this.imagePath,
+      images: images ?? this.images,
       title: title ?? this.title,
       caption: caption ?? this.caption,
       hashtags: hashtags ?? this.hashtags,
@@ -108,6 +115,8 @@ class FeedStoryItem {
   final String caption;
   final String location;
   final String timeAgo;
+  final bool isVideo;
+  final int videoDurationSeconds;
 
   const FeedStoryItem({
     required this.id,
@@ -115,6 +124,131 @@ class FeedStoryItem {
     required this.caption,
     this.location = '',
     this.timeAgo = '2j',
+    this.isVideo = false,
+    this.videoDurationSeconds = 15,
+  });
+}
+
+class FeedOtherUserPhoto {
+  final String id;
+  final String title;
+  final String location;
+  final String date;
+  final int likesCount;
+  final String imagePath;
+  final String categoryTag;
+  final String caption;
+  final bool isLikedByUser;
+
+  const FeedOtherUserPhoto({
+    required this.id,
+    required this.title,
+    required this.location,
+    required this.date,
+    required this.likesCount,
+    required this.imagePath,
+    this.categoryTag = 'Gunung & Alam',
+    this.caption = '',
+    this.isLikedByUser = false,
+  });
+
+  FeedOtherUserPhoto copyWith({
+    String? id,
+    String? title,
+    String? location,
+    String? date,
+    int? likesCount,
+    String? imagePath,
+    String? categoryTag,
+    String? caption,
+    bool? isLikedByUser,
+  }) {
+    return FeedOtherUserPhoto(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      location: location ?? this.location,
+      date: date ?? this.date,
+      likesCount: likesCount ?? this.likesCount,
+      imagePath: imagePath ?? this.imagePath,
+      categoryTag: categoryTag ?? this.categoryTag,
+      caption: caption ?? this.caption,
+      isLikedByUser: isLikedByUser ?? this.isLikedByUser,
+    );
+  }
+}
+
+class FeedOtherUserBadge {
+  final String id;
+  final String title;
+  final String iconKey;
+  final String category;
+
+  const FeedOtherUserBadge({
+    required this.id,
+    required this.title,
+    required this.iconKey,
+    this.category = 'rare',
+  });
+}
+
+class FeedOtherUserProfile {
+  final String id;
+  final String name;
+  final String handle;
+  final String level;
+  final String levelTitle;
+  final String rankBadge;
+  final String bio;
+  final String avatarPath;
+  final String coverPath;
+  final int destinationsCount;
+  final int followersCount;
+  final int followingCount;
+  final double distanceKm;
+  final List<FeedOtherUserPhoto> photos;
+  final List<FeedOtherUserBadge> badges;
+
+  const FeedOtherUserProfile({
+    required this.id,
+    required this.name,
+    required this.handle,
+    required this.level,
+    required this.levelTitle,
+    required this.rankBadge,
+    required this.bio,
+    required this.avatarPath,
+    required this.coverPath,
+    required this.destinationsCount,
+    required this.followersCount,
+    required this.followingCount,
+    required this.distanceKm,
+    required this.photos,
+    this.badges = const [
+      FeedOtherUserBadge(
+        id: 'b-borobudur',
+        title: 'Borobudur',
+        iconKey: 'star',
+        category: 'rare',
+      ),
+      FeedOtherUserBadge(
+        id: 'b-suhu-dingin',
+        title: 'Suhu Dingin',
+        iconKey: 'ice',
+        category: 'nature',
+      ),
+      FeedOtherUserBadge(
+        id: 'b-waypoint',
+        title: 'Waypoint',
+        iconKey: 'pin',
+        category: 'marine',
+      ),
+      FeedOtherUserBadge(
+        id: 'b-biosphere',
+        title: 'Biosphere',
+        iconKey: 'leaf',
+        category: 'unesco',
+      ),
+    ],
   });
 }
 

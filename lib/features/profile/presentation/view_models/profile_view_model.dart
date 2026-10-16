@@ -19,6 +19,7 @@ class ProfileState {
   final String selectedSort;
   final FollowTab activeFollowTab;
   final String searchQuery;
+  final List<String> selectedBadgeIds;
   final bool isLoading;
   final bool isSuccess;
   final String? errorMessage;
@@ -37,10 +38,26 @@ class ProfileState {
     this.selectedSort = 'Terbaru',
     this.activeFollowTab = FollowTab.following,
     this.searchQuery = '',
+    this.selectedBadgeIds = const [
+      'borobudur-master-kuil',
+      'suhu-dingin-puncak-es',
+      'waypoint-penjejak-30',
+    ],
     this.isLoading = false,
     this.isSuccess = false,
     this.errorMessage,
   });
+
+  List<ProfileBadge> get featuredBadges {
+    final map = {for (final b in badges) b.id: b};
+    final result = <ProfileBadge>[];
+    for (final id in selectedBadgeIds) {
+      if (map.containsKey(id)) {
+        result.add(map[id]!);
+      }
+    }
+    return result.take(4).toList();
+  }
 
   ProfileState copyWith({
     UserProfile? userProfile,
@@ -56,6 +73,7 @@ class ProfileState {
     String? selectedSort,
     FollowTab? activeFollowTab,
     String? searchQuery,
+    List<String>? selectedBadgeIds,
     bool? isLoading,
     bool? isSuccess,
     String? errorMessage,
@@ -77,6 +95,7 @@ class ProfileState {
       selectedSort: selectedSort ?? this.selectedSort,
       activeFollowTab: activeFollowTab ?? this.activeFollowTab,
       searchQuery: searchQuery ?? this.searchQuery,
+      selectedBadgeIds: selectedBadgeIds ?? this.selectedBadgeIds,
       isLoading: isLoading ?? this.isLoading,
       isSuccess: isSuccess ?? this.isSuccess,
       errorMessage: errorMessage,
@@ -242,6 +261,12 @@ class ProfileViewModel extends Notifier<ProfileState> {
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
       photos: _repository.getPhotos(),
+    );
+  }
+
+  void updateSelectedBadgeIds(List<String> newIds) {
+    state = state.copyWith(
+      selectedBadgeIds: newIds.take(4).toList(),
     );
   }
 }

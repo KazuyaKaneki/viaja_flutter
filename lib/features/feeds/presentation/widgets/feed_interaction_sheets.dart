@@ -7,6 +7,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
@@ -69,15 +70,12 @@ class FeedInteractionSheets {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: SafeArea(
-                  top: false,
-                  child: AnimatedPadding(
-                    duration: const Duration(milliseconds: 180),
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    child: child,
+                child: AnimatedPadding(
+                  duration: const Duration(milliseconds: 180),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom,
                   ),
+                  child: child,
                 ),
               ),
             ],
@@ -134,7 +132,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final topPadding = MediaQuery.paddingOf(context).top;
     final maxHeight = (screenHeight - bottomInset - topPadding - 32)
-        .clamp(280.0, screenHeight * 0.78);
+        .clamp(450.0, screenHeight * 0.76);
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -228,59 +226,64 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
           ),
           Container(
             color: AppColors.cardWhite,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Row(
-              children: [
-                _StampPicker(postId: widget.post.id),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.pageBackgroundAlt,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    child: TextField(
-                      controller: _commentController,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _submitComment,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.navyDarkText,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Tulis komentar atau tips...',
-                        hintStyle: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: AppColors.slateTextLight,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: Row(
+                  children: [
+                    _StampPicker(postId: widget.post.id),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: AppColors.pageBackgroundAlt,
+                          borderRadius: BorderRadius.circular(22),
                         ),
-                        border: InputBorder.none,
-                        isCollapsed: true,
+                        alignment: Alignment.centerLeft,
+                        child: TextField(
+                          controller: _commentController,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: _submitComment,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: AppColors.navyDarkText,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Tulis komentar atau tips...',
+                            hintStyle: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color: AppColors.slateTextLight,
+                            ),
+                            border: InputBorder.none,
+                            isCollapsed: true,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Material(
-                  color: AppColors.brandBlue,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => _submitComment(_commentController.text),
-                    child: const SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        Icons.send_rounded,
-                        color: AppColors.cardWhite,
-                        size: 20,
+                    const SizedBox(width: 10),
+                    Material(
+                      color: AppColors.brandBlue,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => _submitComment(_commentController.text),
+                        child: const SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Icon(
+                            Icons.send_rounded,
+                            color: AppColors.cardWhite,
+                            size: 20,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],
@@ -675,8 +678,10 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -883,10 +888,11 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     iconColor: AppColors.slateTextDark,
                     onTap: () {
                       Navigator.of(context).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Tautan perjalanan disalin'),
-                        ),
+                      FeedDialogs.showSuccess(
+                        context: context,
+                        title: 'Sukses',
+                        message: 'Tautan perjalanan berhasil disalin.',
+                        buttonText: 'Continue',
                       );
                     },
                   ),
@@ -931,24 +937,29 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
           ],
         ),
       ),
+      ),
     );
   }
 
   void _sendToSelected() {
     final viewModel = ref.read(feedsViewModelProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
     viewModel.clearShareTargets();
     Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(content: Text('Perjalanan ${widget.post.title} berhasil dibagikan')),
+    FeedDialogs.showSuccess(
+      context: context,
+      title: 'Sukses',
+      message: 'Perjalanan ${widget.post.title} berhasil dibagikan.',
+      buttonText: 'Continue',
     );
   }
 
   void _showUnavailableMessage(BuildContext context, String channel) {
-    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(content: Text('Bagikan melalui $channel')),
+    FeedDialogs.showSuccess(
+      context: context,
+      title: 'Sukses',
+      message: 'Bagikan melalui $channel',
+      buttonText: 'Continue',
     );
   }
 }

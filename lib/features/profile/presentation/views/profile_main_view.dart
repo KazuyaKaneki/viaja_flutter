@@ -10,6 +10,7 @@ import 'package:viaja_app/features/profile/presentation/views/followers_view.dar
 import 'package:viaja_app/features/profile/presentation/views/gallery_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_edit_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_selection_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_info_sheets.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_profile_view.dart';
@@ -17,6 +18,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_she
 import 'package:viaja_app/features/profile/presentation/widgets/profile_account_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_badges_showcase.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_preview.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
@@ -125,7 +127,7 @@ class ProfileMainView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   ProfileBadgesShowcase(
-                    badges: state.badges,
+                    badges: state.featuredBadges,
                     onViewAllTap: () {
                       Navigator.push(
                         context,
@@ -138,11 +140,13 @@ class ProfileMainView extends ConsumerWidget {
                       BadgeDetailSheet.show(context, badge);
                     },
                     onAddTap: () {
-                      Navigator.push(
+                      BadgeSelectionSheet.show(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => const BadgesListView(),
-                        ),
+                        allBadges: state.badges,
+                        currentSelectedIds: state.selectedBadgeIds,
+                        onSave: (newIds) {
+                          viewModel.updateSelectedBadgeIds(newIds);
+                        },
                       );
                     },
                   ),
@@ -180,6 +184,8 @@ class ProfileMainView extends ConsumerWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 16),
+                  const ProfileFeedSection(),
                   const SizedBox(height: 16),
                   ProfileAccountSection(
                     onEditProfileTap: () {

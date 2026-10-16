@@ -6,7 +6,10 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class FeedStoryView extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -38,7 +41,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _markCurrentUserViewed();
-      _progressController.forward();
+      final stories =
+          ref.read(feedsViewModelProvider.select((s) => s.stories));
+      _playCurrentSlide(stories);
     });
   }
 
@@ -59,6 +64,21 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     ref
         .read(feedsViewModelProvider.notifier)
         .markStoryAsViewed(stories[safeIndex].userId);
+  }
+
+  void _playCurrentSlide(List<FeedStory> stories) {
+    if (stories.isEmpty) return;
+    final safeUserIdx = _currentUserIndex.clamp(0, stories.length - 1);
+    final story = stories[safeUserIdx];
+    if (story.items.isEmpty) return;
+    final safeSlideIdx = _currentSlideIndex.clamp(0, story.items.length - 1);
+    final currentItem = story.items[safeSlideIdx];
+    _progressController.duration = currentItem.isVideo
+        ? Duration(seconds: currentItem.videoDurationSeconds)
+        : _slideDuration;
+    _progressController
+      ..reset()
+      ..forward();
   }
 
   void _onProgressStatus(AnimationStatus status) {
@@ -84,9 +104,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
           : 0;
     });
     _markCurrentUserViewed();
-    _progressController
-      ..reset()
-      ..forward();
+    _playCurrentSlide(stories);
   }
 
   void _nextSlide(List<FeedStory> stories) {
@@ -94,9 +112,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     final story = stories[_currentUserIndex];
     if (_currentSlideIndex < story.items.length - 1) {
       setState(() => _currentSlideIndex++);
-      _progressController
-        ..reset()
-        ..forward();
+      _playCurrentSlide(stories);
     } else {
       _goToUser(_currentUserIndex + 1, stories);
     }
@@ -106,9 +122,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     if (stories.isEmpty) return;
     if (_currentSlideIndex > 0) {
       setState(() => _currentSlideIndex--);
-      _progressController
-        ..reset()
-        ..forward();
+      _playCurrentSlide(stories);
     } else {
       if (_currentUserIndex > 0) {
         _goToUser(_currentUserIndex - 1, stories, startAtEnd: true);
@@ -245,6 +259,21 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                 _progressController.stop();
                                 Navigator.of(context).maybePop();
                               },
+                              onAuthorTap: () async {
+                                _progressController.stop();
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (context) => story.userId == 'kamu'
+                                        ? const ProfileMainView()
+                                        : FeedOtherUserProfileView(
+                                            userId: story.userId,
+                                          ),
+                                  ),
+                                );
+                                if (mounted) {
+                                  _progressController.forward();
+                                }
+                              },
                             ),
                           ],
                         ),
@@ -331,99 +360,144 @@ class _StoryHeader extends StatelessWidget {
   final FeedStory story;
   final FeedStoryItem currentItem;
   final VoidCallback onClose;
+  final VoidCallback onAuthorTap;
 
   const _StoryHeader({
     required this.story,
     required this.currentItem,
     required this.onClose,
+    required this.onAuthorTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        FeedAvatar(imagePath: story.avatarPath, size: 40),
-        const SizedBox(width: 10),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      story.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.cardWhite,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onAuthorTap,
+            child: Row(
+              children: [
+                FeedAvatar(imagePath: story.avatarPath, size: 40),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              story.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.cardWhite,
+                              ),
+                            ),
+                          ),
+                          if (story.level.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.brandBlue,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                story.level,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.cardWhite,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (currentItem.isVideo) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.badgeRed,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 10,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    'VIDEO',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.cardWhite,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 6),
+                          Text(
+                            currentItem.timeAgo,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: AppColors.cardWhite.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                  if (story.level.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.brandBlue,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        story.level,
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.cardWhite,
+                      if (story.handle.isNotEmpty)
+                        Text(
+                          story.handle,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: AppColors.cardWhite.withValues(alpha: 0.75),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 6),
-                  Text(
-                    currentItem.timeAgo,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: AppColors.cardWhite.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ],
-              ),
-              if (story.handle.isNotEmpty)
-                Text(
-                  story.handle,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: AppColors.cardWhite.withValues(alpha: 0.75),
+                      if (currentItem.location.isNotEmpty)
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_rounded,
+                              size: 11,
+                              color: AppColors.cardWhite,
+                            ),
+                            const SizedBox(width: 2),
+                            Flexible(
+                              child: Text(
+                                currentItem.location,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  color:
+                                      AppColors.cardWhite.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ),
-              if (currentItem.location.isNotEmpty)
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_rounded,
-                      size: 11,
-                      color: AppColors.cardWhite,
-                    ),
-                    const SizedBox(width: 2),
-                    Flexible(
-                      child: Text(
-                        currentItem.location,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: AppColors.cardWhite.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         IconButton(
@@ -540,19 +614,19 @@ class _StoryReplyBar extends StatelessWidget {
             minTouchTarget: 44,
             iconSize: 22,
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Suka terkirim')),
-              );
+              HapticFeedback.lightImpact();
             },
           ),
           const SizedBox(width: 8),
           _CircleStoryButton(
             onPressed: () {
               if (replyController.text.trim().isNotEmpty) {
-                final messenger = ScaffoldMessenger.of(context);
-                Navigator.of(context).pop();
-                messenger.showSnackBar(
-                  const SnackBar(content: Text('Balasan cerita terkirim')),
+                replyController.clear();
+                FeedDialogs.showSuccess(
+                  context: context,
+                  title: 'Sukses',
+                  message: 'Balasan cerita berhasil dikirim.',
+                  buttonText: 'Continue',
                 );
               }
             },

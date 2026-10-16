@@ -127,6 +127,77 @@ class FeedsViewModel extends Notifier<FeedsState> {
     );
   }
 
+  void addStory({
+    required String imagePath,
+    required String caption,
+    String location = 'Labuan Bajo',
+    bool isVideo = false,
+    int videoDurationSeconds = 15,
+  }) {
+    final newItem = FeedStoryItem(
+      id: 's-kamu-${DateTime.now().microsecondsSinceEpoch}',
+      imagePath: imagePath,
+      caption: caption,
+      location: location,
+      timeAgo: 'Baru saja',
+      isVideo: isVideo,
+      videoDurationSeconds: videoDurationSeconds,
+    );
+
+    final updatedStories = state.stories.map((story) {
+      if (story.userId == 'kamu' || story.id == 'your-story') {
+        return FeedStory(
+          id: story.id,
+          userId: story.userId,
+          name: story.name,
+          avatarPath: story.avatarPath,
+          handle: story.handle,
+          level: story.level,
+          items: [newItem, ...story.items],
+        );
+      }
+      return story;
+    }).toList();
+
+    ref.read(userProgressProvider.notifier).addXp(50);
+    state = state.copyWith(stories: updatedStories);
+  }
+
+  void addPost({
+    required String imagePath,
+    required String caption,
+    required String location,
+    List<String> images = const [],
+    List<String> hashtags = const [],
+    CompletedMission? completedMission,
+  }) {
+    final effectiveImages = images.isNotEmpty ? images : [imagePath];
+    final newPost = FeedPost(
+      id: 'post-kamu-${DateTime.now().microsecondsSinceEpoch}',
+      authorId: 'kamu',
+      author: 'ArkansasPP',
+      handle: '@arkansaspp',
+      location: location,
+      level: 'Lv.14',
+      avatarPath: 'assets/images/feeds/avatar_user.png',
+      imagePath: imagePath,
+      images: effectiveImages,
+      title: location,
+      caption: caption,
+      hashtags: hashtags,
+      likesCount: 0,
+      commentsCount: 0,
+      timeAgo: 'Baru saja',
+      completedMission: completedMission,
+    );
+    state = state.copyWith(posts: [newPost, ...state.posts]);
+    ref.read(userProgressProvider.notifier).addXp(150);
+  }
+
+  FeedOtherUserProfile? getTravelerProfile(String id) {
+    return _repository.getTravelerProfile(id);
+  }
+
   void setSearchQuery(String value) {
     state = state.copyWith(searchQuery: value);
   }

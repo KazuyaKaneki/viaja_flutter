@@ -14,6 +14,7 @@ import 'package:viaja_app/features/profile/presentation/views/profile_main_view.
 import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_events_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_preview.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_selection_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 
@@ -591,6 +592,62 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(selected, 'Gunung & Alam');
+    });
+
+    testWidgets('BadgeSelectionSheet allows selecting up to 4 badges',
+        (tester) async {
+      final badges = [
+        const ProfileBadge(
+          id: 'b1',
+          name: 'Badge 1',
+          subtitle: 'Sub 1',
+          location: 'Loc 1',
+          description: 'Desc 1',
+          category: BadgeCategory.rareAndEvent,
+          xpReward: 100,
+          isUnlocked: true,
+          difficulty: BadgeDifficulty.easy,
+        ),
+        const ProfileBadge(
+          id: 'b2',
+          name: 'Badge 2',
+          subtitle: 'Sub 2',
+          location: 'Loc 2',
+          description: 'Desc 2',
+          category: BadgeCategory.unesco,
+          xpReward: 200,
+          isUnlocked: true,
+          difficulty: BadgeDifficulty.medium,
+        ),
+      ];
+
+      List<String> saved = [];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: BadgeSelectionSheet(
+              allBadges: badges,
+              initialSelectedIds: const ['b1'],
+              onSave: (ids) => saved = ids,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pilih Lencana Terpilih'), findsOneWidget);
+      expect(find.text('1/4 Terpilih'), findsOneWidget);
+
+      await tester.tap(find.text('Badge 2 • Sub 2'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2/4 Terpilih'), findsOneWidget);
+
+      await tester.tap(find.text('Simpan Lencana Terpilih'));
+      await tester.pumpAndSettle();
+
+      expect(saved, ['b1', 'b2']);
     });
   });
 }

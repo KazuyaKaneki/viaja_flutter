@@ -6,12 +6,16 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class FeedsMainView extends ConsumerWidget {
   const FeedsMainView({super.key});
@@ -35,6 +39,11 @@ class FeedsMainView extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _FeedsHeader(
                 unreadCount: state.notifications.where((item) => item.isUnread).length,
+                onCreatePost: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const FeedCreatePostView(),
+                  ),
+                ),
                 onSearch: () {
                   viewModel.clearSearchQuery();
                   Navigator.of(context).push(
@@ -56,11 +65,22 @@ class FeedsMainView extends ConsumerWidget {
                 child: _FeedStories(
                   stories: state.stories,
                   viewedStoryUserIds: state.viewedStoryUserIds,
-                  onStoryTap: (index) => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => FeedStoryView(initialIndex: index),
-                    ),
-                  ),
+                  onStoryTap: (index) {
+                    if (index == 0) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => const FeedAddStoryView(),
+                        ),
+                      );
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) =>
+                              FeedStoryView(initialIndex: index),
+                        ),
+                      );
+                    }
+                  },
                 ),
               ),
             ),
@@ -96,6 +116,8 @@ class FeedsMainView extends ConsumerWidget {
                         post: post,
                       ),
                       onSave: () => viewModel.toggleSaved(post.id),
+                      onAuthorTap: () =>
+                          _openUserProfile(context, post.authorId),
                     );
                   },
                 ),
@@ -112,15 +134,35 @@ class FeedsMainView extends ConsumerWidget {
       ),
     );
   }
+
+  void _openUserProfile(BuildContext context, String authorId) {
+    if (authorId == 'kamu') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const ProfileMainView(),
+        ),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FeedOtherUserProfileView(userId: authorId),
+        ),
+      );
+    }
+  }
 }
 
 class _FeedsHeader extends StatelessWidget {
   final int unreadCount;
+  final VoidCallback onCreatePost;
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
 
   const _FeedsHeader({
     required this.unreadCount,
+    required this.onCreatePost,
     required this.onSearch,
     required this.onNotifications,
   });
@@ -160,6 +202,11 @@ class _FeedsHeader extends StatelessWidget {
                     ),
                   ),
                 ),
+                _HeaderAction(
+                  icon: Icons.add_box_outlined,
+                  onTap: onCreatePost,
+                ),
+                const SizedBox(width: 8),
                 _HeaderAction(
                   icon: Icons.search_rounded,
                   onTap: onSearch,

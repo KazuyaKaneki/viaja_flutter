@@ -66,7 +66,8 @@ class ProfileBadgesShowcase extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(9),
@@ -85,7 +86,8 @@ class ProfileBadgesShowcase extends StatelessWidget {
                 onTap: onViewAllTap,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -111,20 +113,51 @@ class ProfileBadgesShowcase extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              for (int i = 0; i < 3; i++) ...[
+              for (int i = 0; i < 4; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
                 Expanded(
                   child: i < badges.length
                       ? _buildBadgeItem(badge: badges[i])
-                      : const SizedBox(),
+                      : (i == badges.length
+                          ? _buildAddSlot()
+                          : const SizedBox()),
                 ),
               ],
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildAddSlot(),
-              ),
             ],
           ),
+          if (badges.length >= 4 && onAddTap != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: InkWell(
+                onTap: onAddTap,
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.edit_outlined,
+                        size: 13,
+                        color: AppColors.brandBlue,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Ubah Pilihan Lencana',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.brandBlue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

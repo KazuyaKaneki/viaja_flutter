@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -15,6 +16,7 @@ class FeedPostCard extends StatelessWidget {
   final VoidCallback onComment;
   final VoidCallback onShare;
   final VoidCallback onSave;
+  final VoidCallback? onAuthorTap;
 
   const FeedPostCard({
     required this.post,
@@ -25,6 +27,7 @@ class FeedPostCard extends StatelessWidget {
     required this.onComment,
     required this.onShare,
     required this.onSave,
+    this.onAuthorTap,
     super.key,
   });
 
@@ -47,7 +50,12 @@ class FeedPostCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _PostAuthor(post: post, onSave: onSave, onShare: onShare),
+          _PostAuthor(
+            post: post,
+            onSave: onSave,
+            onShare: onShare,
+            onAuthorTap: onAuthorTap,
+          ),
           _PostPhoto(post: post),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
@@ -151,11 +159,13 @@ class _PostAuthor extends StatelessWidget {
   final FeedPost post;
   final VoidCallback onSave;
   final VoidCallback onShare;
+  final VoidCallback? onAuthorTap;
 
   const _PostAuthor({
     required this.post,
     required this.onSave,
     required this.onShare,
+    this.onAuthorTap,
   });
 
   @override
@@ -164,7 +174,10 @@ class _PostAuthor extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 9),
       child: Row(
         children: [
-          FeedAvatar(imagePath: post.avatarPath, size: 36),
+          GestureDetector(
+            onTap: onAuthorTap,
+            child: FeedAvatar(imagePath: post.avatarPath, size: 36),
+          ),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -173,14 +186,17 @@ class _PostAuthor extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        post.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                      child: GestureDetector(
+                        onTap: onAuthorTap,
+                        child: Text(
+                          post.author,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDarkText,
+                          ),
                         ),
                       ),
                     ),
@@ -198,13 +214,16 @@ class _PostAuthor extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 1),
-                Text(
-                  post.handle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                GestureDetector(
+                  onTap: onAuthorTap,
+                  child: Text(
+                    post.handle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.slateTextMuted,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -239,8 +258,10 @@ class _PostAuthor extends StatelessWidget {
               } else if (action == 'Bagikan postingan') {
                 onShare();
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Laporan diterima')),
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => FeedReportPostView(post: post),
+                  ),
                 );
               }
             },
@@ -262,32 +283,130 @@ class _PostAuthor extends StatelessWidget {
   }
 }
 
-class _PostPhoto extends StatelessWidget {
+class _PostPhoto extends StatefulWidget {
   final FeedPost post;
 
   const _PostPhoto({required this.post});
 
   @override
+  State<_PostPhoto> createState() => _PostPhotoState();
+}
+
+class _PostPhotoState extends State<_PostPhoto> {
+  int _currentPhotoIndex = 0;
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final images = widget.post.allImages;
+    final hasMultipleImages = images.length > 1;
+
     return AspectRatio(
       aspectRatio: 1.66,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            post.imagePath,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: AppColors.brandBluePastel,
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.landscape_rounded,
-                color: AppColors.brandBlue,
-                size: 48,
+          if (!hasMultipleImages)
+            Image.asset(
+              images.isNotEmpty ? images.first : widget.post.imagePath,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: AppColors.brandBluePastel,
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.landscape_rounded,
+                  color: AppColors.brandBlue,
+                  size: 48,
+                ),
+              ),
+            )
+          else
+            PageView.builder(
+              controller: _pageController,
+              itemCount: images.length,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentPhotoIndex = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                return Image.asset(
+                  images[index],
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: AppColors.brandBluePastel,
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.landscape_rounded,
+                      color: AppColors.brandBlue,
+                      size: 48,
+                    ),
+                  ),
+                );
+              },
+            ),
+          if (hasMultipleImages)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.photoOverlayDark,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${_currentPhotoIndex + 1}/${images.length}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.cardWhite,
+                  ),
+                ),
               ),
             ),
-          ),
-          if (post.completedMission != null)
+          if (hasMultipleImages)
+            Positioned(
+              bottom: widget.post.completedMission != null ? 40 : 10,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(images.length, (index) {
+                    final isActive = index == _currentPhotoIndex;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                      width: isActive ? 14 : 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? AppColors.cardWhite
+                            : AppColors.cardWhite.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+          if (widget.post.completedMission != null)
             Positioned(
               left: 10,
               right: 10,
@@ -300,7 +419,7 @@ class _PostPhoto extends StatelessWidget {
                       child: ViajaChip(
                         icon: Icons.flag_rounded,
                         iconColor: AppColors.infoCyan,
-                        label: 'Misi Selesai · ${post.completedMission!.name}',
+                        label: 'Misi Selesai · ${widget.post.completedMission!.name}',
                         backgroundColor: AppColors.photoOverlayDark,
                         textColor: AppColors.cardWhite,
                         fontSize: 10,
@@ -312,7 +431,7 @@ class _PostPhoto extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     ViajaChip(
-                      label: '+${post.completedMission!.xp} XP',
+                      label: '+${widget.post.completedMission!.xp} XP',
                       backgroundColor: AppColors.rewardAmberPastel,
                       textColor: AppColors.rewardAmberText,
                       fontSize: 10,

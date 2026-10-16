@@ -4,36 +4,229 @@
 COMPLETED
 
 ## Last Updated
-2026-10-15 02:33:45
+2026-10-16 09:08:00
 
 ## Current Task
-Mengganti foto dataran tinggi pojok kiri bawah dengan aset foto nyata dan menghapus duplikasi teks Versi 1.1.1 pada Profil Kontributor.
+Menyelaraskan nama, bentuk, dan ikon lencana pada Lencana Koleksi di halaman Profil Penjelajah agar 100% identik dengan lencana pada modul Profile (Borobudur / star, Suhu Dingin / ice, Waypoint / pin, Biosphere / leaf).
 
 ## Completed
-- Mengganti aset foto dataran tinggi (kartu pojok kiri bawah, `photo-10`) di `ProfileRepository` dari gambar vektor ilustrasi `mountain-welcome.png` menjadi foto pemandangan alam nyata beresolusi tinggi `assets/images/feeds/feed_danau_toba.png`.
-- Menghapus teks duplikat `Versi 1.1.1 • Viaja!` di bagian paling bawah halaman Profil Kontributor (`ContributorProfileView`), menyisakan satu tampilan versi yang rapi di dalam `ProfileAccountSection`.
-- Memperbarui aset default di `ContributorDestinationFormView` dan `ContributorEventFormView` agar memakai foto riil `feed_danau_toba.png`.
-- Memverifikasi 21 unit & widget tests di `test/profile_test.dart` (21/21 passed).
-- Memverifikasi `flutter analyze --no-pub`: 0 issues (0 warning, 0 error).
-- Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode.
-
-## In Progress
-- Tidak ada. Seluruh tugas profil selesai.
-
-## Remaining
-- Tidak ada.
-
-## Decisions
-- Seluruh perbaikan profil kontributor dan profil user biasa telah diselesaikan sesuai instruksi dan referensi Figma.
+- Menyelaraskan daftar lencana default di `FeedOtherUserProfile` (`lib/features/feeds/domain/models/feed_models.dart`) menjadi:
+  1. `Borobudur` (`star` / `Icons.star_rounded`)
+  2. `Suhu Dingin` (`ice` / `Icons.ac_unit_rounded`)
+  3. `Waypoint` (`pin` / `Icons.location_on_rounded`)
+  4. `Biosphere` (`leaf` / `Icons.eco_rounded`)
+- Memperbarui fungsi `_getBadgeGradient`, `_getBadgeBg`, `_getBadgeBorder`, dan `_getBadgeIcon` di `_OtherUserBadgesShowcase` (`lib/features/feeds/presentation/views/feed_other_user_profile_view.dart`) agar persis sama dengan `ProfileBadgesShowcase` dari modul Profile.
+- Memperbarui ekspektasi pengujian widget di `test/feeds_test.dart` untuk memverifikasi nama dan ikon baru (`find.byIcon(Icons.star_rounded)`, `Icons.ac_unit_rounded`, `Icons.location_on_rounded`, `Icons.eco_rounded`).
+- Memastikan modul Profile (`lib/features/profile`) sama sekali tidak diubah.
+- Memverifikasi seluruh pengujian `flutter test`: 47/47 tests passed (21 di Feeds, 26 di Profile).
+- Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+- Memverifikasi 0 baris komentar kode dan 0 raw color literals.
 - Zero git commands dieksekusi.
 
+## In Progress
+- Selesai, siap dilaporkan kepada pengguna.
+
+## Remaining
+- Menunggu instruksi atau feedback berikutnya dari pengguna.
+
+## Decisions
+- Seluruh bentuk lingkaran emblem (40x40 circle bergradien dengan bayangan dan ikon putih), kartu rounded 12dp pastel berborder, tipografi, serta ikon spesifik dari modul Profile (star, ice, pin, leaf) kini diimplementasikan secara identik dan konsisten di halaman profil penjelajah lain.
+
 ## Issues / Blockers
-- Tidak ada. Seluruh pengujian dan static analysis lulus tanpa issue (0 issues pada `flutter analyze --no-pub`).
+- Tidak ada. 47/47 test lulus dan static analysis 0 issue.
 
 ## Next Step
-Menunggu review dan arahan dari pengguna.
+Menyampaikan laporan penyelesaian kepada pengguna.
 
 ## Progress History
+
+### 2026-10-16 09:08:00
+- Menyelaraskan nama, bentuk, dan icon badge di profil penjelajah lain (`FeedOtherUserProfileView`):
+  - Mengubah ikon dan nama lencana koleksi agar identik dengan modul profile: Borobudur (`star_rounded`), Suhu Dingin (`ac_unit_rounded`), Waypoint (`location_on_rounded`), Biosphere (`eco_rounded`).
+  - Menyelaraskan pemetaan gradient, background pastel, border, dan ikon di `_OtherUserBadgesShowcase`.
+  - Memperbarui widget test di `test/feeds_test.dart` dengan pengujian ikon dan nama yang selaras.
+  - Modul Profile (`lib/features/profile`) tetap 100% utuh tanpa diubah.
+  - Memverifikasi `flutter test`: 47/47 tests passed.
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 09:08:00] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-16 07:48:00
+- Menyesuaikan tampilan Lencana Koleksi di halaman Profil Penjelajah (`FeedOtherUserProfileView`):
+  - Membatasi jumlah lencana menjadi maksimal 4 (`take(4)`).
+  - Chip header dinamis (`${displayBadges.length} Lencana`).
+  - Desain kartu lencana mengikuti pola modul Profile (kartu rounded, background pastel, border tipis, ikon lingkaran bergradien 40x40 dengan shadow dan ikon putih).
+  - Modul `lib/features/profile` 100% tidak diubah.
+  - Menambahkan test baru di `test/feeds_test.dart`.
+  - Memverifikasi `flutter test`: 47/47 tests passed.
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 07:48:00] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-16 07:05:00
+- Menghapus tombol "Lihat Semua" di header samping Postingan Saya (hanya menggunakan tombol di bawah).
+- Mengimplementasikan fitur pemilihan Lencana Terpilih:
+  - Membuat `BadgeSelectionSheet` untuk memilih maksimal 4 lencana dengan indikator jumlah terpilih dan validasi.
+  - Mengubah aksi tombol "+ Tambah" di `ProfileBadgesShowcase` untuk membuka pemilih lencana.
+  - Membatasi tampilan lencana terpilih di profil maksimal 4 slot.
+  - Menambahkan tombol "Ubah Pilihan Lencana" ketika 4 slot telah terisi penuh.
+  - Mengintegrasikan state `selectedBadgeIds` di `ProfileViewModel` dan `ProfileState`.
+  - Memverifikasi `flutter test`: 46/46 tests passed.
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 07:05:00] Remove all code comments — COMPLETED
+Files modified: 6
+Comments removed: 0
+
+### 2026-10-16 06:40:30
+- Menyelesaikan pembatasan 3 postingan dan penambahan tombol "Lihat Semua" di `ProfileFeedSection`:
+  - Membatasi daftar postingan saya pada kartu profil menjadi maksimal 3 (`myPosts.take(3)`).
+  - Menambahkan tombol "Lihat Semua" di header dan tombol aksi di bawah kartu ke-3.
+  - Membuka modal bottom sheet "Semua Postingan Saya" yang scrollable dan interaktif.
+  - Memverifikasi `flutter test`: 45/45 tests passed.
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 06:40:30] Remove all code comments — COMPLETED
+Files modified: 2
+Comments removed: 0
+
+### 2026-10-16 06:23:45
+- Menyelesaikan fitur swipe multi-foto postingan Feeds:
+  - Menyimpan seluruh foto yang dipilih pengguna (`List<String> images`) saat membuat postingan.
+  - Menambahkan swipe horizontal (`PageView.builder`) di `FeedPostCard` dengan counter foto (`X/Y`) dan indikator pill dots.
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+  - Memverifikasi tidak menyentuh modul lain.
+[2026-10-16 06:23:45] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-16 06:10:35
+- Menyelesaikan 5 revisi pada modul feeds dan profile:
+  - Profil penjelajah pada Story viewer dapat diklik, menjeda progress story, dan membuka profil penjelajah terkait.
+  - Menyelaraskan teks header Buat Postingan dan Notifikasi ke 18sp w600 cardWhite.
+  - Merevisi visual Laporkan Postingan sesuai sistem desain feeds tanpa mengubah logika submit.
+  - Membuat shared widget `ProfileFeedSection` (Riwayat Suka, Simpan, dan Postingan Saya) serta memasangnya di `ProfileMainView` dan `ContributorProfileView`.
+  - Menghubungkan publikasi postingan baru di `FeedCreatePostView` ke `addPost` Riverpod secara reaktif.
+  - Menambahkan test baru di `test/feeds_test.dart` (44/44 tests passed).
+  - Memverifikasi `flutter analyze`: 0 issues.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 06:10:35] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+### 2026-10-16 01:10:50
+- Memperbaiki bug grid Galeri Foto Petualangan pada `FeedOtherUserGalleryPreview`:
+  - Mengganti deretan `Row` statis dengan `GridView.builder` dinamis (`crossAxisCount: 3`, spacing 8).
+  - Menghilangkan foto duplikat melayang di baris kedua saat memfilter kategori (seperti *Gunung & Alam* dan *Wisata Budaya*).
+  - Mengupdate badge jumlah foto menjadi dinamis `${displayedPhotos.length} Foto`.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 17/17 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 01:10:50] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-16 01:01:30
+- Menyelesaikan 3 fitur pada `FeedCreatePostView`:
+  - Seluruh elemen dapat ditekan: avatar profil, badge WANDERER, GPS ±4m, floating quest banner, tombol rotasi, tombol hapus, dan bonus XP.
+  - Indikator foto dinamis (`X/Y Foto`) yang terhubung dengan daftar foto petualangan lokal (`_photos`), tombol rotasi kuartal, tombol hapus foto, serta tombol `+Foto` dengan bottom sheet pemilihan foto.
+  - Fitur pencarian lokasi & spot petualangan real-time dengan search bar dan daftar destinasi lengkap se-Indonesia.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 17/17 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 01:01:30] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-16 00:51:30
+- Menyamakan header halaman `FeedCreatePostView` dengan header `FeedsNotificationsView`:
+  - Padding: `EdgeInsets.fromLTRB(18, topPadding + 10, 18, 16)` dan tinggi `SizedBox(height: 44)`.
+  - Tombol kembali: `Material` lingkaran putih 40x40 dengan ikon `Icons.arrow_back_rounded` warna `AppColors.navyDarkText` ukuran 20.
+  - Judul: `"Buat Postingan"` ukuran font 24, w700, terpusat via `Stack`.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 17/17 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 00:51:30] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-16 00:42:00
+- Menyelesaikan 4 perbaikan pada modul feeds:
+  - Menghapus gambar ganda banner di sisi kanan `FeedReportPostView` sehingga layout rapi dan teks terbentang penuh.
+  - Membuat halaman `FeedCreatePostView` di `lib/features/feeds/presentation/views/feed_create_post_view.dart` persis sesuai desain Figma `docs/figma/feeds-module/buat postingan.png` (info user & badge, input caption, hashtag chips, preview foto dan badge quest, thumbnails +Foto, metadata petualangan toggle & lokasi).
+  - Menambahkan tombol aksi buat postingan (`Icons.add_box_outlined`) pada header `FeedsMainView`.
+  - Menghubungkan aksi publikasi ke popup sukses `FeedDialogs.showSuccess` dengan pesan perolehan XP.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 244/244 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 00:42:00] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-16 00:05:02
+- Menyelesaikan 3 fitur pada modul feeds:
+  - Membuat `FeedReportPostView` di `lib/features/feeds/presentation/views/feed_report_post_view.dart` dan menghubungkannya pada tombol Laporkan di `FeedPostCard`.
+  - Membedakan foto postingan feeds dengan aset lokal (`feed_danau_toba.png` dan `destination_pantai_pink.png`) beserta konten, misi, dan komentar yang selaras.
+  - Menghilangkan celah kosong bawah pada popup komentar (`_CommentsSheet`) dengan penataan `SafeArea` internal pada input bar.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 244/244 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 00:05:02] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-15 23:38:50
+- Mengganti seluruh notifikasi popup (SnackBar) pada modul feeds menjadi modal dialog sukses sesuai desain Figma `docs/figma/Profile-Module/Sukses Profil.png`:
+  - Membuat `FeedDialogs.showSuccess` di `lib/features/feeds/presentation/widgets/feed_dialogs.dart`.
+  - Mengintegrasikan dialog pada aksi bagikan story, simpan draf, follow/unfollow, balas cerita, salin tautan, bagikan perjalanan, dan laporkan postingan.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 244/244 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-15 23:38:50] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-15 23:20:30
+- Memperbaiki bug `RIGHT OVERFLOWED BY 57 PIXELS` pada modal Sisipkan Emoji Petualangan di `FeedAddStoryView`:
+  - Mengubah layout deretan emoji dari `Row` kaku menjadi `SingleChildScrollView` horizontal ber-physics bouncing.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test test/feeds_test.dart`: 17/17 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-15 23:20:30] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-15 23:11:00
+- Menyelesaikan 3 fitur pada modul feeds:
+  - Kamera dan video saat upload Your Story (`FeedCameraViewfinderSheet` & integrasi `FeedAddStoryView`).
+  - Penayangan story video dengan badge `"VIDEO"` dan durasi 15 detik di `FeedStoryView`.
+  - Melihat profil pengguna lain (`FeedOtherUserProfileView`) yang read-only tanpa fitur akun sendiri.
+  - Tombol Follow/Unfollow interaktif dan galeri foto pengguna lain 6 slot penuh tanpa tombol upload/hapus (`FeedOtherUserGalleryPreview`).
+  - Menghubungkan penekanan avatar/nama penulis postingan di feeds ke profil pengguna terkait (profil saya jika `kamu`, profil penjelajah jika orang lain).
+  - Melengkapi data profil dan foto penjelajah di `FeedsRepository` & `FeedsViewModel`.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 244/244 tests passed.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-15 23:11:00] Remove all code comments — COMPLETED
+Files modified: 10
+Comments removed: 0
+
+### 2026-10-15 22:05:59
+- Menyelesaikan implementasi halaman Tambah Story pada modul feeds:
+  - Membuat `FeedAddStoryView` di `lib/features/feeds/presentation/views/feed_add_story_view.dart`.
+  - Memperbarui `FeedsMainView` untuk membuka `FeedAddStoryView` saat ikon avatar profil saya atau item "Your Story" ditekan.
+  - Menambahkan method `addStory` pada `FeedsViewModel`.
+  - Memverifikasi `flutter analyze`: 0 issues found.
+  - Memverifikasi `flutter test`: 244/244 tests passed.
+  - Memastikan 0 baris komentar kode dan 0 raw color literals.
+[2026-10-15 22:05:59] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
 
 ### 2026-10-15 02:33:45
 - Menyelesaikan penggantian foto dataran tinggi dan penghapusan duplikasi teks versi pada profil kontributor:

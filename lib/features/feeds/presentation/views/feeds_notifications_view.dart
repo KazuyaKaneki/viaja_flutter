@@ -75,8 +75,8 @@ class _NotificationHeader extends StatelessWidget {
             Text(
               'Notifikasi',
               style: GoogleFonts.poppins(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
                 color: AppColors.cardWhite,
               ),
             ),
