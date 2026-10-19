@@ -1,10 +1,14 @@
+import 'dart:io';
+
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_camera_viewfinder_sheet.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
 class FeedAddStoryView extends ConsumerStatefulWidget {
   const FeedAddStoryView({super.key});
@@ -19,9 +23,15 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
   );
 
   String _selectedImagePath = 'assets/images/feeds/story_background.png';
-  bool _isPhotoMode = true;
-  bool _isPlayingVideo = false;
+  String? _capturedPhotoPath;
   String _selectedAudience = 'Semua orang';
+
+  CameraController? _cameraController;
+  List<CameraDescription> _availableCameras = [];
+  int _selectedCameraIndex = 0;
+  bool _isCameraInitialized = false;
+  bool _isTakingPhoto = false;
+  bool _isFlashOn = false;
 
   final List<String> _photoPool = const [
     'assets/images/feeds/story_background.png',
@@ -35,89 +45,97 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _initializeCamera();
+  }
+
+  Future<void> _initializeCamera() async {
+    try {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty || !mounted) return;
+      _availableCameras = cameras;
+      final backIdx = cameras.indexWhere(
+        (cam) => cam.lensDirection == CameraLensDirection.back,
+      );
+      _selectedCameraIndex = backIdx != -1 ? backIdx : 0;
+      await _initControllerWithCamera(cameras[_selectedCameraIndex]);
+    } catch (_) {}
+  }
+
+  Future<void> _initControllerWithCamera(CameraDescription camera) async {
+    final oldController = _cameraController;
+    if (oldController != null) {
+      await oldController.dispose();
+    }
+    final controller = CameraController(
+      camera,
+      ResolutionPreset.high,
+      enableAudio: false,
+    );
+    try {
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      if (_isFlashOn && camera.lensDirection != CameraLensDirection.front) {
+        try {
+          await controller.setFlashMode(FlashMode.torch);
+        } catch (_) {
+          _isFlashOn = false;
+        }
+      } else {
+        _isFlashOn = false;
+      }
+      setState(() {
+        _cameraController = controller;
+        _isCameraInitialized = true;
+      });
+    } catch (_) {
+      setState(() {
+        _isCameraInitialized = false;
+      });
+    }
+  }
+
+  Future<void> _flipCamera() async {
+    if (_availableCameras.length < 2) return;
+    HapticFeedback.lightImpact();
+    setState(() {
+      _selectedCameraIndex =
+          (_selectedCameraIndex + 1) % _availableCameras.length;
+      _isCameraInitialized = false;
+      _capturedPhotoPath = null;
+    });
+    await _initControllerWithCamera(_availableCameras[_selectedCameraIndex]);
+  }
+
+  Future<void> _toggleFlash() async {
+    if (_cameraController == null || !_cameraController!.value.isInitialized) {
+      return;
+    }
+    HapticFeedback.lightImpact();
+    final newFlash = !_isFlashOn;
+    try {
+      await _cameraController!.setFlashMode(
+        newFlash ? FlashMode.torch : FlashMode.off,
+      );
+      setState(() {
+        _isFlashOn = newFlash;
+      });
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
     _captionController.dispose();
+    _cameraController?.dispose();
     super.dispose();
   }
 
   void _onClose() {
-    final text = _captionController.text.trim();
-    if (text.isNotEmpty &&
-        text != 'Sepotong surga di Labuan Bajo 🌊\n#LabuanBajo #ViajaQuest') {
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: AppColors.eventSurfaceDark,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'Simpan sebagai draf?',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.cardWhite,
-            ),
-          ),
-          content: Text(
-            'Perubahan cerita yang kamu buat belum dibagikan.',
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              color: AppColors.slateTextLight,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                'Buang',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.badgeRed,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _onSaveDraft();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandBlue,
-                foregroundColor: AppColors.cardWhite,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-              ),
-              child: Text(
-                'Simpan Draf',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.cardWhite,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    } else {
-      Navigator.of(context).pop();
-    }
-  }
-
-  Future<void> _onSaveDraft() async {
-    await FeedDialogs.showSuccess(
-      context: context,
-      title: 'Sukses',
-      message: 'Draf story berhasil disimpan.',
-      buttonText: 'Continue',
-      onContinue: () {
-        Navigator.of(context).pop();
-      },
-    );
+    Navigator.of(context).pop();
   }
 
   void _openGalleryPicker() {
@@ -145,13 +163,45 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Pilih Foto Petualangan',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.cardWhite,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Pilih Foto Petualangan',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.cardWhite,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      Navigator.of(bottomSheetContext).pop();
+                      final picked = await FeedMediaPickerHelper.pickFromGallery(
+                        context: context,
+                      );
+                      if (picked != null && mounted) {
+                        setState(() {
+                          _capturedPhotoPath = picked;
+                          _selectedImagePath = picked;
+                        });
+                      }
+                    },
+                    icon: const Icon(
+                      Icons.photo_library_rounded,
+                      size: 16,
+                      color: AppColors.infoCyan,
+                    ),
+                    label: Text(
+                      'Galeri HP',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.infoCyan,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               SizedBox(
@@ -165,10 +215,11 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                   ),
                   itemBuilder: (context, index) {
                     final photoPath = _photoPool[index];
-                    final isSelected = photoPath == _selectedImagePath;
+                    final isSelected = photoPath == (_capturedPhotoPath ?? _selectedImagePath);
                     return InkWell(
                       onTap: () {
                         setState(() {
+                          _capturedPhotoPath = photoPath;
                           _selectedImagePath = photoPath;
                         });
                         Navigator.of(bottomSheetContext).pop();
@@ -203,14 +254,42 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     );
   }
 
-  Future<void> _openCameraViewfinder() async {
-    final result = await FeedCameraViewfinderSheet.show(context);
-    if (result != null) {
+  Future<void> _snapPhoto() async {
+    if (_isTakingPhoto) return;
+    if (_capturedPhotoPath != null) {
       setState(() {
-        _selectedImagePath = result.mediaPath;
-        _isPhotoMode = !result.isVideo;
-        _isPlayingVideo = false;
+        _capturedPhotoPath = null;
       });
+      return;
+    }
+
+    if (_cameraController != null && _cameraController!.value.isInitialized) {
+      setState(() => _isTakingPhoto = true);
+      HapticFeedback.heavyImpact();
+      try {
+        final XFile file = await _cameraController!.takePicture();
+        if (mounted) {
+          setState(() {
+            _capturedPhotoPath = file.path;
+            _selectedImagePath = file.path;
+            _isTakingPhoto = false;
+          });
+          return;
+        }
+      } catch (_) {}
+      if (mounted) {
+        setState(() => _isTakingPhoto = false);
+      }
+    } else {
+      final photo = await FeedMediaPickerHelper.pickFromCamera(
+        context: context,
+      );
+      if (photo != null && mounted) {
+        setState(() {
+          _capturedPhotoPath = photo;
+          _selectedImagePath = photo;
+        });
+      }
     }
   }
 
@@ -298,7 +377,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (bottomSheetContext) => SafeArea(
+      builder: (pickerContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           child: Column(
@@ -317,7 +396,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Siapa yang bisa melihat story ini?',
+                'Siapa yang bisa melihat cerita ini?',
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -325,8 +404,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                 ),
               ),
               const SizedBox(height: 14),
-              ...audienceOptions.map((option) {
-                final isSelected = option['title'] == _selectedAudience;
+              ...audienceOptions.map((opt) {
+                final isSelected = opt['title'] == _selectedAudience;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Container(
@@ -339,23 +418,24 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      option['icon'] as IconData,
+                      opt['icon'] as IconData,
                       color: isSelected
-                          ? AppColors.brandBlue
-                          : AppColors.cardWhite,
+                          ? AppColors.brandBlueLight
+                          : AppColors.slateTextLight,
                       size: 20,
                     ),
                   ),
                   title: Text(
-                    option['title'] as String,
+                    opt['title'] as String,
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w500,
                       color: AppColors.cardWhite,
                     ),
                   ),
                   subtitle: Text(
-                    option['subtitle'] as String,
+                    opt['subtitle'] as String,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       color: AppColors.slateTextLight,
@@ -365,13 +445,14 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                       ? const Icon(
                           Icons.check_circle_rounded,
                           color: AppColors.brandBlue,
+                          size: 22,
                         )
                       : null,
                   onTap: () {
                     setState(() {
-                      _selectedAudience = option['title'] as String;
+                      _selectedAudience = opt['title'] as String;
                     });
-                    Navigator.of(bottomSheetContext).pop();
+                    Navigator.of(pickerContext).pop();
                   },
                 );
               }),
@@ -383,23 +464,113 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
   }
 
   Future<void> _onShareStory() async {
+    String finalPath = _capturedPhotoPath ?? _selectedImagePath;
+    if (_capturedPhotoPath == null &&
+        _cameraController != null &&
+        _cameraController!.value.isInitialized) {
+      try {
+        final XFile file = await _cameraController!.takePicture();
+        finalPath = file.path;
+      } catch (_) {}
+    }
+
     final caption = _captionController.text.trim();
     ref.read(feedsViewModelProvider.notifier).addStory(
-          imagePath: _selectedImagePath,
+          imagePath: finalPath,
           caption: caption.isEmpty ? 'Petualangan baru 🎒 #ViajaQuest' : caption,
           location: 'Labuan Bajo',
-          isVideo: !_isPhotoMode,
+          isVideo: false,
         );
 
+    if (!mounted) return;
     await FeedDialogs.showSuccess(
       context: context,
       title: 'Sukses',
       message: 'Story berhasil dibagikan! +50 XP',
-      buttonText: 'Continue',
+      buttonText: 'Selesai',
       onContinue: () {
         Navigator.of(context).pop();
       },
     );
+  }
+
+  Widget _buildStoryBackground() {
+    if (_capturedPhotoPath != null) {
+      return _capturedPhotoPath!.startsWith('assets/')
+          ? Image.asset(
+              _capturedPhotoPath!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: AppColors.eventCardDark,
+                child: const Center(
+                  child: Icon(
+                    Icons.image_not_supported_rounded,
+                    color: AppColors.slateTextLight,
+                    size: 48,
+                  ),
+                ),
+              ),
+            )
+          : Image.file(
+              File(_capturedPhotoPath!),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: AppColors.eventCardDark,
+                child: const Center(
+                  child: Icon(
+                    Icons.image_not_supported_rounded,
+                    color: AppColors.slateTextLight,
+                    size: 48,
+                  ),
+                ),
+              ),
+            );
+    }
+
+    if (_isCameraInitialized &&
+        _cameraController != null &&
+        _cameraController!.value.isInitialized) {
+      return SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: _cameraController!.value.previewSize?.height ?? 1,
+            height: _cameraController!.value.previewSize?.width ?? 1,
+            child: CameraPreview(_cameraController!),
+          ),
+        ),
+      );
+    }
+
+    return _selectedImagePath.startsWith('assets/')
+        ? Image.asset(
+            _selectedImagePath,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              color: AppColors.eventCardDark,
+              child: const Center(
+                child: Icon(
+                  Icons.image_not_supported_rounded,
+                  color: AppColors.slateTextLight,
+                  size: 48,
+                ),
+              ),
+            ),
+          )
+        : Image.file(
+            File(_selectedImagePath),
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+              color: AppColors.eventCardDark,
+              child: const Center(
+                child: Icon(
+                  Icons.image_not_supported_rounded,
+                  color: AppColors.slateTextLight,
+                  size: 48,
+                ),
+              ),
+            ),
+          );
   }
 
   @override
@@ -407,129 +578,161 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     final mediaQuery = MediaQuery.of(context);
     final bottomInset = mediaQuery.viewInsets.bottom;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          _onClose();
-        }
-      },
-      child: Scaffold(
-        backgroundColor: AppColors.eventSurfaceDark,
-        resizeToAvoidBottomInset: false,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: Image.asset(
-                _selectedImagePath,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: AppColors.eventCardDark,
-                  child: const Center(
-                    child: Icon(
-                      Icons.image_not_supported_rounded,
-                      color: AppColors.slateTextLight,
-                      size: 48,
-                    ),
-                  ),
+    return Scaffold(
+      backgroundColor: AppColors.eventSurfaceDark,
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: _buildStoryBackground(),
+          ),
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.black.withValues(alpha: 0.5),
+                    AppColors.transparent,
+                    AppColors.transparent,
+                    AppColors.black.withValues(alpha: 0.6),
+                  ],
+                  stops: const [0.0, 0.18, 0.55, 1.0],
                 ),
               ),
             ),
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppColors.black.withValues(alpha: 0.5),
-                      AppColors.transparent,
-                      AppColors.transparent,
-                      AppColors.black.withValues(alpha: 0.6),
-                    ],
-                    stops: const [0.0, 0.18, 0.55, 1.0],
-                  ),
-                ),
-              ),
-            ),
-            if (!_isPhotoMode)
-              Center(
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() => _isPlayingVideo = !_isPlayingVideo);
-                  },
-                  child: Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: AppColors.black.withValues(alpha: 0.55),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.cardWhite.withValues(alpha: 0.6),
-                        width: 2.5,
+          ),
+          Positioned(
+            top: mediaQuery.padding.top + 8,
+            left: 12,
+            right: 12,
+            child: Row(
+              children: [
+                Material(
+                  color: AppColors.transparent,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    onTap: _onClose,
+                    borderRadius: BorderRadius.circular(24),
+                    child: const SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: AppColors.cardWhite,
+                        size: 26,
                       ),
                     ),
-                    child: Icon(
-                      _isPlayingVideo
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    'Tambah Story',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.cardWhite,
-                      size: 40,
                     ),
                   ),
                 ),
+                const SizedBox(width: 48),
+              ],
+            ),
+          ),
+          Positioned(
+            top: mediaQuery.padding.top + 64,
+            left: 24,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 5,
               ),
-            Positioned(
-              top: mediaQuery.padding.top + 8,
-              left: 12,
-              right: 16,
+              decoration: BoxDecoration(
+                color: AppColors.black.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.cardWhite.withValues(alpha: 0.15),
+                ),
+              ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.image_outlined,
+                    size: 14,
+                    color: AppColors.cardWhite,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Foto · 1/1',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.cardWhite,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_capturedPhotoPath == null)
+            Positioned(
+              top: mediaQuery.padding.top + 64,
+              right: 24,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Material(
-                    color: AppColors.transparent,
+                    color: _isFlashOn
+                        ? AppColors.rewardAmber.withValues(alpha: 0.85)
+                        : AppColors.black.withValues(alpha: 0.55),
                     shape: const CircleBorder(),
                     child: InkWell(
-                      onTap: _onClose,
-                      borderRadius: BorderRadius.circular(24),
-                      child: const SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(
-                          Icons.close_rounded,
-                          color: AppColors.cardWhite,
-                          size: 26,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Tambah Story',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.cardWhite,
-                      ),
-                    ),
-                  ),
-                  Material(
-                    color: AppColors.transparent,
-                    child: InkWell(
-                      onTap: _onSaveDraft,
-                      borderRadius: BorderRadius.circular(16),
+                      onTap: _toggleFlash,
+                      customBorder: const CircleBorder(),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          'Draf',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.cardWhite,
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _isFlashOn
+                                ? AppColors.rewardAmber
+                                : AppColors.cardWhite.withValues(alpha: 0.2),
                           ),
+                        ),
+                        child: Icon(
+                          _isFlashOn
+                              ? Icons.flash_on_rounded
+                              : Icons.flash_off_rounded,
+                          color: AppColors.cardWhite,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: AppColors.black.withValues(alpha: 0.55),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: _flipCamera,
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.cardWhite.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.flip_camera_ios_rounded,
+                          color: AppColors.cardWhite,
+                          size: 18,
                         ),
                       ),
                     ),
@@ -537,308 +740,232 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                 ],
               ),
             ),
-            Positioned(
-              top: mediaQuery.padding.top + 64,
-              left: 20,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.black.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.cardWhite.withValues(alpha: 0.15),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _isPhotoMode
-                          ? Icons.image_outlined
-                          : Icons.videocam_outlined,
-                      size: 14,
-                      color: AppColors.cardWhite,
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: AnimatedPadding(
+              duration: const Duration(milliseconds: 200),
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      _isPhotoMode ? 'Foto · 1/1' : 'Video · 0:15',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.cardWhite,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: AnimatedPadding(
-                duration: const Duration(milliseconds: 200),
-                padding: EdgeInsets.only(bottom: bottomInset),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          _buildMediaButton(
-                            icon: Icons.photo_library_outlined,
-                            label: 'Galeri',
-                            onTap: _openGalleryPicker,
-                          ),
-                          const SizedBox(width: 8),
-                          _buildMediaButton(
-                            icon: Icons.camera_alt_outlined,
-                            label: 'Kamera',
-                            onTap: _openCameraViewfinder,
-                          ),
-                          const Spacer(),
-                          Row(
-                            children: [
-                              GestureDetector(
-                                onTap: () => setState(() => _isPhotoMode = true),
-                                child: Text(
-                                  'Foto',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: _isPhotoMode
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: _isPhotoMode
-                                        ? AppColors.cardWhite
-                                        : AppColors.slateTextLight,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                '  |  ',
-                                style: TextStyle(
-                                  color: AppColors.cardWhite.withValues(alpha: 0.4),
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () => setState(() => _isPhotoMode = false),
-                                child: Text(
-                                  'Video',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: !_isPhotoMode
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: !_isPhotoMode
-                                        ? AppColors.cardWhite
-                                        : AppColors.slateTextLight,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: double.infinity,
-                      decoration: const BoxDecoration(
-                        color: AppColors.eventSurfaceDark,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(24),
+                    child: Row(
+                      children: [
+                        _buildMediaButton(
+                          icon: Icons.photo_library_outlined,
+                          label: 'Galeri',
+                          onTap: _openGalleryPicker,
                         ),
+                        const SizedBox(width: 8),
+                        _buildMediaButton(
+                          icon: _capturedPhotoPath != null
+                              ? Icons.refresh_rounded
+                              : Icons.camera_alt_outlined,
+                          label: _capturedPhotoPath != null
+                              ? 'Foto Ulang'
+                              : 'Kamera',
+                          onTap: _snapPhoto,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: AppColors.eventSurfaceDark,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(24),
                       ),
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        20,
-                        20,
-                        mediaQuery.padding.bottom + 12,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Caption',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.cardWhite,
-                                ),
-                              ),
-                              Text(
-                                'Maks. 150 karakter',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  color: AppColors.slateTextLight,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.eventCardDark,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: AppColors.eventCardBorder,
+                    ),
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      20,
+                      24,
+                      mediaQuery.padding.bottom + 12,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Caption',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.cardWhite,
                               ),
                             ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: _captionController,
-                                    maxLength: 150,
-                                    maxLines: 2,
-                                    buildCounter: (
-                                      context, {
-                                      required currentLength,
-                                      required isFocused,
-                                      maxLength,
-                                    }) =>
-                                        null,
-                                    style: GoogleFonts.poppins(
+                            Text(
+                              'Maks. 150 karakter',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: AppColors.slateTextLight,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.eventCardDark,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppColors.eventCardBorder,
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _captionController,
+                                  maxLength: 150,
+                                  maxLines: 2,
+                                  buildCounter: (
+                                    context, {
+                                    required currentLength,
+                                    required isFocused,
+                                    maxLength,
+                                  }) =>
+                                      null,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Tuliskan momen petualanganmu...',
+                                    hintStyle: GoogleFonts.poppins(
                                       fontSize: 13,
-                                      color: AppColors.cardWhite,
+                                      color: AppColors.slateTextLight,
                                     ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Tuliskan momen petualanganmu...',
-                                      hintStyle: GoogleFonts.poppins(
-                                        fontSize: 13,
-                                        color: AppColors.slateTextLight,
-                                      ),
-                                      border: InputBorder.none,
-                                      contentPadding: const EdgeInsets.fromLTRB(
-                                        12,
-                                        10,
-                                        12,
-                                        10,
-                                      ),
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      10,
+                                      12,
+                                      10,
                                     ),
                                   ),
                                 ),
-                                Material(
-                                  color: AppColors.transparent,
-                                  child: InkWell(
-                                    onTap: _showEmojiPicker,
-                                    borderRadius: BorderRadius.circular(20),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(10),
-                                      child: Icon(
-                                        Icons.sentiment_satisfied_rounded,
-                                        color: AppColors.cardWhite.withValues(
-                                          alpha: 0.8,
-                                        ),
-                                        size: 22,
+                              ),
+                              Material(
+                                color: AppColors.transparent,
+                                child: InkWell(
+                                  onTap: _showEmojiPicker,
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Icon(
+                                      Icons.sentiment_satisfied_rounded,
+                                      color: AppColors.cardWhite.withValues(
+                                        alpha: 0.8,
                                       ),
+                                      size: 22,
                                     ),
                                   ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        InkWell(
+                          onTap: _showAudiencePicker,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.language_rounded,
+                                  size: 18,
+                                  color: AppColors.cardWhite,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _selectedAudience,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  'Tayang 24 jam',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: AppColors.slateTextLight,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 18,
+                                  color: AppColors.slateTextLight,
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          InkWell(
-                            onTap: _showAudiencePicker,
-                            borderRadius: BorderRadius.circular(8),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.language_rounded,
-                                    size: 18,
-                                    color: AppColors.cardWhite,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    _selectedAudience,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.cardWhite,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    'Tayang 24 jam',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      color: AppColors.slateTextLight,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 18,
-                                    color: AppColors.slateTextLight,
-                                  ),
-                                ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton(
+                            onPressed: _onShareStory,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.brandBlue,
+                              foregroundColor: AppColors.cardWhite,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(25),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: Text(
+                              'Bagikan Story',
+                              style: GoogleFonts.poppins(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.cardWhite,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 50,
-                            child: ElevatedButton(
-                              onPressed: _onShareStory,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.brandBlue,
-                                foregroundColor: AppColors.cardWhite,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(25),
-                                ),
-                                elevation: 0,
-                              ),
-                              child: Text(
-                                'Bagikan Story',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.cardWhite,
-                                ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 14,
+                              color: AppColors.brandBlue,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Bagikan momen, lengkapi jejak petualanganmu.',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.slateTextLight,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 14,
-                                color: AppColors.brandBlue,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Bagikan momen, lengkapi jejak petualanganmu.',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  color: AppColors.slateTextLight,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

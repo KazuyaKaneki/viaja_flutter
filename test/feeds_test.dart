@@ -16,6 +16,15 @@ import 'package:viaja_app/core/widgets/daily_mission_section.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_section.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_report_user_view.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_posts_section.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_gallery_preview.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_view.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +47,7 @@ void main() {
 
       final state = container.read(feedsViewModelProvider);
       expect(state.followingOnly, isFalse);
-      expect(state.posts.length, 2);
+      expect(state.posts.length, 6);
       expect(state.stories.length, 6);
     });
 
@@ -746,5 +755,935 @@ void main() {
       expect(find.byIcon(Icons.eco_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('FeedsSearchView filters posts, destinations, travelers, and toggles destination bookmark', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedsSearchView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rekomendasi Traveler'), findsOneWidget);
+      expect(find.text('Destinasi Populer'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Danau');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hasil Pencarian'), findsOneWidget);
+      expect(find.text('Postingan Terkait'), findsOneWidget);
+      expect(find.byType(FeedPostCard), findsWidgets);
+
+      await tester.tap(find.byIcon(Icons.bookmark_border_rounded).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.bookmark_rounded), findsWidgets);
+    });
+
+    testWidgets('FeedsSearchView opens all travelers and all destinations bottom sheets', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedsSearchView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Lihat Semua').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semua Rekomendasi Traveler'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semua Rekomendasi Traveler'), findsNothing);
+
+      await tester.tap(find.text('Lihat Semua').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semua Destinasi Populer'), findsOneWidget);
+    });
+
+    testWidgets('FeedsSearchView traveler card tap navigates to FeedOtherUserProfileView', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedsSearchView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Bahrul Explorer').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedOtherUserProfileView), findsOneWidget);
+    });
+
+    testWidgets('FeedCreatePostView initializes with custom destination and supports mission selection sheet', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedCreatePostView(
+              initialDestinationName: 'Candi Borobudur',
+              initialLocation: 'Candi Borobudur, Magelang',
+              initialSpot: 'Spot: Pintu Gerbang Utama & Stupa',
+              initialImagePath: 'assets/images/destination_borobudur.png',
+              initialCaption: 'Pemandangan magis Candi Borobudur',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quest: Eksplorasi Candi Borobudur'), findsOneWidget);
+      expect(find.text('Misi Selesai: Candi Borobudur'), findsOneWidget);
+
+      await tester.tap(find.text('Misi Selesai: Candi Borobudur'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pilih Misi Selesai'), findsOneWidget);
+      expect(find.text('Misi Selesai: Kawah Ijen'), findsOneWidget);
+
+      await tester.tap(find.text('Misi Selesai: Kawah Ijen'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quest: Eksplorasi Kawah Ijen'), findsOneWidget);
+      expect(find.text('Misi Selesai: Kawah Ijen'), findsOneWidget);
+    });
+
+    testWidgets('FeedPostCard 3-dot popup shows only Laporkan with red flag icon and navigates to report view', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const post = FeedPost(
+        id: 'test-p1',
+        authorId: 'u1',
+        author: 'Rakhuy Explorer',
+        handle: '@rakhawav',
+        avatarPath: 'assets/images/user1.png',
+        location: 'Danau Toba, Sumatera Utara',
+        level: 'Lvl 12',
+        imagePath: 'assets/images/toba.jpg',
+        title: 'Danau Toba',
+        caption: 'Menjelajahi keindahan Danau Toba yang menakjubkan!',
+        hashtags: ['#DanauToba', '#SumateraUtara'],
+        likesCount: 2400,
+        commentsCount: 18,
+        timeAgo: '2 jam yang lalu',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: FeedPostCard(
+                post: post,
+                isLiked: false,
+                isSaved: false,
+                commentCount: 18,
+                onLike: () {},
+                onComment: () {},
+                onShare: () {},
+                onSave: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.more_vert_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Laporkan'), findsOneWidget);
+      expect(find.byIcon(Icons.flag_outlined), findsOneWidget);
+      expect(find.text('Simpan'), findsNothing);
+      expect(find.text('Bagikan'), findsNothing);
+
+      await tester.tap(find.text('Laporkan'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedReportPostView), findsOneWidget);
+    });
+
+    testWidgets('FeedReportPostView renders simplified UI without verbose banner and submits report', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const post = FeedPost(
+        id: 'test-p1',
+        authorId: 'u1',
+        author: 'Rakhuy Explorer',
+        handle: '@rakhawav',
+        avatarPath: 'assets/images/user1.png',
+        location: 'Danau Toba, Sumatera Utara',
+        level: 'Lvl 12',
+        imagePath: 'assets/images/toba.jpg',
+        title: 'Danau Toba',
+        caption: 'Menjelajahi keindahan Danau Toba yang menakjubkan!',
+        hashtags: ['#DanauToba', '#SumateraUtara'],
+        likesCount: 2400,
+        commentsCount: 18,
+        timeAgo: '2 jam yang lalu',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: FeedReportPostView(post: post),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Laporkan Postingan'), findsOneWidget);
+      expect(find.text('Alasan Pelaporan'), findsOneWidget);
+      expect(find.text('Konten / Foto Tidak Pantas'), findsOneWidget);
+      expect(find.text('Catatan Tambahan (Opsional)'), findsOneWidget);
+      expect(find.text('Bukti Foto (Opsional)'), findsOneWidget);
+      expect(find.text('Kirim Laporan'), findsOneWidget);
+
+      expect(find.text('PATROLI KOMUNITAS'), findsNothing);
+      expect(find.text('Bantu Kami Menjaga Komunitas Feeds!'), findsNothing);
+
+      await tester.tap(find.text('Kirim Laporan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sukses'), findsOneWidget);
+      expect(find.text('Selesai'), findsOneWidget);
+    });
+
+    testWidgets('FeedStoryView has no chat or reply bar feature', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedStoryView(initialIndex: 1),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedStoryView), findsOneWidget);
+      expect(find.textContaining('Kirim pesan'), findsNothing);
+      expect(find.byIcon(Icons.send_rounded), findsNothing);
+    });
+
+    testWidgets('FeedAddStoryView renders Camera and Gallery buttons with Galeri HP picker', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedAddStoryView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kamera'), findsOneWidget);
+      expect(find.text('Galeri'), findsOneWidget);
+      expect(find.text('Foto · 1/1'), findsOneWidget);
+      expect(find.text('Video'), findsNothing);
+      expect(find.text('Draf'), findsNothing);
+
+      await tester.tap(find.text('Galeri'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pilih Foto Petualangan'), findsOneWidget);
+      expect(find.text('Galeri HP'), findsOneWidget);
+    });
+
+    testWidgets('Tapping Your Story allows viewing own story with Post Story Baru option', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedsMainView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your Story'), findsOneWidget);
+      await tester.tap(find.text('Your Story'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lihat Cerita Saya'), findsOneWidget);
+      expect(find.text('Post Story Baru'), findsOneWidget);
+
+      await tester.tap(find.text('Lihat Cerita Saya'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(FeedStoryView), findsOneWidget);
+      expect(find.text('Post Story Baru'), findsOneWidget);
+    });
+
+    testWidgets('FeedStoryView allows deleting own story item with confirmation dialog', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedStoryView(initialIndex: 0),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byTooltip('Hapus Cerita'), findsOneWidget);
+      await tester.tap(find.byTooltip('Hapus Cerita'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Hapus Cerita Ini?'), findsOneWidget);
+      expect(find.text('Batal'), findsOneWidget);
+      expect(find.text('Hapus'), findsOneWidget);
+
+      await tester.tap(find.text('Hapus'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    });
+
+    testWidgets('FeedStoryView displays story viewers pill and opens viewers sheet', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedStoryView(initialIndex: 0),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.textContaining('Dilihat'), findsOneWidget);
+      await tester.tap(find.textContaining('Dilihat'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Penjelajah'), findsWidgets);
+      expect(find.text('Rakhuy Explorer'), findsOneWidget);
+    });
+
+    testWidgets('FeedPostCard 3-dots popup on own post shows Hapus Postingan and allows deletion', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      container.read(feedsViewModelProvider.notifier).addPost(
+            imagePath: 'assets/images/feeds/feed_danau_toba.png',
+            caption: 'Postingan unik untuk dihapus',
+            location: 'Lokasi Uji Coba',
+          );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: FeedsMainView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Postingan unik untuk dihapus'), findsOneWidget);
+      final popupFinder = find.byIcon(Icons.more_vert_rounded).first;
+      await tester.tap(popupFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Postingan'), findsOneWidget);
+      await tester.tap(find.text('Hapus Postingan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Postingan?'), findsOneWidget);
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Postingan unik untuk dihapus'), findsNothing);
+    });
+
+    testWidgets('Comments sheet shows delete button for own comment and removes comment on confirm', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final post = container.read(feedsViewModelProvider).posts.first;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) => ElevatedButton(
+                  onPressed: () {
+                    FeedInteractionSheets.showComments(
+                      context: context,
+                      ref: ref,
+                      post: post,
+                    );
+                  },
+                  child: const Text('Buka Komentar'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Buka Komentar'));
+      await tester.pumpAndSettle();
+
+      final inputFinder = find.byType(TextField);
+      await tester.enterText(inputFinder, 'Komentar saya sendiri');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Komentar saya sendiri'), findsOneWidget);
+      final deleteCommentFinder = find.byIcon(Icons.delete_outline_rounded).first;
+      await tester.tap(deleteCommentFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hapus Komentar?'), findsOneWidget);
+      await tester.tap(find.text('Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Komentar saya sendiri'), findsNothing);
+    });
+
+    testWidgets('FeedsNotificationsView marks all notifications as read on button tap', (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedsNotificationsView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.done_all_rounded), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.done_all_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sukses'), findsOneWidget);
+      expect(find.text('Semua notifikasi telah ditandai sebagai dibaca.'), findsOneWidget);
+      expect(find.text('Selesai'), findsOneWidget);
+
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sukses'), findsNothing);
+    });
+
+    testWidgets('FeedOtherUserProfileView app bar popup menu shows Laporkan and Blokir', (tester) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedOtherUserProfileView(userId: 'rakhuy'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.more_vert_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Laporkan Profil'), findsOneWidget);
+      expect(find.text('Blokir Pengguna'), findsOneWidget);
+
+      await tester.tap(find.text('Blokir Pengguna'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Blokir Rakhuy Explorer?'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('FeedOtherUserProfileView navigates to FeedReportUserView and submits report', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedOtherUserProfileView(userId: 'rakhuy'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.more_vert_rounded));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Laporkan Profil'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedReportUserView), findsOneWidget);
+      expect(find.text('Laporkan Penjelajah'), findsOneWidget);
+      expect(find.text('Rakhuy Explorer'), findsOneWidget);
+      expect(find.text('Akun Palsu / Peniruan Identitas'), findsOneWidget);
+      expect(find.text('Foto Profil Tidak Pantas'), findsOneWidget);
+
+      await tester.tap(find.text('Foto Profil Tidak Pantas'));
+      await tester.pumpAndSettle();
+
+      final inputFinder = find.byType(TextField);
+      await tester.enterText(inputFinder, 'Akun ini memakai foto orang lain');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Kirim Laporan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sukses'), findsOneWidget);
+      expect(find.textContaining('Laporan untuk "Foto Profil Tidak Pantas" terhadap Rakhuy Explorer berhasil dikirim'), findsOneWidget);
+
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedReportUserView), findsNothing);
+    });
+
+    testWidgets('FeedCreatePostView shows Kamera and Galeri HP options in photo sheet', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedCreatePostView(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('+Foto'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tambah Foto Petualangan'), findsOneWidget);
+      expect(find.text('Kamera'), findsOneWidget);
+      expect(find.text('Galeri HP'), findsOneWidget);
+    });
+
+    testWidgets('FeedReportPostView opens source selector on + Bukti tap', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const post = FeedPost(
+        id: 'test-p1',
+        authorId: 'u1',
+        author: 'Rakhuy Explorer',
+        handle: '@rakhawav',
+        avatarPath: 'assets/images/user1.png',
+        location: 'Danau Toba, Sumatera Utara',
+        level: 'Lvl 12',
+        imagePath: 'assets/images/feeds/feed_danau_toba.png',
+        title: 'Danau Toba',
+        caption: 'Uji coba bukti',
+        hashtags: ['#DanauToba'],
+        likesCount: 2400,
+        commentsCount: 18,
+        timeAgo: '1 jam yang lalu',
+      );
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedReportPostView(post: post),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('+ Bukti'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pilih Bukti Foto'), findsOneWidget);
+      expect(find.text('Ambil dari Kamera'), findsOneWidget);
+      expect(find.text('Pilih dari Galeri'), findsOneWidget);
+    });
+
+    testWidgets('FeedReportUserView opens source selector on + Bukti tap', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const profile = FeedOtherUserProfile(
+        id: 'user-1',
+        name: 'Rakhuy Explorer',
+        handle: '@rakhuy',
+        level: 'Lvl 12',
+        levelTitle: 'WANDERER',
+        rankBadge: 'Silver',
+        bio: 'Penjelajah sejati',
+        avatarPath: 'assets/images/story-1.png',
+        coverPath: 'assets/images/cover.jpg',
+        destinationsCount: 15,
+        followersCount: 350,
+        followingCount: 120,
+        distanceKm: 2.5,
+        photos: [],
+      );
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedReportUserView(profile: profile),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('+ Bukti'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pilih Bukti Foto'), findsOneWidget);
+      expect(find.text('Ambil dari Kamera'), findsOneWidget);
+      expect(find.text('Pilih dari Galeri'), findsOneWidget);
+    });
+
+    testWidgets('FeedMediaPickerHelper buildImageWidget renders asset properly', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FeedMediaPickerHelper.buildImageWidget(
+              'assets/images/feeds/feed_danau_toba.png',
+              width: 100,
+              height: 100,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('FeedOtherUserProfileView displays FeedOtherUserPostsSection without Riwayat Suka or Simpan', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedOtherUserProfileView(userId: 'rakhuy'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aktivitas Feeds'), findsOneWidget);
+      expect(find.text('Postingan Penjelajah'), findsOneWidget);
+      expect(find.text('2 Postingan'), findsWidgets);
+      expect(find.text('Danau Toba'), findsWidgets);
+      expect(find.text('Pantai Pink'), findsWidgets);
+
+      expect(find.text('Riwayat Suka'), findsNothing);
+      expect(find.text('Riwayat Simpan'), findsNothing);
+      expect(find.text('Postingan Saya'), findsNothing);
+    });
+
+    testWidgets('Tapping post in FeedOtherUserPostsSection opens post detail modal', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedOtherUserProfileView(userId: 'rakhuy'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Danau Toba').first);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedPostCard), findsOneWidget);
+
+      final moreBtn = find.descendant(
+        of: find.byType(FeedPostCard),
+        matching: find.byIcon(Icons.more_vert_rounded),
+      );
+      await tester.tap(moreBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Laporkan'), findsOneWidget);
+      expect(find.text('Hapus Postingan'), findsNothing);
+    });
+
+    testWidgets('FeedOtherUserPostsSection displays empty state when explorer has no posts', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: FeedOtherUserPostsSection(
+                userId: 'user-tanpa-post',
+                userName: 'Penjelajah Baru',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aktivitas Feeds'), findsOneWidget);
+      expect(find.text('0 Postingan'), findsOneWidget);
+      expect(find.text('Belum Ada Postingan'), findsOneWidget);
+      expect(
+        find.text('Penjelajah ini belum membagikan cerita petualangan di Feeds.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('FeedOtherUserPostsSection isolates posts by userId', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedOtherUserProfileView(userId: 'rudy'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Candi Borobudur'), findsWidgets);
+      expect(find.text('Danau Toba'), findsNothing);
+    });
+
+    testWidgets('FeedPostCard displays comment count and share count beside icons', (tester) async {
+      const testPost = FeedPost(
+        id: 'test-card-1',
+        authorId: 'rudy',
+        author: 'Rudy',
+        handle: '@rudy',
+        avatarPath: 'assets/images/feeds/avatar_user.png',
+        location: 'Magelang, Jawa Tengah',
+        title: 'Petualangan Candi Borobudur',
+        caption: 'Matahari terbit di stupa utama candi borobudur',
+        images: ['assets/images/feeds/feed_danau_toba.png'],
+        likesCount: 120,
+        commentsCount: 45,
+        sharesCount: 18,
+        timeAgo: '2 jam lalu',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: FeedPostCard(
+                post: testPost,
+                isLiked: false,
+                isSaved: false,
+                commentCount: testPost.commentsCount,
+                shareCount: testPost.sharesCount,
+                onLike: () {},
+                onComment: () {},
+                onShare: () {},
+                onSave: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.send_outlined), findsOneWidget);
+      expect(find.text('45'), findsOneWidget);
+      expect(find.text('18'), findsOneWidget);
+    });
+
+    test('FeedsViewModel incrementShareCount updates post sharesCount reactively', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final initialPost = container.read(feedsViewModelProvider).posts.first;
+      final initialShares = initialPost.sharesCount;
+
+      container.read(feedsViewModelProvider.notifier).incrementShareCount(initialPost.id);
+
+      final updatedPost = container
+          .read(feedsViewModelProvider)
+          .posts
+          .firstWhere((p) => p.id == initialPost.id);
+      expect(updatedPost.sharesCount, initialShares + 1);
+    });
+
+    testWidgets('FeedOtherUserProfileView positions FeedOtherUserPostsSection between badges and gallery', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: FeedOtherUserProfileView(userId: 'rudy'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final badgesTop = tester.getTopLeft(find.text('Lencana Koleksi')).dy;
+      final postsTop = tester.getTopLeft(find.byType(FeedOtherUserPostsSection)).dy;
+      final galleryTop = tester.getTopLeft(find.byType(FeedOtherUserGalleryPreview)).dy;
+
+      expect(postsTop, greaterThan(badgesTop));
+      expect(galleryTop, greaterThan(postsTop));
+    });
+
+    test('sortedStories keeps Your Story first and moves viewed stories to the end', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final vm = container.read(feedsViewModelProvider.notifier);
+      final initialStories = container.read(feedsViewModelProvider).sortedStories;
+
+      expect(initialStories.first.userId, 'kamu');
+      expect(initialStories[1].userId, 'bahrul');
+      expect(initialStories[2].userId, 'nduy');
+
+      vm.markStoryAsViewed('bahrul');
+
+      final afterBahrulViewed = container.read(feedsViewModelProvider).sortedStories;
+      expect(afterBahrulViewed.first.userId, 'kamu');
+      expect(afterBahrulViewed[1].userId, 'nduy');
+      expect(afterBahrulViewed.last.userId, 'bahrul');
+
+      vm.markStoryAsViewed('nduy');
+
+      final afterNduyViewed = container.read(feedsViewModelProvider).sortedStories;
+      expect(afterNduyViewed.first.userId, 'kamu');
+      expect(afterNduyViewed[afterNduyViewed.length - 2].userId, 'bahrul');
+      expect(afterNduyViewed.last.userId, 'nduy');
+    });
   });
 }
+
+
+

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
 class ProfileBadgesShowcase extends StatelessWidget {
   final List<ProfileBadge> badges;
@@ -255,64 +256,28 @@ class ProfileBadgesShowcase extends StatelessWidget {
   }
 
   LinearGradient _getBadgeGradient(ProfileBadge badge) {
-    switch (badge.category) {
-      case BadgeCategory.rareAndEvent:
-        if (badge.iconKey == 'ice') {
-          return const LinearGradient(colors: [AppColors.infoCyan, AppColors.brandBlue]);
-        }
-        if (badge.iconKey == 'pin') {
-          return const LinearGradient(colors: [AppColors.missionPurple, AppColors.brandBlue]);
-        }
-        return const LinearGradient(colors: [AppColors.tierGoldStart, AppColors.rewardAmber]);
-      case BadgeCategory.unesco:
-        return const LinearGradient(colors: [AppColors.successGreen, AppColors.successGreenDark]);
-      case BadgeCategory.volcanic:
-        return const LinearGradient(colors: [AppColors.streakOrange, AppColors.badgeRed]);
-      case BadgeCategory.marine:
-        return const LinearGradient(colors: [AppColors.infoCyan, AppColors.brandBlue]);
-      case BadgeCategory.all:
-        return const LinearGradient(colors: [AppColors.brandBlueLight, AppColors.brandBlue]);
-    }
+    return BadgeVisualHelper.getBadgeGradient(
+      badge.iconKey,
+      category: badge.category,
+      isUnlocked: badge.isUnlocked,
+    );
   }
 
   Color _getBadgeBg(ProfileBadge badge) {
-    if (badge.iconKey == 'ice') {
-      return AppColors.infoCyanPastel.withValues(alpha: 0.4);
-    }
-    if (badge.iconKey == 'pin') {
-      return AppColors.missionPurplePastel.withValues(alpha: 0.4);
-    }
-    return AppColors.rewardAmberPastel.withValues(alpha: 0.3);
+    return BadgeVisualHelper.getBadgeBg(
+      badge.iconKey,
+      category: badge.category,
+    );
   }
 
   Color _getBadgeBorder(ProfileBadge badge) {
-    if (badge.iconKey == 'ice') {
-      return AppColors.infoCyan.withValues(alpha: 0.4);
-    }
-    if (badge.iconKey == 'pin') {
-      return AppColors.missionPurple.withValues(alpha: 0.3);
-    }
-    return AppColors.rewardAmberBorder.withValues(alpha: 0.5);
+    return BadgeVisualHelper.getBadgeBorder(
+      badge.iconKey,
+      category: badge.category,
+    );
   }
 
   IconData _getBadgeIcon(String key) {
-    switch (key) {
-      case 'star':
-        return Icons.star_rounded;
-      case 'ice':
-        return Icons.ac_unit_rounded;
-      case 'pin':
-        return Icons.location_on_rounded;
-      case 'leaf':
-        return Icons.eco_rounded;
-      case 'fire':
-        return Icons.local_fire_department_rounded;
-      case 'mountain':
-        return Icons.terrain_rounded;
-      case 'water':
-        return Icons.waves_rounded;
-      default:
-        return Icons.military_tech_rounded;
-    }
+    return BadgeVisualHelper.getBadgeIcon(key);
   }
 }

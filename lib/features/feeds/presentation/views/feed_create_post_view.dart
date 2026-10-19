@@ -7,31 +7,155 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
 class FeedCreatePostView extends ConsumerStatefulWidget {
-  const FeedCreatePostView({super.key});
+  final String? initialDestinationName;
+  final String? initialLocation;
+  final String? initialSpot;
+  final String? initialImagePath;
+  final String? initialCaption;
+  final String? initialMissionName;
+  final int? initialXp;
+
+  const FeedCreatePostView({
+    super.key,
+    this.initialDestinationName,
+    this.initialLocation,
+    this.initialSpot,
+    this.initialImagePath,
+    this.initialCaption,
+    this.initialMissionName,
+    this.initialXp,
+  });
 
   @override
   ConsumerState<FeedCreatePostView> createState() => _FeedCreatePostViewState();
 }
 
 class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
-  final TextEditingController _captionController = TextEditingController();
-  bool _isMissionBonusEnabled = true;
-  String _selectedAudience = 'Publik';
-  String _selectedLocation = 'Danau Toba, Sumatera Utara';
-  String _selectedSpot = 'Spot: Bukit Holbung Samosir';
-
-  final List<String> _photos = [
-    'assets/images/feeds/feed_danau_toba.png',
-  ];
+  late final TextEditingController _captionController;
+  late bool _isMissionBonusEnabled;
+  late String _selectedAudience;
+  late String _selectedLocation;
+  late String _selectedSpot;
+  late String _destinationName;
+  late String _missionTitle;
+  late int _missionXp;
+  late final List<String> _photos;
+  late List<String> _suggestedHashtags;
   int _activePhotoIndex = 0;
   int _rotationTurns = 0;
 
-  final List<String> _suggestedHashtags = const [
-    '#ViajaQuest',
-    '#DanauToba',
-    '#PetualangNusantara',
+  static const List<Map<String, dynamic>> _availableMissions = [
+    {
+      'destination': 'Danau Toba',
+      'location': 'Danau Toba, Sumatera Utara',
+      'spot': 'Spot: Bukit Holbung Samosir',
+      'mission': 'Misi Selesai: Danau Toba',
+      'quest': 'Quest: Eksplorasi Danau Toba',
+      'xp': 150,
+      'tag': '#DanauToba',
+    },
+    {
+      'destination': 'Candi Borobudur',
+      'location': 'Candi Borobudur, Magelang',
+      'spot': 'Spot: Pintu Gerbang Utama & Stupa',
+      'mission': 'Misi Selesai: Candi Borobudur',
+      'quest': 'Quest: Eksplorasi Candi Borobudur',
+      'xp': 150,
+      'tag': '#Borobudur',
+    },
+    {
+      'destination': 'Pantai Pink',
+      'location': 'Pantai Pink, Lombok Timur',
+      'spot': 'Spot: Tebing Tanjung Ringgit',
+      'mission': 'Misi Selesai: Pantai Pink',
+      'quest': 'Quest: Eksplorasi Pantai Pink',
+      'xp': 120,
+      'tag': '#PantaiPink',
+    },
+    {
+      'destination': 'Kawah Ijen',
+      'location': 'Kawah Ijen, Banyuwangi',
+      'spot': 'Spot: Blue Fire & Kawah Asam',
+      'mission': 'Misi Selesai: Kawah Ijen',
+      'quest': 'Quest: Eksplorasi Kawah Ijen',
+      'xp': 150,
+      'tag': '#KawahIjen',
+    },
+    {
+      'destination': 'Curug Lawe',
+      'location': 'Curug Lawe, Semarang',
+      'spot': 'Spot: Jembatan Romantis Air Terjun',
+      'mission': 'Misi Selesai: Curug Lawe',
+      'quest': 'Quest: Eksplorasi Curug Lawe',
+      'xp': 100,
+      'tag': '#CurugLawe',
+    },
+    {
+      'destination': 'Candi Gedong Songo',
+      'location': 'Candi Gedong Songo, Bandungan',
+      'spot': 'Spot: Candi III Lereng Gunung Ungaran',
+      'mission': 'Misi Selesai: Candi Gedong Songo',
+      'quest': 'Quest: Eksplorasi Gedong Songo',
+      'xp': 120,
+      'tag': '#GedongSongo',
+    },
+    {
+      'destination': 'Lawang Sewu',
+      'location': 'Lawang Sewu, Semarang',
+      'spot': 'Spot: Lorong Utama Pintu Seribu',
+      'mission': 'Misi Selesai: Lawang Sewu',
+      'quest': 'Quest: Eksplorasi Lawang Sewu',
+      'xp': 100,
+      'tag': '#LawangSewu',
+    },
+    {
+      'destination': 'Kota Lama',
+      'location': 'Kota Lama, Semarang',
+      'spot': 'Spot: Gereja Blenduk & Titik Nol KM',
+      'mission': 'Misi Selesai: Kota Lama',
+      'quest': 'Quest: Eksplorasi Kota Lama',
+      'xp': 100,
+      'tag': '#KotaLama',
+    },
+    {
+      'destination': 'Gunung Rinjani',
+      'location': 'Gunung Rinjani, Lombok',
+      'spot': 'Spot: Plawangan Sembalun & Segara Anak',
+      'mission': 'Misi Selesai: Gunung Rinjani',
+      'quest': 'Quest: Eksplorasi Gunung Rinjani',
+      'xp': 200,
+      'tag': '#GunungRinjani',
+    },
+    {
+      'destination': 'Labuan Bajo',
+      'location': 'Labuan Bajo, NTT',
+      'spot': 'Spot: Puncak Pulau Padar',
+      'mission': 'Misi Selesai: Labuan Bajo',
+      'quest': 'Quest: Eksplorasi Labuan Bajo',
+      'xp': 180,
+      'tag': '#LabuanBajo',
+    },
+    {
+      'destination': 'Raja Ampat',
+      'location': 'Raja Ampat, Papua Barat',
+      'spot': 'Spot: Pianemo Lookout',
+      'mission': 'Misi Selesai: Raja Ampat',
+      'quest': 'Quest: Eksplorasi Raja Ampat',
+      'xp': 250,
+      'tag': '#RajaAmpat',
+    },
+    {
+      'destination': 'Gunung Bromo',
+      'location': 'Gunung Bromo, Jawa Timur',
+      'spot': 'Spot: Penanjakan 1 Sunrise View',
+      'mission': 'Misi Selesai: Gunung Bromo',
+      'quest': 'Quest: Eksplorasi Gunung Bromo',
+      'xp': 150,
+      'tag': '#GunungBromo',
+    },
   ];
 
   final List<Map<String, String>> _availablePhotos = const [
@@ -115,6 +239,239 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       'spot': 'Spot: Penanjakan 1 Sunrise View',
     },
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _captionController =
+        TextEditingController(text: widget.initialCaption ?? '');
+    _isMissionBonusEnabled = true;
+    _selectedAudience = 'Publik';
+    _selectedLocation =
+        widget.initialLocation ?? 'Danau Toba, Sumatera Utara';
+    _selectedSpot = widget.initialSpot ?? 'Spot: Bukit Holbung Samosir';
+
+    final matched = _findMatchingMission(
+      widget.initialDestinationName ??
+          _extractDestinationName(_selectedLocation),
+      _selectedLocation,
+    );
+
+    if (matched != null) {
+      _destinationName = matched['destination'] as String;
+      _missionTitle =
+          widget.initialMissionName ?? (matched['mission'] as String);
+      _missionXp = widget.initialXp ?? (matched['xp'] as int);
+      if (widget.initialLocation == null) {
+        _selectedLocation = matched['location'] as String;
+      }
+      if (widget.initialSpot == null) {
+        _selectedSpot = matched['spot'] as String;
+      }
+    } else {
+      _destinationName = widget.initialDestinationName ??
+          _extractDestinationName(_selectedLocation);
+      _missionTitle =
+          widget.initialMissionName ?? 'Misi Selesai: $_destinationName';
+      _missionXp = widget.initialXp ?? 150;
+    }
+
+    _photos = [
+      if (widget.initialImagePath != null &&
+          widget.initialImagePath!.isNotEmpty)
+        widget.initialImagePath!
+      else
+        'assets/images/feeds/feed_danau_toba.png',
+    ];
+
+    _updateHashtags();
+  }
+
+  Map<String, dynamic>? _findMatchingMission(
+    String destName,
+    String location,
+  ) {
+    final cleanDest = destName.toLowerCase();
+    final cleanLoc = location.toLowerCase();
+
+    for (final m in _availableMissions) {
+      final mDest = (m['destination'] as String).toLowerCase();
+      final mLoc = (m['location'] as String).toLowerCase();
+
+      if (cleanDest.contains(mDest) || mDest.contains(cleanDest)) {
+        return m;
+      }
+      if (cleanLoc.contains(mDest) ||
+          cleanLoc.contains(mLoc) ||
+          mLoc.contains(cleanLoc)) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  String _extractDestinationName(String location) {
+    if (location.contains(',')) {
+      return location.split(',').first.trim();
+    }
+    return location.trim();
+  }
+
+  void _updateHashtags() {
+    final cleanTag = _destinationName.replaceAll(RegExp(r'[\s\-]+'), '');
+    _suggestedHashtags = [
+      '#ViajaQuest',
+      '#$cleanTag',
+      '#PetualangNusantara',
+    ];
+  }
+
+  void _showMissionSelectionSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardWhite,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.75,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.slateDivider,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Pilih Misi Selesai',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navyDarkText,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.slateTextMuted,
+                        size: 20,
+                      ),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Pilih misi petualangan yang telah kamu selesaikan untuk verifikasi rute & bonus XP',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _availableMissions.length,
+                    separatorBuilder: (context, index) => const Divider(
+                      height: 1,
+                      color: AppColors.slateBorder,
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = _availableMissions[index];
+                      final isSelected = item['mission'] == _missionTitle;
+
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                        leading: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.brandBlue
+                                : AppColors.rewardAmberPastel,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.emoji_events_rounded,
+                            color: isSelected
+                                ? AppColors.cardWhite
+                                : AppColors.rewardAmber,
+                            size: 19,
+                          ),
+                        ),
+                        title: Text(
+                          item['mission'] as String,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? AppColors.brandBlue
+                                : AppColors.navyDarkText,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${item['location']} • +${item['xp']} XP',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.brandBlue,
+                                size: 20,
+                              )
+                            : null,
+                        onTap: () {
+                          setState(() {
+                            _destinationName = item['destination'] as String;
+                            _selectedLocation = item['location'] as String;
+                            _selectedSpot = item['spot'] as String;
+                            _missionTitle = item['mission'] as String;
+                            _missionXp = item['xp'] as int;
+                            _isMissionBonusEnabled = true;
+                            _updateHashtags();
+                          });
+                          Navigator.of(sheetContext).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -413,6 +770,24 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                   setState(() {
                                     _selectedLocation = spot['loc']!;
                                     _selectedSpot = spot['spot']!;
+                                    final matched = _findMatchingMission(
+                                      _extractDestinationName(_selectedLocation),
+                                      _selectedLocation,
+                                    );
+                                    if (matched != null) {
+                                      _destinationName =
+                                          matched['destination'] as String;
+                                      _missionTitle =
+                                          matched['mission'] as String;
+                                      _missionXp = matched['xp'] as int;
+                                    } else {
+                                      _destinationName =
+                                          _extractDestinationName(_selectedLocation);
+                                      _missionTitle =
+                                          'Misi Selesai: $_destinationName';
+                                      _missionXp = 150;
+                                    }
+                                    _updateHashtags();
                                   });
                                   Navigator.of(sheetContext).pop();
                                 },
@@ -480,7 +855,107 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   color: AppColors.slateTextMuted,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: () async {
+                        Navigator.of(sheetContext).pop();
+                        final path = await FeedMediaPickerHelper.pickFromCamera(
+                          context: context,
+                        );
+                        if (path != null && mounted) {
+                          setState(() {
+                            _photos.add(path);
+                            _activePhotoIndex = _photos.length - 1;
+                            _rotationTurns = 0;
+                          });
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.brandBluePastel.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.brandBlue.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.photo_camera_rounded,
+                              size: 18,
+                              color: AppColors.brandBlue,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Kamera',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brandBlue,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () async {
+                        Navigator.of(sheetContext).pop();
+                        final path = await FeedMediaPickerHelper.pickFromGallery(
+                          context: context,
+                        );
+                        if (path != null && mounted) {
+                          setState(() {
+                            _photos.add(path);
+                            _activePhotoIndex = _photos.length - 1;
+                            _rotationTurns = 0;
+                          });
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.successGreenPastel.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.successGreen.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.photo_library_rounded,
+                              size: 18,
+                              color: AppColors.successGreen,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Galeri HP',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.successGreen,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
               SizedBox(
                 height: 140,
                 child: ListView.separated(
@@ -691,9 +1166,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       images: _photos.isNotEmpty ? List<String>.from(_photos) : const [],
       hashtags: _suggestedHashtags,
       completedMission: _isMissionBonusEnabled
-          ? const CompletedMission(
-              name: 'Jelajah Puncak & Waypoint Tersembunyi',
-              xp: 150,
+          ? CompletedMission(
+              name: _missionTitle,
+              xp: _missionXp,
             )
           : null,
     );
@@ -702,7 +1177,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       context: context,
       title: 'Postingan Terbit!',
       message:
-          'Postingan petualanganmu berhasil dipublikasikan ke feeds. Kamu mendapatkan +150 XP!',
+          'Postingan petualanganmu berhasil dipublikasikan ke feeds. Kamu mendapatkan +$_missionXp XP!',
       buttonText: 'Lanjutkan',
       onContinue: () {
         Navigator.of(context).pop();
@@ -725,7 +1200,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
             _buildHeader(context),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                 child: Column(
                   children: [
                     _buildUserCard(),
@@ -751,7 +1226,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     return Container(
       width: double.infinity,
       color: AppColors.brandBlue,
-      padding: EdgeInsets.fromLTRB(18, topPadding + 10, 18, 16),
+      padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
       child: SizedBox(
         height: 44,
         child: Stack(
@@ -947,7 +1422,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               InkWell(
                 onTap: () => _showInfoDialog(
                   'Akurasi Titik GPS',
-                  'Sinyal GPS Akurat (±4m). Koordinat terekam langsung di Danau Toba untuk verifikasi stempel petualang.',
+                  'Sinyal GPS Akurat (±4m). Koordinat terekam langsung di $_destinationName untuk verifikasi stempel petualang.',
                   Icons.gps_fixed_rounded,
                   AppColors.brandBlue,
                 ),
@@ -1093,7 +1568,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 borderRadius: BorderRadius.circular(16),
                 child: RotatedBox(
                   quarterTurns: _rotationTurns,
-                  child: Image.asset(
+                  child: FeedMediaPickerHelper.buildImageWidget(
                     activePhoto,
                     width: double.infinity,
                     height: 200,
@@ -1184,8 +1659,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 right: 12,
                 child: InkWell(
                   onTap: () => _showInfoDialog(
-                    'Quest Danau Toba',
-                    'Misi Eksplorasi: Danau Toba. Mengunggah foto di Bukit Holbung Samosir memberikan bonus verifikasi jalur dan reward +150 XP.',
+                    'Quest $_destinationName',
+                    'Misi Eksplorasi: $_destinationName. Mengunggah foto di $_selectedSpot memberikan bonus verifikasi jalur dan reward +$_missionXp XP.',
                     Icons.emoji_events_rounded,
                     AppColors.rewardAmber,
                   ),
@@ -1216,7 +1691,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Quest: Eksplorasi Danau Toba',
+                            'Quest: Eksplorasi $_destinationName',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
@@ -1237,7 +1712,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '+150 XP',
+                            '+$_missionXp XP',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
@@ -1284,7 +1759,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.asset(
+                        child: FeedMediaPickerHelper.buildImageWidget(
                           photoPath,
                           fit: BoxFit.cover,
                         ),
@@ -1396,11 +1871,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           ),
           const SizedBox(height: 12),
           InkWell(
-            onTap: () {
-              setState(() {
-                _isMissionBonusEnabled = !_isMissionBonusEnabled;
-              });
-            },
+            onTap: _showMissionSelectionSheet,
             borderRadius: BorderRadius.circular(14),
             child: Container(
               width: double.infinity,
@@ -1430,17 +1901,29 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Misi Selesai: Danau Toba',
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.navyDarkText,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                _missionTitle,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navyDarkText,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.keyboard_arrow_right_rounded,
+                              size: 16,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Lencana verifikasi rute & bonus +150 XP',
+                          'Lencana verifikasi rute & bonus +$_missionXp XP',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             color: AppColors.slateTextMuted,

@@ -23,6 +23,8 @@ class FeedsState {
   final Set<String> followedTravelerIds;
   final Set<String> selectedShareTargetIds;
   final Set<String> viewedStoryUserIds;
+  final Set<String> bookmarkedDestinationIds;
+  final Set<String> blockedUserIds;
 
   const FeedsState({
     this.users = const [],
@@ -41,6 +43,8 @@ class FeedsState {
     this.followedTravelerIds = const {},
     this.selectedShareTargetIds = const {},
     this.viewedStoryUserIds = const {},
+    this.bookmarkedDestinationIds = const {},
+    this.blockedUserIds = const {},
   });
 
   FeedsState copyWith({
@@ -60,6 +64,8 @@ class FeedsState {
     Set<String>? followedTravelerIds,
     Set<String>? selectedShareTargetIds,
     Set<String>? viewedStoryUserIds,
+    Set<String>? bookmarkedDestinationIds,
+    Set<String>? blockedUserIds,
   }) {
     return FeedsState(
       users: users ?? this.users,
@@ -80,18 +86,44 @@ class FeedsState {
       selectedShareTargetIds:
           selectedShareTargetIds ?? this.selectedShareTargetIds,
       viewedStoryUserIds: viewedStoryUserIds ?? this.viewedStoryUserIds,
+      bookmarkedDestinationIds:
+          bookmarkedDestinationIds ?? this.bookmarkedDestinationIds,
+      blockedUserIds: blockedUserIds ?? this.blockedUserIds,
     );
+  }
+
+  List<FeedStory> get sortedStories {
+    if (stories.isEmpty) return const [];
+    final yourStory = stories
+        .where((s) => s.userId == 'kamu' || s.id == 'your-story')
+        .toList();
+    final otherStories = stories
+        .where((s) => s.userId != 'kamu' && s.id != 'your-story')
+        .toList();
+    final unviewed = otherStories
+        .where((s) => !viewedStoryUserIds.contains(s.userId))
+        .toList();
+    final viewed = otherStories
+        .where((s) => viewedStoryUserIds.contains(s.userId))
+        .toList();
+    return [...yourStory, ...unviewed, ...viewed];
   }
 }
 
 class FeedsViewModel extends Notifier<FeedsState> {
   late FeedsRepository _repository;
 
+  List<FeedStory> get sortedStories => state.sortedStories;
+
   List<FeedPost> get visiblePosts => state.followingOnly
       ? state.posts
-            .where((post) => state.followedTravelerIds.contains(post.authorId))
+            .where((post) =>
+                state.followedTravelerIds.contains(post.authorId) &&
+                !state.blockedUserIds.contains(post.authorId))
             .toList()
-      : state.posts;
+      : state.posts
+            .where((post) => !state.blockedUserIds.contains(post.authorId))
+            .toList();
 
   @override
   FeedsState build() {
@@ -163,6 +195,26 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(stories: updatedStories);
   }
 
+  void deleteStoryItem(String storyId, String itemId) {
+    final updatedStories = state.stories.map((story) {
+      if (story.id == storyId || story.userId == storyId) {
+        final updatedItems =
+            story.items.where((it) => it.id != itemId).toList();
+        return FeedStory(
+          id: story.id,
+          userId: story.userId,
+          name: story.name,
+          avatarPath: story.avatarPath,
+          handle: story.handle,
+          level: story.level,
+          items: updatedItems,
+        );
+      }
+      return story;
+    }).toList();
+    state = state.copyWith(stories: updatedStories);
+  }
+
   void addPost({
     required String imagePath,
     required String caption,
@@ -187,11 +239,26 @@ class FeedsViewModel extends Notifier<FeedsState> {
       hashtags: hashtags,
       likesCount: 0,
       commentsCount: 0,
+      sharesCount: 0,
       timeAgo: 'Baru saja',
       completedMission: completedMission,
     );
     state = state.copyWith(posts: [newPost, ...state.posts]);
     ref.read(userProgressProvider.notifier).addXp(150);
+  }
+
+  void deletePost(String postId) {
+    final updatedPosts = state.posts.where((p) => p.id != postId).toList();
+    final updatedLiked = {...state.likedPostIds}..remove(postId);
+    final updatedSaved = {...state.savedPostIds}..remove(postId);
+    final updatedComments =
+        Map<String, List<FeedComment>>.from(state.commentsByPost)..remove(postId);
+    state = state.copyWith(
+      posts: updatedPosts,
+      likedPostIds: updatedLiked,
+      savedPostIds: updatedSaved,
+      commentsByPost: updatedComments,
+    );
   }
 
   FeedOtherUserProfile? getTravelerProfile(String id) {
@@ -303,6 +370,16 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(selectedShareTargetIds: const {});
   }
 
+  void incrementShareCount(String postId) {
+    final updatedPosts = state.posts.map((post) {
+      if (post.id == postId) {
+        return post.copyWith(sharesCount: post.sharesCount + 1);
+      }
+      return post;
+    }).toList();
+    state = state.copyWith(posts: updatedPosts);
+  }
+
   List<FeedDestination> searchDestinations(String query) {
     final normalizedQuery = query.trim().toLowerCase();
     if (normalizedQuery.isEmpty) return state.popularDestinations;
@@ -311,6 +388,79 @@ class FeedsViewModel extends Notifier<FeedsState> {
           .toLowerCase()
           .contains(normalizedQuery);
     }).toList();
+  }
+
+  List<FeedPost> searchPosts(String query) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return const [];
+    final cleanTag = normalized.startsWith('#') ? normalized.substring(1) : normalized;
+    return state.posts.where((post) {
+      final matchCaption = post.caption.toLowerCase().contains(normalized) ||
+          post.caption.toLowerCase().contains(cleanTag);
+      final matchLocation = post.location.toLowerCase().contains(normalized) ||
+          post.location.toLowerCase().contains(cleanTag);
+      final matchAuthor = post.author.toLowerCase().contains(normalized);
+      final matchHandle = post.handle.toLowerCase().contains(normalized);
+      final matchTitle = post.title.toLowerCase().contains(normalized);
+      final matchHashtag = post.hashtags.any((h) {
+        final lower = h.toLowerCase();
+        final raw = lower.startsWith('#') ? lower.substring(1) : lower;
+        return lower.contains(normalized) || raw.contains(cleanTag);
+      });
+      return matchCaption || matchLocation || matchAuthor || matchHandle || matchTitle || matchHashtag;
+    }).toList();
+  }
+
+  void deleteComment(String postId, String commentId) {
+    final comments = Map<String, List<FeedComment>>.from(state.commentsByPost);
+    final postComments = comments[postId];
+    if (postComments != null) {
+      comments[postId] = postComments.where((c) => c.id != commentId).toList();
+    }
+    final updatedPosts = state.posts.map((post) {
+      if (post.id == postId && post.commentsCount > 0) {
+        return post.copyWith(commentsCount: post.commentsCount - 1);
+      }
+      return post;
+    }).toList();
+    state = state.copyWith(
+      commentsByPost: comments,
+      posts: updatedPosts,
+    );
+  }
+
+  void markAllNotificationsAsRead() {
+    final updated =
+        state.notifications.map((n) => n.copyWith(isUnread: false)).toList();
+    state = state.copyWith(notifications: updated);
+  }
+
+  void markNotificationAsRead(String notificationId) {
+    final updated = state.notifications.map((n) {
+      if (n.id == notificationId) {
+        return n.copyWith(isUnread: false);
+      }
+      return n;
+    }).toList();
+    state = state.copyWith(notifications: updated);
+  }
+
+  void blockUser(String userId) {
+    state = state.copyWith(
+      blockedUserIds: {...state.blockedUserIds, userId},
+      followedTravelerIds: {...state.followedTravelerIds}..remove(userId),
+    );
+  }
+
+  void unblockUser(String userId) {
+    final updated = {...state.blockedUserIds}..remove(userId);
+    state = state.copyWith(blockedUserIds: updated);
+  }
+
+  void toggleBookmarkDestination(String destinationId) {
+    final bookmarked = {...state.bookmarkedDestinationIds};
+    if (!bookmarked.add(destinationId)) bookmarked.remove(destinationId);
+    state = state.copyWith(bookmarkedDestinationIds: bookmarked);
   }
 }
 

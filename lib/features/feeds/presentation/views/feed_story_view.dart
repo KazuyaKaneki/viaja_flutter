@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,15 +8,19 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class FeedStoryView extends ConsumerStatefulWidget {
   final int initialIndex;
+  final List<FeedStory>? stories;
 
-  const FeedStoryView({this.initialIndex = 0, super.key});
+  const FeedStoryView({
+    this.initialIndex = 0,
+    this.stories,
+    super.key,
+  });
 
   @override
   ConsumerState<FeedStoryView> createState() => _FeedStoryViewState();
@@ -25,7 +31,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
   late AnimationController _progressController;
   late int _currentUserIndex;
   int _currentSlideIndex = 0;
-  final TextEditingController _replyController = TextEditingController();
+  late List<FeedStory> _activeStories;
 
   static const _slideDuration = Duration(seconds: 5);
 
@@ -34,6 +40,12 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     super.initState();
     _currentUserIndex = widget.initialIndex;
     _currentSlideIndex = 0;
+    _activeStories = List<FeedStory>.from(
+      widget.stories ??
+          ref.read(
+            feedsViewModelProvider.select((s) => s.sortedStories),
+          ),
+    );
     _progressController = AnimationController(
       vsync: this,
       duration: _slideDuration,
@@ -41,9 +53,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _markCurrentUserViewed();
-      final stories =
-          ref.read(feedsViewModelProvider.select((s) => s.stories));
-      _playCurrentSlide(stories);
+      _playCurrentSlide(_activeStories);
     });
   }
 
@@ -51,19 +61,17 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
   void dispose() {
     _progressController.removeStatusListener(_onProgressStatus);
     _progressController.dispose();
-    _replyController.dispose();
     super.dispose();
   }
 
   double _dragDistance = 0;
 
   void _markCurrentUserViewed() {
-    final stories = ref.read(feedsViewModelProvider.select((s) => s.stories));
-    if (stories.isEmpty) return;
-    final safeIndex = _currentUserIndex.clamp(0, stories.length - 1);
+    if (_activeStories.isEmpty) return;
+    final safeIndex = _currentUserIndex.clamp(0, _activeStories.length - 1);
     ref
         .read(feedsViewModelProvider.notifier)
-        .markStoryAsViewed(stories[safeIndex].userId);
+        .markStoryAsViewed(_activeStories[safeIndex].userId);
   }
 
   void _playCurrentSlide(List<FeedStory> stories) {
@@ -83,9 +91,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
 
   void _onProgressStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
-      final stories =
-          ref.read(feedsViewModelProvider.select((s) => s.stories));
-      _nextSlide(stories);
+      _nextSlide(_activeStories);
     }
   }
 
@@ -133,11 +139,211 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     }
   }
 
+  Future<void> _confirmDeleteStoryItem(
+      FeedStory story, FeedStoryItem item) async {
+    _progressController.stop();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          'Hapus Cerita Ini?',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navyDarkText,
+          ),
+        ),
+        content: Text(
+          'Cerita ini akan dihapus secara permanen dari linimasa Your Story kamu.',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: AppColors.slateTextDark,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'Hapus',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.badgeRed,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      ref
+          .read(feedsViewModelProvider.notifier)
+          .deleteStoryItem(story.id, item.id);
+      final updatedStories =
+          ref.read(feedsViewModelProvider.select((s) => s.stories));
+      final currentStory = updatedStories.firstWhere(
+        (s) => s.id == story.id || s.userId == story.userId,
+        orElse: () => story,
+      );
+      setState(() {
+        _activeStories = _activeStories.map((s) {
+          if (s.id == story.id || s.userId == story.userId) {
+            return currentStory;
+          }
+          return s;
+        }).toList();
+        _currentSlideIndex =
+            _currentSlideIndex.clamp(0, currentStory.items.length - 1);
+      });
+      if (currentStory.items.isEmpty) {
+        Navigator.of(context).maybePop();
+      } else {
+        _playCurrentSlide(_activeStories);
+      }
+    } else if (mounted) {
+      _progressController.forward();
+    }
+  }
+
+  Future<void> _showStoryViewersSheet(FeedStoryItem item) async {
+    _progressController.stop();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.slateDivider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.visibility_rounded,
+                    size: 20,
+                    color: AppColors.brandBlue,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Dilihat oleh ${item.viewers.length} Penjelajah',
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navyDarkText,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (item.viewers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(
+                      'Belum ada penjelajah yang melihat cerita ini',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: item.viewers.length,
+                    separatorBuilder: (context, index) => const Divider(
+                      height: 1,
+                      color: AppColors.slateBorder,
+                    ),
+                    itemBuilder: (context, index) {
+                      final viewer = item.viewers[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: FeedAvatar(
+                          imagePath: viewer.avatarPath,
+                          size: 38,
+                        ),
+                        title: Text(
+                          viewer.name,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.navyDarkText,
+                          ),
+                        ),
+                        subtitle: Text(
+                          viewer.handle,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                        trailing: Text(
+                          viewer.timeAgo,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.slateTextLight,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) {
+      _progressController.forward();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final stories = ref.watch(
-      feedsViewModelProvider.select((state) => state.stories),
-    );
+    final stories = _activeStories;
 
     if (stories.isEmpty) {
       return const Scaffold(backgroundColor: AppColors.black);
@@ -201,22 +407,41 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
               children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
-                  child: Image.asset(
-                    currentItem.imagePath,
-                    key: ValueKey('${story.id}_${currentItem.id}'),
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: AppColors.brandBlueDark,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.landscape_rounded,
-                        color: AppColors.cardWhite,
-                        size: 64,
-                      ),
-                    ),
-                  ),
+                  child: currentItem.imagePath.startsWith('assets/')
+                      ? Image.asset(
+                          currentItem.imagePath,
+                          key: ValueKey('${story.id}_${currentItem.id}'),
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                            color: AppColors.brandBlueDark,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.landscape_rounded,
+                              color: AppColors.cardWhite,
+                              size: 64,
+                            ),
+                          ),
+                        )
+                      : Image.file(
+                          File(currentItem.imagePath),
+                          key: ValueKey('${story.id}_${currentItem.id}'),
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                            color: AppColors.brandBlueDark,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.landscape_rounded,
+                              color: AppColors.cardWhite,
+                              size: 64,
+                            ),
+                          ),
+                        ),
                 ),
                 const DecoratedBox(
                   decoration: BoxDecoration(
@@ -259,6 +484,36 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                 _progressController.stop();
                                 Navigator.of(context).maybePop();
                               },
+                              onDelete: () =>
+                                  _confirmDeleteStoryItem(story, currentItem),
+                              onNewStory: () async {
+                                _progressController.stop();
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (context) =>
+                                        const FeedAddStoryView(),
+                                  ),
+                                );
+                                if (mounted) {
+                                  final updatedStories = ref.read(
+                                    feedsViewModelProvider
+                                        .select((s) => s.stories),
+                                  );
+                                  final kamuStory = updatedStories.firstWhere(
+                                    (s) => s.userId == 'kamu',
+                                    orElse: () => story,
+                                  );
+                                  setState(() {
+                                    _activeStories = _activeStories.map((s) {
+                                      if (s.userId == 'kamu') {
+                                        return kamuStory;
+                                      }
+                                      return s;
+                                    }).toList();
+                                  });
+                                  _progressController.forward();
+                                }
+                              },
                               onAuthorTap: () async {
                                 _progressController.stop();
                                 await Navigator.of(context).push(
@@ -280,11 +535,124 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                       ),
                       const Spacer(),
                       _StoryCaption(caption: currentItem.caption),
-                      _StoryReplyBar(
-                        story: story,
-                        replyController: _replyController,
-                      ),
-                      const SizedBox(height: 12),
+                      if (story.userId == 'kamu' || story.id == 'your-story') ...[
+                        const SizedBox(height: 10),
+                        Center(
+                          child: InkWell(
+                            onTap: () => _showStoryViewersSheet(currentItem),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.photoOverlayDark,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AppColors.cardWhite.withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.visibility_outlined,
+                                    size: 14,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Dilihat ${currentItem.viewers.length} penjelajah',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.cardWhite,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.keyboard_arrow_up_rounded,
+                                    size: 16,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Center(
+                          child: InkWell(
+                            onTap: () async {
+                              _progressController.stop();
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (context) =>
+                                      const FeedAddStoryView(),
+                                ),
+                              );
+                              if (mounted) {
+                                final updatedStories = ref.read(
+                                  feedsViewModelProvider
+                                      .select((s) => s.stories),
+                                );
+                                final kamuStory = updatedStories.firstWhere(
+                                  (s) => s.userId == 'kamu',
+                                  orElse: () => story,
+                                );
+                                setState(() {
+                                  _activeStories = _activeStories.map((s) {
+                                    if (s.userId == 'kamu') {
+                                      return kamuStory;
+                                    }
+                                    return s;
+                                  }).toList();
+                                });
+                                _progressController.forward();
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.brandBlue,
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: AppColors.shadowMedium,
+                                    blurRadius: 8,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.add_a_photo_rounded,
+                                    size: 16,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Post Story Baru',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.cardWhite,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
                     ],
                   ),
                 ),
@@ -361,12 +729,16 @@ class _StoryHeader extends StatelessWidget {
   final FeedStoryItem currentItem;
   final VoidCallback onClose;
   final VoidCallback onAuthorTap;
+  final VoidCallback? onDelete;
+  final VoidCallback? onNewStory;
 
   const _StoryHeader({
     required this.story,
     required this.currentItem,
     required this.onClose,
     required this.onAuthorTap,
+    this.onDelete,
+    this.onNewStory,
   });
 
   @override
@@ -500,6 +872,26 @@ class _StoryHeader extends StatelessWidget {
             ),
           ),
         ),
+        if (story.userId == 'kamu' || story.id == 'your-story') ...[
+          IconButton(
+            tooltip: 'Hapus Cerita',
+            onPressed: onDelete,
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.cardWhite,
+              size: 22,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Post Story Baru',
+            onPressed: onNewStory,
+            icon: const Icon(
+              Icons.add_a_photo_rounded,
+              color: AppColors.cardWhite,
+              size: 22,
+            ),
+          ),
+        ],
         IconButton(
           onPressed: onClose,
           icon: const Icon(
@@ -553,113 +945,6 @@ class _StoryCaption extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: AppColors.cardWhite,
           height: 1.4,
-        ),
-      ),
-    );
-  }
-}
-
-class _StoryReplyBar extends StatelessWidget {
-  final FeedStory story;
-  final TextEditingController replyController;
-
-  const _StoryReplyBar({
-    required this.story,
-    required this.replyController,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final placeholder = story.name.isEmpty
-        ? 'Kirim pesan...'
-        : 'Kirim pesan ke ${story.name}...';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: AppColors.cardWhite.withValues(alpha: 0.5),
-                ),
-                borderRadius: BorderRadius.circular(22),
-              ),
-              alignment: Alignment.centerLeft,
-              child: TextField(
-                controller: replyController,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: AppColors.cardWhite,
-                ),
-                decoration: InputDecoration(
-                  hintText: placeholder,
-                  hintStyle: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: AppColors.cardWhite.withValues(alpha: 0.6),
-                  ),
-                  border: InputBorder.none,
-                  isCollapsed: true,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          StampButton(
-            variant: StampButtonVariant.circular,
-            isStamped: false,
-            minTouchTarget: 44,
-            iconSize: 22,
-            onTap: () {
-              HapticFeedback.lightImpact();
-            },
-          ),
-          const SizedBox(width: 8),
-          _CircleStoryButton(
-            onPressed: () {
-              if (replyController.text.trim().isNotEmpty) {
-                replyController.clear();
-                FeedDialogs.showSuccess(
-                  context: context,
-                  title: 'Sukses',
-                  message: 'Balasan cerita berhasil dikirim.',
-                  buttonText: 'Continue',
-                );
-              }
-            },
-            child: const Icon(
-              Icons.send_rounded,
-              color: AppColors.cardWhite,
-              size: 20,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CircleStoryButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  final Widget child;
-
-  const _CircleStoryButton({required this.onPressed, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.cardWhite.withValues(alpha: 0.15),
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Center(child: child),
         ),
       ),
     );

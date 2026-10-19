@@ -4,41 +4,205 @@
 COMPLETED
 
 ## Last Updated
-2026-10-16 09:08:00
+2026-10-19 20:41:40
 
 ## Current Task
-Menyelaraskan nama, bentuk, dan ikon lencana pada Lencana Koleksi di halaman Profil Penjelajah agar 100% identik dengan lencana pada modul Profile (Borobudur / star, Suhu Dingin / ice, Waypoint / pin, Biosphere / leaf).
+Fitur pemindahan otomatis story yang sudah dibuka/dilihat ke posisi paling kanan di modul Feeds.
 
 ## Completed
-- Menyelaraskan daftar lencana default di `FeedOtherUserProfile` (`lib/features/feeds/domain/models/feed_models.dart`) menjadi:
-  1. `Borobudur` (`star` / `Icons.star_rounded`)
-  2. `Suhu Dingin` (`ice` / `Icons.ac_unit_rounded`)
-  3. `Waypoint` (`pin` / `Icons.location_on_rounded`)
-  4. `Biosphere` (`leaf` / `Icons.eco_rounded`)
-- Memperbarui fungsi `_getBadgeGradient`, `_getBadgeBg`, `_getBadgeBorder`, dan `_getBadgeIcon` di `_OtherUserBadgesShowcase` (`lib/features/feeds/presentation/views/feed_other_user_profile_view.dart`) agar persis sama dengan `ProfileBadgesShowcase` dari modul Profile.
-- Memperbarui ekspektasi pengujian widget di `test/feeds_test.dart` untuk memverifikasi nama dan ikon baru (`find.byIcon(Icons.star_rounded)`, `Icons.ac_unit_rounded`, `Icons.location_on_rounded`, `Icons.eco_rounded`).
-- Memastikan modul Profile (`lib/features/profile`) sama sekali tidak diubah.
-- Memverifikasi seluruh pengujian `flutter test`: 47/47 tests passed (21 di Feeds, 26 di Profile).
-- Memverifikasi `flutter analyze --no-pub`: 0 issues found.
-- Memverifikasi 0 baris komentar kode dan 0 raw color literals.
-- Zero git commands dieksekusi.
+- Menambahkan getter `sortedStories` di `FeedsState` dan `FeedsViewModel` (`feeds_view_model.dart`) dengan ketentuan:
+  - "Your Story" (Cerita Saya / `userId == 'kamu'`) selalu berada di posisi pertama (index 0 / paling kiri).
+  - Story penjelajah yang belum dilihat (`!viewedStoryUserIds.contains(userId)`) berada di sisi kiri setelah Your Story.
+  - Story penjelajah yang sudah dilihat (`viewedStoryUserIds.contains(userId)`) otomatis berpindah ke sisi paling kanan dengan mempertahankan urutan relatif aslinya.
+- Mengintegrasikan `sortedStories` pada korsel story `_FeedStories` di `feeds_main_view.dart`.
+- Menyesuaikan `FeedStoryView` di `feed_story_view.dart` agar menerima snapshot `stories` dari `sortedStories` sehingga pemutaran cerita dan gesture swipe antar penjelajah tetap konsisten dan tidak melompat selama sesi pemutaran berlangsung.
+- Menambahkan unit test baru di `test/feeds_test.dart` untuk memvalidasi urutan story sebelum dan sesudah diputar/dilihat.
+- Memverifikasi 0 baris komentar kode dan 0 raw color literals pada seluruh file yang disentuh.
+- Memverifikasi hanya file di dalam `lib/features/feeds` (dan test feeds) yang disentuh.
 
 ## In Progress
-- Selesai, siap dilaporkan kepada pengguna.
+- Selesai. Menunggu instruksi selanjutnya dari pengguna.
 
 ## Remaining
-- Menunggu instruksi atau feedback berikutnya dari pengguna.
+- Sesuai instruksi dan fitur modul Feeds berikutnya.
 
 ## Decisions
-- Seluruh bentuk lingkaran emblem (40x40 circle bergradien dengan bayangan dan ikon putih), kartu rounded 12dp pastel berborder, tipografi, serta ikon spesifik dari modul Profile (star, ice, pin, leaf) kini diimplementasikan secara identik dan konsisten di halaman profil penjelajah lain.
+- "Your Story" selalu dipertahankan di index 0 (paling kiri) agar akses pengguna terhadap cerita aktifnya atau penambahan cerita baru selalu cepat dan stabil.
+- Urutan relatif story yang sudah dilihat tetap dipertahankan pada kelompok paling kanan.
+- `FeedStoryView` men-snapshot urutan cerita saat dibuka agar transisi next/previous story tidak bergeser di tengah-tengah pemutaran ketika story penjelajah saat ini ditandai sebagai `viewed`.
 
 ## Issues / Blockers
-- Tidak ada. 47/47 test lulus dan static analysis 0 issue.
+- Tidak ada.
 
 ## Next Step
-Menyampaikan laporan penyelesaian kepada pengguna.
+Menunggu arahan/feedback berikutnya dari pengguna.
 
 ## Progress History
+
+### 2026-10-19 20:41:40
+- Mengimplementasikan pemindahan otomatis story yang sudah dibuka ke posisi paling kanan di modul Feeds:
+  - `FeedsState` & `FeedsViewModel`: Menambahkan getter `sortedStories`.
+  - `FeedsMainView`: Menggunakan `state.sortedStories` pada `_FeedStories` dan navigasi `FeedStoryView`.
+  - `FeedStoryView`: Menggunakan snapshot `_activeStories` dari `sortedStories` agar playback stabil.
+  - `test/feeds_test.dart`: Menambahkan unit test `sortedStories keeps Your Story first and moves viewed stories to the end`.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-19 20:41:40] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-19 20:10:00
+- Menyelesaikan 3 fitur baru di modul Feeds:
+  - Balas Komentar (Reply / Mention Pengguna) di `feed_interaction_sheets.dart`.
+  - Peralihan Kamera Depan/Belakang (Flip Camera / Selfie) di `feed_add_story_view.dart`.
+  - Kontrol Lampu Flash / Senter di `feed_add_story_view.dart`.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+  - Memverifikasi hanya file di `lib/features/feeds` yang disentuh.
+[2026-10-19 20:10:00] Remove all code comments — COMPLETED
+Files modified: 2
+Comments removed: 0
+
+### 2026-10-18 03:26:00
+- Menyelesaikan 3 revisi modul Feeds:
+  - Revisi ikon Komentar dan Share serta penambahan angka interaksi reaktif di `FeedPostCard`.
+  - Mengganti notifikasi SnackBar tandai semua notifikasi dibaca dengan dialog `FeedDialogs.showSuccess`.
+  - Menata ulang posisi Aktivitas Feeds di profil penjelajah lain tepat di bawah Lencana Koleksi dan di atas Galeri Foto.
+  - Memperbarui dan menambahkan 3 pengujian widget di `test/feeds_test.dart`.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh kode.
+  - Memverifikasi tidak ada file di luar `lib/features/feeds` yang diubah.
+[2026-10-18 03:26:00] Remove all code comments — COMPLETED
+Files modified: 8
+Comments removed: 0
+
+
+### 2026-10-18 02:56:30
+- Implementasi aktivitas feeds pada halaman profil penjelajah lain:
+  - Membuat `FeedOtherUserPostsSection` di `lib/features/feeds/presentation/widgets/feed_other_user_posts_section.dart`.
+  - Mengintegrasikan `FeedOtherUserPostsSection` ke `FeedOtherUserProfileView`.
+  - Menambahkan data postingan penjelajah di `MockFeedsRepository.getPosts()`.
+  - Menambahkan 4 widget test baru di `test/feeds_test.dart` (45/45 tests passed, 275/275 all project tests passed).
+  - Memverifikasi flutter analyze --no-pub: 0 issues.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+  - Memverifikasi tidak ada file di luar lib/features/feeds yang disentuh.
+[2026-10-18 02:56:30] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-17 00:53:26
+- Implementasi Halaman Laporkan Penjelajah di modul Feeds:
+  - Membuat `FeedReportUserView` di `lib/features/feeds/presentation/views/feed_report_user_view.dart` dengan header biru brand, pratinjau penjelajah (avatar, nama, level chip, handle, bio), 5 opsi radio alasan pelaporan, catatan tambahan opsional, bukti foto opsional, dan tombol Kirim Laporan yang menampilkan dialog sukses Viaja.
+  - Menghubungkan popup menu opsi "Laporkan Profil" di `FeedOtherUserProfileView` agar menavigasikan ke `FeedReportUserView`.
+  - Menambahkan pengujian widget baru di `test/feeds_test.dart` (37/37 tests passed, 267/267 all project tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+  - Memverifikasi tidak menyentuh modul di luar Feeds.
+[2026-10-17 00:53:26] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-16 23:50:34
+- Implementasi penyempurnaan fitur interaksi modul Feeds:
+  - Hapus Story Sendiri: Tombol hapus di header FeedStoryView dengan dialog konfirmasi dan penyesuaian slide/pop otomatis.
+  - Daftar Penonton Story: Pill penonton di FeedStoryView khusus story pengguna yang membuka bottom sheet daftar penjelajah yang telah melihat cerita.
+  - Hapus Postingan Sendiri: Menu 3-titik di FeedPostCard menampilkan "Hapus Postingan" berwarna merah untuk postingan akun sendiri (authorId == 'kamu').
+  - Hapus Komentar Sendiri: Ikon sampah di _CommentRow khusus komentar akun sendiri dengan dialog konfirmasi.
+  - Tandai Semua Notifikasi Dibaca: Tombol aksi Icons.done_all_rounded di App Bar FeedsNotificationsView.
+  - Menu Opsi Profil Teman: PopupMenuButton di FeedOtherUserProfileView untuk opsi Laporkan Profil dan Blokir Pengguna.
+  - Pengujian: 36/36 tests di test/feeds_test.dart lulus, flutter analyze 0 issues.
+[2026-10-16 23:50:34] Remove all code comments — COMPLETED
+Files modified: 10
+Comments removed: 0
+
+### 2026-10-16 22:27:48
+- Melaksanakan revisi fitur Story di modul Feeds sesuai instruksi:
+  - Live Camera Preview di Background: Kamera langsung menyala di latar belakang `FeedAddStoryView` secara realtime dengan `CameraPreview` dari paket `camera: ^0.12.1`, sementara tombol navigasi, filter warna, input caption, dan tombol Bagikan Cerita melayang rapi di atasnya.
+  - Hilangkan Video & Draf: Menghapus switcher `Foto | Video`, badge durasi, perekaman video, tombol Draf, dan dialog draf.
+  - Lihat Story Sendiri: Saat Your Story ditekan di Feeds, jika sudah memiliki story akan menampilkan pilihan "Lihat Cerita Saya" atau "Post Story Baru". Saat melihat story sendiri di `FeedStoryView`, tersedia tombol header "Post Story Baru".
+  - Pengujian & Validasi: 30/30 widget test Feeds lulus, 260/260 seluruh test lulus, `flutter analyze --no-pub` 0 warnings/errors, 0 komentar kode, 0 raw color literals.
+[2026-10-16 22:27:48] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-16 21:30:30
+- Mengintegrasikan akses kamera fisik asli perangkat (Opsi 1 - image_picker) pada modul Feeds:
+  - Menambahkan dependensi image_picker: ^1.2.4 di pubspec.yaml.
+  - Menambahkan izin kamera di AndroidManifest.xml dan Info.plist.
+  - Menghubungkan tombol Kamera di FeedAddStoryView ke kamera perangkat (foto dan video 15 detik).
+  - Menambahkan opsi Galeri HP pada pemilihan foto petualangan.
+  - Mendukung rendering Image.file pada FeedAddStoryView dan FeedStoryView.
+  - Menambahkan widget test baru di test/feeds_test.dart (29/29 tests passed, 259/259 all tests passed).
+  - flutter analyze --no-pub: 0 issues found.
+  - 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 21:30:30] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-16 19:44:00
+- Menghapus fitur chat/pesan pada tampilan story (FeedStoryView):
+  - Menghapus _StoryReplyBar, _CircleStoryButton, dan _replyController.
+  - Tampilan story bersih dan fokus pada visual dengan _StoryCaption.
+  - Mempertahankan fitur komentar pada postingan feeds.
+  - Menambahkan widget test baru di test/feeds_test.dart (56/56 tests passed).
+  - flutter analyze --no-pub: 0 issues found.
+  - 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 19:44:00] Remove all code comments — COMPLETED
+Files modified: 2
+Comments removed: 0
+
+### 2026-10-16 19:13:00
+- Menyederhanakan desain halaman FeedReportPostView di modul Feeds:
+  - Menghapus banner "PATROLI KOMUNITAS" dan teks disclaimer panjang.
+  - Kartu ringkasan postingan dibuat ramping dan minimalis.
+  - 5 opsi alasan pelaporan disederhanakan tanpa paragraf subtitle.
+  - Kolom catatan tambahan dan bukti foto opsional dibuat ringkas.
+  - Menambahkan widget test baru di test/feeds_test.dart (55/55 tests passed).
+  - flutter analyze --no-pub: 0 issues found.
+  - 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 19:13:00] Remove all code comments — COMPLETED
+Files modified: 2
+Comments removed: 0
+
+### 2026-10-16 18:57:00
+- Menu titik 3 FeedPostCard diubah hanya menampilkan "Laporkan" dengan teks merah (AppColors.badgeRed) dan ikon flag_outlined. Opsi Simpan dan Bagikan ditiadakan.
+- Menghapus ikon share pada lembar rincian foto galeri profil (PhotoDetailSheet).
+- Membuat BadgeVisualHelper untuk mengelola palet warna/gradien ke-12 lencana secara semantik.
+- Menyelaraskan emblem lencana pada BadgeDetailSheet (Suhu Dingin menjadi biru es/cyan, Waypoint ungu, Borobudur emas, Biosphere hijau, dll.).
+- Menyelaraskan lingkaran ikon lencana terbuka pada grid BadgesListView agar berwarna/bergradien khas masing-masing lencana.
+- Menyelaraskan ProfileBadgesShowcase, BadgeSelectionSheet, dan FeedOtherUserProfileView.
+- Menambahkan 2 widget test baru (54/54 tests passed).
+- flutter analyze --no-pub: 0 issues found.
+- 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 18:57:00] Remove all code comments — COMPLETED
+Files modified: 10
+Comments removed: 0
+
+### 2026-10-16 18:21:00
+- Dinamisasi Misi Selesai & Quest Banner di FeedCreatePostView:
+  - Mendukung berbagai destinasi (Candi Borobudur, Pantai Pink, Kawah Ijen, dll.) via constructor parameters dan katalog `_availableMissions`.
+  - Menambahkan bottom sheet `_showMissionSelectionSheet` saat kartu Misi Selesai ditekan.
+  - Sinkronisasi otomatis saat spot/lokasi diubah dari modal lokasi.
+- Menambahkan tombol "Unggah ke Feeds" pada PhotoDetailSheet di modul Profile:
+  - Membuka `FeedCreatePostView` terisi foto, lokasi, spot, dan caption dari galeri foto.
+  - Merapikan tombol Tutup Tampilan sebagai tombol sekunder ber-border.
+- Menambahkan 2 widget tests baru (52/52 tests passed: 25 di Feeds, 27 di Profile).
+- flutter analyze --no-pub: 0 issues found.
+- 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 18:21:00] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-16 13:33:50
+- Memperbaiki flow interaksi halaman pencarian Feeds (`FeedsSearchView`):
+  - Kartu traveler (`_TravelerSearchTile`) kini interaktif dengan gesture sentuh yang mengarahkan ke profil pengguna terkait (`FeedOtherUserProfileView` / `ProfileMainView`).
+  - Pencarian aktif (`query.isNotEmpty`) menampilkan postingan feeds terkait (`FeedPostCard`) lengkap dengan aksi Like, Comment, Share, Save, dan profil penulis.
+  - Kartu destinasi (`_DestinationSearchTile`) memiliki tombol bookmark yang reaktif mengubah status tersimpan dengan haptic feedback dan ikon bookmark terisi.
+  - Tombol "Lihat Semua" pada Rekomendasi Traveler dan Destinasi Populer menampilkan modal bottom sheet interaktif yang scrollable.
+  - Menambahkan method `searchPosts` dan state `bookmarkedDestinationIds` pada `FeedsViewModel`.
+  - Menambahkan 3 widget test baru pada `test/feeds_test.dart` (50/50 tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-16 13:33:50] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
 
 ### 2026-10-16 09:08:00
 - Menyelaraskan nama, bentuk, dan icon badge di profil penjelajah lain (`FeedOtherUserProfileView`):

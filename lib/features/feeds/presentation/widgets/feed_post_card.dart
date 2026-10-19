@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
@@ -12,10 +16,12 @@ class FeedPostCard extends StatelessWidget {
   final bool isLiked;
   final bool isSaved;
   final int commentCount;
+  final int? shareCount;
   final VoidCallback onLike;
   final VoidCallback onComment;
   final VoidCallback onShare;
   final VoidCallback onSave;
+  final VoidCallback? onDelete;
   final VoidCallback? onAuthorTap;
 
   const FeedPostCard({
@@ -23,10 +29,12 @@ class FeedPostCard extends StatelessWidget {
     required this.isLiked,
     required this.isSaved,
     required this.commentCount,
+    this.shareCount,
     required this.onLike,
     required this.onComment,
     required this.onShare,
     required this.onSave,
+    this.onDelete,
     this.onAuthorTap,
     super.key,
   });
@@ -54,9 +62,16 @@ class FeedPostCard extends StatelessWidget {
             post: post,
             onSave: onSave,
             onShare: onShare,
+            onDelete: onDelete,
             onAuthorTap: onAuthorTap,
           ),
-          _PostPhoto(post: post),
+          _PostPhoto(
+            post: post,
+            onDoubleTap: () {
+              HapticFeedback.lightImpact();
+              onLike();
+            },
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
             child: Column(
@@ -72,14 +87,18 @@ class FeedPostCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     _InteractionButton(
                       icon: Icons.chat_bubble_outline_rounded,
+                      count: commentCount,
                       color: AppColors.slateTextMuted,
                       semanticsLabel: 'Komentar, $commentCount',
                       onTap: onComment,
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 8),
                     _InteractionButton(
                       icon: Icons.send_outlined,
+                      count: shareCount ?? post.sharesCount,
                       color: AppColors.slateTextMuted,
+                      semanticsLabel:
+                          'Bagikan, ${shareCount ?? post.sharesCount}',
                       onTap: onShare,
                     ),
                     const Spacer(),
@@ -127,12 +146,22 @@ class FeedPostCard extends StatelessWidget {
                   runSpacing: 2,
                   children: post.hashtags
                       .map(
-                        (hashtag) => Text(
-                          hashtag,
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                        (hashtag) => InkWell(
+                          onTap: () => _openSearch(context, hashtag),
+                          borderRadius: BorderRadius.circular(4),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              hashtag,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brandBlue,
+                              ),
+                            ),
                           ),
                         ),
                       )
@@ -153,18 +182,28 @@ class FeedPostCard extends StatelessWidget {
       ),
     );
   }
+
+  void _openSearch(BuildContext context, String query) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FeedsSearchView(initialQuery: query),
+      ),
+    );
+  }
 }
 
 class _PostAuthor extends StatelessWidget {
   final FeedPost post;
   final VoidCallback onSave;
   final VoidCallback onShare;
+  final VoidCallback? onDelete;
   final VoidCallback? onAuthorTap;
 
   const _PostAuthor({
     required this.post,
     required this.onSave,
     required this.onShare,
+    this.onDelete,
     this.onAuthorTap,
   });
 
@@ -227,36 +266,45 @@ class _PostAuthor extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 1),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_rounded,
-                      size: 12,
-                      color: AppColors.brandBlue,
-                    ),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      child: Text(
-                        post.location,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: AppColors.slateTextMuted,
+                InkWell(
+                  onTap: () {
+                    final query = post.location.split(',').first.trim();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FeedsSearchView(initialQuery: query),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_rounded,
+                        size: 12,
+                        color: AppColors.brandBlue,
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: Text(
+                          post.location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: AppColors.slateTextMuted,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
           PopupMenuButton<String>(
             onSelected: (action) {
-              if (action == 'Simpan postingan') {
-                onSave();
-              } else if (action == 'Bagikan postingan') {
-                onShare();
+              if (action == 'Hapus postingan') {
+                _confirmDelete(context);
               } else {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -265,11 +313,58 @@ class _PostAuthor extends StatelessWidget {
                 );
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'Simpan postingan', child: Text('Simpan')),
-              PopupMenuItem(value: 'Bagikan postingan', child: Text('Bagikan')),
-              PopupMenuItem(value: 'Laporkan postingan', child: Text('Laporkan')),
-            ],
+            itemBuilder: (context) {
+              if (post.authorId == 'kamu') {
+                return [
+                  PopupMenuItem(
+                    value: 'Hapus postingan',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 16,
+                          color: AppColors.badgeRed,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Hapus Postingan',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.badgeRed,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ];
+              }
+              return [
+                PopupMenuItem(
+                  value: 'Laporkan postingan',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.flag_outlined,
+                        size: 16,
+                        color: AppColors.badgeRed,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Laporkan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.badgeRed,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ];
+            },
             padding: EdgeInsets.zero,
             icon: const Icon(
               Icons.more_vert_rounded,
@@ -281,12 +376,71 @@ class _PostAuthor extends StatelessWidget {
       ),
     );
   }
+
+  void _confirmDelete(BuildContext context) {
+    showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          'Hapus Postingan?',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navyDarkText,
+          ),
+        ),
+        content: Text(
+          'Apakah kamu yakin ingin menghapus postingan perjalanan ini?',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: AppColors.slateTextDark,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'Hapus',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.badgeRed,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ).then((confirmed) {
+      if (confirmed == true && onDelete != null) {
+        onDelete!();
+      }
+    });
+  }
 }
 
 class _PostPhoto extends StatefulWidget {
   final FeedPost post;
+  final VoidCallback? onDoubleTap;
 
-  const _PostPhoto({required this.post});
+  const _PostPhoto({
+    required this.post,
+    this.onDoubleTap,
+  });
 
   @override
   State<_PostPhoto> createState() => _PostPhotoState();
@@ -313,16 +467,18 @@ class _PostPhotoState extends State<_PostPhoto> {
     final images = widget.post.allImages;
     final hasMultipleImages = images.length > 1;
 
-    return AspectRatio(
-      aspectRatio: 1.66,
+    return GestureDetector(
+      onDoubleTap: widget.onDoubleTap,
+      child: AspectRatio(
+        aspectRatio: 1.66,
       child: Stack(
         fit: StackFit.expand,
         children: [
           if (!hasMultipleImages)
-            Image.asset(
+            FeedMediaPickerHelper.buildImageWidget(
               images.isNotEmpty ? images.first : widget.post.imagePath,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
+              errorPlaceholder: Container(
                 color: AppColors.brandBluePastel,
                 alignment: Alignment.center,
                 child: const Icon(
@@ -342,10 +498,10 @@ class _PostPhotoState extends State<_PostPhoto> {
                 });
               },
               itemBuilder: (context, index) {
-                return Image.asset(
+                return FeedMediaPickerHelper.buildImageWidget(
                   images[index],
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+                  errorPlaceholder: Container(
                     color: AppColors.brandBluePastel,
                     alignment: Alignment.center,
                     child: const Icon(
@@ -446,12 +602,14 @@ class _PostPhotoState extends State<_PostPhoto> {
             ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class _InteractionButton extends StatelessWidget {
   final IconData icon;
+  final int? count;
   final String? semanticsLabel;
   final Color color;
   final VoidCallback onTap;
@@ -460,6 +618,7 @@ class _InteractionButton extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    this.count,
     this.semanticsLabel,
   });
 
@@ -468,12 +627,34 @@ class _InteractionButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticsLabel,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Icon(icon, color: color, size: 21),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: 48,
+          minHeight: 48,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: color, size: 21),
+                if (count != null) ...[
+                  const SizedBox(width: 5),
+                  Text(
+                    AppNumberFormatter.formatCompact(count!),
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

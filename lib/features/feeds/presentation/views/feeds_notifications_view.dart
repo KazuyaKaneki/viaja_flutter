@@ -4,7 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FeedsNotificationsView extends ConsumerWidget {
@@ -28,21 +33,42 @@ class FeedsNotificationsView extends ConsumerWidget {
         backgroundColor: AppColors.cardWhite,
         body: Column(
           children: [
-            _NotificationHeader(onBack: () => Navigator.of(context).maybePop()),
+            _NotificationHeader(
+              onBack: () => Navigator.of(context).maybePop(),
+              onMarkAllRead: () {
+                ref
+                    .read(feedsViewModelProvider.notifier)
+                    .markAllNotificationsAsRead();
+                FeedDialogs.showSuccess(
+                  context: context,
+                  title: 'Sukses',
+                  message: 'Semua notifikasi telah ditandai sebagai dibaca.',
+                  buttonText: 'Selesai',
+                );
+              },
+            ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                 children: [
                   if (today.isNotEmpty) ...[
                     const _NotificationGroupTitle(title: 'HARI INI'),
                     const SizedBox(height: 10),
-                    _NotificationGroup(items: today),
+                    _NotificationGroup(
+                      items: today,
+                      onTap: (item) =>
+                          _handleNotificationTap(context, ref, item),
+                    ),
                   ],
                   if (yesterday.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     const _NotificationGroupTitle(title: 'KEMARIN'),
                     const SizedBox(height: 10),
-                    _NotificationGroup(items: yesterday),
+                    _NotificationGroup(
+                      items: yesterday,
+                      onTap: (item) =>
+                          _handleNotificationTap(context, ref, item),
+                    ),
                   ],
                 ],
               ),
@@ -52,12 +78,156 @@ class FeedsNotificationsView extends ConsumerWidget {
       ),
     );
   }
+
+  void _handleNotificationTap(
+    BuildContext context,
+    WidgetRef ref,
+    FeedNotification item,
+  ) {
+    ref.read(feedsViewModelProvider.notifier).markNotificationAsRead(item.id);
+
+    final feedsState = ref.read(feedsViewModelProvider);
+    final posts = feedsState.posts;
+
+    FeedPost? matchingPost;
+    if (item.destination != null && item.destination!.isNotEmpty) {
+      final destLower = item.destination!.toLowerCase();
+      matchingPost = posts.cast<FeedPost?>().firstWhere(
+        (p) =>
+            p!.location.toLowerCase().contains(destLower) ||
+            p.title.toLowerCase().contains(destLower),
+        orElse: () => null,
+      );
+    }
+
+    if (matchingPost == null && item.thumbnailPath != null) {
+      matchingPost = posts.cast<FeedPost?>().firstWhere(
+        (p) => p!.allImages.contains(item.thumbnailPath),
+        orElse: () => null,
+      );
+    }
+
+    if (matchingPost != null) {
+      _showPostDetailModal(context, matchingPost);
+      return;
+    }
+
+    final users = feedsState.users;
+    final actorLower = item.actor.toLowerCase();
+    final matchingUser = users.cast<FeedUser?>().firstWhere(
+      (u) =>
+          u!.name.toLowerCase().contains(actorLower) ||
+          actorLower.contains(u.name.toLowerCase()) ||
+          (u.shortName != null &&
+              actorLower.contains(u.shortName!.toLowerCase())),
+      orElse: () => null,
+    );
+
+    if (matchingUser != null) {
+      if (matchingUser.id == 'kamu') {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const ProfileMainView()),
+        );
+      } else {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => FeedOtherUserProfileView(userId: matchingUser.id),
+          ),
+        );
+      }
+    } else if (posts.isNotEmpty) {
+      _showPostDetailModal(context, posts.first);
+    }
+  }
+
+  void _showPostDetailModal(BuildContext context, FeedPost post) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final feedsState = ref.watch(feedsViewModelProvider);
+            final viewModel = ref.read(feedsViewModelProvider.notifier);
+            final currentPost = feedsState.posts.firstWhere(
+              (p) => p.id == post.id,
+              orElse: () => post,
+            );
+
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.slateDivider,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    FeedPostCard(
+                      post: currentPost,
+                      isLiked: feedsState.likedPostIds.contains(currentPost.id),
+                      isSaved: feedsState.savedPostIds.contains(currentPost.id),
+                      commentCount: currentPost.commentsCount,
+                      onLike: () => viewModel.toggleLike(currentPost.id),
+                      onComment: () => FeedInteractionSheets.showComments(
+                        context: context,
+                        ref: ref,
+                        post: currentPost,
+                      ),
+                      onShare: () => FeedInteractionSheets.showShare(
+                        context: context,
+                        ref: ref,
+                        post: currentPost,
+                      ),
+                      onSave: () => viewModel.toggleSaved(currentPost.id),
+                      onAuthorTap: () {
+                        Navigator.of(context).pop();
+                        if (currentPost.authorId == 'kamu') {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ProfileMainView(),
+                            ),
+                          );
+                        } else {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => FeedOtherUserProfileView(
+                                userId: currentPost.authorId,
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 }
 
 class _NotificationHeader extends StatelessWidget {
   final VoidCallback onBack;
+  final VoidCallback onMarkAllRead;
 
-  const _NotificationHeader({required this.onBack});
+  const _NotificationHeader({
+    required this.onBack,
+    required this.onMarkAllRead,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +236,7 @@ class _NotificationHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: AppColors.brandBlue,
-      padding: EdgeInsets.fromLTRB(18, topPadding + 10, 18, 16),
+      padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
       child: SizedBox(
         height: 44,
         child: Stack(
@@ -94,6 +264,26 @@ class _NotificationHeader extends StatelessWidget {
                     child: Icon(
                       Icons.arrow_back_rounded,
                       color: AppColors.navyDarkText,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Material(
+                color: AppColors.cardWhite.withValues(alpha: 0.15),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  onTap: onMarkAllRead,
+                  customBorder: const CircleBorder(),
+                  child: const SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(
+                      Icons.done_all_rounded,
+                      color: AppColors.cardWhite,
                       size: 20,
                     ),
                   ),
@@ -128,8 +318,12 @@ class _NotificationGroupTitle extends StatelessWidget {
 
 class _NotificationGroup extends StatelessWidget {
   final List<FeedNotification> items;
+  final ValueChanged<FeedNotification> onTap;
 
-  const _NotificationGroup({required this.items});
+  const _NotificationGroup({
+    required this.items,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +339,10 @@ class _NotificationGroup extends StatelessWidget {
         children: [
           for (var index = 0; index < items.length; index++) ...[
             if (index > 0) const SizedBox(height: 12),
-            _NotificationTile(item: items[index]),
+            _NotificationTile(
+              item: items[index],
+              onTap: () => onTap(items[index]),
+            ),
           ],
         ],
       ),
@@ -155,20 +352,29 @@ class _NotificationGroup extends StatelessWidget {
 
 class _NotificationTile extends StatelessWidget {
   final FeedNotification item;
+  final VoidCallback onTap;
 
-  const _NotificationTile({required this.item});
+  const _NotificationTile({
+    required this.item,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+    return Material(
+      color: AppColors.cardWhite,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
-      ),
-      child: Row(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.slateBorder),
+          ),
+          child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
@@ -312,6 +518,8 @@ class _NotificationTile extends StatelessWidget {
             ),
           ],
         ],
+      ),
+        ),
       ),
     );
   }

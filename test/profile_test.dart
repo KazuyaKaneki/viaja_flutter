@@ -17,6 +17,10 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_
 import 'package:viaja_app/features/profile/presentation/widgets/badge_selection_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_sheet.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 
 void main() {
   group('ProfileRepository Tests', () {
@@ -648,6 +652,89 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(saved, ['b1', 'b2']);
+    });
+
+    testWidgets('PhotoDetailSheet renders Unggah ke Feeds and opens FeedCreatePostView', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const photo = ProfilePhoto(
+        id: 'photo-1',
+        title: 'Borobudur Sunrise',
+        location: 'Borobudur, Magelang',
+        date: '14 Okt 2026',
+        likesCount: 248,
+        imagePath: 'assets/images/destination_borobudur.png',
+        categoryTag: 'Wisata Budaya',
+        caption: 'Pemandangan magis Candi Borobudur saat kabut fajar.',
+      );
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: PhotoDetailSheet(photo: photo),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unggah ke Feeds'), findsOneWidget);
+      expect(find.text('Tutup Tampilan'), findsOneWidget);
+      expect(find.byIcon(Icons.share_outlined), findsNothing);
+
+      await tester.tap(find.text('Unggah ke Feeds'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedCreatePostView), findsOneWidget);
+      expect(find.text('Quest: Eksplorasi Candi Borobudur'), findsOneWidget);
+      expect(find.text('Misi Selesai: Candi Borobudur'), findsOneWidget);
+    });
+
+    testWidgets('BadgeDetailSheet renders distinct cyan gradient for Suhu Dingin badge', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const badge = ProfileBadge(
+        id: 'suhu-dingin-puncak-es',
+        name: 'Suhu Dingin',
+        subtitle: 'Puncak Es',
+        location: 'Kawah Ijen, Banyuwangi • Jawa Timur',
+        description: 'Pencapaian ketahanan fisik di medan bersuhu ekstrem.',
+        category: BadgeCategory.rareAndEvent,
+        xpReward: 350,
+        isUnlocked: true,
+        iconKey: 'ice',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: BadgeDetailSheet(badge: badge),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Suhu Dingin Puncak Es'), findsOneWidget);
+      expect(find.byIcon(Icons.ac_unit_rounded), findsOneWidget);
+
+      final containerFinder = find.byWidgetPredicate(
+        (w) => w is Container &&
+               w.decoration is BoxDecoration &&
+               (w.decoration as BoxDecoration).gradient is LinearGradient &&
+               ((w.decoration as BoxDecoration).gradient as LinearGradient).colors.contains(AppColors.infoCyan),
+      );
+      expect(containerFinder, findsOneWidget);
     });
   });
 }

@@ -41,6 +41,7 @@ class FeedPost {
   final List<String> hashtags;
   final int likesCount;
   final int commentsCount;
+  final int sharesCount;
   final String timeAgo;
   final CompletedMission? completedMission;
 
@@ -59,6 +60,7 @@ class FeedPost {
     required this.hashtags,
     required this.likesCount,
     required this.commentsCount,
+    this.sharesCount = 0,
     required this.timeAgo,
     this.completedMission,
   });
@@ -85,6 +87,7 @@ class FeedPost {
     List<String>? hashtags,
     int? likesCount,
     int? commentsCount,
+    int? sharesCount,
     String? timeAgo,
     CompletedMission? completedMission,
   }) {
@@ -103,10 +106,27 @@ class FeedPost {
       hashtags: hashtags ?? this.hashtags,
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
+      sharesCount: sharesCount ?? this.sharesCount,
       timeAgo: timeAgo ?? this.timeAgo,
       completedMission: completedMission ?? this.completedMission,
     );
   }
+}
+
+class FeedStoryViewer {
+  final String id;
+  final String name;
+  final String handle;
+  final String avatarPath;
+  final String timeAgo;
+
+  const FeedStoryViewer({
+    required this.id,
+    required this.name,
+    required this.handle,
+    required this.avatarPath,
+    required this.timeAgo,
+  });
 }
 
 class FeedStoryItem {
@@ -117,6 +137,7 @@ class FeedStoryItem {
   final String timeAgo;
   final bool isVideo;
   final int videoDurationSeconds;
+  final List<FeedStoryViewer> viewers;
 
   const FeedStoryItem({
     required this.id,
@@ -126,6 +147,7 @@ class FeedStoryItem {
     this.timeAgo = '2j',
     this.isVideo = false,
     this.videoDurationSeconds = 15,
+    this.viewers = const [],
   });
 }
 
@@ -374,4 +396,34 @@ class FeedNotification {
     this.isUnread = false,
     this.isYesterday = false,
   });
+
+  FeedNotification copyWith({
+    String? id,
+    String? actor,
+    String? extraActor,
+    String? action,
+    String? destination,
+    String? timeAgo,
+    String? avatarPath,
+    String? thumbnailPath,
+    String? level,
+    FeedNotificationType? type,
+    bool? isUnread,
+    bool? isYesterday,
+  }) {
+    return FeedNotification(
+      id: id ?? this.id,
+      actor: actor ?? this.actor,
+      extraActor: extraActor ?? this.extraActor,
+      action: action ?? this.action,
+      destination: destination ?? this.destination,
+      timeAgo: timeAgo ?? this.timeAgo,
+      avatarPath: avatarPath ?? this.avatarPath,
+      thumbnailPath: thumbnailPath ?? this.thumbnailPath,
+      level: level ?? this.level,
+      type: type ?? this.type,
+      isUnread: isUnread ?? this.isUnread,
+      isYesterday: isYesterday ?? this.isYesterday,
+    );
+  }
 }

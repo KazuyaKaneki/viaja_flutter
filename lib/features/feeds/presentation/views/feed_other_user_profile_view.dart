@@ -5,9 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_report_user_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_gallery_preview.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_posts_section.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
 class FeedOtherUserProfileView extends ConsumerWidget {
   final String userId;
@@ -64,12 +67,24 @@ class FeedOtherUserProfileView extends ConsumerWidget {
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
+        leading: Center(
+          child: Material(
             color: AppColors.cardWhite,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: () => Navigator.of(context).maybePop(),
+              customBorder: const CircleBorder(),
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.navyDarkText,
+                  size: 20,
+                ),
+              ),
+            ),
           ),
-          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Profil Penjelajah',
@@ -79,6 +94,67 @@ class FeedOtherUserProfileView extends ConsumerWidget {
             color: AppColors.cardWhite,
           ),
         ),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(
+              Icons.more_vert_rounded,
+              color: AppColors.cardWhite,
+            ),
+            onSelected: (action) {
+              if (action == 'laporkan') {
+                _openReportUserView(context, profile);
+              } else if (action == 'blokir') {
+                _showBlockDialog(context, ref, profile);
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'laporkan',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.flag_outlined,
+                      size: 16,
+                      color: AppColors.badgeRed,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Laporkan Profil',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.badgeRed,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'blokir',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.block_rounded,
+                      size: 16,
+                      color: AppColors.slateTextDark,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Blokir Pengguna',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -96,13 +172,13 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                   message: newStatus
                       ? 'Kamu sekarang mengikuti ${profile.name}'
                       : 'Berhenti mengikuti ${profile.name}',
-                  buttonText: 'Continue',
+                  buttonText: 'Selesai',
                 );
               },
             ),
             const SizedBox(height: 16),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
                   _OtherUserStatsCard(
@@ -112,6 +188,11 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                   const SizedBox(height: 16),
                   _OtherUserBadgesShowcase(profile: profile),
                   const SizedBox(height: 16),
+                  FeedOtherUserPostsSection(
+                    userId: profile.id,
+                    userName: profile.name,
+                  ),
+                  const SizedBox(height: 16),
                   FeedOtherUserGalleryPreview(photos: profile.photos),
                   const SizedBox(height: 40),
                 ],
@@ -119,6 +200,81 @@ class FeedOtherUserProfileView extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _openReportUserView(BuildContext context, FeedOtherUserProfile profile) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FeedReportUserView(profile: profile),
+      ),
+    );
+  }
+
+  void _showBlockDialog(
+      BuildContext context, WidgetRef ref, FeedOtherUserProfile profile) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          'Blokir ${profile.name}?',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navyDarkText,
+          ),
+        ),
+        content: Text(
+          'Kamu tidak akan melihat postingan dan aktivitas dari penjelajah ini lagi di linimasa Feeds.',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: AppColors.slateTextDark,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              ref.read(feedsViewModelProvider.notifier).blockUser(profile.id);
+              Navigator.of(context).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    '${profile.name} telah diblokir',
+                    style: GoogleFonts.poppins(fontSize: 12),
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: AppColors.navyDarkText,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            },
+            child: Text(
+              'Blokir',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.badgeRed,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -499,70 +655,18 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
   }
 
   LinearGradient _getBadgeGradient(FeedOtherUserBadge badge) {
-    if (badge.iconKey == 'ice') {
-      return const LinearGradient(
-        colors: [AppColors.infoCyan, AppColors.brandBlue],
-      );
-    }
-    if (badge.iconKey == 'pin') {
-      return const LinearGradient(
-        colors: [AppColors.missionPurple, AppColors.brandBlue],
-      );
-    }
-    if (badge.iconKey == 'leaf' || badge.category == 'unesco') {
-      return const LinearGradient(
-        colors: [AppColors.successGreen, AppColors.successGreenDark],
-      );
-    }
-    return const LinearGradient(
-      colors: [AppColors.tierGoldStart, AppColors.rewardAmber],
-    );
+    return BadgeVisualHelper.getBadgeGradient(badge.iconKey);
   }
 
   Color _getBadgeBg(FeedOtherUserBadge badge) {
-    if (badge.iconKey == 'ice') {
-      return AppColors.infoCyanPastel.withValues(alpha: 0.4);
-    }
-    if (badge.iconKey == 'pin') {
-      return AppColors.missionPurplePastel.withValues(alpha: 0.4);
-    }
-    if (badge.iconKey == 'leaf' || badge.category == 'unesco') {
-      return AppColors.successGreenPastel.withValues(alpha: 0.35);
-    }
-    return AppColors.rewardAmberPastel.withValues(alpha: 0.3);
+    return BadgeVisualHelper.getBadgeBg(badge.iconKey);
   }
 
   Color _getBadgeBorder(FeedOtherUserBadge badge) {
-    if (badge.iconKey == 'ice') {
-      return AppColors.infoCyan.withValues(alpha: 0.4);
-    }
-    if (badge.iconKey == 'pin') {
-      return AppColors.missionPurple.withValues(alpha: 0.3);
-    }
-    if (badge.iconKey == 'leaf' || badge.category == 'unesco') {
-      return AppColors.successGreen.withValues(alpha: 0.35);
-    }
-    return AppColors.rewardAmberBorder.withValues(alpha: 0.5);
+    return BadgeVisualHelper.getBadgeBorder(badge.iconKey);
   }
 
   IconData _getBadgeIcon(String key) {
-    switch (key) {
-      case 'star':
-        return Icons.star_rounded;
-      case 'ice':
-        return Icons.ac_unit_rounded;
-      case 'pin':
-        return Icons.location_on_rounded;
-      case 'leaf':
-        return Icons.eco_rounded;
-      case 'fire':
-        return Icons.local_fire_department_rounded;
-      case 'mountain':
-        return Icons.terrain_rounded;
-      case 'water':
-        return Icons.waves_rounded;
-      default:
-        return Icons.military_tech_rounded;
-    }
+    return BadgeVisualHelper.getBadgeIcon(key);
   }
 }

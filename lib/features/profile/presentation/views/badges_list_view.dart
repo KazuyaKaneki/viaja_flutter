@@ -5,6 +5,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
 class BadgesListView extends ConsumerWidget {
   const BadgesListView({super.key});
@@ -471,15 +472,20 @@ class BadgesListView extends ConsumerWidget {
               height: 38,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: badge.isUnlocked
-                    ? AppColors.brandBluePastel
-                    : AppColors.slateDivider,
+                gradient: badge.isUnlocked
+                    ? BadgeVisualHelper.getBadgeGradient(
+                        badge.iconKey,
+                        category: badge.category,
+                        isUnlocked: true,
+                      )
+                    : null,
+                color: badge.isUnlocked ? null : AppColors.slateDivider,
               ),
               child: Icon(
                 _getBadgeIcon(badge.iconKey),
                 size: 20,
                 color: badge.isUnlocked
-                    ? AppColors.brandBlue
+                    ? AppColors.cardWhite
                     : AppColors.slateTextLight,
               ),
             ),
@@ -550,33 +556,6 @@ class BadgesListView extends ConsumerWidget {
   }
 
   IconData _getBadgeIcon(String key) {
-    switch (key) {
-      case 'star':
-        return Icons.star_rounded;
-      case 'ice':
-        return Icons.ac_unit_rounded;
-      case 'pin':
-        return Icons.location_on_rounded;
-      case 'leaf':
-        return Icons.eco_rounded;
-      case 'museum':
-        return Icons.account_balance_rounded;
-      case 'forest':
-        return Icons.forest_rounded;
-      case 'fire':
-        return Icons.local_fire_department_rounded;
-      case 'mountain':
-        return Icons.terrain_rounded;
-      case 'mountain_lake':
-        return Icons.landscape_rounded;
-      case 'water':
-        return Icons.waves_rounded;
-      case 'island':
-        return Icons.travel_explore_rounded;
-      case 'sailboat':
-        return Icons.sailing_rounded;
-      default:
-        return Icons.military_tech_rounded;
-    }
+    return BadgeVisualHelper.getBadgeIcon(key);
   }
 }
