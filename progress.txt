@@ -4,18 +4,21 @@
 COMPLETED
 
 ## Last Updated
-2026-10-20 13:00:00
+2026-10-20 13:23:00
 
 ## Current Task
-Merge Branch main ke dalam features/exploration & Resolusi Konflik — SELESAI
+Merge Branch main ke dalam features/exploration, Resolusi Konflik, dan Penyelarasan Regresi Test — SELESAI
 
 ## Completed
-- Mengintegrasikan pembaruan terkini dari branch main (termasuk fitur Profil Kontributor dan Feeds) ke dalam features/exploration:
-  - Menyelesaikan konflik merge pada test/profile_test.dart dan progress.txt.
-  - Menggabungkan seluruh test suite profil kontributor dan eksplorasi.
-  - Memverifikasi integritas workspace via flutter analyze dan flutter test.
-- Seluruh 166 tests modul Eksplorasi lulus 100%.
-- Kepatuhan kode: 0 komentar kode (remove-code.md), 0 raw color literals (colors.md).
+- Mengintegrasikan pembaruan terkini dari branch `main` (fitur Profil Kontributor dan Feeds) ke dalam `features/exploration`:
+  - Menyelesaikan konflik merge pada `test/profile_test.dart` dan `progress.txt`.
+  - Memperbaiki regresi kompatibilitas pada constructor `FeedPost` (default values `level`, `imagePath`, `hashtags`), menambahkan method alias `toggleSave` pada `FeedsViewModel`, serta backward compatibility `rankTitle` & `xp` pada `UserProfile` dan `approved` pada `ContributorDestinationStatus`.
+  - Memperbaiki bug clamp pada penghapusan item cerita terakhir di `FeedStoryView`.
+  - Memperbaiki layout flex overflow pada `ProfileShareSheet` dan `PhotoUploadSheet`.
+  - Menyelaraskan seluruh 58 widget tests `profile_test.dart` dan 51 tests `feeds_test.dart`.
+  - Static analysis: `flutter analyze --no-pub` 100% bersih (`No issues found!`, 0 errors, 0 warnings).
+  - Test suite lengkap workspace: 361/361 tests lulus 100% (`All tests passed!`).
+  - Scan kepatuhan: 0 komentar kode ([remove-code.md](file:///d:/Kuliah/Mobile%20Programming/viaja_flutter/viaja_flutter/.agents/rules/remove-code.md)), 0 raw color literals ([colors.md](file:///d:/Kuliah/Mobile%20Programming/viaja_flutter/viaja_flutter/.agents/rules/colors.md)).
 
 ## In Progress
 - Tidak ada. Branch features/exploration berhasil di-merge dengan main.
