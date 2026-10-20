@@ -6,12 +6,16 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class FeedsMainView extends ConsumerWidget {
   const FeedsMainView({super.key});
@@ -35,6 +39,11 @@ class FeedsMainView extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _FeedsHeader(
                 unreadCount: state.notifications.where((item) => item.isUnread).length,
+                onCreatePost: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const FeedCreatePostView(),
+                  ),
+                ),
                 onSearch: () {
                   viewModel.clearSearchQuery();
                   Navigator.of(context).push(
@@ -54,13 +63,138 @@ class FeedsMainView extends ConsumerWidget {
               child: ColoredBox(
                 color: AppColors.cardWhite,
                 child: _FeedStories(
-                  stories: state.stories,
+                  stories: state.sortedStories,
                   viewedStoryUserIds: state.viewedStoryUserIds,
-                  onStoryTap: (index) => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => FeedStoryView(initialIndex: index),
-                    ),
-                  ),
+                  onStoryTap: (index) {
+                    if (index == 0) {
+                      final myStory = state.sortedStories.isNotEmpty ? state.sortedStories[0] : null;
+                      if (myStory == null || myStory.items.isEmpty) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) => const FeedAddStoryView(),
+                          ),
+                        );
+                      } else {
+                        showModalBottomSheet<void>(
+                          context: context,
+                          backgroundColor: AppColors.cardWhite,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                          ),
+                          builder: (sheetContext) => SafeArea(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.slateDivider,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  ListTile(
+                                    leading: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.brandBluePastel,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.visibility_rounded,
+                                        color: AppColors.brandBlue,
+                                        size: 22,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      'Lihat Cerita Saya',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.navyDarkText,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      'Putar cerita aktif milikmu',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: AppColors.slateTextMuted,
+                                      ),
+                                    ),
+                                    onTap: () {
+                                      Navigator.of(sheetContext).pop();
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (context) =>
+                                              FeedStoryView(
+                                            initialIndex: 0,
+                                            stories: state.sortedStories,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ListTile(
+                                    leading: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.successGreenPastel,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.add_a_photo_rounded,
+                                        color: AppColors.successGreen,
+                                        size: 22,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      'Post Story Baru',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.navyDarkText,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      'Buka kamera dan bagikan momen baru',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 12,
+                                        color: AppColors.slateTextMuted,
+                                      ),
+                                    ),
+                                    onTap: () {
+                                      Navigator.of(sheetContext).pop();
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (context) =>
+                                              const FeedAddStoryView(),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => FeedStoryView(
+                            initialIndex: index,
+                            stories: state.sortedStories,
+                          ),
+                        ),
+                      );
+                    }
+                  },
                 ),
               ),
             ),
@@ -73,7 +207,7 @@ class FeedsMainView extends ConsumerWidget {
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 sliver: SliverList.separated(
                   itemCount: posts.length,
                   separatorBuilder: (context, index) => const SizedBox(height: 16),
@@ -96,6 +230,9 @@ class FeedsMainView extends ConsumerWidget {
                         post: post,
                       ),
                       onSave: () => viewModel.toggleSaved(post.id),
+                      onDelete: () => viewModel.deletePost(post.id),
+                      onAuthorTap: () =>
+                          _openUserProfile(context, post.authorId),
                     );
                   },
                 ),
@@ -112,15 +249,35 @@ class FeedsMainView extends ConsumerWidget {
       ),
     );
   }
+
+  void _openUserProfile(BuildContext context, String authorId) {
+    if (authorId == 'kamu') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const ProfileMainView(),
+        ),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FeedOtherUserProfileView(userId: authorId),
+        ),
+      );
+    }
+  }
 }
 
 class _FeedsHeader extends StatelessWidget {
   final int unreadCount;
+  final VoidCallback onCreatePost;
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
 
   const _FeedsHeader({
     required this.unreadCount,
+    required this.onCreatePost,
     required this.onSearch,
     required this.onNotifications,
   });
@@ -160,6 +317,11 @@ class _FeedsHeader extends StatelessWidget {
                     ),
                   ),
                 ),
+                _HeaderAction(
+                  icon: Icons.add_box_outlined,
+                  onTap: onCreatePost,
+                ),
+                const SizedBox(width: 8),
                 _HeaderAction(
                   icon: Icons.search_rounded,
                   onTap: onSearch,
@@ -319,7 +481,7 @@ class _FeedStories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const horizontalInset = 20.0;
+    const horizontalInset = 24.0;
     const storyGap = 6.0;
     final visibleStoryCount = stories.length < 5 ? stories.length : 5;
     final gapCount = visibleStoryCount > 0 ? visibleStoryCount - 1 : 0;
@@ -356,7 +518,7 @@ class _FeedStories extends StatelessWidget {
                         FeedAvatar(
                           imagePath: story.avatarPath,
                           size: avatarSize,
-                          showStoryRing: index != 0,
+                          showStoryRing: index != 0 || story.items.isNotEmpty,
                           isViewed: viewedStoryUserIds.contains(story.userId),
                         ),
                         if (index == 0)
@@ -415,7 +577,7 @@ class _FollowingEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,

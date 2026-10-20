@@ -15,6 +15,7 @@ import 'package:viaja_app/features/home/presentation/views/home_states/home_seco
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
   const MainNavigationScaffold({super.key});
@@ -318,7 +319,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                           outlineIcon: Icons.person_outline_rounded,
                           activeIcon: Icons.person_rounded,
                           isSelected: state.selectedNavIndex == 4,
-                          onTap: null,
+                          onTap: () => viewModel.setNavIndex(4),
                         ),
                       ],
                     ),

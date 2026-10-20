@@ -7,6 +7,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
@@ -69,15 +70,12 @@ class FeedInteractionSheets {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: SafeArea(
-                  top: false,
-                  child: AnimatedPadding(
-                    duration: const Duration(milliseconds: 180),
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    child: child,
+                child: AnimatedPadding(
+                  duration: const Duration(milliseconds: 180),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom,
                   ),
+                  child: child,
                 ),
               ),
             ],
@@ -115,11 +113,35 @@ class _CommentsSheet extends ConsumerStatefulWidget {
 
 class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   final TextEditingController _commentController = TextEditingController();
+  final FocusNode _commentFocusNode = FocusNode();
+  FeedComment? _replyingToComment;
 
   @override
   void dispose() {
     _commentController.dispose();
+    _commentFocusNode.dispose();
     super.dispose();
+  }
+
+  void _onReplyToComment(FeedComment comment) {
+    setState(() {
+      _replyingToComment = comment;
+      final handle = comment.author.replaceAll(' ', '');
+      _commentController.text = '@$handle ';
+      _commentController.selection = TextSelection.fromPosition(
+        TextPosition(offset: _commentController.text.length),
+      );
+    });
+    _commentFocusNode.requestFocus();
+  }
+
+  void _cancelReply() {
+    setState(() {
+      _replyingToComment = null;
+      if (_commentController.text.startsWith('@')) {
+        _commentController.clear();
+      }
+    });
   }
 
   @override
@@ -134,7 +156,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final topPadding = MediaQuery.paddingOf(context).top;
     final maxHeight = (screenHeight - bottomInset - topPadding - 32)
-        .clamp(280.0, screenHeight * 0.78);
+        .clamp(450.0, screenHeight * 0.76);
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -223,64 +245,124 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                   separatorBuilder: (context, index) =>
                       const SizedBox(height: 12),
                   itemBuilder: (context, index) =>
-                      _CommentRow(comment: comments[index], post: post),
+                      _CommentRow(
+                        comment: comments[index],
+                        post: post,
+                        onDelete: () => _confirmDeleteComment(comments[index]),
+                        onReply: () => _onReplyToComment(comments[index]),
+                      ),
                 ),
           ),
           Container(
             color: AppColors.cardWhite,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Row(
-              children: [
-                _StampPicker(postId: widget.post.id),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppColors.pageBackgroundAlt,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    child: TextField(
-                      controller: _commentController,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _submitComment,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.navyDarkText,
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_replyingToComment != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
                       ),
-                      decoration: InputDecoration(
-                        hintText: 'Tulis komentar atau tips...',
-                        hintStyle: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: AppColors.slateTextLight,
+                      color: AppColors.brandBluePastel.withValues(alpha: 0.5),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.reply_rounded,
+                            size: 16,
+                            color: AppColors.brandBlue,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Membalas ${_replyingToComment!.author}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brandBlueDark,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: _cancelReply,
+                            behavior: HitTestBehavior.opaque,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    child: Row(
+                      children: [
+                        _StampPicker(postId: widget.post.id),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Container(
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(
+                              color: AppColors.pageBackgroundAlt,
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            alignment: Alignment.centerLeft,
+                            child: TextField(
+                              controller: _commentController,
+                              focusNode: _commentFocusNode,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: _submitComment,
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                color: AppColors.navyDarkText,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: _replyingToComment != null
+                                    ? 'Balas ${_replyingToComment!.author}...'
+                                    : 'Tulis komentar atau tips...',
+                                hintStyle: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  color: AppColors.slateTextLight,
+                                ),
+                                border: InputBorder.none,
+                                isCollapsed: true,
+                              ),
+                            ),
+                          ),
                         ),
-                        border: InputBorder.none,
-                        isCollapsed: true,
-                      ),
+                        const SizedBox(width: 10),
+                        Material(
+                          color: AppColors.brandBlue,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _submitComment(_commentController.text),
+                            child: const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Icon(
+                                Icons.send_rounded,
+                                color: AppColors.cardWhite,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Material(
-                  color: AppColors.brandBlue,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => _submitComment(_commentController.text),
-                    child: const SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        Icons.send_rounded,
-                        color: AppColors.cardWhite,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -294,7 +376,67 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
         .read(feedsViewModelProvider.notifier)
         .addComment(widget.post.id, text);
     _commentController.clear();
+    setState(() {
+      _replyingToComment = null;
+    });
     FocusScope.of(context).unfocus();
+  }
+
+  void _confirmDeleteComment(FeedComment comment) {
+    showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Text(
+          'Hapus Komentar?',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navyDarkText,
+          ),
+        ),
+        content: Text(
+          'Apakah kamu yakin ingin menghapus komentar ini?',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: AppColors.slateTextDark,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'Hapus',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.badgeRed,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ).then((confirmed) {
+      if (confirmed == true && mounted) {
+        ref
+            .read(feedsViewModelProvider.notifier)
+            .deleteComment(widget.post.id, comment.id);
+      }
+    });
   }
 }
 
@@ -428,8 +570,15 @@ class _PopupCloseButton extends StatelessWidget {
 class _CommentRow extends StatelessWidget {
   final FeedComment comment;
   final FeedPost post;
+  final VoidCallback? onDelete;
+  final VoidCallback? onReply;
 
-  const _CommentRow({required this.comment, required this.post});
+  const _CommentRow({
+    required this.comment,
+    required this.post,
+    this.onDelete,
+    this.onReply,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -537,6 +686,35 @@ class _CommentRow extends StatelessWidget {
                         color: AppColors.slateTextLight,
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: onReply,
+                      behavior: HitTestBehavior.opaque,
+                      child: Text(
+                        'Balas',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.brandBlue,
+                        ),
+                      ),
+                    ),
+                    if (comment.authorId == 'kamu' ||
+                        comment.author == 'Kamu') ...[
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: onDelete,
+                        behavior: HitTestBehavior.opaque,
+                        child: const Padding(
+                          padding: EdgeInsets.only(left: 4),
+                          child: Icon(
+                            Icons.delete_outline_rounded,
+                            size: 15,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 5),
@@ -675,8 +853,10 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -882,11 +1062,15 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     backgroundColor: AppColors.pageBackgroundAlt,
                     iconColor: AppColors.slateTextDark,
                     onTap: () {
+                      ref
+                          .read(feedsViewModelProvider.notifier)
+                          .incrementShareCount(widget.post.id);
                       Navigator.of(context).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Tautan perjalanan disalin'),
-                        ),
+                      FeedDialogs.showSuccess(
+                        context: context,
+                        title: 'Sukses',
+                        message: 'Tautan perjalanan berhasil disalin.',
+                        buttonText: 'Continue',
                       );
                     },
                   ),
@@ -931,24 +1115,33 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
           ],
         ),
       ),
+      ),
     );
   }
 
   void _sendToSelected() {
     final viewModel = ref.read(feedsViewModelProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
+    viewModel.incrementShareCount(widget.post.id);
     viewModel.clearShareTargets();
     Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(content: Text('Perjalanan ${widget.post.title} berhasil dibagikan')),
+    FeedDialogs.showSuccess(
+      context: context,
+      title: 'Sukses',
+      message: 'Perjalanan ${widget.post.title} berhasil dibagikan.',
+      buttonText: 'Continue',
     );
   }
 
   void _showUnavailableMessage(BuildContext context, String channel) {
-    final messenger = ScaffoldMessenger.of(context);
+    ref
+        .read(feedsViewModelProvider.notifier)
+        .incrementShareCount(widget.post.id);
     Navigator.of(context).pop();
-    messenger.showSnackBar(
-      SnackBar(content: Text('Bagikan melalui $channel')),
+    FeedDialogs.showSuccess(
+      context: context,
+      title: 'Sukses',
+      message: 'Bagikan melalui $channel',
+      buttonText: 'Continue',
     );
   }
 }

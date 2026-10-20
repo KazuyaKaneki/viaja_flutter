@@ -58,6 +58,7 @@ class UserProfile {
   final int photosCount;
   final String activeExpeditionName;
   final double activeExpeditionKm;
+  final bool isContributor;
 
   const UserProfile({
     this.id = 'arkansas-pp',
@@ -77,9 +78,10 @@ class UserProfile {
     this.followersCount = 1800,
     this.followingCount = 420,
     this.distanceKm = 1428.5,
-    this.photosCount = 312,
+    this.photosCount = 20,
     this.activeExpeditionName = 'Jawa & Bali Loop',
     this.activeExpeditionKm = 32.4,
+    this.isContributor = false,
   });
 
   UserProfile copyWith({
@@ -102,6 +104,7 @@ class UserProfile {
     int? photosCount,
     String? activeExpeditionName,
     double? activeExpeditionKm,
+    bool? isContributor,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -124,6 +127,7 @@ class UserProfile {
       activeExpeditionName:
           activeExpeditionName ?? this.activeExpeditionName,
       activeExpeditionKm: activeExpeditionKm ?? this.activeExpeditionKm,
+      isContributor: isContributor ?? this.isContributor,
     );
   }
 }
@@ -188,7 +192,7 @@ class ProfilePhoto {
     required this.likesCount,
     required this.imagePath,
     this.isMain = false,
-    this.categoryTag = 'Destinasi & Candi',
+    this.categoryTag = 'Gunung & Alam',
     this.caption = '',
     this.isLikedByUser = false,
   });

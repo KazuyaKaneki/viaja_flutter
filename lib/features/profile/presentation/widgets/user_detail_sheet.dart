@@ -128,22 +128,6 @@ class UserDetailSheet extends StatelessWidget {
                 color: AppColors.slateTextMuted,
               ),
             ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.brandBluePastel,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                user.title,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlueDark,
-                ),
-              ),
-            ),
             const SizedBox(height: 14),
             Container(
               width: double.infinity,

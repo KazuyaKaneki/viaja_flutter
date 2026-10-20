@@ -24,6 +24,24 @@ class FeedUser {
     required this.avatarPath,
     this.shortName,
   });
+
+  FeedUser copyWith({
+    String? id,
+    String? name,
+    String? handle,
+    String? level,
+    String? avatarPath,
+    String? shortName,
+  }) {
+    return FeedUser(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      handle: handle ?? this.handle,
+      level: level ?? this.level,
+      avatarPath: avatarPath ?? this.avatarPath,
+      shortName: shortName ?? this.shortName,
+    );
+  }
 }
 
 class FeedPost {
@@ -35,11 +53,13 @@ class FeedPost {
   final String level;
   final String avatarPath;
   final String imagePath;
+  final List<String> images;
   final String title;
   final String caption;
   final List<String> hashtags;
   final int likesCount;
   final int commentsCount;
+  final int sharesCount;
   final String timeAgo;
   final CompletedMission? completedMission;
 
@@ -52,14 +72,19 @@ class FeedPost {
     required this.level,
     required this.avatarPath,
     required this.imagePath,
+    this.images = const [],
     required this.title,
     required this.caption,
     required this.hashtags,
     required this.likesCount,
     required this.commentsCount,
+    this.sharesCount = 0,
     required this.timeAgo,
     this.completedMission,
   });
+
+  List<String> get allImages =>
+      images.isNotEmpty ? images : (imagePath.isNotEmpty ? [imagePath] : const []);
 
   String? get questLabel => completedMission != null
       ? 'Misi Selesai +${completedMission!.xp} XP'
@@ -74,11 +99,13 @@ class FeedPost {
     String? level,
     String? avatarPath,
     String? imagePath,
+    List<String>? images,
     String? title,
     String? caption,
     List<String>? hashtags,
     int? likesCount,
     int? commentsCount,
+    int? sharesCount,
     String? timeAgo,
     CompletedMission? completedMission,
   }) {
@@ -91,15 +118,33 @@ class FeedPost {
       level: level ?? this.level,
       avatarPath: avatarPath ?? this.avatarPath,
       imagePath: imagePath ?? this.imagePath,
+      images: images ?? this.images,
       title: title ?? this.title,
       caption: caption ?? this.caption,
       hashtags: hashtags ?? this.hashtags,
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
+      sharesCount: sharesCount ?? this.sharesCount,
       timeAgo: timeAgo ?? this.timeAgo,
       completedMission: completedMission ?? this.completedMission,
     );
   }
+}
+
+class FeedStoryViewer {
+  final String id;
+  final String name;
+  final String handle;
+  final String avatarPath;
+  final String timeAgo;
+
+  const FeedStoryViewer({
+    required this.id,
+    required this.name,
+    required this.handle,
+    required this.avatarPath,
+    required this.timeAgo,
+  });
 }
 
 class FeedStoryItem {
@@ -108,6 +153,9 @@ class FeedStoryItem {
   final String caption;
   final String location;
   final String timeAgo;
+  final bool isVideo;
+  final int videoDurationSeconds;
+  final List<FeedStoryViewer> viewers;
 
   const FeedStoryItem({
     required this.id,
@@ -115,6 +163,132 @@ class FeedStoryItem {
     required this.caption,
     this.location = '',
     this.timeAgo = '2j',
+    this.isVideo = false,
+    this.videoDurationSeconds = 15,
+    this.viewers = const [],
+  });
+}
+
+class FeedOtherUserPhoto {
+  final String id;
+  final String title;
+  final String location;
+  final String date;
+  final int likesCount;
+  final String imagePath;
+  final String categoryTag;
+  final String caption;
+  final bool isLikedByUser;
+
+  const FeedOtherUserPhoto({
+    required this.id,
+    required this.title,
+    required this.location,
+    required this.date,
+    required this.likesCount,
+    required this.imagePath,
+    this.categoryTag = 'Gunung & Alam',
+    this.caption = '',
+    this.isLikedByUser = false,
+  });
+
+  FeedOtherUserPhoto copyWith({
+    String? id,
+    String? title,
+    String? location,
+    String? date,
+    int? likesCount,
+    String? imagePath,
+    String? categoryTag,
+    String? caption,
+    bool? isLikedByUser,
+  }) {
+    return FeedOtherUserPhoto(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      location: location ?? this.location,
+      date: date ?? this.date,
+      likesCount: likesCount ?? this.likesCount,
+      imagePath: imagePath ?? this.imagePath,
+      categoryTag: categoryTag ?? this.categoryTag,
+      caption: caption ?? this.caption,
+      isLikedByUser: isLikedByUser ?? this.isLikedByUser,
+    );
+  }
+}
+
+class FeedOtherUserBadge {
+  final String id;
+  final String title;
+  final String iconKey;
+  final String category;
+
+  const FeedOtherUserBadge({
+    required this.id,
+    required this.title,
+    required this.iconKey,
+    this.category = 'rare',
+  });
+}
+
+class FeedOtherUserProfile {
+  final String id;
+  final String name;
+  final String handle;
+  final String level;
+  final String levelTitle;
+  final String rankBadge;
+  final String bio;
+  final String avatarPath;
+  final String coverPath;
+  final int destinationsCount;
+  final int followersCount;
+  final int followingCount;
+  final double distanceKm;
+  final List<FeedOtherUserPhoto> photos;
+  final List<FeedOtherUserBadge> badges;
+
+  const FeedOtherUserProfile({
+    required this.id,
+    required this.name,
+    required this.handle,
+    required this.level,
+    required this.levelTitle,
+    required this.rankBadge,
+    required this.bio,
+    required this.avatarPath,
+    required this.coverPath,
+    required this.destinationsCount,
+    required this.followersCount,
+    required this.followingCount,
+    required this.distanceKm,
+    required this.photos,
+    this.badges = const [
+      FeedOtherUserBadge(
+        id: 'b-borobudur',
+        title: 'Borobudur',
+        iconKey: 'star',
+        category: 'rare',
+      ),
+      FeedOtherUserBadge(
+        id: 'b-suhu-dingin',
+        title: 'Suhu Dingin',
+        iconKey: 'ice',
+        category: 'nature',
+      ),
+      FeedOtherUserBadge(
+        id: 'b-waypoint',
+        title: 'Waypoint',
+        iconKey: 'pin',
+        category: 'marine',
+      ),
+      FeedOtherUserBadge(
+        id: 'b-biosphere',
+        title: 'Biosphere',
+        iconKey: 'leaf',
+        category: 'unesco',
+      ),
+    ],
   });
 }
 
@@ -142,6 +316,26 @@ class FeedStory {
   String get location => items.isNotEmpty ? items.first.location : '';
   String get timeAgo => items.isNotEmpty ? items.first.timeAgo : '2j';
   String get imagePath => items.isNotEmpty ? items.first.imagePath : '';
+
+  FeedStory copyWith({
+    String? id,
+    String? userId,
+    String? name,
+    String? avatarPath,
+    String? handle,
+    String? level,
+    List<FeedStoryItem>? items,
+  }) {
+    return FeedStory(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      avatarPath: avatarPath ?? this.avatarPath,
+      handle: handle ?? this.handle,
+      level: level ?? this.level,
+      items: items ?? this.items,
+    );
+  }
 }
 
 class FeedTraveler {
@@ -208,6 +402,28 @@ class FeedComment {
     this.level,
     this.isOwner = false,
   });
+
+  FeedComment copyWith({
+    String? id,
+    String? authorId,
+    String? author,
+    String? avatarPath,
+    String? timeAgo,
+    String? text,
+    String? level,
+    bool? isOwner,
+  }) {
+    return FeedComment(
+      id: id ?? this.id,
+      authorId: authorId ?? this.authorId,
+      author: author ?? this.author,
+      avatarPath: avatarPath ?? this.avatarPath,
+      timeAgo: timeAgo ?? this.timeAgo,
+      text: text ?? this.text,
+      level: level ?? this.level,
+      isOwner: isOwner ?? this.isOwner,
+    );
+  }
 }
 
 enum FeedNotificationType { like, comment, share, mention }
@@ -240,4 +456,34 @@ class FeedNotification {
     this.isUnread = false,
     this.isYesterday = false,
   });
+
+  FeedNotification copyWith({
+    String? id,
+    String? actor,
+    String? extraActor,
+    String? action,
+    String? destination,
+    String? timeAgo,
+    String? avatarPath,
+    String? thumbnailPath,
+    String? level,
+    FeedNotificationType? type,
+    bool? isUnread,
+    bool? isYesterday,
+  }) {
+    return FeedNotification(
+      id: id ?? this.id,
+      actor: actor ?? this.actor,
+      extraActor: extraActor ?? this.extraActor,
+      action: action ?? this.action,
+      destination: destination ?? this.destination,
+      timeAgo: timeAgo ?? this.timeAgo,
+      avatarPath: avatarPath ?? this.avatarPath,
+      thumbnailPath: thumbnailPath ?? this.thumbnailPath,
+      level: level ?? this.level,
+      type: type ?? this.type,
+      isUnread: isUnread ?? this.isUnread,
+      isYesterday: isYesterday ?? this.isYesterday,
+    );
+  }
 }

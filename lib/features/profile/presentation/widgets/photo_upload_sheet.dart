@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
@@ -44,6 +47,29 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
     'assets/images/search/lawang_sewu_hd.jpg',
     'assets/images/destination_curug_lawe.png',
   ];
+
+  Future<void> _pickImage(ImageSource source) async {
+    if (_slotImagePaths.length >= 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Maksimal 4 foto telah tercapai.')),
+      );
+      return;
+    }
+    try {
+      final picker = ImagePicker();
+      final XFile? file = await picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (file != null && mounted) {
+        setState(() {
+          _slotImagePaths.add(file.path);
+        });
+      }
+    } catch (_) {}
+  }
 
   void _addPhotoFromPool() {
     if (_slotImagePaths.length >= 4) {
@@ -127,7 +153,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                       icon: Icons.camera_alt_rounded,
                       title: 'Ambil Kamera',
                       subtitle: 'Potret langsung momen di lokasi',
-                      onTap: _addPhotoFromPool,
+                      onTap: () => _pickImage(ImageSource.camera),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -136,7 +162,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                       icon: Icons.photo_library_rounded,
                       title: 'Pilih dari Galeri',
                       subtitle: 'Upload foto dari galeri HP',
-                      onTap: _addPhotoFromPool,
+                      onTap: () => _pickImage(ImageSource.gallery),
                     ),
                   ),
                 ],
@@ -295,6 +321,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
+        height: 106,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.pageBackgroundAlt,
@@ -313,7 +340,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
               ),
               child: Icon(icon, size: 18, color: AppColors.brandBlue),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               title,
               style: GoogleFonts.poppins(
@@ -321,6 +348,8 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 fontWeight: FontWeight.w700,
                 color: AppColors.slateTextDark,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
@@ -330,8 +359,41 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 color: AppColors.slateTextLight,
                 height: 1.2,
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSlotImage(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (ctx, err, stack) => Container(
+          color: AppColors.slateDivider,
+          child: const Icon(
+            Icons.image,
+            size: 24,
+            color: AppColors.slateTextLight,
+          ),
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => Container(
+        color: AppColors.slateDivider,
+        child: const Icon(
+          Icons.image,
+          size: 24,
+          color: AppColors.slateTextLight,
         ),
       ),
     );
@@ -347,15 +409,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.asset(
-                imgPath,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-                errorBuilder: (ctx, err, stack) => Container(
-                  color: AppColors.slateDivider,
-                  child: const Icon(Icons.image, size: 24, color: AppColors.slateTextLight),
-                ),
-              ),
+              child: _buildSlotImage(imgPath),
             ),
             if (index == 0)
               Positioned(
@@ -403,7 +457,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
       );
     } else if (index == _slotImagePaths.length) {
       return InkWell(
-        onTap: _addPhotoFromPool,
+        onTap: () => _pickImage(ImageSource.gallery),
         borderRadius: BorderRadius.circular(10),
         child: AspectRatio(
           aspectRatio: 1,
