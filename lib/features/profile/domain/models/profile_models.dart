@@ -51,6 +51,8 @@ class UserProfile {
   final int level;
   final String levelTitle;
   final String rankBadge;
+  final String? rankTitle;
+  final int? xp;
   final int destinationsCount;
   final int followersCount;
   final int followingCount;
@@ -74,6 +76,8 @@ class UserProfile {
     this.level = 14,
     this.levelTitle = 'Level 14 Wanderer',
     this.rankBadge = 'Penjelajah Sejati',
+    this.rankTitle,
+    this.xp,
     this.destinationsCount = 42,
     this.followersCount = 1800,
     this.followingCount = 420,
@@ -97,6 +101,8 @@ class UserProfile {
     int? level,
     String? levelTitle,
     String? rankBadge,
+    String? rankTitle,
+    int? xp,
     int? destinationsCount,
     int? followersCount,
     int? followingCount,
@@ -119,6 +125,8 @@ class UserProfile {
       level: level ?? this.level,
       levelTitle: levelTitle ?? this.levelTitle,
       rankBadge: rankBadge ?? this.rankBadge,
+      rankTitle: rankTitle ?? this.rankTitle,
+      xp: xp ?? this.xp,
       destinationsCount: destinationsCount ?? this.destinationsCount,
       followersCount: followersCount ?? this.followersCount,
       followingCount: followingCount ?? this.followingCount,

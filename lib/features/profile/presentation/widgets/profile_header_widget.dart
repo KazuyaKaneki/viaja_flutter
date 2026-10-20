@@ -203,7 +203,7 @@ class ProfileHeaderWidget extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    'Level ${profile.level}',
+                    profile.levelTitle,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,

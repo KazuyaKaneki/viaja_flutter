@@ -975,25 +975,27 @@ class ProfileShareSheet extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Bagikan Profil Penjelajah',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bagikan Profil Penjelajah',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Kartu identitas dan reputasi petualangan digitalmu',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: AppColors.slateTextLight,
+                      Text(
+                        'Kartu identitas dan reputasi petualangan digitalmu',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.slateTextLight,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),

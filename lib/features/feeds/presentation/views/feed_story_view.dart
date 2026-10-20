@@ -208,8 +208,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
           }
           return s;
         }).toList();
-        _currentSlideIndex =
-            _currentSlideIndex.clamp(0, currentStory.items.length - 1);
+        _currentSlideIndex = currentStory.items.isEmpty
+            ? 0
+            : _currentSlideIndex.clamp(0, currentStory.items.length - 1);
       });
       if (currentStory.items.isEmpty) {
         Navigator.of(context).maybePop();

@@ -425,6 +425,8 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(savedPostIds: saved);
   }
 
+  void toggleSave(String postId) => toggleSaved(postId);
+
   void toggleFollow(String travelerId) {
     final followed = {...state.followedTravelerIds};
     if (!followed.add(travelerId)) followed.remove(travelerId);

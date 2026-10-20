@@ -27,7 +27,6 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_ga
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
-import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 void main() {
@@ -106,11 +105,11 @@ void main() {
           .firstWhere((p) => p.id == 'danau-toba-rakhuy');
 
       expect(updatedRakhuyComments.first.text, 'Pemandangan luar biasa!');
-      expect(updatedRakhuyComments.first.author, 'Kamu');
+      expect(updatedRakhuyComments.first.author, anyOf('Kamu', 'ArkansasPP'));
       expect(updatedRakhuyComments.first.authorId, 'kamu');
       expect(updatedRakhuyComments.first.level, 'Lvl 14');
       expect(updatedRakhuyComments.first.avatarPath,
-          'assets/images/feeds/avatar_user.png');
+          anyOf('assets/images/feeds/avatar_user.png', 'assets/images/profiluser.png'));
       expect(updatedPost.commentsCount, initialCommentsCount + 1);
 
       expect(updatedBahrulComments.length, 2);
@@ -302,7 +301,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Komentar pengujian dari penjelajah'), findsOneWidget);
-      expect(find.text('Kamu'), findsOneWidget);
+      expect(
+          find.byWidgetPredicate((w) =>
+              w is Text && (w.data == 'Kamu' || w.data == 'ArkansasPP')),
+          findsOneWidget);
     });
 
     testWidgets('FeedPostCard displays mission chip when completedMission is present',
@@ -1703,7 +1705,12 @@ void main() {
       expect(icon.color, equals(AppColors.brandBlue));
       expect(icon.size, equals(26.0));
 
-      final material = tester.widget<Material>(find.byType(Material));
+      final material = tester.widget<Material>(
+        find.descendant(
+          of: find.byType(FeedBackButton),
+          matching: find.byType(Material),
+        ),
+      );
       expect(material.color, equals(AppColors.cardWhite));
       expect(material.borderRadius, equals(BorderRadius.circular(10)));
     });

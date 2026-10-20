@@ -2,6 +2,7 @@ enum ContributorDestinationStatus {
   active,
   pending,
   draft,
+  approved,
 }
 
 enum ContributorEventType {

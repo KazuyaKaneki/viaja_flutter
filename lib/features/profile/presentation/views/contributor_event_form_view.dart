@@ -331,7 +331,7 @@ class _ContributorEventFormViewState
                 Expanded(
                   child: ListView.separated(
                     itemCount: _destinationCatalog.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, catIdx) {
                       final cat = _destinationCatalog[catIdx];
                       return Material(
@@ -512,7 +512,7 @@ class _ContributorEventFormViewState
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: _destinationCatalog.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (context, catIdx) {
                         final item = _destinationCatalog[catIdx];
                         final isSel = item['id'] == selectedCatalogId;
@@ -548,7 +548,7 @@ class _ContributorEventFormViewState
                                     height: 42,
                                     width: double.infinity,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
+                                    errorBuilder: (_, _, _) => Container(
                                       height: 42,
                                       color: AppColors.cardWhite,
                                       child: const Icon(
@@ -757,7 +757,7 @@ class _ContributorEventFormViewState
         width: width,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           width: width,
           height: height,
           color: AppColors.pageBackground,
@@ -774,7 +774,7 @@ class _ContributorEventFormViewState
       width: width,
       height: height,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: width,
         height: height,
         color: AppColors.pageBackground,
@@ -1380,7 +1380,7 @@ class _ContributorEventFormViewState
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _eventDestinations.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final dest = _eventDestinations[index];
               return Container(

@@ -263,7 +263,7 @@ class _ProfileFeedActivityViewState
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                     itemCount: filteredPosts.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final post = filteredPosts[index];
                       final isLiked = feedsState.likedPostIds.contains(post.id);
@@ -625,7 +625,7 @@ class _ProfileFeedActivityViewState
     Color iconColor;
     Color iconBg;
 
-    if (!isInitialEmpty && _searchQuery.isNotEmpty) {
+    if (_searchQuery.isNotEmpty) {
       title = 'Pencarian Tidak Ditemukan';
       subtitle = 'Tidak ada postingan yang sesuai dengan "$_searchQuery". Coba kata kunci lain.';
       icon = Icons.search_off_rounded;
@@ -801,7 +801,7 @@ class _ProfileFeedActivityViewState
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           width: size,
           height: size,
           color: AppColors.brandBluePastel,
@@ -818,7 +818,7 @@ class _ProfileFeedActivityViewState
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: size,
         height: size,
         color: AppColors.brandBluePastel,
@@ -850,7 +850,7 @@ class _ProfileFeedActivityViewState
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           width: size,
           height: size,
           color: AppColors.slateDivider,
@@ -867,7 +867,7 @@ class _ProfileFeedActivityViewState
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: size,
         height: size,
         color: AppColors.slateDivider,

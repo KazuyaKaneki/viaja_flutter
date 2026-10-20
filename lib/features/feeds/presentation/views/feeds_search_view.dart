@@ -1137,7 +1137,7 @@ class _SearchEmptyState extends StatelessWidget {
               size: 25,
             ),
             SizedBox(height: 5),
-            const _EmptyMessage(
+            _EmptyMessage(
               text: 'Tidak ada hasil yang cocok untuk pencarian ini',
             ),
           ],

@@ -70,13 +70,7 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
     );
   }
 
-  void _recenterMap() {
-    if (widget.pois.isEmpty) return;
-    final center = _getInitialCenter();
-    try {
-      _mapController.move(center, 12.8);
-    } catch (_) {}
-  }
+
 
   double _calculateTotalDistance() {
     if (widget.pois.length < 2) return 11.4;

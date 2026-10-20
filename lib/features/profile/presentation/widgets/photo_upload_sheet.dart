@@ -41,13 +41,6 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
     'assets/images/search/kawah_ijen_hd.jpg',
   ];
 
-  final List<String> _availableHdPool = const [
-    'assets/images/search/pantai_pink_hd.jpg',
-    'assets/images/search/ranu_kumbolo_hd.jpg',
-    'assets/images/search/lawang_sewu_hd.jpg',
-    'assets/images/destination_curug_lawe.png',
-  ];
-
   Future<void> _pickImage(ImageSource source) async {
     if (_slotImagePaths.length >= 4) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -69,26 +62,6 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
         });
       }
     } catch (_) {}
-  }
-
-  void _addPhotoFromPool() {
-    if (_slotImagePaths.length >= 4) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Maksimal 4 foto telah tercapai.')),
-      );
-      return;
-    }
-    for (final path in _availableHdPool) {
-      if (!_slotImagePaths.contains(path)) {
-        setState(() {
-          _slotImagePaths.add(path);
-        });
-        return;
-      }
-    }
-    setState(() {
-      _slotImagePaths.add(_availableHdPool.first);
-    });
   }
 
   void _removePhotoAt(int index) {
@@ -322,7 +295,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         height: 106,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.pageBackgroundAlt,
           borderRadius: BorderRadius.circular(14),
@@ -340,7 +313,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
               ),
               child: Icon(icon, size: 18, color: AppColors.brandBlue),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               title,
               style: GoogleFonts.poppins(

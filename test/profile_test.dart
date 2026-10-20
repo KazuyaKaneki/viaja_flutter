@@ -29,10 +29,11 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_vie
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
-import 'package:viaja_app/features/profile/presentation/widgets/profile_info_sheets.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_route_map_widget.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
+import 'package:viaja_app/features/profile/data/repositories/contributor_repository.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_edit_schedule_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_missions_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_manage_participants_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_profile_view.dart';
@@ -1026,7 +1027,12 @@ void main() {
       expect(icon.color, equals(AppColors.brandBlue));
       expect(icon.size, equals(26.0));
 
-      final material = tester.widget<Material>(find.byType(Material));
+      final material = tester.widget<Material>(
+        find.descendant(
+          of: find.byType(ProfileBackButton),
+          matching: find.byType(Material),
+        ),
+      );
       expect(material.color, equals(AppColors.cardWhite));
       expect(material.borderRadius, equals(BorderRadius.circular(10)));
     });
@@ -1101,6 +1107,13 @@ void main() {
     });
 
     testWidgets('ContributorEventFormView renders dynamic destinations and grand prize settings', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -1178,6 +1191,13 @@ void main() {
     });
 
     testWidgets('ContributorAddMissionView renders destination selection and mission form', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -1230,6 +1250,13 @@ void main() {
     });
 
     testWidgets('ContributorDestinationFormView renders Kategori Destinasi and destination detail fields', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -1257,6 +1284,13 @@ void main() {
     });
 
     testWidgets('ContributorDestinationFormView step 2 POI selection only highlights selected POI', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -1275,6 +1309,13 @@ void main() {
     });
 
     testWidgets('ContributorDestinationFormView completes 2-step flow without step 3', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -1534,7 +1575,12 @@ void main() {
       expect(find.byIcon(Icons.share_rounded), findsNothing);
       expect(find.byTooltip('Bagikan Profil'), findsNothing);
       expect(find.byIcon(Icons.workspace_premium_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+      expect(
+          find.descendant(
+            of: find.byType(ProfileHeaderWidget),
+            matching: find.byIcon(Icons.star_rounded),
+          ),
+          findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
