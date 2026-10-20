@@ -4,39 +4,99 @@
 COMPLETED
 
 ## Last Updated
-2026-10-20 13:23:00
+2026-10-20 14:15:00
 
 ## Current Task
-Merge Branch main ke dalam features/exploration, Resolusi Konflik, dan Penyelarasan Regresi Test — SELESAI
+Integrasi API Backend Laravel Secara Paralel (Opsi A: Modul Event & Leaderboard, Opsi B: Modul Eksplorasi Geofencing, Opsi C: Modul Feeds Social & Komentar) — SELESAI
 
 ## Completed
-- Mengintegrasikan pembaruan terkini dari branch `main` (fitur Profil Kontributor dan Feeds) ke dalam `features/exploration`:
-  - Menyelesaikan konflik merge pada `test/profile_test.dart` dan `progress.txt`.
-  - Memperbaiki regresi kompatibilitas pada constructor `FeedPost` (default values `level`, `imagePath`, `hashtags`), menambahkan method alias `toggleSave` pada `FeedsViewModel`, serta backward compatibility `rankTitle` & `xp` pada `UserProfile` dan `approved` pada `ContributorDestinationStatus`.
-  - Memperbaiki bug clamp pada penghapusan item cerita terakhir di `FeedStoryView`.
-  - Memperbaiki layout flex overflow pada `ProfileShareSheet` dan `PhotoUploadSheet`.
-  - Menyelaraskan seluruh 58 widget tests `profile_test.dart` dan 51 tests `feeds_test.dart`.
-  - Static analysis: `flutter analyze --no-pub` 100% bersih (`No issues found!`, 0 errors, 0 warnings).
-  - Test suite lengkap workspace: 361/361 tests lulus 100% (`All tests passed!`).
-  - Scan kepatuhan: 0 komentar kode ([remove-code.md](file:///d:/Kuliah/Mobile%20Programming/viaja_flutter/viaja_flutter/.agents/rules/remove-code.md)), 0 raw color literals ([colors.md](file:///d:/Kuliah/Mobile%20Programming/viaja_flutter/viaja_flutter/.agents/rules/colors.md)).
+- Menyiapkan infrastruktur jaringan inti di `lib/core/network/`:
+  - `pubspec.yaml`: Menambahkan dependensi `http: ^1.2.2`.
+  - `api_constants.dart`: Konstanta endpoint, query parameter, dan URL environment.
+  - `api_client.dart`: HTTP Client terpusat dengan penanganan Bearer token, JSON parsing, multipart uploads, dan exception `ApiException`.
+- OPSI A: Modul Event & Leaderboard (Subagent 1):
+  - Service: `lib/features/event/data/services/event_api_service.dart` (6 endpoint: active event, event detail, collect checkpoint 6 karakter, leaderboard).
+  - Repository: `lib/features/event/data/repositories/event_remote_repository.dart` dengan in-memory cache dan fallback graceful ke `MockEventRepository`.
+  - Unit Tests: `test/event_api_test.dart` (19/19 tests lulus).
+- OPSI B: Modul Eksplorasi (Waypoint Geofencing) (Subagent 2):
+  - Model DTO: `lib/features/exploration/data/models/waypoint_api_models.dart`.
+  - Service: `lib/features/exploration/data/services/exploration_api_service.dart` (current waypoint `GET /steps/current`, verifikasi geofence GPS Haversine + QR hash `POST /steps/verify`, dan destinasi).
+  - Repository: `lib/features/exploration/data/repositories/exploration_remote_repository.dart` terintegrasi dengan provider Riverpod.
+  - Unit Tests: `test/exploration_api_test.dart` (5/5 tests lulus).
+- OPSI C: Modul Feeds (Social Interactions & Komentar) (Subagent 3):
+  - Service: `lib/features/feeds/data/services/feeds_api_service.dart` (11 endpoint: get posts, create post multipart, like/unlike, save/unsave, get/add comments, liked posts, saved posts, delete post).
+  - Repository: `lib/features/feeds/data/repositories/feeds_remote_repository.dart` terintegrasi Riverpod provider.
+  - Unit Tests: `test/feeds_api_test.dart` (18/18 tests lulus).
+- Verifikasi dan Kepatuhan:
+  - Seluruh test suite proyek lulus: 403/403 tests (100% lulus, no regressions).
+  - Static analysis: `flutter analyze --no-pub` 100% bersih (0 warnings, 0 errors).
+  - 0 komentar kode ([remove-code.md]).
+  - 0 raw color literals ([colors.md]).
+  - Audit kesenjangan API backend lengkap tercatat di `log-api.txt`.
 
 ## In Progress
-- Tidak ada. Branch features/exploration berhasil di-merge dengan main.
+- Menunggu arahan lebih lanjut dari user.
 
 ## Remaining
-- Menunggu arahan dari user untuk fase/tahap berikutnya.
+- Integrasi modul lainnya (Auth, Destinasi/Search, dan Profil) apabila backend telah menyediakan endpoint terkait.
 
 ## Decisions
-- Menggabungkan riwayat pekerjaan modul Profile dan Feeds dari main dan riwayat pekerjaan modul Exploration secara kronologis.
-- Mempertahankan seluruh implementasi dari kedua branch tanpa kehilangan fungsionalitas.
+- Menggunakan arsitektur berlapis Clean MVVM (UI -> ViewModel -> Repository -> Service -> ApiClient) dengan Riverpod sebagai Dependency Injection.
+- Menerapkan dual repository pattern (Remote Repository dengan fallback in-memory/mock) sehingga aplikasi dapat berjalan offline secara mulus dan siap terhubung langsung ke backend Laravel saat server aktif.
 
 ## Issues / Blockers
-- Tidak ada. Semua konflik teratasi, flutter analyze 0 issues, semua test lulus.
+- Sesuai audit di log-api.txt, backend belum memiliki endpoint Login/Auth, Story Feeds, Review Destinasi, dan Misi Harian Home.
 
 ## Next Step
-Menunggu instruksi user untuk tahap selanjutnya.
+Menyerahkan laporan hasil integrasi paralel kepada user.
 
 ## Progress History
+
+### 2026-10-20 14:15:00
+- Menyelesaikan integrasi API Backend Laravel secara paralel menggunakan 3 subagents untuk Opsi A, B, dan C.
+- Menambahkan 42 unit tests baru (total 403 tests proyek lulus 100%).
+- flutter analyze 0 issues, 0 komentar kode, 0 raw color literals.
+
+### 2026-10-20 14:12:30
+
+### 2026-10-20 14:12:30
+- Menyelesaikan integrasi API Backend Laravel untuk Opsi A: Modul Event & Leaderboard:
+  - Membuat `EventApiService` di `lib/features/event/data/services/event_api_service.dart`.
+  - Membuat `EventRemoteRepository` di `lib/features/event/data/repositories/event_remote_repository.dart` dengan provider `eventRemoteRepositoryProvider`.
+  - Menulis 19 unit test skenario di `test/event_api_test.dart` (19/19 passed).
+  - Memverifikasi 70/70 existing event tests di `test/event_view_model_test.dart` (70/70 passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+
+### 2026-10-20 14:11:30
+- Menyelesaikan integrasi API Backend Laravel untuk Opsi B: Modul Eksplorasi (Waypoint Geofencing):
+  - Membuat DTO models `waypoint_api_models.dart`.
+  - Membuat `ExplorationApiService` (`lib/features/exploration/data/services/exploration_api_service.dart`).
+  - Membuat `ExplorationRemoteRepository` (`lib/features/exploration/data/repositories/exploration_remote_repository.dart`) dengan provider `explorationRemoteRepositoryProvider`.
+  - Mengekspos re-export di `lib/features/exploration/presentation/providers/exploration_providers.dart`.
+  - Menulis 5 unit test skenario di `test/exploration_api_test.dart` (5/5 tests passed).
+  - Menjalankan seluruh test suite eksplorasi (171/171 tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-20 14:11:30] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-20 14:10:45
+- Menyelesaikan integrasi API Backend Laravel untuk Opsi C: Modul Feeds:
+  - Membuat `FeedsApiService` (`lib/features/feeds/data/services/feeds_api_service.dart`) mencakup method `getPosts`, `getPostById`, `createPost`, `likePost`, `unlikePost`, `savePost`, `unsavePost`, `getComments`, `addComment`, `getLikedPosts`, `getSavedPosts`, dan `deletePost`.
+  - Membuat `FeedsRemoteRepository` (`lib/features/feeds/data/repositories/feeds_remote_repository.dart`) dengan implementasi interface `FeedsRepository`, caching data reaktif, dan Riverpod provider `feedsRemoteRepositoryProvider`.
+  - Membuat unit test suite di `test/feeds_api_test.dart` (18/18 tests passed).
+  - Menjalankan seluruh test suite Feeds (69/69 tests passed).
+  - Memverifikasi `flutter analyze --no-pub`: 0 issues found.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-20 14:10:45] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-20 13:56:30
+- Membaca seluruh file `.md` di folder `.agents/rules/`.
+- Menyelesaikan audit 44 endpoint Postman Collection Backend Laravel dan menulis hasilnya secara mendetail pada `log-api.txt`.
+- Memetakan 5 blocker arsitektural dan menyusun tabel analisis untuk konfirmasi sebelum modifikasi kode.
 
 ### 2026-10-20 13:00:00
 - Menyelesaikan merge branch main ke dalam features/exploration:

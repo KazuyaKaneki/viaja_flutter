@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+
+export 'package:viaja_app/features/exploration/data/repositories/exploration_remote_repository.dart';
+export 'package:viaja_app/features/exploration/data/services/exploration_api_service.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_active_mission_launcher.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_mission_launcher.dart';

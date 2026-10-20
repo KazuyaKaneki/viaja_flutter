@@ -1,0 +1,182 @@
+import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:viaja_app/core/network/api_constants.dart';
+
+class ApiException implements Exception {
+  final int statusCode;
+  final String message;
+  final dynamic errors;
+
+  const ApiException({
+    required this.statusCode,
+    required this.message,
+    this.errors,
+  });
+
+  @override
+  String toString() => 'ApiException($statusCode): $message';
+}
+
+class ApiClient {
+  final http.Client _client;
+  String? authToken;
+  String baseUrl;
+
+  ApiClient({
+    http.Client? client,
+    this.authToken,
+    String? baseUrl,
+  })  : _client = client ?? http.Client(),
+        baseUrl = baseUrl ?? ApiConstants.baseUrl;
+
+  void setAuthToken(String? token) {
+    authToken = token;
+  }
+
+  Map<String, String> _buildHeaders([Map<String, String>? extraHeaders]) {
+    final headers = <String, String>{
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+    if (authToken != null && authToken!.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+    if (extraHeaders != null) {
+      headers.addAll(extraHeaders);
+    }
+    return headers;
+  }
+
+  Uri _buildUri(String path, [Map<String, dynamic>? queryParameters]) {
+    final cleanPath = path.startsWith('/') ? path : '/$path';
+    final fullUrl = '$baseUrl$cleanPath';
+    final uri = Uri.parse(fullUrl);
+    if (queryParameters == null || queryParameters.isEmpty) {
+      return uri;
+    }
+    final stringParams = queryParameters.map(
+      (key, value) => MapEntry(key, value?.toString() ?? ''),
+    );
+    return uri.replace(queryParameters: stringParams);
+  }
+
+  dynamic _processResponse(http.Response response) {
+    final statusCode = response.statusCode;
+    dynamic bodyData;
+    if (response.body.isNotEmpty) {
+      try {
+        bodyData = jsonDecode(response.body);
+      } catch (_) {
+        bodyData = response.body;
+      }
+    }
+
+    if (statusCode >= 200 && statusCode < 300) {
+      return bodyData;
+    }
+
+    String message = 'Terjadi kesalahan pada server ($statusCode)';
+    dynamic errors;
+    if (bodyData is Map<String, dynamic>) {
+      if (bodyData.containsKey('message') && bodyData['message'] is String) {
+        message = bodyData['message'];
+      } else if (bodyData.containsKey('error') &&
+          bodyData['error'] is String) {
+        message = bodyData['error'];
+      }
+      if (bodyData.containsKey('errors')) {
+        errors = bodyData['errors'];
+      }
+    }
+
+    throw ApiException(
+      statusCode: statusCode,
+      message: message,
+      errors: errors,
+    );
+  }
+
+  Future<dynamic> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    final uri = _buildUri(path, queryParameters);
+    final response = await _client.get(
+      uri,
+      headers: _buildHeaders(headers),
+    );
+    return _processResponse(response);
+  }
+
+  Future<dynamic> post(
+    String path, {
+    dynamic body,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    final uri = _buildUri(path, queryParameters);
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final response = await _client.post(
+      uri,
+      headers: _buildHeaders(headers),
+      body: encodedBody,
+    );
+    return _processResponse(response);
+  }
+
+  Future<dynamic> put(
+    String path, {
+    dynamic body,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    final uri = _buildUri(path, queryParameters);
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final response = await _client.put(
+      uri,
+      headers: _buildHeaders(headers),
+      body: encodedBody,
+    );
+    return _processResponse(response);
+  }
+
+  Future<dynamic> delete(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    final uri = _buildUri(path, queryParameters);
+    final response = await _client.delete(
+      uri,
+      headers: _buildHeaders(headers),
+    );
+    return _processResponse(response);
+  }
+
+  Future<dynamic> postMultipart(
+    String path, {
+    required Map<String, String> fields,
+    List<http.MultipartFile>? files,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    final uri = _buildUri(path, queryParameters);
+    final request = http.MultipartRequest('POST', uri);
+    final defaultHeaders = _buildHeaders(headers);
+    defaultHeaders.remove('Content-Type');
+    request.headers.addAll(defaultHeaders);
+    request.fields.addAll(fields);
+    if (files != null) {
+      request.files.addAll(files);
+    }
+    final streamedResponse = await _client.send(request);
+    final response = await http.Response.fromStream(streamedResponse);
+    return _processResponse(response);
+  }
+}
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  return ApiClient();
+});
