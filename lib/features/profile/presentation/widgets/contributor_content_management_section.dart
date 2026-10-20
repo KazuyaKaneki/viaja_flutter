@@ -69,7 +69,7 @@ class ContributorContentManagementSection extends StatelessWidget {
                 iconColor: AppColors.successGreenDark,
                 iconBgColor: AppColors.successGreenPastel,
                 title: 'Event & Ekspedisi Jelajah',
-                subtitle: 'Kelola Jadwal & Kuota Peserta',
+                subtitle: 'Kelola Babak, Clue & Hadiah Event',
                 badgeText: '$activeEventsCount Berlangsung',
                 badgeColor: AppColors.successGreenPastel,
                 badgeTextColor: AppColors.successGreenText,

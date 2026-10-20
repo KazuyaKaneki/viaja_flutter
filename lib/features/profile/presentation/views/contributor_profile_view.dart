@@ -8,6 +8,7 @@ import 'package:viaja_app/features/profile/presentation/view_models/contributor_
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/badges_list_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/change_password_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_add_mission_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_destinations_view.dart';
@@ -60,13 +61,37 @@ class ContributorProfileView extends ConsumerWidget {
             color: AppColors.cardWhite,
           ),
         ),
-        actions: const [
+        actions: [
           Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Icon(
-              Icons.person_pin_rounded,
-              color: AppColors.cardWhite,
-              size: 26,
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: InkWell(
+                onTap: () {
+                  _showInfoSheet(
+                    context,
+                    title: 'Kontributor Terverifikasi',
+                    emoji: '⭐',
+                    badge: 'ELITE GUIDE',
+                    badgeColor: AppColors.rewardAmberDark,
+                    description:
+                        'Anda terdaftar sebagai Kontributor Resmi Viaja! dengan akses penuh ke manajemen rute, ekspedisi, dan kurasi misi.',
+                  );
+                },
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.cardWhite.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.workspace_premium_rounded,
+                    color: AppColors.rewardAmber,
+                    size: 20,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -76,6 +101,19 @@ class ContributorProfileView extends ConsumerWidget {
           children: [
             ProfileHeaderWidget(
               profile: state.userProfile,
+              isContributor: true,
+              onLevelTap: enableInteractiveDetails
+                  ? () => ProfileLevelDetailSheet.show(
+                        context,
+                        state.userProfile,
+                      )
+                  : null,
+              onRankTap: enableInteractiveDetails
+                  ? () => RankInfoSheet.show(
+                        context,
+                        state.userProfile,
+                      )
+                  : null,
             ),
             const SizedBox(height: 16),
             Padding(
@@ -221,7 +259,7 @@ class ContributorProfileView extends ConsumerWidget {
                         context,
                         MaterialPageRoute(
                           builder: (context) =>
-                              const ContributorMyMissionsView(),
+                              const ContributorAddMissionView(),
                         ),
                       );
                     },

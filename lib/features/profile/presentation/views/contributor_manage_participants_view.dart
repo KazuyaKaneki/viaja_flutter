@@ -4,9 +4,16 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 
 class ContributorManageParticipantsView extends ConsumerStatefulWidget {
-  const ContributorManageParticipantsView({super.key});
+  final ContributorEvent? event;
+
+  const ContributorManageParticipantsView({
+    super.key,
+    this.event,
+  });
 
   @override
   ConsumerState<ContributorManageParticipantsView> createState() =>
@@ -35,19 +42,20 @@ class _ContributorManageParticipantsViewState
           .contains(state.participantSearchQuery.toLowerCase());
     }).toList();
 
+    final activeEvent = widget.event ?? state.events.first;
+
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.cardWhite,
-            size: 28,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: ProfileBackButton(),
           ),
-          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Kelola Peserta',
@@ -62,29 +70,32 @@ class _ContributorManageParticipantsViewState
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            _buildActiveBanner(),
+            _buildActiveBanner(activeEvent),
             const SizedBox(height: 12),
-            _buildQuotaCard(),
+            _buildQuotaCard(state.participants),
             const SizedBox(height: 16),
             _buildSearchBar(viewModel),
             const SizedBox(height: 16),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: filteredParticipants.length,
-              separatorBuilder: (ctx, idx) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final participant = filteredParticipants[index];
-                return _buildParticipantItem(participant);
-              },
-            ),
+            if (filteredParticipants.isEmpty)
+              _buildEmptyState()
+            else
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: filteredParticipants.length,
+                separatorBuilder: (ctx, idx) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final participant = filteredParticipants[index];
+                  return _buildParticipantItem(participant, viewModel);
+                },
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildActiveBanner() {
+  Widget _buildActiveBanner(ContributorEvent event) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -127,18 +138,22 @@ class _ContributorManageParticipantsViewState
                   ],
                 ),
               ),
-              Text(
-                'Basecamp Kalilembu',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: AppColors.brandBluePastel,
+              Flexible(
+                child: Text(
+                  event.region,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    color: AppColors.brandBluePastel,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
-            'Mt. Prau via Kalilembu (2.565 MDPL)',
+            event.title,
             style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -154,11 +169,15 @@ class _ContributorManageParticipantsViewState
                 color: AppColors.brandBluePastel,
               ),
               const SizedBox(width: 4),
-              Text(
-                '12 - 14 Okt 2026 • Briefing: 16:30 WIB Hari Ini',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: AppColors.brandBluePastel,
+              Expanded(
+                child: Text(
+                  '${event.startDate} - ${event.endDate} • ${event.roundTitle}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.brandBluePastel,
+                  ),
                 ),
               ),
             ],
@@ -168,7 +187,7 @@ class _ContributorManageParticipantsViewState
     );
   }
 
-  Widget _buildQuotaCard() {
+  Widget _buildQuotaCard(List<ContributorParticipant> participants) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -196,7 +215,7 @@ class _ContributorManageParticipantsViewState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'STATUS KUOTA LAPANGAN',
+                'STATUS KUOTA PESERTA',
                 style: GoogleFonts.poppins(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -204,7 +223,7 @@ class _ContributorManageParticipantsViewState
                 ),
               ),
               Text(
-                '12 Peserta Terdaftar',
+                '${participants.length} Peserta Terdaftar',
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -231,7 +250,7 @@ class _ContributorManageParticipantsViewState
         onChanged: viewModel.setParticipantSearchQuery,
         style: GoogleFonts.poppins(fontSize: 12),
         decoration: InputDecoration(
-          hintText: 'Cari nama',
+          hintText: 'Cari nama peserta...',
           hintStyle: GoogleFonts.poppins(
             fontSize: 12,
             color: AppColors.slateTextLight,
@@ -248,7 +267,10 @@ class _ContributorManageParticipantsViewState
     );
   }
 
-  Widget _buildParticipantItem(ContributorParticipant participant) {
+  Widget _buildParticipantItem(
+    ContributorParticipant participant,
+    ContributorViewModel viewModel,
+  ) {
     final isMale = participant.gender == 'L';
     final initials = participant.name
         .split(' ')
@@ -256,6 +278,19 @@ class _ContributorManageParticipantsViewState
         .take(2)
         .join()
         .toUpperCase();
+
+    Color roleColor;
+    Color roleBgColor;
+    if (participant.role == 'Juara Utama') {
+      roleColor = AppColors.rewardAmberDark;
+      roleBgColor = AppColors.rewardAmberPastel;
+    } else if (participant.role == 'Pemegang Kunci') {
+      roleColor = AppColors.infoCyanDark;
+      roleBgColor = AppColors.infoCyanPastel;
+    } else {
+      roleColor = AppColors.slateTextMedium;
+      roleBgColor = AppColors.pageBackground;
+    }
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -294,12 +329,16 @@ class _ContributorManageParticipantsViewState
               children: [
                 Row(
                   children: [
-                    Text(
-                      participant.name,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                    Flexible(
+                      child: Text(
+                        participant.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -309,33 +348,164 @@ class _ContributorManageParticipantsViewState
                         vertical: 1,
                       ),
                       decoration: BoxDecoration(
-                        color: isMale
-                            ? AppColors.brandBluePastel
-                            : AppColors.socialPinkPastel,
+                        color: roleBgColor,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        participant.gender,
+                        participant.role,
                         style: GoogleFonts.poppins(
                           fontSize: 9,
                           fontWeight: FontWeight.w700,
-                          color: isMale
-                              ? AppColors.brandBlueDark
-                              : AppColors.socialPinkText,
+                          color: roleColor,
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  '${participant.code} • ${participant.tent}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.slateTextMuted,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      '${participant.code} • ${participant.tent}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '• ${participant.keysFound}/${participant.totalKeys} Kunci',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+                  ],
                 ),
               ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Keluarkan Peserta',
+            icon: const Icon(
+              Icons.person_remove_rounded,
+              color: AppColors.badgeRed,
+              size: 20,
+            ),
+            onPressed: () {
+              _confirmKickParticipant(context, participant, viewModel);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: AppColors.brandBluePastel,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.people_alt_outlined,
+              size: 28,
+              color: AppColors.brandBlue,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Tidak ada peserta',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Belum ada peserta yang cocok dengan pencarian.',
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmKickParticipant(
+    BuildContext context,
+    ContributorParticipant participant,
+    ContributorViewModel viewModel,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          'Keluarkan Peserta?',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.slateTextDark,
+          ),
+        ),
+        content: Text(
+          'Apakah Anda yakin ingin mengeluarkan "${participant.name}" dari event ini karena pelanggaran aturan?',
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            color: AppColors.slateTextMedium,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Batal',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              viewModel.kickParticipant(participant.id);
+              ProfileDialogs.showSuccess(
+                context: context,
+                title: 'Peserta Dikeluarkan',
+                message:
+                    '${participant.name} berhasil dikeluarkan dari daftar peserta event.',
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.badgeRed,
+              foregroundColor: AppColors.cardWhite,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text(
+              'Keluarkan',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

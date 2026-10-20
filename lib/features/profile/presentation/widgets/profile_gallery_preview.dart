@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -20,6 +22,29 @@ class ProfileGalleryPreview extends StatelessWidget {
     required this.onUploadTap,
     this.onPhotoTap,
   });
+
+  Widget _buildThumbnailImage(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (ctx, err, stack) => Container(
+          color: AppColors.slateDivider,
+          child: const Icon(Icons.image, color: AppColors.slateTextLight),
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => Container(
+        color: AppColors.slateDivider,
+        child: const Icon(Icons.image, color: AppColors.slateTextLight),
+      ),
+    );
+  }
 
   static const List<String> categories = [
     'Gunung & Alam',
@@ -248,15 +273,7 @@ class ProfileGalleryPreview extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              photo.imagePath,
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (ctx, err, stack) => Container(
-                color: AppColors.slateDivider,
-                child: const Icon(Icons.image, color: AppColors.slateTextLight),
-              ),
-            ),
+            _buildThumbnailImage(photo.imagePath),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

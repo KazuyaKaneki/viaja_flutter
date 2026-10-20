@@ -7,6 +7,7 @@ import 'package:viaja_app/features/profile/domain/models/contributor_models.dart
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_route_map_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_success_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
 class ContributorGpsManageView extends ConsumerStatefulWidget {
   const ContributorGpsManageView({super.key});
@@ -30,13 +31,12 @@ class _ContributorGpsManageViewState
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.cardWhite,
-            size: 28,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: ProfileBackButton(),
           ),
-          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Kelola Titik GPS & Waypoint',

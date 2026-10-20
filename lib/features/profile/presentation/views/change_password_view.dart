@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 
 class ChangePasswordView extends ConsumerStatefulWidget {
@@ -55,12 +56,11 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            size: 28,
-            color: AppColors.cardWhite,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: ProfileBackButton(),
           ),
         ),
         title: Text(

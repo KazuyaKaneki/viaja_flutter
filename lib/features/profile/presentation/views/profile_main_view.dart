@@ -59,12 +59,38 @@ class ProfileMainView extends ConsumerWidget {
             color: AppColors.cardWhite,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.share_rounded,
+              color: AppColors.cardWhite,
+              size: 22,
+            ),
+            tooltip: 'Bagikan Profil',
+            onPressed: () {
+              ProfileShareSheet.show(context, state.userProfile);
+            },
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
           children: [
             ProfileHeaderWidget(
               profile: state.userProfile,
+              onLevelTap: enableInteractiveDetails
+                  ? () => ProfileLevelDetailSheet.show(
+                        context,
+                        state.userProfile,
+                      )
+                  : null,
+              onRankTap: enableInteractiveDetails
+                  ? () => RankInfoSheet.show(
+                        context,
+                        state.userProfile,
+                      )
+                  : null,
             ),
             const SizedBox(height: 16),
             Padding(

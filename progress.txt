@@ -4,40 +4,293 @@
 COMPLETED
 
 ## Last Updated
-2026-10-19 20:41:40
+2026-10-20 11:45:17
 
 ## Current Task
-Fitur pemindahan otomatis story yang sudah dibuka/dilihat ke posisi paling kanan di modul Feeds.
+Penambahan Badge Bintang Kontributor pada Avatar dan Penghapusan Tombol Share di AppBar Profil Kontributor.
 
 ## Completed
-- Menambahkan getter `sortedStories` di `FeedsState` dan `FeedsViewModel` (`feeds_view_model.dart`) dengan ketentuan:
-  - "Your Story" (Cerita Saya / `userId == 'kamu'`) selalu berada di posisi pertama (index 0 / paling kiri).
-  - Story penjelajah yang belum dilihat (`!viewedStoryUserIds.contains(userId)`) berada di sisi kiri setelah Your Story.
-  - Story penjelajah yang sudah dilihat (`viewedStoryUserIds.contains(userId)`) otomatis berpindah ke sisi paling kanan dengan mempertahankan urutan relatif aslinya.
-- Mengintegrasikan `sortedStories` pada korsel story `_FeedStories` di `feeds_main_view.dart`.
-- Menyesuaikan `FeedStoryView` di `feed_story_view.dart` agar menerima snapshot `stories` dari `sortedStories` sehingga pemutaran cerita dan gesture swipe antar penjelajah tetap konsisten dan tidak melompat selama sesi pemutaran berlangsung.
-- Menambahkan unit test baru di `test/feeds_test.dart` untuk memvalidasi urutan story sebelum dan sesudah diputar/dilihat.
-- Memverifikasi 0 baris komentar kode dan 0 raw color literals pada seluruh file yang disentuh.
-- Memverifikasi hanya file di dalam `lib/features/feeds` (dan test feeds) yang disentuh.
+- Menambahkan Badge Bintang Kontributor pada Avatar (`ProfileHeaderWidget` - `lib/features/profile/presentation/widgets/profile_header_widget.dart`):
+  - Menambahkan parameter `isContributor` pada `ProfileHeaderWidget`.
+  - Merender badge lingkaran bintang oranye (`AppColors.rewardAmberDark`) dengan border putih (`AppColors.cardWhite`) dan ikon bintang `Icons.star_rounded` di sudut kanan bawah avatar saat profil adalah kontributor sesuai Figma `Profil.png`.
+- Menghapus Tombol Share dan Menyelaraskan Action Kanan AppBar (`ContributorProfileView` - `lib/features/profile/presentation/views/contributor_profile_view.dart`):
+  - Menghapus `IconButton` tombol share (`Icons.share_rounded`) dari AppBar kanan sesuai instruksi pengguna.
+  - Menyelaraskan icon kanan menjadi lencana kontributor dalam lingkaran pastel (`Icons.workspace_premium_rounded` dengan warna `AppColors.rewardAmber`) yang menampilkan sheet info status kontributor terverifikasi saat diklik.
+  - Memasukkan parameter `isContributor: true` ke `ProfileHeaderWidget`.
+- Menambahkan Pengujian Otomatis di `test/profile_test.dart`:
+  - Widget test untuk memverifikasi `ProfileHeaderWidget` merender ikon `Icons.star_rounded` saat `isContributor: true`.
+  - Widget test untuk memverifikasi `ContributorProfileView` merender `Icons.workspace_premium_rounded` dan tidak lagi merender `Icons.share_rounded` atau tooltip 'Bagikan Profil'.
+- Memverifikasi Kualitas & Kepatuhan Aturan:
+  - 0 komentar kode di seluruh file yang disentuh (`Comments: 0`).
+  - 0 raw color literals (`RawColors: 0`, 100% semantik `AppColors`).
+  - Keseimbangan kurung 100% sempurna (0, 0, 0).
+  - 100% Flutter/Dart murni tanpa mengubah PATH atau file di luar modul profil dan test.
 
 ## In Progress
-- Selesai. Menunggu instruksi selanjutnya dari pengguna.
+- Selesai.
 
 ## Remaining
-- Sesuai instruksi dan fitur modul Feeds berikutnya.
+- Menunggu arahan atau umpan balik berikutnya dari pengguna.
 
 ## Decisions
-- "Your Story" selalu dipertahankan di index 0 (paling kiri) agar akses pengguna terhadap cerita aktifnya atau penambahan cerita baru selalu cepat dan stabil.
-- Urutan relatif story yang sudah dilihat tetap dipertahankan pada kelompok paling kanan.
-- `FeedStoryView` men-snapshot urutan cerita saat dibuka agar transisi next/previous story tidak bergeser di tengah-tengah pemutaran ketika story penjelajah saat ini ditandai sebagai `viewed`.
+- Tombol share di AppBar Profil Kontributor dihapus sesuai permintaan pengguna dan keselarasan dengan Figma `Profil.png`.
+- Avatar kontributor kini memiliki badge bintang oranye di pojok kanan bawah.
+- Tanpa mengubah konfigurasi PATH sistem.
 
 ## Issues / Blockers
 - Tidak ada.
 
 ## Next Step
-Menunggu arahan/feedback berikutnya dari pengguna.
+Menunggu instruksi lanjutan dari pengguna.
 
 ## Progress History
+
+### 2026-10-20 11:45:17
+- Menambahkan badge bintang kontributor pada avatar di `ProfileHeaderWidget` (`profile_header_widget.dart`).
+- Menghapus tombol icon share di AppBar `ContributorProfileView` dan menyelaraskan icon sertifikasi lencana kanan (`contributor_profile_view.dart`).
+- Menambahkan 2 widget test verifikasi di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode, 0 raw color literals, dan bracket seimbang.
+[2026-10-20 11:45:17] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-20 11:25:36
+- Menghapus bar "Ekspedisi Aktif" dari `ProfileStatsCard` (`profile_stats_card.dart`).
+- Menghapus kartu "Reputasi Kurator +150 XP" dari Langkah 1 `ContributorDestinationFormView` (`contributor_destination_form_view.dart`).
+- Menambahkan 2 widget test verifikasi di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode, 0 raw color literals, dan parsing kurung 100% seimbang.
+[2026-10-20 11:25:36] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-20 09:28:45
+- Menghapus seksi Keuntungan Level di `profile_info_sheets.dart`.
+- Menyelaraskan form dan alur `ContributorEditScheduleView` dengan event jelajah dan data dinamis.
+- Menyelaraskan event dan peserta di `ContributorRepository` dengan data Modul Event (Kawah Ijen, Ranu Kumbolo, Candi Borobudur, Jersey Real Madrid, Nadira Putri, Dimas Arga, dll.).
+- Menghubungkan navigasi `ContributorMyEventsView` (meneruskan `event`, opsi Lihat Tampilan Event).
+- Menyelaraskan banner `ContributorManageParticipantsView`.
+- Memperbarui pengujian di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode, 0 raw color literals, dan bracket seimbang.
+[2026-10-20 09:28:45] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-20 07:48:00
+- Menyesuaikan `ContributorManageParticipantsView`: menghapus tombol check-in/hadir, menambahkan aksi keluarkan/ban peserta dengan icon `Icons.person_remove_rounded`, dialog konfirmasi, dan `ProfileDialogs.showSuccess`.
+- Menyederhanakan seluruh header AppBar modul Profil Kontributor menjadi judul satu baris (menghapus subtitle di `ContributorMyEventsView`, `ContributorEditScheduleView`, dan `ContributorMyMissionsView`).
+- Menambahkan method `kickParticipant` di `ContributorRepository` dan `ContributorViewModel`.
+- Memperbarui widget & unit tests di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode dan 0 raw color literals.
+[2026-10-20 07:48:00] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-20 07:22:53
+- Menyelaraskan kartu event di `ContributorMyEventsView` dengan modul event: badge babak, destinasi kunci, grand prize & bonus XP, total peserta dinamis, tombol klasemen & pratinjau hadiah, serta menu 3-titik hapus event.
+- Memperbarui `ContributorManageParticipantsView`: kuota dinamis, peran peserta event (Juara Utama, Pemegang Kunci, Partisipan), progres kunci, dan tombol interaktif check-in/hadir.
+- Menghubungkan simpan jadwal di `ContributorEditScheduleView` ke `updateEventSchedule` dan `ProfileDialogs.showSuccess`.
+- Memperbaiki `ContributorMyDestinationsView`: mengganti SnackBar merah dengan `ProfileDialogs.showSuccess` dan mendinamiskan filter tabs & metrics grid.
+- Menambahkan FAB `+ Tambah Misi` dan dialog foto bukti di `ContributorMyMissionsView`.
+- Mengganti teks tombol `'Continue'` menjadi `'Lanjutkan'` di `ContributorSuccessSheet`.
+- Menambahkan method `deleteEvent` dan `toggleParticipantCheckIn` di repositori dan view model.
+- Menambahkan 4 pengujian unit & widget baru di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode, 0 raw color literals, dan parsing kurung 100% seimbang pada 11 berkas.
+[2026-10-20 07:22:53] Remove all code comments — COMPLETED
+Files modified: 11
+Comments removed: 0
+
+### 2026-10-20 06:27:25
+- Menghapus Langkah 3 dari `ContributorDestinationFormView`, menjadikan alur 2 langkah (Langkah 1: Detail Destinasi, Langkah 2: Peta GPS & Kirim Kurasi).
+- Membersihkan controller `_basecampController`, `_phoneController`, `_selectedRegulations`, `_selectedGears`, serta method `_buildStep3Content`.
+- Membuat halaman `ProfileFeedActivityView` di `lib/features/profile/presentation/views/profile_feed_activity_view.dart` lengkap dengan Search Bar real-time dan tab selector untuk Riwayat Suka, Simpan, dan Postingan Saya.
+- Menghubungkan navigasi di `ProfileFeedSection` ke halaman baru dan membersihkan method modal sheet lama.
+- Memperbarui dan menambahkan test widget di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode, 0 raw color literals, dan parsing kurung 100% seimbang.
+[2026-10-20 06:27:25] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-20 06:11:31
+- Memperbaiki outline kartu POI Pos 2 pada `ContributorDestinationFormView` Langkah 2 agar border tebal hanya tampil pada POI yang sedang dipilih (`_selectedPoiIndex == index`).
+- Menyesuaikan form Langkah 1 Destinasi Saya dengan struktur Detail Destinasi:
+  - Seksi `Informasi Utama Kunjungan`: Estimasi Akses, Jam Buka / Operasional, Biaya / Tiket Masuk, Panduan Akses & Rute Masuk, dan Tingkat Aksesibilitas.
+  - Seksi `Deskripsi & Daya Tarik Destinasi` (`_storyController`).
+  - Seksi `Fasilitas Destinasi` (6 checkbox fasilitas umum wisata).
+  - Mengupdate model `ContributorDestination` dan pengiriman data pada tombol submit.
+- Mengganti `'Kategori Trekking'` menjadi `'Kategori Destinasi'` dengan 4 pilihan kategori: `Gunung & Alam`, `Wisata Budaya`, `Bahari`, `Kuliner`.
+- Menambahkan test unit & widget di `test/profile_test.dart`.
+- Memverifikasi 0 baris komentar kode, 0 raw color literals, dan parsing kurung 100% seimbang.
+[2026-10-20 06:11:31] Remove all code comments — COMPLETED
+Files modified: 4
+Comments removed: 0
+
+### 2026-10-20 05:41:45
+- Memperbaiki gambar destinasi Gunung Prau yang kosong dengan foto pemandangan pegunungan beresolusi tinggi `assets/images/mountain-welcome.png`.
+- Menambahkan destinasi Pantai Pink dan Kota Lama Semarang ke `_destinationCatalog`.
+- Mengeliminasi error `BOTTOM OVERFLOWED BY 3.3 PIXELS` pada `_showAddDestinationSheet` dengan `isScrollControlled: true`, tinggi responsif `0.55 * screenHeight`, dan `Expanded(child: ListView.separated(...))`.
+- Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-20 05:41:45] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+- Memperbaiki sintaksis kurung penutup `showModalBottomSheet` pada `_showCoverSourceSheet` dan `Row` pada `_buildSection1` di `ContributorEventFormView`.
+- Memverifikasi keseimbangan parsing token kurung/bracket/brace secara utuh (100% balanced).
+- Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-20 01:11:22] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-20 01:07:12
+- Menyederhanakan formulir `ContributorEventFormView`:
+  - Menghapus subtitle header "Lengkapi Detail Perjalanan & Publikasikan".
+  - Menghapus pilihan kategori event di Bagian 1 beserta fungsi dan controller terkait.
+  - Mendukung jumlah destinasi dinamis (1, 2, 3, 4, dst.) dengan tombol "+ Tambah Destinasi Event" dan tombol hapus pos destinasi.
+  - Menghapus seksi 5 Jadwal & Meeting Point.
+  - Menyelaraskan popup sukses menggunakan `ProfileDialogs.showSuccess` dengan tombol "Lanjutkan" yang kembali ke Profil Kontributor.
+- Memperbarui widget test di `test/profile_test.dart`.
+- Memverifikasi 0 baris komentar kode dan 0 raw color literals.
+[2026-10-20 01:07:12] Remove all code comments — COMPLETED
+Files modified: 2
+Comments removed: 0
+
+### 2026-10-20 00:52:00
+- Menghilangkan tanda plus ganda pada tombol `Terbitkan Misi Baru` di `ContributorAddMissionView`.
+- Mengganti modal sukses menjadi `ProfileDialogs.showSuccess` dengan tombol `Lanjutkan` dan mengembalikan alur navigasi langsung ke `ContributorProfileView`.
+- Mengimplementasikan pembuatan badge kustom sendiri (upload desain foto via kamera/galeri, input nama badge, live preview, dan field `customBadgeIconPath` di `ContributorMissionVerification`).
+- Menyelaraskan teks seluruh antarmuka 100% konsisten dalam Bahasa Indonesia.
+- Memperbarui test widget di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode dan 0 raw color literals.
+[2026-10-20 00:52:00] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+## Progress History
+
+### 2026-10-20 00:33:45
+- Memperbaiki penukaran titik koordinat GPS (`movePoiUp` & `movePoiDown`) dengan list mutable di `ContributorRepository` dan sinkronisasi `_selectedPoiIndex` di `ContributorDestinationFormView`.
+- Menyelaraskan ukuran 3 kartu Aksi Cepat Kontributor di `ContributorCreatorSection` dengan judul `+ Misi` dan `IntrinsicHeight`.
+- Menghapus chip title `ELITE GUIDE` di `ContributorMyDestinationsView` dan menampilkan level murni di `ProfileHeaderWidget`.
+- Menghapus subtitle header, membatasi 3 destinasi + tombol "Lihat Semua", dan mengintegrasikan katalog Badge resmi di `ContributorAddMissionView`.
+- Menambahkan test unit & widget di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode dan 0 raw color literals.
+[2026-10-20 00:33:45] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-20 00:17:30
+- Mengubah tombol kreator menjadi 'Tambahkan Misi' di `contributor_creator_section.dart`.
+- Mengembangkan halaman `ContributorAddMissionView` di `lib/features/profile/presentation/views/contributor_add_mission_view.dart`:
+  - Pemilihan destinasi milik kontributor (Langkah 1).
+  - Formulir spesifikasi misi, reward XP presets, lencana preset, metode verifikasi (Langkah 2).
+  - Pratinjau live kartu tantangan misi dan integrasi `ContributorSuccessSheet`.
+- Menambahkan method `addMission` pada `ContributorRepository` dan `ContributorViewModel`.
+- Menghubungkan navigasi pada `ContributorProfileView`.
+- Menambahkan 2 pengujian widget baru di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode dan 0 raw color literals.
+[2026-10-20 00:17:30] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-20 00:06:01
+- Menyempurnakan interaktivitas peta rute pemetaan GPS (`ContributorRouteMapWidget`):
+  - Pengalihan layer citra satelit nyata (ArcGIS World Imagery) vs OpenStreetMap.
+  - Mode Draw tap interaktif untuk penambahan titik koordinat otomatis.
+  - Tombol GPS recenter zoom 13.5 dan tombol Fullscreen modal map.
+  - Interaksi pemilihan titik pos pada kartu dan marker peta.
+  - Tombol hapus titik koordinat dan integrasi `deletePoi`.
+- Menyelaraskan Formulir Pembuatan Event Baru (`ContributorEventFormView`) dengan Modul Event:
+  - Menambahkan 3 slot destinasi kunci lengkap dengan kode rahasia pos dan editor 3 clue landmark.
+  - Menambahkan pengaturan Grand Prize (nama, subjudul, badge) dan kuota pemenang.
+  - Menambahkan pembagian bonus XP berjenjang (Juara +500 XP, Kunci +300 XP, Partisipan +100 XP).
+  - Menambahkan FilterChip ketentuan event bawaan.
+- Menambahkan model `ContributorEventDestination` dan memperluas model `ContributorEvent`.
+- Menambahkan 2 pengujian widget di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode dan 0 raw color literals.
+[2026-10-20 00:06:01] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
+
+### 2026-10-19 23:41:00
+- Memperbaiki kesalahan sintaksis tanda kurung penutup dan titik koma (missing `);`) pada deklarasi controller `_itineraryController` di `lib/features/profile/presentation/views/contributor_event_form_view.dart` baris 40.
+- Memverifikasi 0 komentar kode dan 0 raw color literals pada seluruh berkas.
+[2026-10-19 23:41:00] Remove all code comments — COMPLETED
+Files modified: 1
+Comments removed: 0
+
+### 2026-10-19 23:37:05
+- Mengintegrasikan akses upload foto (Kamera & Galeri via `ImagePicker`) pada Modul Profil Kontributor:
+  - `contributor_event_form_view.dart`: Upload cover banner event dengan pratinjau 16:9, opsi ganti/hapus cover, dan payload binding.
+  - `contributor_destination_form_view.dart`: Upload foto spot rute via Kamera/Galeri dan pratinjau thumbnail.
+  - `contributor_my_events_view.dart`: Render adaptif `Image.file` / `Image.asset`.
+- Menyinkronkan foto profil dinamis pada halaman Destinasi Kontributor:
+  - `contributor_my_destinations_view.dart`: Mengikat avatar dan info user ke `ref.watch(profileViewModelProvider).userProfile`.
+  - Memastikan tidak ada teks path berkas fisik yang terbuka di antarmuka pengguna.
+- Menambahkan 2 pengujian widget di `test/profile_test.dart`.
+- Memverifikasi 0 komentar kode dan 0 raw color literals.
+[2026-10-19 23:37:05] Remove all code comments — COMPLETED
+Files modified: 5
+Comments removed: 0
+
+### 2026-10-19 23:12:30
+- Merevisi seluruh tombol back pada modul Profile dan Feeds menjadi bentuk squircle (38x38 dp, radius 10, latar `AppColors.cardWhite`, chevron `AppColors.brandBlue` 26 dp) sesuai Figma `docs/figma/Modul akun/Pengikut.png`:
+  - Membuat `ProfileBackButton` dan `FeedBackButton`.
+  - Mengganti tombol back pada 13 halaman modul Profile dan 6 halaman modul Feeds.
+  - Mengatur `leadingWidth: 56` dan padding horizontal untuk penataan proporsional di AppBar.
+- Mengimplementasikan sinkronisasi foto profil pengguna ke modul Feeds:
+  - `feed_models.dart`: Menambahkan `copyWith` pada model `FeedUser`, `FeedStory`, `FeedComment`.
+  - `feed_avatar.dart`: Mendukung foto fisik perangkat melalui `Image.file`.
+  - `feeds_view_model.dart`: Mendengarkan perubahan `profileViewModelProvider` dan menyinkronkan foto profil pengguna pada story, user list, postingan, dan komentar.
+  - `feed_create_post_view.dart`: Mengikat pratinjau pembuat postingan ke profil reaktif.
+- Menambahkan 3 pengujian widget dan unit test di `test/profile_test.dart` dan `test/feeds_test.dart`.
+- Memverifikasi 0 komentar kode dan 0 raw color literals.
+[2026-10-19 23:12:30] Remove all code comments — COMPLETED
+Files modified: 24
+Comments removed: 0
+
+### 2026-10-19 22:30:45
+- Menambahkan identitas penjelajah (avatar mini, nama akun, handle @username) pada kartu Riwayat Suka dan Riwayat Simpan:
+  - `profile_feed_section.dart`: Menambahkan parameter `showAuthor: true`, helper `_buildAvatarImage` dan `_buildThumbnailImage`, serta baris profil author di atas judul postingan.
+  - `test/profile_test.dart`: Memperbarui test untuk memvalidasi penampilan nama akun dan handle penjelajah.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh file yang diubah.
+[2026-10-19 22:30:45] Remove all code comments — COMPLETED
+Files modified: 2
+Comments removed: 0
+
+### 2026-10-19 22:15:00
+- Memperbaiki desain chip level pada header profil dan edit profil agar berbentuk pill chip kompak di tengah:
+  - `profile_header_widget.dart`: Menggunakan `Center(...)` dengan `Row(mainAxisSize: MainAxisSize.min)` dan padding horizontal 12, menghilangkan efek melar full-width.
+  - `profile_edit_view.dart`: Menggunakan `Center(...)` dengan pembungkusan pas (*hug-content*).
+  - `test/profile_test.dart`: Menambahkan verifikasi batas lebar chip kompak (`< 250.0`).
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh file yang diubah.
+[2026-10-19 22:15:00] Remove all code comments — COMPLETED
+Files modified: 3
+Comments removed: 0
+
+### 2026-10-19 22:08:15
+- Menghapus seluruh title/gelar penjelajah ("Penjelajah Sejati", `rankBadge`, dan `user.title`) di modul Profile dan Feeds:
+  - `profile_header_widget.dart`: Menghapus chip gelar `profile.rankBadge`.
+  - `profile_edit_view.dart`: Menghapus chip gelar `profile.rankBadge`.
+  - `feed_other_user_profile_view.dart`: Menghapus chip `profile.rankBadge`.
+  - `profile_info_sheets.dart`: Menghapus baris teks dan pill `profile.rankBadge`.
+  - `user_detail_sheet.dart`: Menghapus chip `user.title`.
+  - `test/profile_test.dart`: Memperbarui pengujian untuk memverifikasi `findsNothing` pada title dan rendering mandiri level chip.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh file yang diubah.
+[2026-10-19 22:08:15] Remove all code comments — COMPLETED
+Files modified: 6
+Comments removed: 0
+
+### 2026-10-19 21:58:15
+- Menyelesaikan 4 perbaikan visual dan interaksi profil berdasarkan tangkapan layar pengguna:
+  - Foto 1: Penyelarasan tinggi chip level & gelar (26dp) tanpa ikon pada gelar di `profile_header_widget.dart` dan `profile_edit_view.dart`.
+  - Foto 2: Penghapusan ikon chevron `>` pada Riwayat Suka & Simpan di `profile_feed_section.dart`.
+  - Foto 3: Kartu Ambil Kamera dan Pilih dari Galeri memiliki dimensi simetris (106dp) dan terhubung langsung ke kamera/galeri fisik di `photo_upload_sheet.dart`.
+  - Foto 3: Memperbaiki bug avatar siluet kosong di `gallery_view.dart` saat pengguna memakai foto custom perangkat.
+  - Memperbarui thumbnail lokal di `profile_gallery_preview.dart` dan `photo_detail_sheet.dart`.
+  - Menambahkan 4 pengujian widget baru di `test/profile_test.dart`.
+  - Memverifikasi 0 baris komentar kode dan 0 raw color literals di seluruh modul Profile.
+  - Menghapus skrip non-Dart sesuai instruksi pengguna ("only dart, jangan ada bahasa lain !!").
+[2026-10-19 21:58:15] Remove all code comments — COMPLETED
+Files modified: 7
+Comments removed: 0
 
 ### 2026-10-19 20:41:40
 - Mengimplementasikan pemindahan otomatis story yang sudah dibuka ke posisi paling kanan di modul Feeds:

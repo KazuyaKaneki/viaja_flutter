@@ -6,6 +6,7 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
@@ -252,23 +253,7 @@ class _NotificationHeader extends StatelessWidget {
             ),
             Align(
               alignment: Alignment.centerLeft,
-              child: Material(
-                color: AppColors.cardWhite,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: onBack,
-                  customBorder: const CircleBorder(),
-                  child: const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(
-                      Icons.arrow_back_rounded,
-                      color: AppColors.navyDarkText,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
+              child: FeedBackButton(onPressed: onBack),
             ),
             Align(
               alignment: Alignment.centerRight,

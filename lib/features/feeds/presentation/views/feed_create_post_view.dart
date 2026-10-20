@@ -6,8 +6,10 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 class FeedCreatePostView extends ConsumerStatefulWidget {
   final String? initialDestinationName;
@@ -1240,25 +1242,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 color: AppColors.cardWhite,
               ),
             ),
-            Align(
+            const Align(
               alignment: Alignment.centerLeft,
-              child: Material(
-                color: AppColors.cardWhite,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  customBorder: const CircleBorder(),
-                  child: const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(
-                      Icons.arrow_back_rounded,
-                      color: AppColors.navyDarkText,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
+              child: FeedBackButton(),
             ),
           ],
         ),
@@ -1267,6 +1253,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   Widget _buildUserCard() {
+    final profile = ref.watch(profileViewModelProvider).userProfile;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1290,7 +1278,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               InkWell(
                 onTap: () => _showInfoDialog(
                   'Profil Penjelajah',
-                  'Kamu sedang membuat postingan sebagai ArkansasPP (Level 14). Postingan ini akan tampil di linimasa penjelajah.',
+                  'Kamu sedang membuat postingan sebagai ${profile.name} (Level ${profile.level}). Postingan ini akan tampil di linimasa penjelajah.',
                   Icons.person_rounded,
                   AppColors.brandBlue,
                 ),
@@ -1298,8 +1286,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const FeedAvatar(
-                      imagePath: 'assets/images/feeds/avatar_user.png',
+                    FeedAvatar(
+                      imagePath: profile.avatarPath,
                       size: 44,
                     ),
                     Positioned(
@@ -1315,7 +1303,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          'Lv.14',
+                          'Lv.${profile.level}',
                           style: GoogleFonts.poppins(
                             fontSize: 8,
                             fontWeight: FontWeight.w800,
@@ -1335,7 +1323,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     Row(
                       children: [
                         Text(
-                          'ArkansasPP',
+                          profile.name,
                           style: GoogleFonts.poppins(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,

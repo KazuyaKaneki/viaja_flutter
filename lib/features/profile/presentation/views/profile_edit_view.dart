@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 
 class ProfileEditView extends ConsumerStatefulWidget {
@@ -20,6 +24,8 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   late final TextEditingController _phoneController;
   String _selectedDomicile = 'Kota Semarang';
   late bool _isContributor;
+  String? _newAvatarPath;
+  String? _newCoverPath;
 
   final List<String> _domicileOptions = const [
     'Kota Semarang',
@@ -30,6 +36,174 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     'Kota Bandung',
     'DKI Jakarta',
   ];
+
+  Widget _buildCoverImage(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => Container(
+          color: AppColors.brandBlue,
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      errorBuilder: (ctx, err, stack) => Container(
+        color: AppColors.brandBlue,
+      ),
+    );
+  }
+
+  Widget _buildAvatarImage(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => const Icon(
+          Icons.person,
+          size: 50,
+          color: AppColors.brandBlue,
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      errorBuilder: (ctx, err, stack) => const Icon(
+        Icons.person,
+        size: 50,
+        color: AppColors.brandBlue,
+      ),
+    );
+  }
+
+  Future<void> _pickImage({required bool isAvatar}) async {
+    final picker = ImagePicker();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.slateDivider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                isAvatar ? 'Ubah Foto Profil' : 'Ubah Foto Sampul',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navyDarkText,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera_rounded,
+                    color: AppColors.brandBlue,
+                    size: 20,
+                  ),
+                ),
+                title: Text(
+                  'Ambil dari Kamera',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navyDarkText,
+                  ),
+                ),
+                subtitle: Text(
+                  'Gunakan kamera untuk mengambil foto baru',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppColors.successGreenPastel,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.photo_library_rounded,
+                    color: AppColors.successGreen,
+                    size: 20,
+                  ),
+                ),
+                title: Text(
+                  'Pilih dari Galeri',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navyDarkText,
+                  ),
+                ),
+                subtitle: Text(
+                  'Pilih foto dari penyimpanan perangkat Anda',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    try {
+      final XFile? file = await picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (file != null && mounted) {
+        setState(() {
+          if (isAvatar) {
+            _newAvatarPath = file.path;
+          } else {
+            _newCoverPath = file.path;
+          }
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   void initState() {
@@ -59,18 +233,20 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     final state = ref.watch(profileViewModelProvider);
     final profile = state.userProfile;
 
+    final currentCoverPath = _newCoverPath ?? profile.coverPath;
+    final currentAvatarPath = _newAvatarPath ?? profile.avatarPath;
+
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            size: 28,
-            color: AppColors.cardWhite,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: ProfileBackButton(),
           ),
         ),
         title: Text(
@@ -94,45 +270,77 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   SizedBox(
                     height: 120,
                     width: double.infinity,
-                    child: Image.asset(
-                      profile.coverPath,
-                      fit: BoxFit.cover,
-                      errorBuilder: (ctx, err, stack) => Container(
-                        color: AppColors.brandBlue,
+                    child: _buildCoverImage(currentCoverPath),
+                  ),
+                  Positioned(
+                    top: 10,
+                    right: 12,
+                    child: Material(
+                      color: AppColors.cardWhite.withValues(alpha: 0.9),
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => _pickImage(isAvatar: false),
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.camera_alt_rounded,
+                            size: 18,
+                            color: AppColors.brandBlueDark,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   Positioned(
                     top: 60,
-                    child: Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.cardWhite,
-                        border: Border.all(
-                          color: AppColors.brandBlue,
-                          width: 4,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.shadowMedium,
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
+                    child: Stack(
+                      children: [
+                        Container(
+                          width: 120,
+                          height: 120,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.cardWhite,
+                            border: Border.all(
+                              color: AppColors.brandBlue,
+                              width: 4,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: AppColors.shadowMedium,
+                                blurRadius: 10,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          profile.avatarPath,
-                          fit: BoxFit.cover,
-                          errorBuilder: (ctx, err, stack) => const Icon(
-                            Icons.person,
-                            size: 50,
+                          child: ClipOval(
+                            child: _buildAvatarImage(currentAvatarPath),
+                          ),
+                        ),
+                        Positioned(
+                          right: 2,
+                          bottom: 2,
+                          child: Material(
                             color: AppColors.brandBlue,
+                            shape: const CircleBorder(),
+                            elevation: 3,
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => _pickImage(isAvatar: true),
+                              child: const Padding(
+                                padding: EdgeInsets.all(7),
+                                child: Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 16,
+                                  color: AppColors.cardWhite,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ],
@@ -156,56 +364,35 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
               ),
             ),
             const SizedBox(height: 10),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.brandBluePastel,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.explore,
-                        size: 12,
+            Center(
+              child: Container(
+                height: 26,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.brandBluePastel,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.brandBluePastel),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.explore,
+                      size: 12,
+                      color: AppColors.brandBlueDark,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      profile.levelTitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.brandBlueDark,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        profile.levelTitle,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlueDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppColors.rewardAmberBorder),
-                  ),
-                  child: Text(
-                    profile.rankBadge,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.rewardAmberDark,
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 20),
             Padding(
@@ -436,6 +623,8 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                   phone: _phoneController.text.trim(),
                                   domicile: _selectedDomicile,
                                   isContributor: _isContributor,
+                                  avatarPath: _newAvatarPath ?? profile.avatarPath,
+                                  coverPath: _newCoverPath ?? profile.coverPath,
                                 );
                                 final success = await ref
                                     .read(profileViewModelProvider.notifier)

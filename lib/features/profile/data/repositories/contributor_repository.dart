@@ -58,17 +58,57 @@ class ContributorRepository {
   final List<ContributorEvent> _events = [
     const ContributorEvent(
       id: 'event-1',
-      title: 'Open Trip Ekspedisi Sunrise Borobudur 2D1N',
-      type: ContributorEventType.openTrip,
+      title: 'Berburu Cahaya Timur',
+      type: ContributorEventType.expedition,
       status: ContributorEventStatus.active,
-      startDate: '12 Okt 2026',
-      endDate: '14 Okt 2026',
-      meetingPoint: 'Stasiun Tugu Yogyakarta',
-      region: 'Magelang, Jawa Tengah',
+      startDate: '10 Okt 2026',
+      endDate: '24 Okt 2026',
+      meetingPoint: 'Basecamp Eksplorasi Timur',
+      region: 'Jawa Timur & Jawa Tengah',
       imagePath: 'assets/images/destination_borobudur.png',
-      participantsCount: 12,
-      maxParticipants: 20,
-      briefingTime: '16:30 WIB Hari Ini',
+      participantsCount: 128,
+      maxParticipants: 150,
+      briefingTime: '10 Okt 2026 • 08:00 WIB',
+      roundTitle: 'JEJAK NUSANTARA · BABAK 01',
+      subtitle: 'Pilih lokasi, baca petunjuk, lalu temukan kodenya.',
+      grandPrizeTitle: 'Jersey Real Madrid',
+      grandPrizeSubtitle: 'Original Official Match Edition',
+      grandPrizeBadge: 'GRAND PRIZE',
+      bonusXpWinner: 500,
+      bonusXpKeyHolder: 300,
+      bonusXpParticipant: 100,
+      destinations: [
+        ContributorEventDestination(
+          id: 'kawah_ijen',
+          name: 'Kawah Ijen',
+          region: 'Banyuwangi, Jawa Timur',
+          imagePath: 'assets/images/search/kawah_ijen_hd.jpg',
+          secretCode: 'IJEN01',
+          clueLandmark: 'Plang kayu tua elevasi 2.386 mdpl di bibir barat kaldera.',
+          clueQrPosition: 'Tersembunyi di balik tiang penyangga batu belerang sisi utara.',
+          clueBestTime: 'Pukul 03.00 - 05.00 WIB sebelum asap belerang tebal menutup jalur.',
+        ),
+        ContributorEventDestination(
+          id: 'ranu_kumbolo',
+          name: 'Ranu Kumbolo',
+          region: 'TN Bromo Tengger Semeru, Jawa Timur',
+          imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
+          secretCode: 'RANU02',
+          clueLandmark: 'Dermaga kayu kecil di tepi danau dekat pos savanna.',
+          clueQrPosition: 'Di balik tiang plang informasi batas konservasi air danau.',
+          clueBestTime: 'Pukul 05.30 - 06.30 WIB saat matahari muncul di celah bukit.',
+        ),
+        ContributorEventDestination(
+          id: 'candi_borobudur',
+          name: 'Candi Borobudur',
+          region: 'Magelang, Jawa Tengah',
+          imagePath: 'assets/images/search/borobudur_hd.jpg',
+          secretCode: 'BORO03',
+          clueLandmark: 'Plat relief Karmawibhangga di lorong lantai dasar sisi tenggara.',
+          clueQrPosition: 'Tersembunyi di dekat batu penanda zona inti candi.',
+          clueBestTime: 'Pukul 06.00 - 08.00 WIB saat gerbang sunrise tour dibuka.',
+        ),
+      ],
     ),
     const ContributorEvent(
       id: 'event-2',
@@ -83,6 +123,36 @@ class ContributorRepository {
       participantsCount: 18,
       maxParticipants: 20,
       briefingTime: 'Briefing Besok Pagi',
+      roundTitle: 'EKSPEDISI AIR TERJUN · BABAK 02',
+      subtitle: 'Telusuri lereng Gunung Ungaran dan temukan 2 kunci pos.',
+      grandPrizeTitle: 'Carrier Petualang 60L',
+      grandPrizeSubtitle: 'Viaja Outdoor Series Exclusive',
+      grandPrizeBadge: 'GRAND PRIZE',
+      bonusXpWinner: 500,
+      bonusXpKeyHolder: 300,
+      bonusXpParticipant: 100,
+      destinations: [
+        ContributorEventDestination(
+          id: 'ed-4',
+          name: 'Curug Lawe Ungaran',
+          region: 'Semarang, Jawa Tengah',
+          imagePath: 'assets/images/destination_curug_lawe.png',
+          secretCode: 'LAWE-KEY-01',
+          clueLandmark: 'Jembatan Romantis & Tebing Curug',
+          clueQrPosition: 'Papan Peringatan Curug',
+          clueBestTime: '08:00 - 12:00 WIB',
+        ),
+        ContributorEventDestination(
+          id: 'ed-5',
+          name: 'Curug Benowo',
+          region: 'Semarang, Jawa Tengah',
+          imagePath: 'assets/images/curuglawe.jpg',
+          secretCode: 'BENO-KEY-02',
+          clueLandmark: 'Jalur Pipa Air & Batu Berlumut',
+          clueQrPosition: 'Pos Peristirahatan 2',
+          clueBestTime: '10:00 - 14:00 WIB',
+        ),
+      ],
     ),
   ];
 
@@ -144,46 +214,99 @@ class ContributorRepository {
     ),
   ];
 
-  final List<ContributorParticipant> _participants = const [
-    ContributorParticipant(
+  final List<ContributorParticipant> _participants = [
+    const ContributorParticipant(
       id: 'p-1',
-      name: 'Bima Aditya Pratama',
-      code: '#PRU-001',
-      gender: 'L',
-      tent: 'Tenda Reguler 1',
+      name: 'Nadira Putri',
+      code: '#EXP-001',
+      gender: 'P',
+      tent: 'Pos Kawah Ijen',
+      role: 'Pemegang Kunci',
+      keysFound: 1,
+      totalKeys: 3,
+      isCheckedIn: true,
     ),
-    ContributorParticipant(
+    const ContributorParticipant(
       id: 'p-2',
-      name: 'Siti Sarah Nurhaliza',
-      code: '#PRU-002',
-      gender: 'P',
-      tent: 'Tenda Putri 2',
+      name: 'Dimas Arga',
+      code: '#EXP-002',
+      gender: 'L',
+      tent: 'Pos Ranu Kumbolo',
+      role: 'Partisipan',
+      keysFound: 0,
+      totalKeys: 3,
+      isCheckedIn: true,
     ),
-    ContributorParticipant(
+    const ContributorParticipant(
       id: 'p-3',
-      name: 'Reza Firmansyah',
-      code: '#PRU-003',
-      gender: 'L',
-      tent: 'Tenda Reguler 2',
-    ),
-    ContributorParticipant(
-      id: 'p-4',
-      name: 'Dian Anggraini Kusuma',
-      code: '#PRU-004',
+      name: 'Maya Anindya',
+      code: '#EXP-003',
       gender: 'P',
-      tent: 'Tenda Putri 1',
+      tent: 'Pos Candi Borobudur',
+      role: 'Partisipan',
+      keysFound: 0,
+      totalKeys: 3,
+      isCheckedIn: false,
     ),
-    ContributorParticipant(
-      id: 'p-5',
-      name: 'Farhan Maulana',
-      code: '#PRU-005',
+    const ContributorParticipant(
+      id: 'p-4',
+      name: 'Bayu Pranata',
+      code: '#EXP-004',
       gender: 'L',
-      tent: 'Tenda Reguler 3',
+      tent: 'Pos Basecamp',
+      role: 'Partisipan',
+      keysFound: 0,
+      totalKeys: 3,
+      isCheckedIn: false,
+    ),
+    const ContributorParticipant(
+      id: 'p-5',
+      name: 'Salsa Kirana',
+      code: '#EXP-005',
+      gender: 'P',
+      tent: 'Pos Basecamp',
+      role: 'Partisipan',
+      keysFound: 0,
+      totalKeys: 3,
+      isCheckedIn: false,
+    ),
+    const ContributorParticipant(
+      id: 'p-6',
+      name: 'Raka Mahendra',
+      code: '#EXP-006',
+      gender: 'L',
+      tent: 'Pos Basecamp',
+      role: 'Partisipan',
+      keysFound: 0,
+      totalKeys: 3,
+      isCheckedIn: false,
+    ),
+    const ContributorParticipant(
+      id: 'p-7',
+      name: 'Intan Larasati',
+      code: '#EXP-007',
+      gender: 'P',
+      tent: 'Pos Basecamp',
+      role: 'Partisipan',
+      keysFound: 0,
+      totalKeys: 3,
+      isCheckedIn: false,
+    ),
+    const ContributorParticipant(
+      id: 'p-8',
+      name: 'Kamu',
+      code: '#EXP-018',
+      gender: 'L',
+      tent: 'Pos Basecamp',
+      role: 'Partisipan',
+      keysFound: 0,
+      totalKeys: 3,
+      isCheckedIn: false,
     ),
   ];
 
-  final List<ContributorPoi> _pois = const [
-    ContributorPoi(
+  final List<ContributorPoi> _pois = [
+    const ContributorPoi(
       id: 'poi-1',
       name: 'Pos 1: Pos Perizinan Senaru',
       type: 'Pos Perizinan',
@@ -208,7 +331,7 @@ class ContributorRepository {
       elevationMdpl: 1500,
       lat: -8.3754,
       lng: 116.4158,
-      isPrimary: true,
+      isPrimary: false,
     ),
     ContributorPoi(
       id: 'poi-4',
@@ -246,12 +369,39 @@ class ContributorRepository {
     _events.insert(0, event);
   }
 
-  void updateEventSchedule(String eventId, String startDate, String endDate) {
+  void deleteEvent(String eventId) {
+    _events.removeWhere((e) => e.id == eventId);
+  }
+
+  void kickParticipant(String participantId) {
+    _participants.removeWhere((p) => p.id == participantId);
+  }
+
+  void toggleParticipantCheckIn(String participantId) {
+    final index = _participants.indexWhere((p) => p.id == participantId);
+    if (index != -1) {
+      _participants[index] = _participants[index].copyWith(
+        isCheckedIn: !_participants[index].isCheckedIn,
+      );
+    }
+  }
+
+  void updateEvent(ContributorEvent event) {
+    final index = _events.indexWhere((e) => e.id == event.id);
+    if (index != -1) {
+      _events[index] = event;
+    }
+  }
+
+  void updateEventSchedule(String eventId, String startDate, String endDate, {String? briefingTime, String? meetingPoint, String? region}) {
     final index = _events.indexWhere((e) => e.id == eventId);
     if (index != -1) {
       _events[index] = _events[index].copyWith(
         startDate: startDate,
         endDate: endDate,
+        briefingTime: briefingTime,
+        meetingPoint: meetingPoint,
+        region: region,
       );
     }
   }
@@ -274,6 +424,10 @@ class ContributorRepository {
         isRejected: true,
       );
     }
+  }
+
+  void addMission(ContributorMissionVerification mission) {
+    _missions.insert(0, mission);
   }
 
   void publishEvent(String eventId) {
@@ -301,5 +455,11 @@ class ContributorRepository {
 
   void addPoi(ContributorPoi poi) {
     _pois.add(poi);
+  }
+
+  void deletePoi(int index) {
+    if (index >= 0 && index < _pois.length) {
+      _pois.removeAt(index);
+    }
   }
 }

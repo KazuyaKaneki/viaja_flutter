@@ -24,7 +24,11 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_report_user_vie
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_posts_section.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_gallery_preview.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_view.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -1681,6 +1685,57 @@ void main() {
       expect(afterNduyViewed.first.userId, 'kamu');
       expect(afterNduyViewed[afterNduyViewed.length - 2].userId, 'bahrul');
       expect(afterNduyViewed.last.userId, 'nduy');
+    });
+
+    testWidgets('FeedBackButton renders squircle cardWhite with brandBlue chevron icon', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: FeedBackButton(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedBackButton), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
+      final icon = tester.widget<Icon>(find.byIcon(Icons.chevron_left_rounded));
+      expect(icon.color, equals(AppColors.brandBlue));
+      expect(icon.size, equals(26.0));
+
+      final material = tester.widget<Material>(find.byType(Material));
+      expect(material.color, equals(AppColors.cardWhite));
+      expect(material.borderRadius, equals(BorderRadius.circular(10)));
+    });
+
+    test('Updating profile photo in ProfileViewModel synchronizes across FeedsViewModel stories, posts, and comments', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final feedsVm = container.read(feedsViewModelProvider.notifier);
+      final profileVm = container.read(profileViewModelProvider.notifier);
+
+      expect(container.read(feedsViewModelProvider).stories.first.avatarPath, 'assets/images/profiluser.png');
+      expect(container.read(feedsViewModelProvider).users.firstWhere((u) => u.id == 'kamu').avatarPath, 'assets/images/profiluser.png');
+
+      const customAvatarPath = '/data/user/0/com.viaja.app/app_flutter/my_avatar.png';
+      final currentProfile = container.read(profileViewModelProvider).userProfile;
+      await profileVm.updateProfile(currentProfile.copyWith(avatarPath: customAvatarPath));
+
+      final feedsState = container.read(feedsViewModelProvider);
+      final userStory = feedsState.stories.firstWhere((s) => s.userId == 'kamu');
+      expect(userStory.avatarPath, equals(customAvatarPath));
+
+      final userItem = feedsState.users.firstWhere((u) => u.id == 'kamu');
+      expect(userItem.avatarPath, equals(customAvatarPath));
+
+      feedsVm.addPost(caption: 'Test post', location: 'Semarang', imagePath: 'assets/images/feeds/feed_danau_toba.png');
+      final newPost = container.read(feedsViewModelProvider).posts.first;
+      expect(newPost.avatarPath, equals(customAvatarPath));
+
+      feedsVm.addComment(newPost.id, 'Halo petualang!');
+      final newComment = container.read(feedsViewModelProvider).commentsByPost[newPost.id]?.first;
+      expect(newComment?.avatarPath, equals(customAvatarPath));
     });
   });
 }

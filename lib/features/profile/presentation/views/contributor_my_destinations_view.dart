@@ -1,13 +1,19 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_gps_manage_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_delete_dialog.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_route_settings_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 
 class ContributorMyDestinationsView extends ConsumerStatefulWidget {
   const ContributorMyDestinationsView({super.key});
@@ -27,10 +33,59 @@ class _ContributorMyDestinationsViewState
     super.dispose();
   }
 
+  Widget _buildAvatarImage(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => const Icon(
+          Icons.person,
+          color: AppColors.brandBlue,
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      errorBuilder: (ctx, err, stack) => const Icon(
+        Icons.person,
+        color: AppColors.brandBlue,
+      ),
+    );
+  }
+
+  Widget _buildDestinationImage(String path, {required double height, double? width}) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        height: height,
+        width: width ?? double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => Container(
+          height: height,
+          width: width ?? double.infinity,
+          color: AppColors.eventNavyStart,
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      height: height,
+      width: width ?? double.infinity,
+      fit: BoxFit.cover,
+      errorBuilder: (ctx, err, stack) => Container(
+        height: height,
+        width: width ?? double.infinity,
+        color: AppColors.eventNavyStart,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(contributorViewModelProvider);
     final viewModel = ref.read(contributorViewModelProvider.notifier);
+    final userProfile = ref.watch(profileViewModelProvider).userProfile;
 
     final filteredDestinations = state.destinations.where((dest) {
       if (state.selectedDestinationFilter.startsWith('Aktif') &&
@@ -56,13 +111,12 @@ class _ContributorMyDestinationsViewState
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.cardWhite,
-            size: 28,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: ProfileBackButton(),
           ),
-          onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Destinasi Saya',
@@ -97,9 +151,9 @@ class _ContributorMyDestinationsViewState
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
         child: Column(
           children: [
-            _buildProfileSummaryCard(),
+            _buildProfileSummaryCard(userProfile),
             const SizedBox(height: 14),
-            _buildMetricsGrid(),
+            _buildMetricsGrid(state),
             const SizedBox(height: 16),
             _buildSearchBar(viewModel),
             const SizedBox(height: 12),
@@ -124,7 +178,7 @@ class _ContributorMyDestinationsViewState
     );
   }
 
-  Widget _buildProfileSummaryCard() {
+  Widget _buildProfileSummaryCard(UserProfile profile) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -142,14 +196,7 @@ class _ContributorMyDestinationsViewState
               border: Border.all(color: AppColors.brandBlue, width: 2),
             ),
             child: ClipOval(
-              child: Image.asset(
-                'assets/images/profiluser.png',
-                fit: BoxFit.cover,
-                errorBuilder: (ctx, err, stack) => const Icon(
-                  Icons.person,
-                  color: AppColors.brandBlue,
-                ),
-              ),
+              child: _buildAvatarImage(profile.avatarPath),
             ),
           ),
           const SizedBox(width: 12),
@@ -160,7 +207,7 @@ class _ContributorMyDestinationsViewState
                 Row(
                   children: [
                     Text(
-                      'ArkansasPP',
+                      profile.name,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -174,15 +221,15 @@ class _ContributorMyDestinationsViewState
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
+                        color: AppColors.brandBluePastel,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'ELITE GUIDE',
+                        'Lv. ${profile.level}',
                         style: GoogleFonts.poppins(
                           fontSize: 9,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberDark,
+                          color: AppColors.brandBlueDark,
                         ),
                       ),
                     ),
@@ -190,7 +237,7 @@ class _ContributorMyDestinationsViewState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '@arkangaming123 • Kontributor',
+                  '@${profile.username} • Kontributor',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     color: AppColors.slateTextMuted,
@@ -235,7 +282,15 @@ class _ContributorMyDestinationsViewState
     );
   }
 
-  Widget _buildMetricsGrid() {
+  Widget _buildMetricsGrid(ContributorState state) {
+    final totalCount = state.destinations.length;
+    final activeCount = state.destinations
+        .where((d) => d.status == ContributorDestinationStatus.active)
+        .length;
+    final pendingCount = state.destinations
+        .where((d) => d.status == ContributorDestinationStatus.pending)
+        .length;
+
     return Column(
       children: [
         Row(
@@ -243,7 +298,7 @@ class _ContributorMyDestinationsViewState
             Expanded(
               child: _buildMetricCard(
                 title: 'Total Destinasi',
-                value: '18',
+                value: '$totalCount',
                 subtitle: '+2 bln ini',
                 subtitleColor: AppColors.successGreenDark,
                 icon: Icons.explore_outlined,
@@ -255,8 +310,10 @@ class _ContributorMyDestinationsViewState
             Expanded(
               child: _buildMetricCard(
                 title: 'Aktif & Publik',
-                value: '15',
-                subtitle: '83% rasio',
+                value: '$activeCount',
+                subtitle: totalCount > 0
+                    ? '${((activeCount / totalCount) * 100).toInt()}% rasio'
+                    : '100% rasio',
                 subtitleColor: AppColors.slateTextMuted,
                 icon: Icons.check_circle_outline_rounded,
                 iconColor: AppColors.successGreenDark,
@@ -271,7 +328,7 @@ class _ContributorMyDestinationsViewState
             Expanded(
               child: _buildMetricCard(
                 title: 'Dalam Kurasi',
-                value: '2',
+                value: '$pendingCount',
                 subtitle: '1x24 Jam',
                 subtitleColor: AppColors.rewardAmberDark,
                 icon: Icons.hourglass_top_rounded,
@@ -408,12 +465,25 @@ class _ContributorMyDestinationsViewState
     ContributorState state,
     ContributorViewModel viewModel,
   ) {
-    final filters = ['Semua (18)', 'Aktif (15)', 'Menunggu Kurasi (2)'];
+    final totalCount = state.destinations.length;
+    final activeCount = state.destinations
+        .where((d) => d.status == ContributorDestinationStatus.active)
+        .length;
+    final pendingCount = state.destinations
+        .where((d) => d.status == ContributorDestinationStatus.pending)
+        .length;
+    final filters = [
+      'Semua ($totalCount)',
+      'Aktif ($activeCount)',
+      'Menunggu Kurasi ($pendingCount)',
+    ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: filters.map((filter) {
-          final isSelected = state.selectedDestinationFilter == filter;
+          final isSelected =
+              state.selectedDestinationFilter.split(' ').first ==
+                  filter.split(' ').first;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
@@ -479,15 +549,9 @@ class _ContributorMyDestinationsViewState
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(18),
                 ),
-                child: Image.asset(
+                child: _buildDestinationImage(
                   dest.imagePath,
                   height: 160,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (ctx, err, stack) => Container(
-                    height: 160,
-                    color: AppColors.eventNavyStart,
-                  ),
                 ),
               ),
               Container(
@@ -929,15 +993,13 @@ class _ContributorMyDestinationsViewState
           destination: dest,
           onConfirm: () {
             viewModel.deleteDestination(dest.id);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                backgroundColor: AppColors.badgeRed,
-                content: Text(
-                  'Destinasi ${dest.title} berhasil dihapus.',
-                  style: GoogleFonts.poppins(color: AppColors.cardWhite),
-                ),
-              ),
-            );
+            if (context.mounted) {
+              ProfileDialogs.showSuccess(
+                context: context,
+                title: 'Destinasi Dihapus',
+                message: 'Destinasi ${dest.title} berhasil dihapus permanen.',
+              );
+            }
           },
         );
       },
@@ -981,11 +1043,9 @@ class _ContributorMyDestinationsViewState
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
+                child: _buildDestinationImage(
                   dest.imagePath,
                   height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(height: 12),

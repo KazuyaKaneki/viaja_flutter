@@ -24,6 +24,24 @@ class FeedUser {
     required this.avatarPath,
     this.shortName,
   });
+
+  FeedUser copyWith({
+    String? id,
+    String? name,
+    String? handle,
+    String? level,
+    String? avatarPath,
+    String? shortName,
+  }) {
+    return FeedUser(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      handle: handle ?? this.handle,
+      level: level ?? this.level,
+      avatarPath: avatarPath ?? this.avatarPath,
+      shortName: shortName ?? this.shortName,
+    );
+  }
 }
 
 class FeedPost {
@@ -298,6 +316,26 @@ class FeedStory {
   String get location => items.isNotEmpty ? items.first.location : '';
   String get timeAgo => items.isNotEmpty ? items.first.timeAgo : '2j';
   String get imagePath => items.isNotEmpty ? items.first.imagePath : '';
+
+  FeedStory copyWith({
+    String? id,
+    String? userId,
+    String? name,
+    String? avatarPath,
+    String? handle,
+    String? level,
+    List<FeedStoryItem>? items,
+  }) {
+    return FeedStory(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      avatarPath: avatarPath ?? this.avatarPath,
+      handle: handle ?? this.handle,
+      level: level ?? this.level,
+      items: items ?? this.items,
+    );
+  }
 }
 
 class FeedTraveler {
@@ -364,6 +402,28 @@ class FeedComment {
     this.level,
     this.isOwner = false,
   });
+
+  FeedComment copyWith({
+    String? id,
+    String? authorId,
+    String? author,
+    String? avatarPath,
+    String? timeAgo,
+    String? text,
+    String? level,
+    bool? isOwner,
+  }) {
+    return FeedComment(
+      id: id ?? this.id,
+      authorId: authorId ?? this.authorId,
+      author: author ?? this.author,
+      avatarPath: avatarPath ?? this.avatarPath,
+      timeAgo: timeAgo ?? this.timeAgo,
+      text: text ?? this.text,
+      level: level ?? this.level,
+      isOwner: isOwner ?? this.isOwner,
+    );
+  }
 }
 
 enum FeedNotificationType { like, comment, share, mention }

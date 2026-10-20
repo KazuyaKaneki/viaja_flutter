@@ -102,7 +102,7 @@ class ContributorSuccessSheet extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  'Continue',
+                  'Lanjutkan',
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,

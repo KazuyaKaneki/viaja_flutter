@@ -107,6 +107,11 @@ class ContributorViewModel extends Notifier<ContributorState> {
     state = state.copyWith(missions: _repository.getMissions());
   }
 
+  void addMission(ContributorMissionVerification mission) {
+    _repository.addMission(mission);
+    state = state.copyWith(missions: _repository.getMissions());
+  }
+
   void deleteDestination(String destinationId) {
     _repository.deleteDestination(destinationId);
     state = state.copyWith(destinations: _repository.getDestinations());
@@ -122,13 +127,47 @@ class ContributorViewModel extends Notifier<ContributorState> {
     state = state.copyWith(events: _repository.getEvents());
   }
 
+  void deleteEvent(String eventId) {
+    _repository.deleteEvent(eventId);
+    state = state.copyWith(events: _repository.getEvents());
+  }
+
+  void kickParticipant(String participantId) {
+    _repository.kickParticipant(participantId);
+    state = state.copyWith(participants: _repository.getParticipants());
+  }
+
+  void toggleParticipantCheckIn(String participantId) {
+    _repository.toggleParticipantCheckIn(participantId);
+    state = state.copyWith(participants: _repository.getParticipants());
+  }
+
   void publishEvent(String eventId) {
     _repository.publishEvent(eventId);
     state = state.copyWith(events: _repository.getEvents());
   }
 
-  void updateEventSchedule(String eventId, String startDate, String endDate) {
-    _repository.updateEventSchedule(eventId, startDate, endDate);
+  void updateEvent(ContributorEvent event) {
+    _repository.updateEvent(event);
+    state = state.copyWith(events: _repository.getEvents());
+  }
+
+  void updateEventSchedule(
+    String eventId,
+    String startDate,
+    String endDate, {
+    String? briefingTime,
+    String? meetingPoint,
+    String? region,
+  }) {
+    _repository.updateEventSchedule(
+      eventId,
+      startDate,
+      endDate,
+      briefingTime: briefingTime,
+      meetingPoint: meetingPoint,
+      region: region,
+    );
     state = state.copyWith(events: _repository.getEvents());
   }
 
@@ -144,6 +183,11 @@ class ContributorViewModel extends Notifier<ContributorState> {
 
   void addPoi(ContributorPoi poi) {
     _repository.addPoi(poi);
+    state = state.copyWith(pois: _repository.getPois());
+  }
+
+  void deletePoi(int index) {
+    _repository.deletePoi(index);
     state = state.copyWith(pois: _repository.getPois());
   }
 }

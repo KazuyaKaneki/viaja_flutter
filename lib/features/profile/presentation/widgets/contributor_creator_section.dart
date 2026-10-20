@@ -52,38 +52,41 @@ class ContributorCreatorSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionCard(
-                  title: '+ Destinasi',
-                  subtitle: 'Rute & Jalur',
-                  icon: Icons.terrain_rounded,
-                  iconColor: AppColors.brandBlueLight,
-                  onTap: onAddDestination,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _buildActionCard(
+                    title: '+ Destinasi',
+                    subtitle: 'Rute & Jalur',
+                    icon: Icons.terrain_rounded,
+                    iconColor: AppColors.brandBlueLight,
+                    onTap: onAddDestination,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildActionCard(
-                  title: '+ Buat Event',
-                  subtitle: 'Open Trip',
-                  icon: Icons.calendar_month_rounded,
-                  iconColor: AppColors.infoCyan,
-                  onTap: onCreateEvent,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildActionCard(
+                    title: '+ Buat Event',
+                    subtitle: 'Open Trip',
+                    icon: Icons.calendar_month_rounded,
+                    iconColor: AppColors.infoCyan,
+                    onTap: onCreateEvent,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildActionCard(
-                  title: '+ Buat Misi',
-                  subtitle: 'Tantangan',
-                  icon: Icons.flag_rounded,
-                  iconColor: AppColors.rewardAmber,
-                  onTap: onCreateMission,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildActionCard(
+                    title: '+ Misi',
+                    subtitle: 'Tantangan',
+                    icon: Icons.flag_rounded,
+                    iconColor: AppColors.rewardAmber,
+                    onTap: onCreateMission,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -110,7 +113,7 @@ class ContributorCreatorSection extends StatelessWidget {
             border: Border.all(color: AppColors.eventCardBorder),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
                 width: 38,
@@ -129,6 +132,8 @@ class ContributorCreatorSection extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -139,6 +144,8 @@ class ContributorCreatorSection extends StatelessWidget {
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
                   fontSize: 9,
                   fontWeight: FontWeight.w400,

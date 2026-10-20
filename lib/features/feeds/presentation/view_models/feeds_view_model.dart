@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 final feedsRepositoryProvider =
     Provider<FeedsRepository>((ref) => const MockFeedsRepository());
@@ -128,10 +130,54 @@ class FeedsViewModel extends Notifier<FeedsState> {
   @override
   FeedsState build() {
     _repository = ref.watch(feedsRepositoryProvider);
+    final profileState = ref.watch(profileViewModelProvider);
+    final userProfile = profileState.userProfile;
+
+    ref.listen<ProfileState>(profileViewModelProvider, (previous, next) {
+      if (previous?.userProfile.avatarPath != next.userProfile.avatarPath ||
+          previous?.userProfile.name != next.userProfile.name ||
+          previous?.userProfile.username != next.userProfile.username) {
+        _syncUserProfile(next.userProfile);
+      }
+    });
+
+    final baseUsers = _repository.getUsers().map((u) {
+      if (u.id == 'kamu') {
+        return u.copyWith(
+          name: userProfile.name,
+          handle: '@${userProfile.username}',
+          avatarPath: userProfile.avatarPath,
+        );
+      }
+      return u;
+    }).toList();
+
+    final baseStories = _repository.getStories().map((s) {
+      if (s.userId == 'kamu' || s.id == 'your-story') {
+        return s.copyWith(
+          name: 'Your Story',
+          handle: '@${userProfile.username}',
+          avatarPath: userProfile.avatarPath,
+        );
+      }
+      return s;
+    }).toList();
+
+    final basePosts = _repository.getPosts().map((p) {
+      if (p.authorId == 'kamu') {
+        return p.copyWith(
+          author: userProfile.name,
+          handle: '@${userProfile.username}',
+          avatarPath: userProfile.avatarPath,
+        );
+      }
+      return p;
+    }).toList();
+
     return FeedsState(
-      users: _repository.getUsers(),
-      posts: _repository.getPosts(),
-      stories: _repository.getStories(),
+      users: baseUsers,
+      posts: basePosts,
+      stories: baseStories,
       searchHistory: _repository.getSearchHistory(),
       popularHashtags: _repository.getPopularHashtags(),
       recommendedTravelers: _repository.getRecommendedTravelers(),
@@ -141,6 +187,60 @@ class FeedsViewModel extends Notifier<FeedsState> {
       followingOnly: false,
       followedTravelerIds: const {'rakhuy'},
       viewedStoryUserIds: const {},
+    );
+  }
+
+  void _syncUserProfile(UserProfile profile) {
+    final updatedUsers = state.users.map((u) {
+      if (u.id == 'kamu') {
+        return u.copyWith(
+          name: profile.name,
+          handle: '@${profile.username}',
+          avatarPath: profile.avatarPath,
+        );
+      }
+      return u;
+    }).toList();
+
+    final updatedStories = state.stories.map((s) {
+      if (s.userId == 'kamu' || s.id == 'your-story') {
+        return s.copyWith(
+          avatarPath: profile.avatarPath,
+          handle: '@${profile.username}',
+        );
+      }
+      return s;
+    }).toList();
+
+    final updatedPosts = state.posts.map((p) {
+      if (p.authorId == 'kamu') {
+        return p.copyWith(
+          author: profile.name,
+          handle: '@${profile.username}',
+          avatarPath: profile.avatarPath,
+        );
+      }
+      return p;
+    }).toList();
+
+    final updatedComments = state.commentsByPost.map((postId, commentList) {
+      final updatedList = commentList.map((c) {
+        if (c.authorId == 'kamu') {
+          return c.copyWith(
+            author: profile.name,
+            avatarPath: profile.avatarPath,
+          );
+        }
+        return c;
+      }).toList();
+      return MapEntry(postId, updatedList);
+    });
+
+    state = state.copyWith(
+      users: updatedUsers,
+      stories: updatedStories,
+      posts: updatedPosts,
+      commentsByPost: updatedComments,
     );
   }
 
@@ -166,6 +266,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
     bool isVideo = false,
     int videoDurationSeconds = 15,
   }) {
+    final profile = ref.read(profileViewModelProvider).userProfile;
     final newItem = FeedStoryItem(
       id: 's-kamu-${DateTime.now().microsecondsSinceEpoch}',
       imagePath: imagePath,
@@ -182,7 +283,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
           id: story.id,
           userId: story.userId,
           name: story.name,
-          avatarPath: story.avatarPath,
+          avatarPath: profile.avatarPath,
           handle: story.handle,
           level: story.level,
           items: [newItem, ...story.items],
@@ -223,15 +324,16 @@ class FeedsViewModel extends Notifier<FeedsState> {
     List<String> hashtags = const [],
     CompletedMission? completedMission,
   }) {
+    final profile = ref.read(profileViewModelProvider).userProfile;
     final effectiveImages = images.isNotEmpty ? images : [imagePath];
     final newPost = FeedPost(
       id: 'post-kamu-${DateTime.now().microsecondsSinceEpoch}',
       authorId: 'kamu',
-      author: 'ArkansasPP',
-      handle: '@arkansaspp',
+      author: profile.name,
+      handle: '@${profile.username}',
       location: location,
-      level: 'Lv.14',
-      avatarPath: 'assets/images/feeds/avatar_user.png',
+      level: 'Lv.${profile.level}',
+      avatarPath: profile.avatarPath,
       imagePath: imagePath,
       images: effectiveImages,
       title: location,
@@ -334,11 +436,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
     if (trimmed.isEmpty) return;
 
     final userProgress = ref.read(userProgressProvider);
+    final profile = ref.read(profileViewModelProvider).userProfile;
     final comment = FeedComment(
       id: 'c-user-${DateTime.now().microsecondsSinceEpoch}',
       authorId: 'kamu',
-      author: 'Kamu',
-      avatarPath: 'assets/images/feeds/avatar_user.png',
+      author: profile.name,
+      avatarPath: profile.avatarPath,
       timeAgo: 'Baru saja',
       text: trimmed,
       level: 'Lvl ${userProgress.level}',

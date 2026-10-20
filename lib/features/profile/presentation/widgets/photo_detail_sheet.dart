@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -15,6 +17,37 @@ class PhotoDetailSheet extends StatelessWidget {
     this.onLikeToggle,
     this.onDelete,
   });
+
+  Widget _buildPhotoContent(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (ctx, err, stack) => Container(
+          color: AppColors.slateDivider,
+          child: const Icon(
+            Icons.image,
+            size: 40,
+            color: AppColors.slateTextLight,
+          ),
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => Container(
+        color: AppColors.slateDivider,
+        child: const Icon(
+          Icons.image,
+          size: 40,
+          color: AppColors.slateTextLight,
+        ),
+      ),
+    );
+  }
 
   static Future<void> show(
     BuildContext context, {
@@ -166,15 +199,7 @@ class PhotoDetailSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: AspectRatio(
                   aspectRatio: 16 / 11,
-                  child: Image.asset(
-                    photo.imagePath,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (ctx, err, stack) => Container(
-                      color: AppColors.slateDivider,
-                      child: const Icon(Icons.image, size: 40, color: AppColors.slateTextLight),
-                    ),
-                  ),
+                  child: _buildPhotoContent(photo.imagePath),
                 ),
               ),
               const SizedBox(height: 16),

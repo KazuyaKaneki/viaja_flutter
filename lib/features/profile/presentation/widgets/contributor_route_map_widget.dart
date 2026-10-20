@@ -6,17 +6,22 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
 class ContributorRouteMapWidget extends StatefulWidget {
   final List<ContributorPoi> pois;
   final double height;
   final ValueChanged<LatLng>? onMapTap;
+  final int? selectedPoiIndex;
+  final ValueChanged<int>? onPoiMarkerTap;
 
   const ContributorRouteMapWidget({
     super.key,
     required this.pois,
     this.height = 240,
     this.onMapTap,
+    this.selectedPoiIndex,
+    this.onPoiMarkerTap,
   });
 
   @override
@@ -33,6 +38,20 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
   void initState() {
     super.initState();
     _mapController = MapController();
+  }
+
+  @override
+  void didUpdateWidget(covariant ContributorRouteMapWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedPoiIndex != null &&
+        widget.selectedPoiIndex != oldWidget.selectedPoiIndex &&
+        widget.selectedPoiIndex! >= 0 &&
+        widget.selectedPoiIndex! < widget.pois.length) {
+      final poi = widget.pois[widget.selectedPoiIndex!];
+      try {
+        _mapController.move(LatLng(poi.lat, poi.lng), 14.5);
+      } catch (_) {}
+    }
   }
 
   LatLng _getInitialCenter() {
@@ -90,6 +109,42 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
     return maxEle;
   }
 
+  void _openFullscreenMap() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          backgroundColor: AppColors.pageBackground,
+          appBar: AppBar(
+            backgroundColor: AppColors.brandBlue,
+            elevation: 0,
+            leadingWidth: 56,
+            leading: const Center(
+              child: Padding(
+                padding: EdgeInsets.only(left: 14),
+                child: ProfileBackButton(),
+              ),
+            ),
+            title: Text(
+              'Peta Rute Layar Penuh',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.cardWhite,
+              ),
+            ),
+          ),
+          body: ContributorRouteMapWidget(
+            pois: widget.pois,
+            height: MediaQuery.sizeOf(ctx).height,
+            onMapTap: widget.onMapTap,
+            selectedPoiIndex: widget.selectedPoiIndex,
+            onPoiMarkerTap: widget.onPoiMarkerTap,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final points = widget.pois.map((p) => LatLng(p.lat, p.lng)).toList();
@@ -100,36 +155,50 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
     final markers = <Marker>[];
     for (int i = 0; i < widget.pois.length; i++) {
       final poi = widget.pois[i];
+      final isSelected = widget.selectedPoiIndex == i;
       markers.add(
         Marker(
           point: LatLng(poi.lat, poi.lng),
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           alignment: Alignment.center,
-          child: Container(
-            decoration: BoxDecoration(
-              color: poi.isPrimary ? AppColors.brandBlue : AppColors.cardWhite,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.brandBlue,
-                width: 2.5,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.shadowLight,
-                  blurRadius: 4,
-                  offset: Offset(0, 2),
+          child: GestureDetector(
+            onTap: () {
+              widget.onPoiMarkerTap?.call(i);
+              try {
+                _mapController.move(LatLng(poi.lat, poi.lng), 14.5);
+              } catch (_) {}
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                color: (isSelected || poi.isPrimary)
+                    ? AppColors.brandBlue
+                    : AppColors.cardWhite,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected
+                      ? AppColors.rewardAmber
+                      : AppColors.brandBlue,
+                  width: isSelected ? 3.0 : 2.5,
                 ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                '${i + 1}',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color:
-                      poi.isPrimary ? AppColors.cardWhite : AppColors.brandBlue,
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.shadowLight,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Text(
+                  '${i + 1}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: (isSelected || poi.isPrimary)
+                        ? AppColors.cardWhite
+                        : AppColors.brandBlue,
+                  ),
                 ),
               ),
             ),
@@ -157,7 +226,9 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
                 initialZoom: 12.8,
                 maxZoom: 18.0,
                 onTap: (tapPosition, point) {
-                  widget.onMapTap?.call(point);
+                  if (_isDrawMode) {
+                    widget.onMapTap?.call(point);
+                  }
                 },
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
@@ -165,8 +236,9 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: _isSatellite
+                      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+                      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.example.viaja_app',
                   maxZoom: 18,
                 ),
@@ -292,7 +364,13 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
               child: Column(
                 children: [
                   InkWell(
-                    onTap: _recenterMap,
+                    onTap: () {
+                      if (widget.pois.isNotEmpty) {
+                        try {
+                          _mapController.move(_getInitialCenter(), 13.5);
+                        } catch (_) {}
+                      }
+                    },
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       width: 34,
@@ -316,7 +394,7 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
                   ),
                   const SizedBox(height: 6),
                   InkWell(
-                    onTap: _recenterMap,
+                    onTap: _openFullscreenMap,
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       width: 34,
@@ -341,6 +419,40 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
                 ],
               ),
             ),
+            if (_isDrawMode)
+              Positioned(
+                top: 50,
+                left: 10,
+                right: 10,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBlueDark.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.touch_app_rounded,
+                        size: 14,
+                        color: AppColors.brandBluePastel,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Mode Draw Aktif: Ketuk peta untuk menambah titik koordinat',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Positioned(
               bottom: 10,
               left: 10,

@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_add_mission_view.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
 class ContributorMyMissionsView extends ConsumerStatefulWidget {
   const ContributorMyMissionsView({super.key});
@@ -53,33 +57,40 @@ class _ContributorMyMissionsViewState
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.cardWhite,
-            size: 28,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: ProfileBackButton(),
           ),
-          onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Column(
-          children: [
-            Text(
-              'Misi & Tantangan Jelajah',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite,
-              ),
+        title: Text(
+          'Misi & Tantangan Jelajah',
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cardWhite,
+          ),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ContributorAddMissionView(),
             ),
-            Text(
-              'Verifikasi Penyelesaian Explorer Lapangan',
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-                color: AppColors.brandBluePastel,
-              ),
-            ),
-          ],
+          );
+        },
+        backgroundColor: AppColors.brandBlue,
+        foregroundColor: AppColors.cardWhite,
+        icon: const Icon(Icons.add_rounded),
+        label: Text(
+          'Tambah Misi',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       body: SingleChildScrollView(
@@ -719,12 +730,42 @@ class _ContributorMyMissionsViewState
       builder: (ctx) => Dialog(
         backgroundColor: AppColors.transparent,
         insetPadding: const EdgeInsets.all(16),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.asset(
-            path,
-            fit: BoxFit.contain,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Align(
+              alignment: Alignment.topRight,
+              child: GestureDetector(
+                onTap: () => Navigator.of(ctx).pop(),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: AppColors.cardWhite,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: path.startsWith('assets/')
+                  ? Image.asset(
+                      path,
+                      fit: BoxFit.contain,
+                    )
+                  : Image.file(
+                      File(path),
+                      fit: BoxFit.contain,
+                    ),
+            ),
+          ],
         ),
       ),
     );

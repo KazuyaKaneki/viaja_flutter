@@ -1,3 +1,5 @@
+﻿import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +8,7 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_feed_activity_view.dart';
 
 class ProfileFeedSection extends ConsumerWidget {
   const ProfileFeedSection({super.key});
@@ -88,22 +91,40 @@ class ProfileFeedSection extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: _buildReadonlyStatCard(
+                child: _buildInteractiveStatCard(
                   title: 'Riwayat Suka',
                   countText: '$likedCount Disukai',
                   icon: Icons.favorite_rounded,
                   iconColor: AppColors.socialPink,
                   iconBgColor: AppColors.socialPink.withValues(alpha: 0.12),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ProfileFeedActivityView(
+                          initialType: ProfileFeedActivityType.liked,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _buildReadonlyStatCard(
+                child: _buildInteractiveStatCard(
                   title: 'Riwayat Simpan',
                   countText: '$savedCount Disimpan',
                   icon: Icons.bookmark_rounded,
                   iconColor: AppColors.brandBlue,
                   iconBgColor: AppColors.brandBluePastel,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ProfileFeedActivityView(
+                          initialType: ProfileFeedActivityType.saved,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -130,8 +151,15 @@ class ProfileFeedSection extends ConsumerWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () =>
-                        _openAllMyPostsSheet(context, ref, myPosts),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ProfileFeedActivityView(
+                            initialType: ProfileFeedActivityType.myPosts,
+                          ),
+                        ),
+                      );
+                    },
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: AppColors.brandBluePastel),
                       backgroundColor: AppColors.pageBackgroundAlt,
@@ -168,65 +196,73 @@ class ProfileFeedSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildReadonlyStatCard({
+  Widget _buildInteractiveStatCard({
     required String title,
     required String countText,
     required IconData icon,
     required Color iconColor,
     required Color iconBgColor,
+    required VoidCallback onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.pageBackgroundAlt,
+    return Material(
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: iconBgColor,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              color: iconColor,
-              size: 16,
-            ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.pageBackgroundAlt,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.slateBorder),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextMuted,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  countText,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Icon(
+                  icon,
+                  color: iconColor,
+                  size: 16,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.slateTextMuted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      countText,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navyDarkText,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -279,7 +315,77 @@ class ProfileFeedSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildMyPostItem(BuildContext context, WidgetRef ref, FeedPost post) {
+  Widget _buildAvatarImage(String path, {double size = 14}) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => Icon(
+          Icons.person_rounded,
+          size: size,
+          color: AppColors.slateTextMuted,
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (ctx, err, stack) => Icon(
+        Icons.person_rounded,
+        size: size,
+        color: AppColors.slateTextMuted,
+      ),
+    );
+  }
+
+  Widget _buildThumbnailImage(String path, {double size = 60}) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: size,
+          height: size,
+          color: AppColors.slateDivider,
+          child: const Icon(
+            Icons.landscape_rounded,
+            color: AppColors.slateTextLight,
+            size: 24,
+          ),
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => Container(
+        width: size,
+        height: size,
+        color: AppColors.slateDivider,
+        child: const Icon(
+          Icons.landscape_rounded,
+          color: AppColors.slateTextLight,
+          size: 24,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMyPostItem(
+    BuildContext context,
+    WidgetRef ref,
+    FeedPost post, {
+    bool showAuthor = false,
+  }) {
+    final thumbSize = showAuthor ? 66.0 : 60.0;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -298,28 +404,51 @@ class ProfileFeedSection extends ConsumerWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    post.imagePath,
-                    width: 60,
-                    height: 60,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 60,
-                      height: 60,
-                      color: AppColors.slateDivider,
-                      child: const Icon(
-                        Icons.landscape_rounded,
-                        color: AppColors.slateTextLight,
-                        size: 24,
-                      ),
-                    ),
-                  ),
+                  child: _buildThumbnailImage(post.imagePath, size: thumbSize),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (showAuthor && post.author.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: _buildAvatarImage(post.avatarPath, size: 14),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                post.author,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.brandBlueDark,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (post.handle.isNotEmpty) ...[
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  post.handle,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 9,
+                                    color: AppColors.slateTextMuted,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                      ],
                       Text(
                         post.title.isNotEmpty ? post.title : post.location,
                         style: GoogleFonts.poppins(
@@ -460,127 +589,4 @@ class ProfileFeedSection extends ConsumerWidget {
     );
   }
 
-  void _openAllMyPostsSheet(
-    BuildContext context,
-    WidgetRef ref,
-    List<FeedPost> initialPosts,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return Consumer(
-          builder: (context, ref, _) {
-            final feedsState = ref.watch(feedsViewModelProvider);
-            final myPosts = feedsState.posts
-                .where((p) => p.authorId == 'kamu')
-                .toList();
-
-            return SafeArea(
-              top: false,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.85,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 44,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: AppColors.slateDivider,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Semua Postingan Saya',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.navyDarkText,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.brandBluePastel,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  '${myPosts.length} Postingan',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.brandBlueDark,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: AppColors.slateTextMuted,
-                              size: 20,
-                            ),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            onPressed: () => Navigator.of(sheetContext).pop(),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Daftar seluruh cerita petualangan yang telah kamu bagikan',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Flexible(
-                        child: myPosts.isEmpty
-                            ? _buildEmptyState()
-                            : ListView.builder(
-                                shrinkWrap: true,
-                                itemCount: myPosts.length,
-                                itemBuilder: (context, index) {
-                                  return _buildMyPostItem(
-                                    context,
-                                    ref,
-                                    myPosts[index],
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
 }

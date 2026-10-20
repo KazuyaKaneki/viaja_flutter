@@ -6,6 +6,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_user_view.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_gallery_preview.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_posts_section.dart';
@@ -33,13 +34,12 @@ class FeedOtherUserProfileView extends ConsumerWidget {
         backgroundColor: AppColors.pageBackground,
         appBar: AppBar(
           backgroundColor: AppColors.brandBlue,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_rounded,
-              color: AppColors.cardWhite,
+          leadingWidth: 56,
+          leading: const Center(
+            child: Padding(
+              padding: EdgeInsets.only(left: 14),
+              child: FeedBackButton(),
             ),
-            onPressed: () => Navigator.of(context).pop(),
           ),
           title: Text(
             'Profil Penjelajah',
@@ -67,23 +67,11 @@ class FeedOtherUserProfileView extends ConsumerWidget {
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: Center(
-          child: Material(
-            color: AppColors.cardWhite,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: () => Navigator.of(context).maybePop(),
-              customBorder: const CircleBorder(),
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.navyDarkText,
-                  size: 20,
-                ),
-              ),
-            ),
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: FeedBackButton(),
           ),
         ),
         title: Text(
@@ -385,11 +373,6 @@ class _OtherUserHeader extends StatelessWidget {
                     label: profile.levelTitle,
                     backgroundColor: AppColors.brandBluePastel,
                     textColor: AppColors.brandBlueDark,
-                  ),
-                  ViajaChip(
-                    label: profile.rankBadge,
-                    backgroundColor: AppColors.rewardAmberPastel,
-                    textColor: AppColors.rewardAmberDark,
                   ),
                 ],
               ),

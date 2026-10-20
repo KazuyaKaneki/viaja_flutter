@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
@@ -129,25 +130,9 @@ class _FeedReportPostViewState extends State<FeedReportPostView> {
                 color: AppColors.cardWhite,
               ),
             ),
-            Align(
+            const Align(
               alignment: Alignment.centerLeft,
-              child: Material(
-                color: AppColors.cardWhite,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  customBorder: const CircleBorder(),
-                  child: const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(
-                      Icons.arrow_back_rounded,
-                      color: AppColors.navyDarkText,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
+              child: FeedBackButton(),
             ),
           ],
         ),
