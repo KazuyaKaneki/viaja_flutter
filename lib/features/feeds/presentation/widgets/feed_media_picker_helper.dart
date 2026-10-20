@@ -1,0 +1,224 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+
+class FeedMediaPickerHelper {
+  static final ImagePicker _picker = ImagePicker();
+
+  static Future<String?> pickFromCamera({BuildContext? context}) async {
+    return _pickImage(ImageSource.camera, context: context);
+  }
+
+  static Future<String?> pickFromGallery({BuildContext? context}) async {
+    return _pickImage(ImageSource.gallery, context: context);
+  }
+
+  static Future<String?> _pickImage(
+    ImageSource source, {
+    BuildContext? context,
+  }) async {
+    try {
+      final XFile? file = await _picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (file == null) {
+        return null;
+      }
+      return file.path;
+    } on PlatformException catch (_) {
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Akses ${source == ImageSource.camera ? 'kamera' : 'galeri'} tidak diizinkan atau tidak tersedia.',
+              style: GoogleFonts.poppins(fontSize: 12),
+            ),
+            backgroundColor: AppColors.navyDarkText,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<String?> showSourceSelectorSheet(
+    BuildContext context, {
+    String title = 'Pilih Sumber Foto',
+  }) async {
+    final ImageSource? selectedSource = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.slateDivider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: GoogleFonts.poppins(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navyDarkText,
+                ),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera_rounded,
+                    color: AppColors.brandBlue,
+                    size: 22,
+                  ),
+                ),
+                title: Text(
+                  'Ambil dari Kamera',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navyDarkText,
+                  ),
+                ),
+                subtitle: Text(
+                  'Buka kamera dan ambil foto baru',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              ),
+              const SizedBox(height: 6),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: AppColors.successGreenPastel,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.photo_library_rounded,
+                    color: AppColors.successGreen,
+                    size: 22,
+                  ),
+                ),
+                title: Text(
+                  'Pilih dari Galeri',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navyDarkText,
+                  ),
+                ),
+                subtitle: Text(
+                  'Pilih foto dari penyimpanan perangkat',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selectedSource == null) {
+      return null;
+    }
+
+    if (!context.mounted) return null;
+    return _pickImage(selectedSource, context: context);
+  }
+
+  static Widget buildImageWidget(
+    String path, {
+    double? width,
+    double? height,
+    BoxFit fit = BoxFit.cover,
+    Widget? errorPlaceholder,
+  }) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (context, error, stackTrace) =>
+            errorPlaceholder ??
+            Container(
+              width: width,
+              height: height,
+              color: AppColors.pageBackgroundAlt,
+              child: const Icon(
+                Icons.broken_image_rounded,
+                color: AppColors.slateTextLight,
+                size: 24,
+              ),
+            ),
+      );
+    }
+
+    return Image.file(
+      File(path),
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: (context, error, stackTrace) =>
+          errorPlaceholder ??
+          Container(
+            width: width,
+            height: height,
+            color: AppColors.pageBackgroundAlt,
+            child: const Icon(
+              Icons.broken_image_rounded,
+              color: AppColors.slateTextLight,
+              size: 24,
+            ),
+          ),
+    );
+  }
+
+  static ImageProvider getImageProvider(String path) {
+    if (path.startsWith('assets/')) {
+      return AssetImage(path);
+    }
+    return FileImage(File(path));
+  }
+}

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
@@ -15,26 +17,43 @@ class FeedAvatar extends StatelessWidget {
     super.key,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final image = ClipOval(
-      child: Image.asset(
+  Widget _buildPlaceholder() {
+    return Container(
+      width: size,
+      height: size,
+      color: AppColors.brandBluePastel,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.person_rounded,
+        size: size * 0.58,
+        color: AppColors.brandBlue,
+      ),
+    );
+  }
+
+  Widget _buildImage() {
+    if (imagePath.startsWith('assets/')) {
+      return Image.asset(
         imagePath,
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: size,
-          height: size,
-          color: AppColors.brandBluePastel,
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.person_rounded,
-            size: size * 0.58,
-            color: AppColors.brandBlue,
-          ),
-        ),
-      ),
+        errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+      );
+    }
+    return Image.file(
+      File(imagePath),
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = ClipOval(
+      child: _buildImage(),
     );
 
     if (!showStoryRing) return image;

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +8,7 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
 class GalleryView extends ConsumerStatefulWidget {
   const GalleryView({super.key});
@@ -15,6 +18,29 @@ class GalleryView extends ConsumerStatefulWidget {
 }
 
 class _GalleryViewState extends ConsumerState<GalleryView> {
+  Widget _buildAvatar(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (ctx, err, stack) => const Icon(
+          Icons.person,
+          color: AppColors.brandBlue,
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => const Icon(
+        Icons.person,
+        color: AppColors.brandBlue,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(profileViewModelProvider);
@@ -23,7 +49,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
     final isTwoColumn = state.galleryLayoutMode == GalleryLayoutMode.twoColumn;
 
     final displayedPhotos = state.photos.where((p) {
-      if (state.selectedPhotoFilter == 'Semua Foto (312)' ||
+      if (state.selectedPhotoFilter.startsWith('Semua') ||
           state.selectedPhotoFilter == 'Semua') {
         return true;
       }
@@ -36,12 +62,11 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(
-            Icons.chevron_left_rounded,
-            size: 28,
-            color: AppColors.cardWhite,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: ProfileBackButton(),
           ),
         ),
         title: Text(
@@ -90,13 +115,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                 ),
                               ),
                               child: ClipOval(
-                                child: Image.asset(
-                                  profile.avatarPath,
-                                  fit: BoxFit.cover,
-                                  filterQuality: FilterQuality.high,
-                                  errorBuilder: (ctx, err, stack) =>
-                                      const Icon(Icons.person),
-                                ),
+                                child: _buildAvatar(profile.avatarPath),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -332,21 +351,25 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                         viewModel.setSelectedPhotoFilter(category);
                       },
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 'Semua Foto (312)',
-                          child: Text('Semua Foto'),
+                        PopupMenuItem(
+                          value: 'Semua',
+                          child: Text('Semua Foto (${state.photos.length})'),
                         ),
                         const PopupMenuItem(
-                          value: 'Destinasi & Candi',
-                          child: Text('Destinasi & Candi'),
+                          value: 'Gunung & Alam',
+                          child: Text('Gunung & Alam'),
                         ),
                         const PopupMenuItem(
-                          value: 'Gunung & Trekking',
-                          child: Text('Gunung & Trekking'),
+                          value: 'Wisata Budaya',
+                          child: Text('Wisata Budaya'),
                         ),
                         const PopupMenuItem(
-                          value: 'Sunset/Sunrise',
-                          child: Text('Sunset/Sunrise'),
+                          value: 'Bahari',
+                          child: Text('Bahari'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'Kuliner',
+                          child: Text('Kuliner'),
                         ),
                       ],
                       child: Container(
@@ -523,6 +546,29 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
     );
   }
 
+  Widget _buildPhotoImage(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (ctx, err, stack) => Container(
+          color: AppColors.slateDivider,
+          child: const Icon(Icons.image, color: AppColors.slateTextLight),
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => Container(
+        color: AppColors.slateDivider,
+        child: const Icon(Icons.image, color: AppColors.slateTextLight),
+      ),
+    );
+  }
+
   Widget _buildPhotoCard(
     ProfilePhoto photo, {
     required double height,
@@ -539,15 +585,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                photo.imagePath,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-                errorBuilder: (ctx, err, stack) => Container(
-                  color: AppColors.slateDivider,
-                  child: const Icon(Icons.image, color: AppColors.slateTextLight),
-                ),
-              ),
+              _buildPhotoImage(photo.imagePath),
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

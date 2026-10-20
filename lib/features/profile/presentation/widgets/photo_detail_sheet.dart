@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 
 class PhotoDetailSheet extends StatelessWidget {
   final ProfilePhoto photo;
@@ -14,6 +17,37 @@ class PhotoDetailSheet extends StatelessWidget {
     this.onLikeToggle,
     this.onDelete,
   });
+
+  Widget _buildPhotoContent(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (ctx, err, stack) => Container(
+          color: AppColors.slateDivider,
+          child: const Icon(
+            Icons.image,
+            size: 40,
+            color: AppColors.slateTextLight,
+          ),
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => Container(
+        color: AppColors.slateDivider,
+        child: const Icon(
+          Icons.image,
+          size: 40,
+          color: AppColors.slateTextLight,
+        ),
+      ),
+    );
+  }
 
   static Future<void> show(
     BuildContext context, {
@@ -149,21 +183,6 @@ class PhotoDetailSheet extends StatelessWidget {
                           ),
                         ),
                       IconButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Foto "${photo.title}" siap dibagikan!'),
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.share_outlined,
-                          size: 20,
-                          color: AppColors.brandBlue,
-                        ),
-                      ),
-                      IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(
                           Icons.close_rounded,
@@ -180,15 +199,7 @@ class PhotoDetailSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: AspectRatio(
                   aspectRatio: 16 / 11,
-                  child: Image.asset(
-                    photo.imagePath,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (ctx, err, stack) => Container(
-                      color: AppColors.slateDivider,
-                      child: const Icon(Icons.image, size: 40, color: AppColors.slateTextLight),
-                    ),
-                  ),
+                  child: _buildPhotoContent(photo.imagePath),
                 ),
               ),
               const SizedBox(height: 16),
@@ -322,7 +333,23 @@ class PhotoDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton.icon(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    final destName = photo.location.contains(',')
+                        ? photo.location.split(',').first.trim()
+                        : photo.title;
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FeedCreatePostView(
+                          initialDestinationName: destName,
+                          initialLocation: photo.location,
+                          initialSpot: 'Spot: ${photo.title}',
+                          initialImagePath: photo.imagePath,
+                          initialCaption: photo.caption,
+                        ),
+                      ),
+                    );
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,
@@ -331,7 +358,30 @@ class PhotoDetailSheet extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.check, size: 18),
+                  icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
+                  label: Text(
+                    'Unggah ke Feeds',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.navyDarkText,
+                    side: const BorderSide(color: AppColors.slateBorder),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.close_rounded, size: 18),
                   label: Text(
                     'Tutup Tampilan',
                     style: GoogleFonts.poppins(

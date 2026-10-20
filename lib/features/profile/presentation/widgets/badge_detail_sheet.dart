@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
 class BadgeDetailSheet extends StatelessWidget {
   final ProfileBadge badge;
@@ -512,39 +513,19 @@ class BadgeDetailSheet extends StatelessWidget {
   }
 
   LinearGradient _getEmblemGradient(ProfileBadge badge) {
-    if (!badge.isUnlocked) {
-      return const LinearGradient(
-        colors: [AppColors.slateBorder, AppColors.slateTextLight],
-      );
-    }
-    switch (badge.category) {
-      case BadgeCategory.rareAndEvent:
-        return const LinearGradient(colors: [AppColors.tierGoldStart, AppColors.rewardAmber]);
-      case BadgeCategory.unesco:
-        return const LinearGradient(colors: [AppColors.successGreen, AppColors.successGreenDark]);
-      case BadgeCategory.volcanic:
-        return const LinearGradient(colors: [AppColors.streakOrange, AppColors.badgeRed]);
-      case BadgeCategory.marine:
-        return const LinearGradient(colors: [AppColors.infoCyan, AppColors.brandBlue]);
-      case BadgeCategory.all:
-        return const LinearGradient(colors: [AppColors.brandBlueLight, AppColors.brandBlue]);
-    }
+    return BadgeVisualHelper.getBadgeGradient(
+      badge.iconKey,
+      category: badge.category,
+      isUnlocked: badge.isUnlocked,
+    );
   }
 
   Color _getEmblemShadowColor(ProfileBadge badge) {
-    if (!badge.isUnlocked) return AppColors.shadowLight;
-    switch (badge.category) {
-      case BadgeCategory.rareAndEvent:
-        return AppColors.rewardAmber.withValues(alpha: 0.35);
-      case BadgeCategory.unesco:
-        return AppColors.successGreen.withValues(alpha: 0.35);
-      case BadgeCategory.volcanic:
-        return AppColors.badgeRed.withValues(alpha: 0.35);
-      case BadgeCategory.marine:
-        return AppColors.brandBlue.withValues(alpha: 0.35);
-      case BadgeCategory.all:
-        return AppColors.shadowBrand;
-    }
+    return BadgeVisualHelper.getBadgeShadowColor(
+      badge.iconKey,
+      category: badge.category,
+      isUnlocked: badge.isUnlocked,
+    );
   }
 
   String _getCategoryLabel(BadgeCategory cat) {
@@ -645,33 +626,6 @@ class BadgeDetailSheet extends StatelessWidget {
   }
 
   IconData _getBadgeIcon(String key) {
-    switch (key) {
-      case 'star':
-        return Icons.star_rounded;
-      case 'ice':
-        return Icons.ac_unit_rounded;
-      case 'pin':
-        return Icons.location_on_rounded;
-      case 'leaf':
-        return Icons.eco_rounded;
-      case 'museum':
-        return Icons.account_balance_rounded;
-      case 'forest':
-        return Icons.forest_rounded;
-      case 'fire':
-        return Icons.local_fire_department_rounded;
-      case 'mountain':
-        return Icons.terrain_rounded;
-      case 'mountain_lake':
-        return Icons.landscape_rounded;
-      case 'water':
-        return Icons.waves_rounded;
-      case 'island':
-        return Icons.travel_explore_rounded;
-      case 'sailboat':
-        return Icons.sailing_rounded;
-      default:
-        return Icons.military_tech_rounded;
-    }
+    return BadgeVisualHelper.getBadgeIcon(key);
   }
 }

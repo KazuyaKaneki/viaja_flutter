@@ -10,27 +10,38 @@ import 'package:viaja_app/features/profile/presentation/views/followers_view.dar
 import 'package:viaja_app/features/profile/presentation/views/gallery_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_edit_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_selection_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_info_sheets.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_profile_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_account_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_badges_showcase.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_preview.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
 
 class ProfileMainView extends ConsumerWidget {
   final bool enableInteractiveDetails;
+  final bool? isContributor;
 
   const ProfileMainView({
     super.key,
     this.enableInteractiveDetails = true,
+    this.isContributor,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileViewModelProvider);
+    final isUserContributor = isContributor ?? state.userProfile.isContributor;
+    if (isUserContributor) {
+      return ContributorProfileView(
+        enableInteractiveDetails: enableInteractiveDetails,
+      );
+    }
     final viewModel = ref.read(profileViewModelProvider.notifier);
 
     return Scaffold(
@@ -48,12 +59,38 @@ class ProfileMainView extends ConsumerWidget {
             color: AppColors.cardWhite,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.share_rounded,
+              color: AppColors.cardWhite,
+              size: 22,
+            ),
+            tooltip: 'Bagikan Profil',
+            onPressed: () {
+              ProfileShareSheet.show(context, state.userProfile);
+            },
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
           children: [
             ProfileHeaderWidget(
               profile: state.userProfile,
+              onLevelTap: enableInteractiveDetails
+                  ? () => ProfileLevelDetailSheet.show(
+                        context,
+                        state.userProfile,
+                      )
+                  : null,
+              onRankTap: enableInteractiveDetails
+                  ? () => RankInfoSheet.show(
+                        context,
+                        state.userProfile,
+                      )
+                  : null,
             ),
             const SizedBox(height: 16),
             Padding(
@@ -116,7 +153,7 @@ class ProfileMainView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   ProfileBadgesShowcase(
-                    badges: state.badges,
+                    badges: state.featuredBadges,
                     onViewAllTap: () {
                       Navigator.push(
                         context,
@@ -129,11 +166,13 @@ class ProfileMainView extends ConsumerWidget {
                       BadgeDetailSheet.show(context, badge);
                     },
                     onAddTap: () {
-                      Navigator.push(
+                      BadgeSelectionSheet.show(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => const BadgesListView(),
-                        ),
+                        allBadges: state.badges,
+                        currentSelectedIds: state.selectedBadgeIds,
+                        onSave: (newIds) {
+                          viewModel.updateSelectedBadgeIds(newIds);
+                        },
                       );
                     },
                   ),
@@ -171,6 +210,8 @@ class ProfileMainView extends ConsumerWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 16),
+                  const ProfileFeedSection(),
                   const SizedBox(height: 16),
                   ProfileAccountSection(
                     onEditProfileTap: () {

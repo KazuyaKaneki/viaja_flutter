@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -21,15 +23,48 @@ class ProfileGalleryPreview extends StatelessWidget {
     this.onPhotoTap,
   });
 
-  static const List<String> filters = [
-    'Semua Foto (312)',
-    'Destinasi & Candi',
-    'Gunung & Trekking',
-    'Sunset/Sunrise',
+  Widget _buildThumbnailImage(String path) {
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (ctx, err, stack) => Container(
+          color: AppColors.slateDivider,
+          child: const Icon(Icons.image, color: AppColors.slateTextLight),
+        ),
+      );
+    }
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (ctx, err, stack) => Container(
+        color: AppColors.slateDivider,
+        child: const Icon(Icons.image, color: AppColors.slateTextLight),
+      ),
+    );
+  }
+
+  static const List<String> categories = [
+    'Gunung & Alam',
+    'Wisata Budaya',
+    'Bahari',
+    'Kuliner',
   ];
 
   @override
   Widget build(BuildContext context) {
+    final filterList = [
+      'Semua Foto (${photos.length})',
+      ...categories,
+    ];
+    final isAllSelected =
+        selectedFilter.startsWith('Semua') || selectedFilter == 'Semua';
+    final displayedPhotos = isAllSelected
+        ? photos
+        : photos.where((p) => p.categoryTag == selectedFilter).toList();
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(17),
@@ -123,8 +158,10 @@ class ProfileGalleryPreview extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: filters.map((filter) {
-                final isSelected = filter == selectedFilter;
+              children: filterList.map((filter) {
+                final isSelected = filter.startsWith('Semua')
+                    ? isAllSelected
+                    : filter == selectedFilter;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: InkWell(
@@ -145,7 +182,8 @@ class ProfileGalleryPreview extends StatelessWidget {
                         filter,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w500,
                           color: isSelected
                               ? AppColors.cardWhite
                               : AppColors.slateTextMedium,
@@ -165,8 +203,8 @@ class ProfileGalleryPreview extends StatelessWidget {
                   Expanded(
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: photos.isNotEmpty
-                          ? _buildPhotoThumbnail(photos[0])
+                      child: displayedPhotos.isNotEmpty
+                          ? _buildPhotoThumbnail(displayedPhotos[0])
                           : const SizedBox(),
                     ),
                   ),
@@ -174,8 +212,8 @@ class ProfileGalleryPreview extends StatelessWidget {
                   Expanded(
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: photos.length > 1
-                          ? _buildPhotoThumbnail(photos[1])
+                      child: displayedPhotos.length > 1
+                          ? _buildPhotoThumbnail(displayedPhotos[1])
                           : const SizedBox(),
                     ),
                   ),
@@ -183,8 +221,8 @@ class ProfileGalleryPreview extends StatelessWidget {
                   Expanded(
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: photos.length > 2
-                          ? _buildPhotoThumbnail(photos[2])
+                      child: displayedPhotos.length > 2
+                          ? _buildPhotoThumbnail(displayedPhotos[2])
                           : const SizedBox(),
                     ),
                   ),
@@ -196,8 +234,8 @@ class ProfileGalleryPreview extends StatelessWidget {
                   Expanded(
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: photos.length > 3
-                          ? _buildPhotoThumbnail(photos[3])
+                      child: displayedPhotos.length > 3
+                          ? _buildPhotoThumbnail(displayedPhotos[3])
                           : const SizedBox(),
                     ),
                   ),
@@ -205,8 +243,8 @@ class ProfileGalleryPreview extends StatelessWidget {
                   Expanded(
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: photos.length > 4
-                          ? _buildPhotoThumbnail(photos[4])
+                      child: displayedPhotos.length > 4
+                          ? _buildPhotoThumbnail(displayedPhotos[4])
                           : const SizedBox(),
                     ),
                   ),
@@ -235,15 +273,7 @@ class ProfileGalleryPreview extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              photo.imagePath,
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (ctx, err, stack) => Container(
-                color: AppColors.slateDivider,
-                child: const Icon(Icons.image, color: AppColors.slateTextLight),
-              ),
-            ),
+            _buildThumbnailImage(photo.imagePath),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
