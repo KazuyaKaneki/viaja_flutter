@@ -4,6 +4,36 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 17:30:00
+
+## Current Task
+Desain ulang kartu Liga, Jarak tempuh, dan Streak di Hub Misi
+
+## Completed
+- HubLeagueHeroCard (widgets/hub_misi_hero_cards.dart): pita perak berisi profil + pil streak, badge liga besar, angka peringkat besar dengan chip naik/turun, tangga peringkat (zona naik hijau, aman abu, zona turun jingga, penanda posisi pengguna) dengan label zona, chip XP minggu ini, tautan Lihat klasemen, dan baris status promosi.
+- HubWeeklyStatCards: kartu Jarak tempuh dengan grafik batang 7 hari (hari ini disorot) dan kartu Streak dengan 7 titik api minggu ini. Key, teks, dan navigasi lama dipertahankan.
+- _HubStatCard lama dihapus. Verifikasi: flutter analyze 0 issues; flutter test 678/678; dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- Pita profil tetap memakai gradien perak sesuai liga saat ini.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 16:30:00
 
 ## Current Task
