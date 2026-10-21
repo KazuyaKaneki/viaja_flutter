@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -96,12 +98,19 @@ class DestinationReviewCard extends StatelessWidget {
                     const SizedBox(width: 8),
                 itemBuilder: (context, index) => ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    review.photos[index],
-                    width: 86,
-                    height: 72,
-                    fit: BoxFit.cover,
-                  ),
+                  child: review.photos[index].startsWith('assets/')
+                      ? Image.asset(
+                          review.photos[index],
+                          width: 86,
+                          height: 72,
+                          fit: BoxFit.cover,
+                        )
+                      : Image.file(
+                          File(review.photos[index]),
+                          width: 86,
+                          height: 72,
+                          fit: BoxFit.cover,
+                        ),
                 ),
               ),
             ),

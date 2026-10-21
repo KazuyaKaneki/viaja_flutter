@@ -73,11 +73,11 @@ void main() {
       expect(failWrongCurrent, isFalse);
 
       final failTooShort =
-          await repo.changePassword('Arkansukangaji123', 'short');
+          await repo.changePassword('ViajaDemo123', 'short');
       expect(failTooShort, isFalse);
 
       final success =
-          await repo.changePassword('Arkansukangaji123', r'Arkansudahrajin123$#$#');
+          await repo.changePassword('ViajaDemo123', r'ViajaBaru123$#$#');
       expect(success, isTrue);
     });
 
@@ -1485,7 +1485,7 @@ void main() {
       const dummyProfile = UserProfile();
 
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: ProfileStatsCard(profile: dummyProfile),
           ),

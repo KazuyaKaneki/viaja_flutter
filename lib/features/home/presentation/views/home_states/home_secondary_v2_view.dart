@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -6,7 +7,9 @@ import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
-import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
+import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_parts.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_check_in_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_almost_unlocked_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_daily_quests_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_widget.dart';
@@ -15,49 +18,16 @@ import 'package:viaja_app/features/home/presentation/widgets/home_nearby_map_wid
 import 'package:viaja_app/features/home/presentation/widgets/home_quick_menu_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_recommendations_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_streak_widget.dart';
+import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_weather_widget.dart';
 
 class HomeSecondaryV2View extends ConsumerWidget {
   const HomeSecondaryV2View({super.key});
 
-  static const List<DestinationItem> _destinations = [
-    DestinationItem(
-      id: '1',
-      title: 'Lawang Sewu',
-      location: 'Semarang, Jawa Tengah',
-      rating: 4.8,
-      xpReward: 150,
-      imagePath: 'assets/images/destination_lawang_sewu.png',
-      category: 'Budaya',
-    ),
-    DestinationItem(
-      id: '2',
-      title: 'Kota Lama Semarang',
-      location: 'Semarang, Jawa Tengah',
-      rating: 4.7,
-      xpReward: 120,
-      imagePath: 'assets/images/destination_kota_lama.png',
-      category: 'Budaya',
-    ),
-    DestinationItem(
-      id: '3',
-      title: 'Curug Lawe Benowo',
-      location: 'Ungaran, Jawa Tengah',
-      rating: 4.9,
-      xpReward: 200,
-      imagePath: 'assets/images/destination_curug_lawe.png',
-      category: 'Alam',
-    ),
-    DestinationItem(
-      id: '4',
-      title: 'Candi Gedong Songo',
-      location: 'Bandungan, Jawa Tengah',
-      rating: 4.8,
-      xpReward: 250,
-      imagePath: 'assets/images/destination_gedong_songo.png',
-      category: 'Budaya',
-    ),
-  ];
+  static final List<DestinationItem> _destinations =
+      HomeRecommendationsWidget.catalogItems(
+    DestinationCatalog.nearbyRecommendationIds,
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,14 +35,14 @@ class HomeSecondaryV2View extends ConsumerWidget {
       child: Column(
         children: [
           const HomeHeaderWidget(),
-          _buildArrivedDestinationCard(context),
+          _buildArrivedDestinationCard(context, ref),
           _buildCompactEventBanner(context, ref),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),
           const HomeWeatherWidget(),
           const HomeNearbyMapWidget(),
-          const HomeRecommendationsWidget(
+          HomeRecommendationsWidget(
             title: 'Rekomendasi Wisata',
             items: _destinations,
           ),
@@ -84,7 +54,11 @@ class HomeSecondaryV2View extends ConsumerWidget {
     );
   }
 
-  Widget _buildArrivedDestinationCard(BuildContext context) {
+  Widget _buildArrivedDestinationCard(BuildContext context, WidgetRef ref) {
+    final arrival = ref.watch(homeArrivalViewModelProvider);
+    final nextStreak = ref.watch(
+      streakViewModelProvider.select((s) => s.currentStreak + 1),
+    );
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(16.0),
@@ -105,11 +79,10 @@ class HomeSecondaryV2View extends ConsumerWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  'assets/images/thumb_lawang_sewu.png',
+                child: EventHeroPhoto(
+                  asset: arrival.photoAsset,
                   width: 64,
                   height: 64,
-                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(width: 12),
@@ -131,7 +104,7 @@ class HomeSecondaryV2View extends ConsumerWidget {
                               size: 12, color: AppColors.cardWhite),
                           const SizedBox(width: 4),
                           Text(
-                            'Di lokasi',
+                            arrival.isCheckedIn ? 'Sudah check-in' : 'Di lokasi',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -143,7 +116,7 @@ class HomeSecondaryV2View extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Kamu sudah tiba di Lawang Sewu',
+                      'Kamu sudah tiba di ${arrival.destinationName}',
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -151,7 +124,9 @@ class HomeSecondaryV2View extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      'Check-in sekarang dan raih +150 XP. Streak jadi 6 hari.',
+                      arrival.isCheckedIn
+                          ? 'Check-in tercatat · +${arrival.xpReward} XP. Streak jadi $nextStreak hari.'
+                          : 'Check-in sekarang dan raih +${arrival.xpReward} XP. Streak jadi $nextStreak hari.',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         color: AppColors.cardWhite.withValues(alpha: 0.85),
@@ -167,14 +142,17 @@ class HomeSecondaryV2View extends ConsumerWidget {
             width: double.infinity,
             height: 44,
             child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ScanQrView()),
-                );
-              },
-              icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+              onPressed: arrival.isCheckedIn
+                  ? null
+                  : () => startHomeCheckIn(context, ref),
+              icon: Icon(
+                arrival.isCheckedIn
+                    ? Icons.check_circle_rounded
+                    : Icons.qr_code_scanner_rounded,
+                size: 18,
+              ),
               label: Text(
-                'Check-in Sekarang',
+                arrival.isCheckedIn ? 'Sudah Check-in' : 'Check-in Sekarang',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -183,6 +161,8 @@ class HomeSecondaryV2View extends ConsumerWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.cardWhite,
                 foregroundColor: AppColors.successGreenDark,
+                disabledBackgroundColor: AppColors.cardWhite.withValues(alpha: 0.2),
+                disabledForegroundColor: AppColors.cardWhite,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -212,16 +192,12 @@ class HomeSecondaryV2View extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.brandBluePastel,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.vpn_key_rounded,
-              color: AppColors.brandBlue,
-              size: 18,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: EventHeroPhoto(
+              asset: eventState.activeBabak.coverAsset,
+              width: 36,
+              height: 36,
             ),
           ),
           const SizedBox(width: 10),
@@ -230,7 +206,7 @@ class HomeSecondaryV2View extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Berburu Cahaya Timur',
+                  eventState.activeBabak.title,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

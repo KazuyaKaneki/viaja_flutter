@@ -1,8 +1,10 @@
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
 class ProfileRepository {
+  static const String jawaTengahExplorerBadgeId = 'penjelajah-jawa-tengah';
+
   UserProfile _userProfile = const UserProfile(photosCount: 20);
-  String _currentPassword = 'Arkansukangaji123';
+  String _currentPassword = 'ViajaDemo123';
 
   final List<ProfileBadge> _badges = const [
     ProfileBadge(
@@ -10,8 +12,7 @@ class ProfileRepository {
       name: 'Borobudur',
       subtitle: 'Master Kuil',
       location: 'Candi Borobudur, Magelang • Jawa Tengah',
-      description:
-          'Diberikan kepada penjelajah yang berhasil menguak seluruh rahasia mandala agung Borobudur dan memetakan relief tersembunyi.',
+      description: 'Diberikan kepada penjelajah yang berhasil menguak seluruh rahasia mandala agung Borobudur dan memetakan relief tersembunyi.',
       category: BadgeCategory.rareAndEvent,
       xpReward: 1200,
       isUnlocked: true,
@@ -39,8 +40,7 @@ class ProfileRepository {
       name: 'Suhu Dingin',
       subtitle: 'Puncak Es',
       location: 'Kawah Ijen, Banyuwangi • Jawa Timur',
-      description:
-          'Pencapaian ketahanan fisik di medan bersuhu ekstrem di bawah 10°C dengan api biru legendaris saat dini hari.',
+      description: 'Pencapaian ketahanan fisik di medan bersuhu ekstrem di bawah 10°C dengan api biru legendaris saat dini hari.',
       category: BadgeCategory.rareAndEvent,
       xpReward: 350,
       isUnlocked: true,
@@ -68,8 +68,7 @@ class ProfileRepository {
       name: 'Waypoint',
       subtitle: 'Penjejak 30',
       location: 'Jalur Ekspedisi Jawa & Bali Loop',
-      description:
-          'Penghargaan dedikasi penjelajah yang konsisten mencatat 30 titik singgah penting di lintas pulau.',
+      description: 'Penghargaan dedikasi penjelajah yang konsisten mencatat 30 titik singgah penting di lintas pulau.',
       category: BadgeCategory.rareAndEvent,
       xpReward: 500,
       isUnlocked: true,
@@ -97,8 +96,7 @@ class ProfileRepository {
       name: 'Biosphere',
       subtitle: 'Konservasi',
       location: 'Taman Nasional Baluran, Situbondo',
-      description:
-          'Kontribusi nyata dalam edukasi kelestarian flora fauna di savana dan hutan musim terakreditasi UNESCO.',
+      description: 'Kontribusi nyata dalam edukasi kelestarian flora fauna di savana dan hutan musim terakreditasi UNESCO.',
       category: BadgeCategory.unesco,
       xpReward: 400,
       isUnlocked: true,
@@ -126,8 +124,7 @@ class ProfileRepository {
       name: 'Sangiran',
       subtitle: 'Arkeologi',
       location: 'Situs Manusia Purba Sangiran, Sragen',
-      description:
-          'Eksplorasi jejak evolusi hominid purba dunia dan lapisan stratigrafi jutaan tahun lalu.',
+      description: 'Eksplorasi jejak evolusi hominid purba dunia dan lapisan stratigrafi jutaan tahun lalu.',
       category: BadgeCategory.unesco,
       xpReward: 400,
       isUnlocked: false,
@@ -155,8 +152,7 @@ class ProfileRepository {
       name: 'Ujung Kulon',
       subtitle: 'Habitat Liar',
       location: 'Taman Nasional Ujung Kulon, Banten',
-      description:
-          'Petualangan menembus semenanjung paling barat pulau Jawa, suaka terakhir Badak Jawa bercula satu.',
+      description: 'Petualangan menembus semenanjung paling barat pulau Jawa, suaka terakhir Badak Jawa bercula satu.',
       category: BadgeCategory.unesco,
       xpReward: 800,
       isUnlocked: false,
@@ -184,8 +180,7 @@ class ProfileRepository {
       name: 'G. Merapi',
       subtitle: 'Erupsi Api',
       location: 'Gunung Merapi, Sleman • DI Yogyakarta',
-      description:
-          'Menelusuri jejak kedahsyatan awan panas dan sejarah erupsi gunung api paling aktif di Indonesia.',
+      description: 'Menelusuri jejak kedahsyatan awan panas dan sejarah erupsi gunung api paling aktif di Indonesia.',
       category: BadgeCategory.volcanic,
       xpReward: 600,
       isUnlocked: true,
@@ -213,8 +208,7 @@ class ProfileRepository {
       name: 'G. Bromo',
       subtitle: 'Lautan Pasir',
       location: 'Gunung Bromo, Probolinggo • Jawa Timur',
-      description:
-          'Menyeberangi kaldera pasir berbisik dan menaiki tangga suci kawah Bromo saat terbit fajar.',
+      description: 'Menyeberangi kaldera pasir berbisik dan menaiki tangga suci kawah Bromo saat terbit fajar.',
       category: BadgeCategory.volcanic,
       xpReward: 500,
       isUnlocked: true,
@@ -242,8 +236,7 @@ class ProfileRepository {
       name: 'Rinjani',
       subtitle: 'Segara Anak',
       location: 'Gunung Rinjani, Lombok • NTB',
-      description:
-          'Pendakian legendaris menembus punggungan savana Sembalun menuju kaldera air biru Segara Anak.',
+      description: 'Pendakian legendaris menembus punggungan savana Sembalun menuju kaldera air biru Segara Anak.',
       category: BadgeCategory.volcanic,
       xpReward: 1000,
       isUnlocked: false,
@@ -271,8 +264,7 @@ class ProfileRepository {
       name: 'Karimunjawa',
       subtitle: 'Terumbu Karang',
       location: 'Kepulauan Karimunjawa, Jepara • Jawa Tengah',
-      description:
-          'Eksplorasi ekosistem terumbu karang tropis dan pulau tak berpenghuni di Laut Jawa.',
+      description: 'Eksplorasi ekosistem terumbu karang tropis dan pulau tak berpenghuni di Laut Jawa.',
       category: BadgeCategory.marine,
       xpReward: 450,
       isUnlocked: true,
@@ -300,8 +292,7 @@ class ProfileRepository {
       name: 'Raja Ampat',
       subtitle: 'Laguna Karst',
       location: 'Kepulauan Wayag, Raja Ampat • Papua Barat',
-      description:
-          'Puncak ekspedisi bahari menembus labirin gugusan pulau karang karst zamrud di jantung segitiga karang dunia.',
+      description: 'Puncak ekspedisi bahari menembus labirin gugusan pulau karang karst zamrud di jantung segitiga karang dunia.',
       category: BadgeCategory.marine,
       xpReward: 1500,
       isUnlocked: false,
@@ -329,8 +320,7 @@ class ProfileRepository {
       name: 'Banda Neira',
       subtitle: 'B. Rempah',
       location: 'Kepulauan Banda, Maluku Tengah',
-      description:
-          'Menyusuri episentrum jalur rempah dunia masa lampau di bawah tatapan megah Gunung Api Banda.',
+      description: 'Menyusuri episentrum jalur rempah dunia masa lampau di bawah tatapan megah Gunung Api Banda.',
       category: BadgeCategory.marine,
       xpReward: 800,
       isUnlocked: false,
@@ -353,6 +343,46 @@ class ProfileRepository {
       iconKey: 'sailboat',
       collectorInitials: ['U', 'W', 'Y'],
     ),
+    ProfileBadge(
+      id: ProfileRepository.jawaTengahExplorerBadgeId,
+      name: 'Jawa Tengah',
+      subtitle: 'Penjelajah',
+      location: 'Provinsi Jawa Tengah',
+      description: 'Lencana wilayah bagi penjelajah yang telah mengunjungi 12 destinasi unggulan di seluruh penjuru Jawa Tengah, dari Magelang hingga Semarang.',
+      category: BadgeCategory.regional,
+      xpReward: 500,
+      isUnlocked: false,
+      isNew: false,
+      difficulty: BadgeDifficulty.medium,
+      completionDate: '-',
+      collectorsCount: 3120,
+      collectorsRatio: 7.4,
+      verificationMethod: 'Check-in GPS Destinasi',
+      requirements: [
+        BadgeRequirementItem(
+          title: 'Kunjungi 12 destinasi berbeda di Jawa Tengah (10/12)',
+          isCompleted: false,
+        ),
+        BadgeRequirementItem(
+          title: 'Check-in GPS di setiap destinasi yang dikunjungi',
+          isCompleted: true,
+        ),
+      ],
+      iconKey: 'map',
+      collectorInitials: ['S', 'N', 'D'],
+      progressCurrent: 10,
+      progressTarget: 12,
+    ),
+  ];
+
+  final List<BadgeCatalogExtra> _badgeCatalogExtras = const [
+    BadgeCatalogExtra(
+      category: BadgeCategory.rareAndEvent,
+      total: 5,
+      unlocked: 0,
+    ),
+    BadgeCatalogExtra(category: BadgeCategory.unesco, total: 3, unlocked: 0),
+    BadgeCatalogExtra(category: null, total: 31, unlocked: 15),
   ];
 
   final List<ProfilePhoto> _photos = [
@@ -365,8 +395,7 @@ class ProfileRepository {
       imagePath: 'assets/images/search/borobudur_hd.jpg',
       isMain: true,
       categoryTag: 'Wisata Budaya',
-      caption:
-          'Pemandangan magis Candi Borobudur saat kabut fajar menyelimuti stupa utama, memancarkan kedamaian abadi di lereng Menoreh.',
+      caption: 'Pemandangan magis Candi Borobudur saat kabut fajar menyelimuti stupa utama, memancarkan kedamaian abadi di lereng Menoreh.',
     ),
     const ProfilePhoto(
       id: 'photo-2',
@@ -377,8 +406,7 @@ class ProfileRepository {
       imagePath: 'assets/images/search/kawah_ijen_hd.jpg',
       isMain: false,
       categoryTag: 'Gunung & Alam',
-      caption:
-          'Pesona fenomena api biru abadi dan danau kawah asam toska terluas di dunia, diselimuti aroma belerang fajar.',
+      caption: 'Pesona fenomena api biru abadi dan danau kawah asam toska terluas di dunia, diselimuti aroma belerang fajar.',
     ),
     const ProfilePhoto(
       id: 'photo-3',
@@ -389,8 +417,7 @@ class ProfileRepository {
       imagePath: 'assets/images/search/lawang_sewu_hd.jpg',
       isMain: false,
       categoryTag: 'Wisata Budaya',
-      caption:
-          'Lorong-lorong megah berarsitektur kolonial Belanda dengan ribuan pintu dan jendela kaca patri peninggalan NIS.',
+      caption: 'Lorong-lorong megah berarsitektur kolonial Belanda dengan ribuan pintu dan jendela kaca patri peninggalan NIS.',
     ),
     const ProfilePhoto(
       id: 'photo-4',
@@ -401,8 +428,7 @@ class ProfileRepository {
       imagePath: 'assets/images/search/pantai_pink_hd.jpg',
       isMain: false,
       categoryTag: 'Bahari',
-      caption:
-          'Hamparan pasir berwarna merah muda alami dari serpihan karang merah foraminifera berpadu dengan deburan ombak kristal Flores.',
+      caption: 'Hamparan pasir berwarna merah muda alami dari serpihan karang merah foraminifera berpadu dengan deburan ombak kristal Flores.',
     ),
     const ProfilePhoto(
       id: 'photo-5',
@@ -413,8 +439,7 @@ class ProfileRepository {
       imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
       isMain: false,
       categoryTag: 'Gunung & Alam',
-      caption:
-          'Danau air tawar di ketinggian 2.400 mdpl lereng Gunung Semeru, tempat terbaik menyambut mentari di celah dua bukit.',
+      caption: 'Danau air tawar di ketinggian 2.400 mdpl lereng Gunung Semeru, tempat terbaik menyambut mentari di celah dua bukit.',
     ),
     const ProfilePhoto(
       id: 'photo-6',
@@ -425,8 +450,7 @@ class ProfileRepository {
       imagePath: 'assets/images/search/coban_rondo_hd.jpg',
       isMain: false,
       categoryTag: 'Kuliner',
-      caption:
-          'Suasana santap nikmat kuliner khas pegunungan di kawasan wisata alam Coban Rondo dengan hawa sejuk pinus.',
+      caption: 'Suasana santap nikmat kuliner khas pegunungan di kawasan wisata alam Coban Rondo dengan hawa sejuk pinus.',
     ),
     const ProfilePhoto(
       id: 'photo-7',
@@ -437,8 +461,7 @@ class ProfileRepository {
       imagePath: 'assets/images/curuglawe.jpg',
       isMain: false,
       categoryTag: 'Gunung & Alam',
-      caption:
-          'Gemercik air terjun alami di tengah rimbunnya hutan tropis lereng Ungaran, menyajikan kesejukan alami penenang jiwa.',
+      caption: 'Gemercik air terjun alami di tengah rimbunnya hutan tropis lereng Ungaran, menyajikan kesejukan alami penenang jiwa.',
     ),
     const ProfilePhoto(
       id: 'photo-8',
@@ -449,8 +472,7 @@ class ProfileRepository {
       imagePath: 'assets/images/destination_gedong_songo.png',
       isMain: false,
       categoryTag: 'Wisata Budaya',
-      caption:
-          'Kompleks candi Hindu peninggalan Wangsa Sanjaya di ketinggian 1.200 mdpl yang dibalut kabut tipis dan sumber air panas alami.',
+      caption: 'Kompleks candi Hindu peninggalan Wangsa Sanjaya di ketinggian 1.200 mdpl yang dibalut kabut tipis dan sumber air panas alami.',
     ),
     const ProfilePhoto(
       id: 'photo-9',
@@ -461,8 +483,7 @@ class ProfileRepository {
       imagePath: 'assets/images/destination_pantai_pink.png',
       isMain: false,
       categoryTag: 'Bahari',
-      caption:
-          'Cahaya keemasan mentari tenggelam memantul lembut di atas pasir merah muda dan formasi batu karang eksotis.',
+      caption: 'Cahaya keemasan mentari tenggelam memantul lembut di atas pasir merah muda dan formasi batu karang eksotis.',
     ),
     const ProfilePhoto(
       id: 'photo-10',
@@ -473,8 +494,7 @@ class ProfileRepository {
       imagePath: 'assets/images/feeds/feed_danau_toba.png',
       isMain: false,
       categoryTag: 'Gunung & Alam',
-      caption:
-          'Savana luas bunga daisy dan panorama memukau deretan puncak Sindoro-Sumbing menyambut hangat para pendaki.',
+      caption: 'Savana luas bunga daisy dan panorama memukau deretan puncak Sindoro-Sumbing menyambut hangat para pendaki.',
     ),
     const ProfilePhoto(
       id: 'photo-11',
@@ -485,8 +505,7 @@ class ProfileRepository {
       imagePath: 'assets/images/destination_kawah_ijen.png',
       isMain: false,
       categoryTag: 'Gunung & Alam',
-      caption:
-          'Kawasan penambangan belerang tradisional dan lanskap kawah vulkanik megah di perbatasan Bondowoso-Banyuwangi.',
+      caption: 'Kawasan penambangan belerang tradisional dan lanskap kawah vulkanik megah di perbatasan Bondowoso-Banyuwangi.',
     ),
     const ProfilePhoto(
       id: 'photo-12',
@@ -497,8 +516,7 @@ class ProfileRepository {
       imagePath: 'assets/images/kotatuasemarang.jpg',
       isMain: false,
       categoryTag: 'Wisata Budaya',
-      caption:
-          'Kawasan cagar budaya bernilai sejarah tinggi dengan arsitektur kolonial abad ke-17 yang terawat megah dan menawan.',
+      caption: 'Kawasan cagar budaya bernilai sejarah tinggi dengan arsitektur kolonial abad ke-17 yang terawat megah dan menawan.',
     ),
     const ProfilePhoto(
       id: 'photo-13',
@@ -509,8 +527,7 @@ class ProfileRepository {
       imagePath: 'assets/images/destination_kota_lama.png',
       isMain: false,
       categoryTag: 'Wisata Budaya',
-      caption:
-          'Sudut jalanan batu klasik dan bangunan cagar budaya bernuansa masa lampau yang menyimpan jejak peradaban Nusantara.',
+      caption: 'Sudut jalanan batu klasik dan bangunan cagar budaya bernuansa masa lampau yang menyimpan jejak peradaban Nusantara.',
     ),
     const ProfilePhoto(
       id: 'photo-14',
@@ -521,8 +538,7 @@ class ProfileRepository {
       imagePath: 'assets/images/foto_gallery_1.png',
       isMain: false,
       categoryTag: 'Bahari',
-      caption:
-          'Fajar menyingsing di atas pesisir bahari kepulauan tropis dengan deburan ombak jernih dan pasir putih lembut.',
+      caption: 'Fajar menyingsing di atas pesisir bahari kepulauan tropis dengan deburan ombak jernih dan pasir putih lembut.',
     ),
     const ProfilePhoto(
       id: 'photo-15',
@@ -533,8 +549,7 @@ class ProfileRepository {
       imagePath: 'assets/images/destination_pantai_pink.png',
       isMain: false,
       categoryTag: 'Bahari',
-      caption:
-          'Ketenangan senja di tepi laut biru jernih dengan siluet perahu pinisi dan terumbu karang yang menawan.',
+      caption: 'Ketenangan senja di tepi laut biru jernih dengan siluet perahu pinisi dan terumbu karang yang menawan.',
     ),
     const ProfilePhoto(
       id: 'photo-16',
@@ -545,8 +560,7 @@ class ProfileRepository {
       imagePath: 'assets/images/search/pantai_pink_hd.jpg',
       isMain: false,
       categoryTag: 'Bahari',
-      caption:
-          'Hamparan laut toska bening membasahi bibir pantai pasir merah muda dengan pemandangan gugusan bukit eksotis.',
+      caption: 'Hamparan laut toska bening membasahi bibir pantai pasir merah muda dengan pemandangan gugusan bukit eksotis.',
     ),
     const ProfilePhoto(
       id: 'photo-17',
@@ -557,8 +571,7 @@ class ProfileRepository {
       imagePath: 'assets/images/quest_rasa_magelang.png',
       isMain: false,
       categoryTag: 'Kuliner',
-      caption:
-          'Eksplorasi hidangan legendaris khas Jawa Tengah dengan kelezatan bumbu rempah autentik warisan turun-temurun.',
+      caption: 'Eksplorasi hidangan legendaris khas Jawa Tengah dengan kelezatan bumbu rempah autentik warisan turun-temurun.',
     ),
     const ProfilePhoto(
       id: 'photo-18',
@@ -569,8 +582,7 @@ class ProfileRepository {
       imagePath: 'assets/images/kotatuasemarang.jpg',
       isMain: false,
       categoryTag: 'Kuliner',
-      caption:
-          'Menikmati seduhan kopi lokal dan kudapan tradisional di sudut bangunan bergaya kolonial Kota Lama.',
+      caption: 'Menikmati seduhan kopi lokal dan kudapan tradisional di sudut bangunan bergaya kolonial Kota Lama.',
     ),
     const ProfilePhoto(
       id: 'photo-19',
@@ -581,8 +593,7 @@ class ProfileRepository {
       imagePath: 'assets/images/curuglawe.jpg',
       isMain: false,
       categoryTag: 'Kuliner',
-      caption:
-          'Kudapan hangat pisang goreng aren dan teh poci melati selepas menjelajahi rute jalur curug pegunungan.',
+      caption: 'Kudapan hangat pisang goreng aren dan teh poci melati selepas menjelajahi rute jalur curug pegunungan.',
     ),
     const ProfilePhoto(
       id: 'photo-20',
@@ -593,12 +604,24 @@ class ProfileRepository {
       imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
       isMain: false,
       categoryTag: 'Kuliner',
-      caption:
-          'Sajian hangat khas masyarakat lereng Semeru penyemangat para penjelajah jalur pendakian.',
+      caption: 'Sajian hangat khas masyarakat lereng Semeru penyemangat para penjelajah jalur pendakian.',
     ),
   ];
 
   final List<FollowerUser> _followers = [
+    const FollowerUser(
+      id: 'user-nadia',
+      name: 'Nadia Salsabila',
+      handle: '@nadia_salsabila',
+      level: 14,
+      avatarPath: '',
+      visitedSpotsCount: 22,
+      isFollowing: false,
+      isFollower: true,
+      isVerified: false,
+      bio: 'Pemburu sunrise dan kuliner lokal. Baru mulai menapaki jejak petualangan bersama Viaja.',
+      title: 'Penjelajah Aktif • Level 14',
+    ),
     const FollowerUser(
       id: 'user-bayu',
       name: 'Bayu Pradana',
@@ -741,6 +764,23 @@ class ProfileRepository {
   UserProfile getUserProfile() =>
       _userProfile.copyWith(photosCount: _photos.length);
 
+  void applySessionIdentity({String? name, String? email}) {
+    final trimmedName = name?.trim();
+    final trimmedEmail = email?.trim();
+    final handle = (trimmedEmail != null && trimmedEmail.contains('@'))
+        ? trimmedEmail.split('@').first
+        : null;
+    _userProfile = _userProfile.copyWith(
+      name: (trimmedName != null && trimmedName.isNotEmpty)
+          ? trimmedName
+          : null,
+      email: (trimmedEmail != null && trimmedEmail.isNotEmpty)
+          ? trimmedEmail
+          : null,
+      username: (handle != null && handle.isNotEmpty) ? handle : null,
+    );
+  }
+
   Future<bool> updateUserProfile(UserProfile updated) async {
     await Future.delayed(const Duration(milliseconds: 300));
     _userProfile = updated;
@@ -760,6 +800,9 @@ class ProfileRepository {
   }
 
   List<ProfileBadge> getBadges() => List.unmodifiable(_badges);
+
+  List<BadgeCatalogExtra> getBadgeCatalogExtras() =>
+      List.unmodifiable(_badgeCatalogExtras);
 
   List<ProfilePhoto> getPhotos() {
     _photos.removeWhere((p) => p.title == 'Borobudur Sunrise Spot');
@@ -788,7 +831,9 @@ class ProfileRepository {
     if (idx != -1) {
       final photo = _photos[idx];
       final newLiked = !photo.isLikedByUser;
-      final newLikes = newLiked ? photo.likesCount + 1 : (photo.likesCount - 1).clamp(0, 999999);
+      final newLikes = newLiked
+          ? photo.likesCount + 1
+          : (photo.likesCount - 1).clamp(0, 999999);
       _photos[idx] = photo.copyWith(
         isLikedByUser: newLiked,
         likesCount: newLikes,

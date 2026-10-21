@@ -36,6 +36,7 @@ class Destination {
   final String? missionTitle;
   final String? missionDescription;
   final int? missionXp;
+  final int? missionWaypointCount;
   final int weatherTemperature;
   final String weatherCondition;
   final String bestVisitTime;
@@ -69,6 +70,7 @@ class Destination {
     this.missionTitle,
     this.missionDescription,
     this.missionXp,
+    this.missionWaypointCount,
     this.weatherTemperature = 26,
     this.weatherCondition = 'Cerah Berawan',
     this.bestVisitTime = '06:30 - 09:00 WIB',
@@ -76,4 +78,6 @@ class Destination {
     this.facilityStatus = 'Lengkap & Terawat',
     this.facilityItems = const [],
   });
+
+  int get trendingScore => (reviewCount * rating).round();
 }

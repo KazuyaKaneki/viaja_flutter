@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/follower_avatar.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
-import 'package:viaja_app/features/profile/presentation/widgets/user_detail_sheet.dart';
 
 class FollowersView extends ConsumerStatefulWidget {
   final FollowTab initialTab;
 
-  const FollowersView({
-    super.key,
-    this.initialTab = FollowTab.followers,
-  });
+  const FollowersView({super.key, this.initialTab = FollowTab.followers});
 
   @override
   ConsumerState<FollowersView> createState() => _FollowersViewState();
@@ -73,8 +71,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
               children: [
                 Expanded(
                   child: InkWell(
-                    onTap: () =>
-                        viewModel.setFollowTab(FollowTab.followers),
+                    onTap: () => viewModel.setFollowTab(FollowTab.followers),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
@@ -106,8 +103,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                 ),
                 Expanded(
                   child: InkWell(
-                    onTap: () =>
-                        viewModel.setFollowTab(FollowTab.following),
+                    onTap: () => viewModel.setFollowTab(FollowTab.following),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       decoration: BoxDecoration(
@@ -201,12 +197,13 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                     viewModel.toggleFollow(user.id);
                   },
                   onCardTap: () {
-                    UserDetailSheet.show(
-                      context,
-                      user: user,
-                      onFollowToggle: () {
-                        viewModel.toggleFollow(user.id);
-                      },
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FeedOtherUserProfileView(
+                          userId: user.id,
+                          follower: user,
+                        ),
+                      ),
                     );
                   },
                 );
@@ -248,32 +245,24 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                  ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      user.avatarPath,
-                      fit: BoxFit.cover,
-                      filterQuality: FilterQuality.high,
-                      errorBuilder: (ctx, err, stack) => const Icon(
-                        Icons.person,
-                        color: AppColors.brandBlue,
-                      ),
-                    ),
-                  ),
+                  decoration: const BoxDecoration(shape: BoxShape.circle),
+                  child: FollowerAvatar(user: user, size: 48),
                 ),
                 Positioned(
                   bottom: -2,
                   right: -2,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(999),
-                      border:
-                          Border.all(color: AppColors.cardWhite, width: 1.5),
+                      border: Border.all(
+                        color: AppColors.cardWhite,
+                        width: 1.5,
+                      ),
                     ),
                     child: Text(
                       'Lv.${user.level}',
@@ -364,9 +353,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           minimumSize: const Size(80, 34),
           side: const BorderSide(color: AppColors.slateBorder),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
         child: Text(
           'Mengikuti',
@@ -386,16 +373,11 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
         elevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         minimumSize: const Size(80, 34),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       child: Text(
         '+ Ikuti',
-        style: GoogleFonts.poppins(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-        ),
+        style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600),
       ),
     );
   }

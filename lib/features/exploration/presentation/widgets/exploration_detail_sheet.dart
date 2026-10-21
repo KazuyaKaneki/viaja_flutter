@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -6,8 +8,10 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_photo_gallery_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_check_in_success_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -70,6 +74,7 @@ class _ExplorationDetailSheetState
   List<double> _snapSizes = const [0.0, 0.50, 0.85];
   bool _hasTriggeredClose = false;
   bool _isAboutExpanded = false;
+  double? _topBarDragStartSize;
 
   @override
   void initState() {
@@ -78,19 +83,13 @@ class _ExplorationDetailSheetState
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _updateSnapConfig(MediaQuery.sizeOf(context).height);
-  }
-
-  @override
   void didUpdateWidget(covariant ExplorationDetailSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sheetController != widget.sheetController) {
       oldWidget.sheetController.removeListener(_handleControllerChanged);
       widget.sheetController.addListener(_handleControllerChanged);
+      _hasTriggeredClose = false;
     }
-    _updateSnapConfig(MediaQuery.sizeOf(context).height);
   }
 
   @override
@@ -135,9 +134,152 @@ class _ExplorationDetailSheetState
     if (_hasTriggeredClose || !mounted) return;
     if (!widget.sheetController.isAttached) return;
     if (widget.sheetController.size <= 0.05) {
-      _hasTriggeredClose = true;
-      widget.onClose();
+      _close();
     }
+  }
+
+  void _close() {
+    if (_hasTriggeredClose) return;
+    _hasTriggeredClose = true;
+    widget.onClose();
+  }
+
+  void _handleTopBarDragUpdate(DragUpdateDetails details) {
+    final controller = widget.sheetController;
+    final height = _cachedScreenHeight;
+    if (!controller.isAttached || height == null || height <= 0) return;
+    final delta = (details.primaryDelta ?? 0) / height;
+    final next = (controller.size - delta).clamp(0.0, _expandedSnap);
+    controller.jumpTo(next);
+  }
+
+  void _handleTopBarDragStart(DragStartDetails details) {
+    final controller = widget.sheetController;
+    _topBarDragStartSize = controller.isAttached ? controller.size : null;
+  }
+
+  void _handleTopBarDragEnd(DragEndDetails details) {
+    final controller = widget.sheetController;
+    if (!controller.isAttached) return;
+    final current = controller.size;
+    final start = _topBarDragStartSize ?? current;
+    _topBarDragStartSize = null;
+    final sizes = _snapSizes;
+    double target;
+    if (current < start - 0.02) {
+      target = sizes.lastWhere((s) => s < start - 0.01, orElse: () => 0.0);
+      if (current < target - 0.05) {
+        target = sizes.lastWhere((s) => s <= current, orElse: () => 0.0);
+      }
+    } else if (current > start + 0.02) {
+      target = sizes.firstWhere(
+        (s) => s > start + 0.01,
+        orElse: () => _expandedSnap,
+      );
+    } else {
+      target = sizes.reduce(
+        (a, b) => (a - current).abs() <= (b - current).abs() ? a : b,
+      );
+    }
+    if (target <= 0.05) {
+      _close();
+      return;
+    }
+    controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Widget _buildSheetTopBar({required double bottomGap}) {
+    return GestureDetector(
+      key: const ValueKey('detail-sheet-top-bar'),
+      behavior: HitTestBehavior.translucent,
+      supportedDevices: const {PointerDeviceKind.mouse},
+      onVerticalDragStart: _handleTopBarDragStart,
+      onVerticalDragUpdate: _handleTopBarDragUpdate,
+      onVerticalDragEnd: _handleTopBarDragEnd,
+      child: _buildSheetTopBarContent(bottomGap: bottomGap),
+    );
+  }
+
+  Widget _buildSheetTopBarContent({required double bottomGap}) {
+    return SizedBox(
+      height: 14 + bottomGap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 10,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                key: const ValueKey('detail-sheet-drag-handle'),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.slateBorder,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 2,
+            right: -4,
+            child: Semantics(
+              button: true,
+              label: 'Tutup detail destinasi',
+              child: GestureDetector(
+                key: const ValueKey('detail-sheet-close-button'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _close,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: const BoxDecoration(
+                    color: AppColors.pageBackground,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _shareDestination(BuildContext context) {
+    final destination = widget.destination;
+    final shareText = ExplorationShareText.build(destination);
+    Clipboard.setData(ClipboardData(text: shareText));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Info destinasi disalin. Tempel untuk membagikan.'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _openGallery(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ExplorationPhotoGalleryView(
+          destination: widget.destination,
+        ),
+      ),
+    );
   }
 
   void _expandToFullSnap() {
@@ -248,6 +390,25 @@ class _ExplorationDetailSheetState
   Widget build(BuildContext context) {
     final destination = widget.destination;
     final (openTime, closeTime) = _parseOpeningHours(destination.openingHours);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableHeight = constraints.maxHeight.isFinite &&
+                constraints.maxHeight > 0
+            ? constraints.maxHeight
+            : MediaQuery.sizeOf(context).height;
+        _updateSnapConfig(availableHeight);
+        return _buildSheet(context, destination, openTime, closeTime);
+      },
+    );
+  }
+
+  Widget _buildSheet(
+    BuildContext context,
+    ExplorationDestination destination,
+    String openTime,
+    String closeTime,
+  ) {
     final initialSnap = widget.initialExpanded ? _expandedSnap : _compactSnap;
 
     return DraggableScrollableSheet(
@@ -329,18 +490,6 @@ class _ExplorationDetailSheetState
     final checkInTime =
         ref.watch(checkedInDestinationsProvider)[destination.id] ?? '09:12';
 
-    final dragHandle = Center(
-      child: Container(
-        key: const ValueKey('detail-sheet-drag-handle'),
-        width: 36,
-        height: 4,
-        decoration: BoxDecoration(
-          color: AppColors.slateBorder,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
-    );
-
     final expandLink = GestureDetector(
       key: const ValueKey('detail-sheet-expand-link'),
       onTap: _expandToFullSnap,
@@ -400,9 +549,7 @@ class _ExplorationDetailSheetState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 10),
-              dragHandle,
-              const SizedBox(height: 12),
+              _buildSheetTopBar(bottomGap: 12),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -591,9 +738,7 @@ class _ExplorationDetailSheetState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 10),
-              dragHandle,
-              const SizedBox(height: 12),
+              _buildSheetTopBar(bottomGap: 12),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -771,9 +916,7 @@ class _ExplorationDetailSheetState
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 10),
-          dragHandle,
-          const SizedBox(height: 14),
+          _buildSheetTopBar(bottomGap: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1236,19 +1379,7 @@ class _ExplorationDetailSheetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 10),
-          Center(
-            child: Container(
-              key: const ValueKey('detail-sheet-drag-handle'),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.slateBorder,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
+          _buildSheetTopBar(bottomGap: 14),
           _buildHeroPhoto(context, destination, categoryLabel, isFavorite),
           const SizedBox(height: 16),
           Row(
@@ -1454,13 +1585,7 @@ class _ExplorationDetailSheetState
                 GestureDetector(
                   key: const ValueKey('detail-sheet-share-button'),
                   behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Fitur bagikan belum tersedia.'),
-                      ),
-                    );
-                  },
+                  onTap: () => _shareDestination(context),
                   child: Container(
                     width: 36,
                     height: 36,
@@ -1511,13 +1636,7 @@ class _ExplorationDetailSheetState
             child: GestureDetector(
               key: const ValueKey('detail-sheet-photos-badge'),
               behavior: HitTestBehavior.opaque,
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Galeri foto belum tersedia.'),
-                  ),
-                );
-              },
+              onTap: () => _openGallery(context),
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

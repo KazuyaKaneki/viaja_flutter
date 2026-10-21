@@ -3,11 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_search_bar.dart';
+import 'package:viaja_app/core/widgets/app_search_header.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
@@ -27,8 +28,8 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
   @override
   void initState() {
     super.initState();
-    final effectiveQuery = widget.initialQuery ??
-        ref.read(feedsViewModelProvider).searchQuery;
+    final effectiveQuery =
+        widget.initialQuery ?? ref.read(feedsViewModelProvider).searchQuery;
     _searchController = TextEditingController(text: effectiveQuery);
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -52,9 +53,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
     if (authorId == 'kamu') {
       Navigator.push(
         context,
-        MaterialPageRoute<void>(
-          builder: (context) => const ProfileMainView(),
-        ),
+        MaterialPageRoute<void>(builder: (context) => const ProfileMainView()),
       );
     } else {
       Navigator.push(
@@ -242,8 +241,9 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                               isBookmarked: isBookmarked,
                               onBookmark: () {
                                 HapticFeedback.lightImpact();
-                                viewModel
-                                    .toggleBookmarkDestination(destination.id);
+                                viewModel.toggleBookmarkDestination(
+                                  destination.id,
+                                );
                               },
                               onTap: () {
                                 Navigator.of(context).pop();
@@ -276,36 +276,38 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
         ? normalizedQuery.substring(1)
         : normalizedQuery;
     final travelers = state.recommendedTravelers.where((traveler) {
-      return '${traveler.name} ${traveler.handle}'
-              .toLowerCase()
-              .contains(normalizedQuery) ||
-          '${traveler.name} ${traveler.handle}'
-              .toLowerCase()
-              .contains(cleanTag);
+      return '${traveler.name} ${traveler.handle}'.toLowerCase().contains(
+            normalizedQuery,
+          ) ||
+          '${traveler.name} ${traveler.handle}'.toLowerCase().contains(
+            cleanTag,
+          );
     }).toList();
     final hashtags = state.popularHashtags
-        .where((hashtag) =>
-            hashtag.toLowerCase().contains(normalizedQuery) ||
-            hashtag.toLowerCase().replaceAll('#', '').contains(cleanTag))
+        .where(
+          (hashtag) =>
+              hashtag.toLowerCase().contains(normalizedQuery) ||
+              hashtag.toLowerCase().replaceAll('#', '').contains(cleanTag),
+        )
         .toList();
-    final resultCount = matchingPosts.length +
+    final resultCount =
+        matchingPosts.length +
         destinations.length +
         travelers.length +
         hashtags.length;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.brandBlue,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
-      child: Scaffold(
-        backgroundColor: AppColors.cardWhite,
-        body: Column(
-          children: [
-            _SearchHeader(
+    return Scaffold(
+      backgroundColor: AppColors.cardWhite,
+      body: Column(
+        children: [
+          AppSearchHeader(
+            title: 'Pencarian Feeds',
+            showBack: true,
+            onBack: () => Navigator.of(context).maybePop(),
+            searchBar: AppSearchBar(
               controller: _searchController,
-              onBack: () => Navigator.of(context).maybePop(),
+              hintText: 'Cari destinasi, traveler, atau hashtag',
+              showFilter: false,
               onChanged: viewModel.setSearchQuery,
               onSubmitted: viewModel.addSearchHistory,
               onClear: () {
@@ -313,301 +315,202 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                 viewModel.clearSearchQuery();
               },
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                children: [
-                  if (query.isNotEmpty) ...[
-                    _SectionHeader(
-                      title: 'Hasil Pencarian',
-                      trailing: '$resultCount hasil',
-                    ),
-                    const SizedBox(height: 12),
-                    if (resultCount == 0)
-                      const _SearchEmptyState()
-                    else ...[
-                      if (matchingPosts.isNotEmpty) ...[
-                        _SectionHeader(
-                          title: 'Postingan Terkait',
-                          trailing: '${matchingPosts.length} postingan',
-                        ),
-                        const SizedBox(height: 12),
-                        ...matchingPosts.map(
-                          (post) => Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: FeedPostCard(
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+              children: [
+                if (query.isNotEmpty) ...[
+                  _SectionHeader(
+                    title: 'Hasil Pencarian',
+                    trailing: '$resultCount hasil',
+                  ),
+                  const SizedBox(height: 12),
+                  if (resultCount == 0)
+                    const _SearchEmptyState()
+                  else ...[
+                    if (matchingPosts.isNotEmpty) ...[
+                      _SectionHeader(
+                        title: 'Postingan Terkait',
+                        trailing: '${matchingPosts.length} postingan',
+                      ),
+                      const SizedBox(height: 12),
+                      ...matchingPosts.map(
+                        (post) => Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: FeedPostCard(
+                            post: post,
+                            isLiked: state.likedPostIds.contains(post.id),
+                            isSaved: state.savedPostIds.contains(post.id),
+                            commentCount: post.commentsCount,
+                            onLike: () => viewModel.toggleLike(post.id),
+                            onComment: () => FeedInteractionSheets.showComments(
+                              context: context,
+                              ref: ref,
                               post: post,
-                              isLiked: state.likedPostIds.contains(post.id),
-                              isSaved: state.savedPostIds.contains(post.id),
-                              commentCount: post.commentsCount,
-                              onLike: () => viewModel.toggleLike(post.id),
-                              onComment: () => FeedInteractionSheets.showComments(
-                                context: context,
-                                ref: ref,
-                                post: post,
-                              ),
-                              onShare: () => FeedInteractionSheets.showShare(
-                                context: context,
-                                ref: ref,
-                                post: post,
-                              ),
-                              onSave: () => viewModel.toggleSaved(post.id),
-                              onAuthorTap: () =>
-                                  _openUserProfile(context, post.authorId),
                             ),
+                            onShare: () => FeedInteractionSheets.showShare(
+                              context: context,
+                              ref: ref,
+                              post: post,
+                            ),
+                            onSave: () => viewModel.toggleSaved(post.id),
+                            onAuthorTap: () =>
+                                _openUserProfile(context, post.authorId),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                      ],
-                      if (travelers.isNotEmpty) ...[
-                        _SectionHeader(
-                          title: 'Traveler Terkait',
-                          trailing: '${travelers.length} penjelajah',
-                        ),
-                        const SizedBox(height: 12),
-                        ...travelers.map(
-                          (traveler) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _TravelerSearchTile(
-                              traveler: traveler,
-                              isFollowing: state.followedTravelerIds
-                                  .contains(traveler.id),
-                              onFollow: () => viewModel.toggleFollow(traveler.id),
-                              onTap: () =>
-                                  _openUserProfile(context, traveler.id),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      if (destinations.isNotEmpty) ...[
-                        const _SectionHeader(title: 'Destinasi Terkait'),
-                        const SizedBox(height: 12),
-                        ...destinations.map(
-                          (destination) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _DestinationSearchTile(
-                              destination: destination,
-                              isBookmarked: state.bookmarkedDestinationIds
-                                  .contains(destination.id),
-                              onBookmark: () {
-                                HapticFeedback.lightImpact();
-                                viewModel
-                                    .toggleBookmarkDestination(destination.id);
-                              },
-                              onTap: () =>
-                                  _selectSearchTarget(destination.name),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                      if (hashtags.isNotEmpty) ...[
-                        const _SectionHeader(title: 'Hashtag Terkait'),
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: hashtags.map((hashtag) {
-                            return _HashtagChip(
-                              label: hashtag,
-                              isActive: true,
-                              onTap: () => _selectSearchTarget(hashtag),
-                            );
-                          }).toList(),
-                        ),
-                      ],
+                      ),
+                      const SizedBox(height: 8),
                     ],
-                    const SizedBox(height: 24),
-                  ],
-                  _SectionHeader(
-                    title: 'Pencarian Terakhir',
-                    trailing: state.searchHistory.isEmpty ? null : 'Hapus Semua',
-                    onTrailingTap: viewModel.clearSearchHistory,
-                  ),
-                  const SizedBox(height: 12),
-                  if (state.searchHistory.isEmpty)
-                    const _OutlinedSectionCard(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: _EmptyMessage(text: 'Belum ada riwayat pencarian'),
+                    if (travelers.isNotEmpty) ...[
+                      _SectionHeader(
+                        title: 'Traveler Terkait',
+                        trailing: '${travelers.length} penjelajah',
                       ),
-                    )
-                  else
-                    ...state.searchHistory.map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _SearchHistoryItemCard(
-                          item: item,
-                          onTap: () => _selectSearchTarget(item),
-                          onRemove: () => viewModel.removeSearchHistory(item),
+                      const SizedBox(height: 12),
+                      ...travelers.map(
+                        (traveler) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _TravelerSearchTile(
+                            traveler: traveler,
+                            isFollowing: state.followedTravelerIds.contains(
+                              traveler.id,
+                            ),
+                            onFollow: () => viewModel.toggleFollow(traveler.id),
+                            onTap: () => _openUserProfile(context, traveler.id),
+                          ),
                         ),
                       ),
-                    ),
-                  const SizedBox(height: 24),
-                  const _SectionHeader(
-                    title: 'Hashtag Populer',
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: state.popularHashtags.asMap().entries.map(
-                      (entry) {
-                        final index = entry.key;
-                        final hashtag = entry.value;
-                        final isActive = index == 0;
-                        return _HashtagChip(
-                          label: hashtag,
-                          isActive: isActive,
-                          onTap: () => _selectSearchTarget(hashtag),
-                        );
-                      },
-                    ).toList(),
-                  ),
-                  const SizedBox(height: 24),
-                  _SectionHeader(
-                    title: 'Rekomendasi Traveler',
-                    trailing: 'Lihat Semua',
-                    onTrailingTap: () => _showAllTravelersSheet(context),
-                  ),
-                  const SizedBox(height: 12),
-                  ...state.recommendedTravelers.map(
-                    (traveler) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _TravelerSearchTile(
-                        traveler: traveler,
-                        isFollowing:
-                            state.followedTravelerIds.contains(traveler.id),
-                        onFollow: () => viewModel.toggleFollow(traveler.id),
-                        onTap: () => _openUserProfile(context, traveler.id),
+                      const SizedBox(height: 8),
+                    ],
+                    if (destinations.isNotEmpty) ...[
+                      const _SectionHeader(title: 'Destinasi Terkait'),
+                      const SizedBox(height: 12),
+                      ...destinations.map(
+                        (destination) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _DestinationSearchTile(
+                            destination: destination,
+                            isBookmarked: state.bookmarkedDestinationIds
+                                .contains(destination.id),
+                            onBookmark: () {
+                              HapticFeedback.lightImpact();
+                              viewModel.toggleBookmarkDestination(
+                                destination.id,
+                              );
+                            },
+                            onTap: () => _selectSearchTarget(destination.name),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _SectionHeader(
-                    title: 'Destinasi Populer',
-                    trailing: 'Lihat Semua',
-                    onTrailingTap: () => _showAllDestinationsSheet(context),
-                  ),
-                  const SizedBox(height: 12),
-                  ...state.popularDestinations.map(
-                    (destination) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _DestinationSearchTile(
-                        destination: destination,
-                        isBookmarked: state.bookmarkedDestinationIds
-                            .contains(destination.id),
-                        onBookmark: () {
-                          HapticFeedback.lightImpact();
-                          viewModel.toggleBookmarkDestination(destination.id);
-                        },
-                        onTap: () => _selectSearchTarget(destination.name),
+                      const SizedBox(height: 8),
+                    ],
+                    if (hashtags.isNotEmpty) ...[
+                      const _SectionHeader(title: 'Hashtag Terkait'),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: hashtags.map((hashtag) {
+                          return _HashtagChip(
+                            label: hashtag,
+                            isActive: true,
+                            onTap: () => _selectSearchTarget(hashtag),
+                          );
+                        }).toList(),
                       ),
-                    ),
-                  ),
+                    ],
+                  ],
+                  const SizedBox(height: 24),
                 ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchHeader extends StatelessWidget {
-  final TextEditingController controller;
-  final VoidCallback onBack;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-  final VoidCallback onClear;
-
-  const _SearchHeader({
-    required this.controller,
-    required this.onBack,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onClear,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final topPadding = MediaQuery.paddingOf(context).top;
-
-    return Container(
-      width: double.infinity,
-      color: AppColors.brandBlue,
-      padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
-      child: SizedBox(
-        height: 44,
-        child: Row(
-          children: [
-            FeedBackButton(onPressed: onBack),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(24),
+                _SectionHeader(
+                  title: 'Pencarian Terakhir',
+                  trailing: state.searchHistory.isEmpty ? null : 'Hapus Semua',
+                  onTrailingTap: viewModel.clearSearchHistory,
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: AppColors.slateTextLight,
+                const SizedBox(height: 12),
+                if (state.searchHistory.isEmpty)
+                  const _OutlinedSectionCard(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: _EmptyMessage(text: 'Belum ada riwayat pencarian'),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: controller,
-                        onChanged: onChanged,
-                        onSubmitted: onSubmitted,
-                        textInputAction: TextInputAction.search,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: AppColors.navyDarkText,
-                        ),
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          isCollapsed: true,
-                          hintText: 'Cari destinasi, traveler, atau hashtag',
-                          hintStyle: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: AppColors.slateTextLight,
-                          ),
-                        ),
+                  )
+                else
+                  ...state.searchHistory.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _SearchHistoryItemCard(
+                        item: item,
+                        onTap: () => _selectSearchTarget(item),
+                        onRemove: () => viewModel.removeSearchHistory(item),
                       ),
                     ),
-                    ValueListenableBuilder<TextEditingValue>(
-                      valueListenable: controller,
-                      builder: (context, value, child) {
-                        if (value.text.isEmpty) return const SizedBox.shrink();
-                        return IconButton(
-                          onPressed: onClear,
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 28,
-                            height: 28,
-                          ),
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: AppColors.slateTextMuted,
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                  ),
+                const SizedBox(height: 24),
+                const _SectionHeader(title: 'Hashtag Populer'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: state.popularHashtags.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final hashtag = entry.value;
+                    final isActive = index == 0;
+                    return _HashtagChip(
+                      label: hashtag,
+                      isActive: isActive,
+                      onTap: () => _selectSearchTarget(hashtag),
+                    );
+                  }).toList(),
                 ),
-              ),
+                const SizedBox(height: 24),
+                _SectionHeader(
+                  title: 'Rekomendasi Traveler',
+                  trailing: 'Lihat Semua',
+                  onTrailingTap: () => _showAllTravelersSheet(context),
+                ),
+                const SizedBox(height: 12),
+                ...state.recommendedTravelers.map(
+                  (traveler) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _TravelerSearchTile(
+                      traveler: traveler,
+                      isFollowing: state.followedTravelerIds.contains(
+                        traveler.id,
+                      ),
+                      onFollow: () => viewModel.toggleFollow(traveler.id),
+                      onTap: () => _openUserProfile(context, traveler.id),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _SectionHeader(
+                  title: 'Destinasi Populer',
+                  trailing: 'Lihat Semua',
+                  onTrailingTap: () => _showAllDestinationsSheet(context),
+                ),
+                const SizedBox(height: 12),
+                ...state.popularDestinations.map(
+                  (destination) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _DestinationSearchTile(
+                      destination: destination,
+                      isBookmarked: state.bookmarkedDestinationIds.contains(
+                        destination.id,
+                      ),
+                      onBookmark: () {
+                        HapticFeedback.lightImpact();
+                        viewModel.toggleBookmarkDestination(destination.id);
+                      },
+                      onTap: () => _selectSearchTarget(destination.name),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -755,7 +658,9 @@ class _HashtagChip extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: isActive ? AppColors.cardWhite : AppColors.slateTextLight,
+                color: isActive
+                    ? AppColors.cardWhite
+                    : AppColors.slateTextLight,
               ),
             ),
             const SizedBox(width: 4),
@@ -1000,7 +905,9 @@ class _DestinationSearchTile extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: isBookmarked
                                 ? AppColors.brandBlue
-                                : AppColors.navyDarkText.withValues(alpha: 0.52),
+                                : AppColors.navyDarkText.withValues(
+                                    alpha: 0.52,
+                                  ),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -1157,10 +1064,7 @@ class _EmptyMessage extends StatelessWidget {
     return Text(
       text,
       textAlign: TextAlign.center,
-      style: GoogleFonts.poppins(
-        fontSize: 10,
-        color: AppColors.slateTextMuted,
-      ),
+      style: GoogleFonts.poppins(fontSize: 10, color: AppColors.slateTextMuted),
     );
   }
 }

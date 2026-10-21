@@ -37,6 +37,8 @@ import 'package:viaja_app/features/exploration/presentation/views/exploration_ma
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_navigation_view.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_bottom_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
@@ -45,6 +47,8 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_list_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_list_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_controls.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_style_sheet.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_photo_gallery_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
@@ -636,7 +640,7 @@ void main() {
   });
 
   testWidgets(
-      'T48: Temporary buttons (Layers, Wilayah) trigger sanitized SnackBar feedback',
+      'T48: Layers and Wilayah buttons open the map style and region dropdown',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       _createTestWidget(
@@ -646,18 +650,18 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.layers_rounded));
-    await tester.pump();
-    expect(find.text('Pengaturan lapisan peta segera hadir.'), findsOneWidget);
-    ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
-        .clearSnackBars();
     await tester.pumpAndSettle();
+    expect(find.byType(ExplorationMapStyleSheet), findsOneWidget);
+    expect(find.text('Standar'), findsOneWidget);
+    expect(find.text('Satelit'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExplorationMapStyleSheet), findsNothing);
 
     await tester.tap(find.text('Magelang, Jawa Tengah'));
-    await tester.pump();
-    expect(find.text('Pemilihan wilayah segera hadir.'), findsOneWidget);
-    ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
-        .clearSnackBars();
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('exploration-region-dropdown')), findsOneWidget);
+    expect(find.text('Cari lokasi…'), findsOneWidget);
   });
 
   testWidgets(
@@ -1092,7 +1096,9 @@ void main() {
     const repo = ExplorationRepositoryImpl();
     final all = repo.getAllDestinations();
     final withPhoto = all.firstWhere((d) => d.assetPath != null);
-    final withoutPhoto = all.firstWhere((d) => d.assetPath == null);
+    final withoutPhoto = ExplorationDestination.fromJson(
+      Map<String, dynamic>.of(all.last.toJson())..remove('assetPath'),
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -2467,7 +2473,7 @@ void main() {
   });
 
   testWidgets(
-      'T83: Hero Share button and photos badge show expected SnackBars',
+      'T83: Hero Share button copies share text and photos badge opens the gallery',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
@@ -2508,14 +2514,17 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('detail-sheet-share-button')));
     await tester.pump();
-    expect(find.text('Fitur bagikan belum tersedia.'), findsOneWidget);
+    expect(
+      find.text('Info destinasi disalin. Tempel untuk membagikan.'),
+      findsOneWidget,
+    );
     ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
         .clearSnackBars();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('detail-sheet-photos-badge')));
-    await tester.pump();
-    expect(find.text('Galeri foto belum tersedia.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(ExplorationPhotoGalleryView), findsOneWidget);
   });
 
   testWidgets(
@@ -3588,8 +3597,11 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Magelang, Jawa Tengah'));
-    await tester.pump();
-    expect(find.text('Pemilihan wilayah segera hadir.'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('exploration-region-dropdown')), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('exploration-region-dropdown')), findsNothing);
 
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
@@ -6244,7 +6256,7 @@ void main() {
   });
 
   testWidgets(
-      'T156: Tap Bagikan ke Feeds menambah +50 XP sekali dan klaim hadiah menambahkan reward misi ke profil user lalu pop ke beranda',
+      'T156: Bagikan ke Feeds membuka buat postingan berlencana, +50 XP hanya setelah publikasi sekali, lalu klaim hadiah',
       (WidgetTester tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -6276,19 +6288,50 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final prevXp = container.read(userProgressProvider).currentXp;
+    final prevXp = container.read(userProgressProvider).weeklyXp;
     await tester.ensureVisible(find.byKey(const ValueKey('share-to-feeds-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('share-to-feeds-button')));
     await tester.pumpAndSettle();
 
-    expect(container.read(userProgressProvider).currentXp, equals(prevXp + 50));
+    expect(find.byType(FeedCreatePostView), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('feed-badge-attachment-borobudur-master-kuil')),
+        findsOneWidget);
+    expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
+
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedCreatePostView), findsNothing);
+    expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
+    expect(find.text('Berhasil dibagikan ke Feeds! +50 XP'), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('share-to-feeds-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('share-to-feeds-button')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Publikasikan Postingan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publikasikan Postingan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjutkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FeedCreatePostView), findsNothing);
+    expect(container.read(userProgressProvider).weeklyXp,
+        equals(prevXp + 50));
     expect(find.text('Berhasil dibagikan ke Feeds! +50 XP'), findsOneWidget);
     expect(find.text('Dibagikan'), findsOneWidget);
+    final sharedPost = container.read(feedsViewModelProvider).posts.first;
+    expect(sharedPost.badge?.id, equals('borobudur-master-kuil'));
+    expect(sharedPost.caption,
+        'Baru saja menuntaskan Tantangan Borobudur dan meraih lencana Borobudur!');
 
     await tester.tap(find.byKey(const ValueKey('share-to-feeds-button')));
     await tester.pumpAndSettle();
-    expect(container.read(userProgressProvider).currentXp, equals(prevXp + 50));
+    expect(find.byType(FeedCreatePostView), findsNothing);
+    expect(container.read(userProgressProvider).weeklyXp,
+        equals(prevXp + 50));
 
     await tester.tap(find.byKey(const ValueKey('claim-mission-reward-button')));
     await tester.pumpAndSettle();

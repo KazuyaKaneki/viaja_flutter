@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/search/data/repositories/search_repository.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
@@ -8,6 +9,9 @@ enum DestinationSort { popular, nearest }
 enum TicketPriceBand { free, under25k, between25kAnd50k, over50k }
 
 class SearchFilters {
+  static const double distanceLimitMaxKm = 1500;
+  static const double distanceStepKm = 50;
+
   final double maxDistanceKm;
   final double minimumRating;
   final String? difficulty;
@@ -15,7 +19,7 @@ class SearchFilters {
   final String? adventureCategory;
 
   const SearchFilters({
-    this.maxDistanceKm = 100,
+    this.maxDistanceKm = distanceLimitMaxKm,
     this.minimumRating = 0,
     this.difficulty,
     this.ticketPriceBand,
@@ -23,11 +27,17 @@ class SearchFilters {
   });
 
   const SearchFilters.figmaDefaults()
-      : maxDistanceKm = 25,
+      : maxDistanceKm = distanceLimitMaxKm,
         minimumRating = 4.5,
         difficulty = 'Sedang',
         ticketPriceBand = TicketPriceBand.under25k,
         adventureCategory = 'Gunung & Alam';
+
+  bool get hasDistanceLimit => maxDistanceKm < distanceLimitMaxKm;
+
+  String get distanceLabel => hasDistanceLimit
+      ? '≤ ${AppNumberFormatter.formatThousands(maxDistanceKm.round())} km'
+      : 'Semua jarak';
 
   SearchFilters copyWith({
     double? maxDistanceKm,
@@ -59,6 +69,7 @@ class SearchState {
   final String query;
   final List<String> searchHistory;
   final String? category;
+  final String? discoverCategory;
   final DestinationSort sort;
   final bool sortTouched;
   final Set<String> favorites;
@@ -77,6 +88,7 @@ class SearchState {
       'Ranu Kumbolo & Semeru',
     ],
     this.category,
+    this.discoverCategory,
     this.sort = DestinationSort.nearest,
     this.sortTouched = false,
     this.favorites = const {},
@@ -92,6 +104,8 @@ class SearchState {
     List<String>? searchHistory,
     String? category,
     bool clearCategory = false,
+    String? discoverCategory,
+    bool clearDiscoverCategory = false,
     DestinationSort? sort,
     bool? sortTouched,
     Set<String>? favorites,
@@ -108,6 +122,9 @@ class SearchState {
       query: query ?? this.query,
       searchHistory: searchHistory ?? this.searchHistory,
       category: clearCategory ? null : category ?? this.category,
+      discoverCategory: clearDiscoverCategory
+          ? null
+          : discoverCategory ?? this.discoverCategory,
       sort: sort ?? this.sort,
       sortTouched: sortTouched ?? this.sortTouched,
       favorites: favorites ?? this.favorites,
@@ -162,8 +179,9 @@ class SearchViewModel extends Notifier<SearchState> {
       final matchesCategory =
           state.category == null ||
           destination.adventureCategory == state.category;
-      final matchesDistance =
-          filters == null || destination.distanceKm <= filters.maxDistanceKm;
+      final matchesDistance = filters == null ||
+          !filters.hasDistanceLimit ||
+          destination.distanceKm <= filters.maxDistanceKm;
       final matchesRating =
           filters == null || destination.rating >= filters.minimumRating;
       final matchesDifficulty = filters?.difficulty == null ||
@@ -228,12 +246,53 @@ class SearchViewModel extends Notifier<SearchState> {
 
   void setQuery(String value) => state = state.copyWith(query: value);
 
-  List<String> get popularSearches => const [
-        'Candi Borobudur, Magelang',
-        'Kawah Ijen, Banyuwangi',
-        'Pantai Pink, Komodo NTT',
-        'Ranu Kumbolo & Semeru',
-      ];
+  static const List<String> discoverCategories = [
+    'Gunung & Alam',
+    'Wisata Budaya',
+    'Bahari & Pantai',
+  ];
+
+  List<Destination> get _discoverDestinations => state.destinations
+      .where((destination) =>
+          state.discoverCategory == null ||
+          destination.adventureCategory == state.discoverCategory)
+      .toList();
+
+  List<Destination> get trendingDestinations {
+    final results = _discoverDestinations
+      ..sort((first, second) {
+        final byScore = second.trendingScore.compareTo(first.trendingScore);
+        if (byScore != 0) return byScore;
+        return first.name.compareTo(second.name);
+      });
+    return List.unmodifiable(results.take(3));
+  }
+
+  List<Destination> get popularDestinations {
+    final results = _discoverDestinations
+      ..sort((first, second) {
+        final byRating = second.rating.compareTo(first.rating);
+        if (byRating != 0) return byRating;
+        return second.reviewCount.compareTo(first.reviewCount);
+      });
+    return List.unmodifiable(results.take(4));
+  }
+
+  void setDiscoverCategory(String? category) {
+    state = state.copyWith(
+      discoverCategory: category,
+      clearDiscoverCategory: category == null,
+    );
+  }
+
+  void openAllDiscoverDestinations() {
+    setCategory(state.discoverCategory);
+    state = state.copyWith(
+      query: '',
+      sort: DestinationSort.popular,
+      sortTouched: true,
+    );
+  }
 
   List<String> get popularKeywords => _repository.getPopularKeywords();
 

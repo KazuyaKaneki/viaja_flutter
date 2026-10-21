@@ -130,6 +130,121 @@ class AppColors {
   static const Color leagueGoldText = Color(0xFF713F12);
   static const Color leagueGoldBorder = Color(0xFFEAB308);
 
+  static const Color leagueSheetBackground = Color(0xFFF5F9FD);
+  static const Color leagueSheetShadow = Color(0x47000000);
+  static const Color leagueSheetBarrier = Color(0x66000000);
+  static const Color leagueBronzeMid = Color(0xFFCD7F32);
+  static const Color leagueBronzeDeep = Color(0xFF78350F);
+  static const Color leagueBronzeStroke = Color(0xFF9A3412);
+  static const Color leagueSilverBadgeLight = Color(0xFFF1F5F9);
+  static const Color leagueSilverBadgeMid = Color(0xFFCBD5E1);
+  static const Color leagueSilverBadgeDeep = Color(0xFF94A3B8);
+  static const Color leagueSilverCoreMid = Color(0xFFE2E8F0);
+  static const Color leagueSilverPillText = Color(0xFF475569);
+  static const Color leagueGoldLock = Color(0xFF78350F);
+  static const Color leagueEmeraldLight = Color(0xFFCCFBF1);
+  static const Color leagueEmeraldMid = Color(0xFF5EEAD4);
+  static const Color leagueEmeraldDeep = Color(0xFF0F766E);
+  static const Color leagueEmeraldLock = Color(0xFF134E4A);
+  static const Color leagueDiamondLight = Color(0xFFE0E7FF);
+  static const Color leagueDiamondMid = Color(0xFF818CF8);
+  static const Color leagueDiamondDeep = Color(0xFF4338CA);
+  static const Color leagueDiamondLock = Color(0xFF312E81);
+  static const Color leagueTimePillBorder = Color(0xFFBAE6FD);
+  static const Color leagueAccentTextDeep = Color(0xFF075985);
+  static const Color leagueRankText = Color(0xFF0369A1);
+  static const Color leagueGoldPedestalStart = Color(0xFFFBBF24);
+  static const Color leagueBronzePedestalStart = Color(0xFFFB923C);
+  static const Color leagueBronzePillBackground = Color(0xFFFFEDD5);
+  static const Color leagueBronzePillText = Color(0xFFC2410C);
+  static const Color leaguePromotionLine = Color(0xFF7C3AED);
+  static const Color leaguePromotionPillBackground = Color(0xFFEDE9FE);
+  static const Color leaguePromotionPillBorder = Color(0xFFDDD6FE);
+  static const Color leaguePromotionPillText = Color(0xFF5B21B6);
+
+  static const LinearGradient leagueBronzeBadgeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [tierBronzeEnd, leagueBronzeMid, leagueBronzeDeep],
+  );
+
+  static const LinearGradient leagueBronzeFacetGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [tierBronze, leagueBronzeStroke],
+  );
+
+  static const LinearGradient leagueSilverBadgeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      white,
+      leagueSilverBadgeLight,
+      leagueSilverBadgeMid,
+      leagueSilverBadgeDeep,
+    ],
+  );
+
+  static const LinearGradient leagueSilverCoreGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [white, leagueSilverCoreMid, leagueSilverBadgeMid],
+  );
+
+  static const LinearGradient leagueGoldBadgeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [tierGold, rewardAmber, rewardAmberText],
+  );
+
+  static const LinearGradient leagueGoldFacetGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [tierGold, rewardAmberText],
+  );
+
+  static const LinearGradient leagueEmeraldBadgeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [leagueEmeraldLight, leagueEmeraldMid, leagueEmeraldDeep],
+  );
+
+  static const LinearGradient leagueEmeraldFacetGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [leagueEmeraldLight, leagueEmeraldDeep],
+  );
+
+  static const LinearGradient leagueDiamondBadgeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [leagueDiamondLight, leagueDiamondMid, leagueDiamondDeep],
+  );
+
+  static const LinearGradient leagueDiamondFacetGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [leagueDiamondLight, leagueDiamondDeep],
+  );
+
+  static const LinearGradient leagueSilverPedestalGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [leagueSilverBadgeMid, leagueSilverBadgeDeep],
+  );
+
+  static const LinearGradient leagueGoldPedestalGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [leagueGoldPedestalStart, rewardAmberDark],
+  );
+
+  static const LinearGradient leagueBronzePedestalGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [leagueBronzePedestalStart, leagueBronzePillText],
+  );
+
   static const Color statMintPastel = Color(0xFFECFDF5);
   static const Color statMintText = Color(0xFF065F46);
   static const Color statMintIcon = Color(0xFF059669);
@@ -145,8 +260,10 @@ class AppColors {
   static const Color durationText = Color(0xFF0369A1);
 
   static const Color pageBackground = Color(0xFFF4F7FB);
+  static const Color scaffoldBackground = Color(0xFFF4F7FB);
   static const Color pageBackgroundAlt = Color(0xFFF8FAFC);
   static const Color cardWhite = Color(0xFFFFFFFF);
+  static const Color white = Color(0xFFFFFFFF);
   static const Color slateText = Color(0xFF1F2A44);
   static const Color slateTextDark = Color(0xFF0F172A);
   static const Color slateTextMedium = Color(0xFF334155);
@@ -159,6 +276,7 @@ class AppColors {
   static const Color black = Color(0xFF000000);
   static const Color badgeRed = Color(0xFFEF4444);
   static const Color errorRedPastel = Color(0xFFFEE2E2);
+  static const Color errorRedText = Color(0xFFB91C1C);
   static const Color shadowLight = Color(0x14000000);
   static const Color shadowMedium = Color(0x26000000);
   static const Color shadowBrand = Color(0x260286C9);
@@ -246,5 +364,114 @@ class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [trendingThirdStart, trendingThirdEnd],
+  );
+
+  static const Color streakPageBackground = Color(0xFFF5F9FD);
+  static const Color streakPrimaryBlue = Color(0xFF0284C7);
+  static const Color streakFlameLight = Color(0xFFFDBA74);
+  static const Color streakFlameMid = Color(0xFFFB923C);
+  static const Color streakEmberText = Color(0xFF7C2D12);
+  static const Color streakPeach = Color(0xFFFFEDD5);
+  static const Color streakPeachBorder = Color(0xFFFED7AA);
+  static const Color streakPeachText = Color(0xFF9A3412);
+  static const Color streakBodyText = Color(0xFF475569);
+  static const Color streakAmberText = Color(0xFF92400E);
+  static const Color streakFlameCream = Color(0xFFFEF3C7);
+  static const Color streakSparkle = Color(0xFFFDE68A);
+  static const Color streakTargetFlag = Color(0xFF7C3AED);
+
+  static const LinearGradient streakHeroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [streakFlameLight, streakFlameMid, streakOrange],
+    stops: [0.0, 0.5, 1.0],
+  );
+
+  static const LinearGradient streakBandGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [streakPeachBorder, streakFlameMid],
+  );
+
+  static const LinearGradient streakProgressGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [streakFlameMid, streakOrangeDark],
+  );
+
+  static const LinearGradient leagueBronzePlateGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [leagueBronzePillBackground, tierBronzeEnd],
+  );
+
+  static const LinearGradient leagueSilverPlateGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [white, leagueSilverCoreMid],
+  );
+
+  static const LinearGradient leagueGoldPlateGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [streakFlameCream, leagueGoldEnd],
+  );
+
+  static const LinearGradient leagueEmeraldPlateGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [white, leagueEmeraldLight],
+  );
+
+  static const LinearGradient leagueDiamondPlateGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [white, leagueDiamondLight],
+  );
+
+  static const Color journeyMintLight = Color(0xFFA7F3D0);
+  static const Color journeyMintMid = Color(0xFF34D399);
+  static const Color journeyForestText = Color(0xFF064E3B);
+
+  static const LinearGradient journeyHeroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [journeyMintMid, successGreen, successGreenDark],
+    stops: [0.0, 0.55, 1.0],
+  );
+
+  static const LinearGradient journeyProgressGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [journeyMintMid, successGreenDark],
+  );
+
+  static const LinearGradient journeyBarGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [journeyMintMid, successGreenDark],
+  );
+
+  static const Color eventGlassFill = Color(0x29FFFFFF);
+  static const Color eventGlassBorder = Color(0x3DFFFFFF);
+  static const Color eventTrackEmptyDark = Color(0x26FFFFFF);
+  static const Color eventMutedOnDark = Color(0xB3FFFFFF);
+  static const Color eventNavyTint = Color(0x0F1B1840);
+  static const Color eventShadowNavy = Color(0x331B1840);
+  static const Color eventPrintVeil = Color(0x591B1840);
+  static const Color eventPhotoChipFill = Color(0x731B1840);
+
+  static const LinearGradient eventPhotoScrimGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x331B1840), Color(0x8C1B1840), Color(0xF21B1840)],
+    stops: [0.0, 0.42, 1.0],
+  );
+
+  static const LinearGradient eventStubScrimGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x4D1B1840), Color(0x0D1B1840), Color(0xE61B1840)],
+    stops: [0.0, 0.4, 1.0],
   );
 }

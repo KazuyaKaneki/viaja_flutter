@@ -835,11 +835,16 @@ class _ContributorEventFormViewState
                   height: 44,
                   child: OutlinedButton(
                     onPressed: () {
+                      ref
+                          .read(contributorViewModelProvider.notifier)
+                          .addEvent(
+                            _buildEvent(ContributorEventStatus.inProgress),
+                          );
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           backgroundColor: AppColors.brandBlue,
                           content: Text(
-                            'Draft event berhasil disimpan.',
+                            'Draft event disimpan di Event Saya. Publikasikan kapan saja.',
                             style:
                                 GoogleFonts.poppins(color: AppColors.cardWhite),
                           ),
@@ -871,36 +876,8 @@ class _ContributorEventFormViewState
                   height: 44,
                   child: ElevatedButton(
                     onPressed: () {
-                      final newEvent = ContributorEvent(
-                        id: 'event-${DateTime.now().millisecondsSinceEpoch}',
-                        roundTitle: _roundTitleController.text.trim(),
-                        title: _titleController.text.isNotEmpty
-                            ? _titleController.text.trim()
-                            : 'Event Ekspedisi Baru',
-                        subtitle: _subtitleController.text.trim(),
-                        type: ContributorEventType.expedition,
-                        status: ContributorEventStatus.active,
-                        startDate: _startDateController.text.trim(),
-                        endDate: _endDateController.text.trim(),
-                        meetingPoint: '',
-                        region: _eventDestinations.isNotEmpty
-                            ? _eventDestinations.map((d) => d.name).join(' • ')
-                            : 'Indonesia',
-                        imagePath: _coverPhotoPath ??
-                            (_eventDestinations.isNotEmpty
-                                ? _eventDestinations.first.imagePath
-                                : 'assets/images/search/borobudur_hd.jpg'),
-                        destinations: _eventDestinations,
-                        grandPrizeTitle:
-                            _grandPrizeTitleController.text.trim(),
-                        grandPrizeSubtitle:
-                            _grandPrizeSubtitleController.text.trim(),
-                        grandPrizeBadge: _selectedBadge,
-                        bonusXpWinner: _bonusWinnerXp,
-                        bonusXpKeyHolder: _bonusKeyHolderXp,
-                        bonusXpParticipant: _bonusParticipantXp,
-                        terms: _selectedTerms.toList(),
-                      );
+                      final newEvent =
+                          _buildEvent(ContributorEventStatus.active);
                       ref
                           .read(contributorViewModelProvider.notifier)
                           .addEvent(newEvent);
@@ -948,6 +925,39 @@ class _ContributorEventFormViewState
           ],
         ),
       ),
+    );
+  }
+
+  ContributorEvent _buildEvent(ContributorEventStatus status) {
+    return ContributorEvent(
+      id: 'event-${DateTime.now().millisecondsSinceEpoch}',
+      roundTitle: _roundTitleController.text.trim(),
+      title: _titleController.text.isNotEmpty
+          ? _titleController.text.trim()
+          : 'Event Ekspedisi Baru',
+      subtitle: _subtitleController.text.trim(),
+      type: ContributorEventType.expedition,
+      status: status,
+      startDate: _startDateController.text.trim(),
+      endDate: _endDateController.text.trim(),
+      meetingPoint: '',
+      region: _eventDestinations.isNotEmpty
+          ? _eventDestinations.map((d) => d.name).join(' • ')
+          : 'Indonesia',
+      imagePath: _coverPhotoPath ??
+          (_eventDestinations.isNotEmpty
+              ? _eventDestinations.first.imagePath
+              : 'assets/images/search/borobudur_hd.jpg'),
+      destinations: _eventDestinations,
+      grandPrizeTitle:
+          _grandPrizeTitleController.text.trim(),
+      grandPrizeSubtitle:
+          _grandPrizeSubtitleController.text.trim(),
+      grandPrizeBadge: _selectedBadge,
+      bonusXpWinner: _bonusWinnerXp,
+      bonusXpKeyHolder: _bonusKeyHolderXp,
+      bonusXpParticipant: _bonusParticipantXp,
+      terms: _selectedTerms.toList(),
     );
   }
 

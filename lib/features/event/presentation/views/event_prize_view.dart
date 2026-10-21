@@ -240,22 +240,31 @@ class EventPrizeView extends ConsumerWidget {
   ) {
     final isCompleted = state.activeBabak.status == EventStatus.completed;
     final isAlreadyClaimed = state.activeBabak.bonusClaimed;
+    final isNonParticipant = role == EventParticipantRole.nonParticipant;
 
     String buttonLabel;
     bool isEnabled;
+    VoidCallback? onPressed;
 
     if (!isCompleted) {
       buttonLabel = 'Tersedia setelah event berakhir';
       isEnabled = false;
+      onPressed = null;
     } else if (isAlreadyClaimed) {
       buttonLabel = 'XP Sudah Diklaim';
       isEnabled = false;
-    } else if (role == EventParticipantRole.nonParticipant) {
-      buttonLabel = 'Hanya untuk peserta event';
-      isEnabled = false;
+      onPressed = null;
+    } else if (isNonParticipant) {
+      buttonLabel = 'Mulai Berburu Kunci';
+      isEnabled = true;
+      onPressed = () => Navigator.of(context).pop();
     } else {
       buttonLabel = 'Klaim XP';
       isEnabled = true;
+      onPressed = () {
+        final result = viewModel.claimEventXpBonus();
+        _showClaimXpFeedback(context, result);
+      };
     }
 
     return SizedBox(
@@ -274,12 +283,7 @@ class EventPrizeView extends ConsumerWidget {
           borderRadius: BorderRadius.circular(14),
         ),
         child: ElevatedButton(
-          onPressed: isEnabled
-              ? () {
-                  final result = viewModel.claimEventXpBonus();
-                  _showClaimXpFeedback(context, result);
-                }
-              : null,
+          onPressed: onPressed,
           style: ElevatedButton.styleFrom(
             backgroundColor:
                 isEnabled ? AppColors.transparent : AppColors.eventCardDark,
@@ -301,7 +305,9 @@ class EventPrizeView extends ConsumerWidget {
               Icon(
                 isAlreadyClaimed
                     ? Icons.check_circle_rounded
-                    : Icons.bolt_rounded,
+                    : (isNonParticipant
+                        ? Icons.vpn_key_rounded
+                        : Icons.bolt_rounded),
                 size: 18,
                 color: isEnabled
                     ? AppColors.rewardAmber
@@ -665,8 +671,10 @@ class EventPrizeView extends ConsumerWidget {
                 icon: Icons.calendar_today_outlined,
                 title: 'Periode Event',
                 subtitle: '10 - 24 Okt 2026',
-                hasChevron: false,
-                onTap: null,
+                hasChevron: true,
+                onTap: () {
+                  _showPeriodScheduleDialog(context, state.activeBabak);
+                },
               ),
             ],
           ),
@@ -736,6 +744,110 @@ class EventPrizeView extends ConsumerWidget {
                 size: 20,
               ),
           ],
+        ),
+      ),
+    );
+  }
+  void _showPeriodScheduleDialog(BuildContext context, EventBabak babak) {
+    showDialog<void>(
+      context: context,
+      barrierColor: AppColors.eventModalOverlay,
+      builder: (ctx) => Dialog(
+        backgroundColor: AppColors.transparent,
+        child: Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: AppColors.eventSurfaceDark,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: AppColors.eventCardBorder,
+              width: 1.2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: AppColors.infoCyanDark.withValues(alpha: 0.25),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.cyanVibrant.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.calendar_month_rounded,
+                  color: AppColors.cyanVibrant,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Jadwal Resmi Event',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.cardWhite,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.eventCardDark,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.eventCardBorder,
+                  ),
+                ),
+                child: Text(
+                  'Jadwal Babak 01: 10 - 24 Okt 2026',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.cyanVibrant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Seluruh pos perburuan kunci aktif selama periode babak ini berlangsung. Pastikan menyelesaikan seluruh pos sebelum periode berakhir.',
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  color: AppColors.slateTextLight,
+                  height: 1.45,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.cyanVibrant,
+                    foregroundColor: AppColors.eventBackgroundDark,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                  child: Text(
+                    'Tutup',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

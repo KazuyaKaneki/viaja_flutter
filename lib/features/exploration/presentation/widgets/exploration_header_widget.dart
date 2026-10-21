@@ -2,18 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
+import 'package:viaja_app/features/home/domain/models/region_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationHeaderWidget extends ConsumerStatefulWidget {
   final VoidCallback? onFilterTap;
-  final VoidCallback? onWilayahTap;
+  final ValueChanged<RegionItem>? onRegionSelected;
+  final RegionDropdownController? regionDropdownController;
 
   const ExplorationHeaderWidget({
     super.key,
     this.onFilterTap,
-    this.onWilayahTap,
+    this.onRegionSelected,
+    this.regionDropdownController,
   });
 
   @override
@@ -37,12 +43,12 @@ class _ExplorationHeaderWidgetState
     super.dispose();
   }
 
-  void _showDefaultSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 1),
-      ),
+  void _openDefaultFilterModal(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
+      builder: (context) => const ExplorationFilterModal(),
     );
   }
 
@@ -57,6 +63,7 @@ class _ExplorationHeaderWidgetState
         '${(userProgress.currentXp / 1000).toStringAsFixed(1).replaceAll('.', ',')}k XP';
     final hasActiveFilters = explorationState.filters.activeFilterCount > 0;
     final selectedCategories = explorationState.filters.selectedCategories;
+    final selectedRegion = ref.watch(explorationSelectedRegionProvider);
 
     return Container(
       decoration: BoxDecoration(
@@ -130,76 +137,24 @@ class _ExplorationHeaderWidgetState
             ],
           ),
           const SizedBox(height: 12),
-          GestureDetector(
-            onTap: widget.onWilayahTap ??
-                () => _showDefaultSnackBar(
-                      context,
-                      'Pemilihan wilayah segera hadir.',
-                    ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadowLight,
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      size: 18,
-                      color: AppColors.brandBlue,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'WILAYAH',
-                          style: GoogleFonts.poppins(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextMuted,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        Text(
-                          'Magelang, Jawa Tengah',
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ],
+          RegionDropdownSelector(
+            triggerKey: const ValueKey('exploration-header-wilayah'),
+            keyPrefix: 'exploration-region',
+            controller: widget.regionDropdownController,
+            showTriggerBorder: false,
+            items: ref.watch(
+              explorationRegionOptionsProvider(
+                explorationState.destinations.length,
               ),
             ),
+            selectedId: selectedRegion.id,
+            selectedLabel: selectedRegion.name,
+            onSelected: (item) {
+              final region = ref
+                  .read(explorationSelectedRegionProvider.notifier)
+                  .selectById(item.id);
+              if (region != null) widget.onRegionSelected?.call(region);
+            },
           ),
           const SizedBox(height: 12),
           Row(
@@ -247,11 +202,9 @@ class _ExplorationHeaderWidgetState
               ),
               const SizedBox(width: 10),
               GestureDetector(
+                key: const ValueKey('exploration-header-filter'),
                 onTap: widget.onFilterTap ??
-                    () => _showDefaultSnackBar(
-                          context,
-                          'Pengaturan filter segera hadir.',
-                        ),
+                    () => _openDefaultFilterModal(context),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

@@ -1,4 +1,6 @@
+import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
@@ -16,35 +18,10 @@ import 'package:viaja_app/features/home/presentation/widgets/home_streak_widget.
 class HomeMissingPermissionView extends StatelessWidget {
   const HomeMissingPermissionView({super.key});
 
-  static const List<DestinationItem> _nationalDestinations = [
-    DestinationItem(
-      id: '5',
-      title: 'Candi Borobudur',
-      location: 'Magelang, Jawa Tengah',
-      rating: 4.9,
-      xpReward: 350,
-      imagePath: 'assets/images/destination_borobudur.png',
-      category: 'Budaya',
-    ),
-    DestinationItem(
-      id: '6',
-      title: 'Pantai Pink',
-      location: 'Labuan Bajo, NTT',
-      rating: 4.8,
-      xpReward: 200,
-      imagePath: 'assets/images/destination_pantai_pink.png',
-      category: 'Alam',
-    ),
-    DestinationItem(
-      id: '7',
-      title: 'Kawah Ijen',
-      location: 'Banyuwangi, Jawa Timur',
-      rating: 4.8,
-      xpReward: 300,
-      imagePath: 'assets/images/destination_kawah_ijen.png',
-      category: 'Alam',
-    ),
-  ];
+  static final List<DestinationItem> _nationalDestinations =
+      HomeRecommendationsWidget.catalogItems(
+    DestinationCatalog.nationalRecommendationIds,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +46,7 @@ class HomeMissingPermissionView extends StatelessWidget {
               );
             },
           ),
-          const HomeRecommendationsWidget(
+          HomeRecommendationsWidget(
             title: 'Terpopuler Nasional',
             items: _nationalDestinations,
           ),
@@ -86,15 +63,15 @@ class HomeMissingPermissionView extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF3C7),
+        color: AppColors.rewardAmberPastel,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFDE68A)),
+        border: Border.all(color: AppColors.rewardAmberBorder),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.warning_amber_rounded,
-            color: Color(0xFFD97706),
+            color: AppColors.rewardAmberDark,
             size: 22,
           ),
           const SizedBox(width: 10),
@@ -104,7 +81,7 @@ class HomeMissingPermissionView extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF92400E),
+                color: AppColors.rewardAmberText,
               ),
             ),
           ),
@@ -120,8 +97,8 @@ class HomeMissingPermissionView extends StatelessWidget {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD97706),
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.rewardAmberDark,
+                foregroundColor: AppColors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),

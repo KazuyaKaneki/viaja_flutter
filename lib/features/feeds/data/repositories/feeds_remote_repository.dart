@@ -52,6 +52,13 @@ class FeedsRemoteRepository implements FeedsRepository {
   FeedOtherUserProfile? getTravelerProfile(String id) =>
       _fallback.getTravelerProfile(id);
 
+  @override
+  FeedPost createLocalPost(FeedPostDraft draft) {
+    final post = buildFeedPostFromDraft(draft);
+    _cachedPosts = [post, ..._cachedPosts];
+    return post;
+  }
+
   List<dynamic> _extractList(dynamic response) {
     if (response is List) {
       return response;

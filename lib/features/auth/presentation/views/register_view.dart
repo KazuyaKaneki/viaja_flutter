@@ -16,10 +16,11 @@ class RegisterView extends ConsumerStatefulWidget {
 }
 
 class _RegisterViewState extends ConsumerState<RegisterView> {
-  final TextEditingController _nameController = TextEditingController(text: 'ArkansasPP');
-  final TextEditingController _emailController = TextEditingController(text: 'Arkanepepgaming@gmail.com');
-  final TextEditingController _passwordController = TextEditingController(text: 'Arkansukangaji123');
-  final TextEditingController _confirmPasswordController = TextEditingController(text: 'Arkansukangaji123');
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
 
   @override
   void dispose() {
@@ -31,8 +32,9 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
   }
 
   void _handleRegister() async {
+    FocusScope.of(context).unfocus();
     final authNotifier = ref.read(authViewModelProvider.notifier);
-    final success = await authNotifier.simulateRegister(
+    final success = await authNotifier.register(
       fullName: _nameController.text,
       email: _emailController.text,
       password: _passwordController.text,
@@ -42,7 +44,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
     if (success && mounted) {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => VerifyEmailView(email: _emailController.text),
+          builder: (_) => VerifyEmailView(email: _emailController.text.trim()),
         ),
       );
     }
@@ -51,24 +53,24 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authViewModelProvider);
+    final authNotifier = ref.read(authViewModelProvider.notifier);
+    final termsError = authState.errorFor(AuthField.registerTerms);
 
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppColors.screenGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppColors.screenGradient),
         child: Column(
           children: [
             const AuthHeaderWidget(
-              title: 'Join Viaja & Start Uncovering Hidden Gems Today!',
+              title: 'Gabung Viaja & Temukan Permata Tersembunyi!',
             ),
             Expanded(
               child: Container(
                 width: double.infinity,
                 decoration: const BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.white,
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(61),
                     topRight: Radius.circular(61),
@@ -94,42 +96,56 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: Colors.black.withValues(alpha: 0.5),
+                          color: AppColors.black.withValues(alpha: 0.5),
                         ),
                       ),
                       const SizedBox(height: 20),
                       CustomTextField(
                         label: 'Nama Lengkap',
-                        hintText: 'ArkansasPP',
+                        hintText: 'Nama lengkap Anda',
                         controller: _nameController,
+                        errorText: authState.errorFor(AuthField.registerName),
+                        onChanged: (_) => authNotifier.clearFieldError(
+                          AuthField.registerName,
+                        ),
                         prefixIcon: const Icon(
                           Icons.person_outline,
                           size: 20,
-                          color: Color(0xFF64748B),
+                          color: AppColors.textMuted,
                         ),
                       ),
                       const SizedBox(height: 14),
                       CustomTextField(
                         label: 'Email',
-                        hintText: 'Arkanepepgaming@gmail.com',
+                        hintText: 'nama@email.com',
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
+                        errorText: authState.errorFor(AuthField.registerEmail),
+                        onChanged: (_) => authNotifier.clearFieldError(
+                          AuthField.registerEmail,
+                        ),
                         prefixIcon: const Icon(
                           Icons.mail_outline,
                           size: 20,
-                          color: Color(0xFF64748B),
+                          color: AppColors.textMuted,
                         ),
                       ),
                       const SizedBox(height: 14),
                       CustomTextField(
                         label: 'Kata Sandi',
-                        hintText: '••••••••••••',
+                        hintText: 'Minimal 8 karakter',
                         controller: _passwordController,
                         obscureText: !authState.isPasswordVisible,
+                        errorText: authState.errorFor(
+                          AuthField.registerPassword,
+                        ),
+                        onChanged: (_) => authNotifier.clearFieldError(
+                          AuthField.registerPassword,
+                        ),
                         prefixIcon: const Icon(
                           Icons.lock_outline,
                           size: 20,
-                          color: Color(0xFF64748B),
+                          color: AppColors.textMuted,
                         ),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -137,23 +153,27 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                                 ? Icons.visibility
                                 : Icons.visibility_off,
                             size: 20,
-                            color: const Color(0xFF64748B),
+                            color: AppColors.textMuted,
                           ),
-                          onPressed: () {
-                            ref.read(authViewModelProvider.notifier).togglePasswordVisibility();
-                          },
+                          onPressed: authNotifier.togglePasswordVisibility,
                         ),
                       ),
                       const SizedBox(height: 14),
                       CustomTextField(
                         label: 'Konfirmasi Kata Sandi',
-                        hintText: '••••••••••••',
+                        hintText: 'Ulangi kata sandi',
                         controller: _confirmPasswordController,
                         obscureText: !authState.isConfirmPasswordVisible,
+                        errorText: authState.errorFor(
+                          AuthField.registerConfirmPassword,
+                        ),
+                        onChanged: (_) => authNotifier.clearFieldError(
+                          AuthField.registerConfirmPassword,
+                        ),
                         prefixIcon: const Icon(
                           Icons.lock_outline,
                           size: 20,
-                          color: Color(0xFF64748B),
+                          color: AppColors.textMuted,
                         ),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -161,11 +181,10 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                                 ? Icons.visibility
                                 : Icons.visibility_off,
                             size: 20,
-                            color: const Color(0xFF64748B),
+                            color: AppColors.textMuted,
                           ),
-                          onPressed: () {
-                            ref.read(authViewModelProvider.notifier).toggleConfirmPasswordVisibility();
-                          },
+                          onPressed:
+                              authNotifier.toggleConfirmPasswordVisibility,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -178,27 +197,48 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                             child: Checkbox(
                               value: authState.isAgreeTerms,
                               activeColor: AppColors.primaryBlue,
+                              side: termsError != null
+                                  ? const BorderSide(
+                                      color: AppColors.badgeRed,
+                                      width: 1.5,
+                                    )
+                                  : null,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              onChanged: (val) {
-                                ref.read(authViewModelProvider.notifier).toggleAgreeTerms();
-                              },
+                              onChanged: (_) => authNotifier.toggleAgreeTerms(),
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              'I agree to the Terms of Service and Privacy Policy.',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.normal,
-                                color: Colors.black.withValues(alpha: 0.6),
+                            child: GestureDetector(
+                              onTap: authNotifier.toggleAgreeTerms,
+                              child: Text(
+                                'Saya menyetujui Syarat Layanan dan Kebijakan Privasi.',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.normal,
+                                  color: AppColors.black.withValues(alpha: 0.6),
+                                ),
                               ),
                             ),
                           ),
                         ],
                       ),
+                      if (termsError != null) ...[
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            termsError,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.badgeRed,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 22),
                       Container(
                         width: double.infinity,
@@ -208,18 +248,20 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x400EA5E9),
+                              color: AppColors.shadowBrand,
                               blurRadius: 13,
                               offset: Offset(0, 10),
                             ),
                           ],
                         ),
                         child: ElevatedButton(
-                          onPressed: authState.isLoading ? null : _handleRegister,
+                          onPressed: authState.isLoading
+                              ? null
+                              : _handleRegister,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: Colors.white,
-                            shadowColor: Colors.transparent,
+                            backgroundColor: AppColors.transparent,
+                            foregroundColor: AppColors.white,
+                            shadowColor: AppColors.transparent,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
@@ -229,12 +271,12 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                                   width: 22,
                                   height: 22,
                                   child: CircularProgressIndicator(
-                                    color: Colors.white,
+                                    color: AppColors.white,
                                     strokeWidth: 2.5,
                                   ),
                                 )
                               : Text(
-                                  'Masuk',
+                                  'Daftar',
                                   style: GoogleFonts.poppins(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -248,34 +290,42 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Already have an account? ',
+                            'Sudah punya akun? ',
                             style: GoogleFonts.poppins(
                               fontSize: 14,
                               fontWeight: FontWeight.normal,
-                              color: Colors.black.withValues(alpha: 0.55),
+                              color: AppColors.black.withValues(alpha: 0.55),
                             ),
                           ),
                           GestureDetector(
                             onTap: () {
+                              authNotifier.resetForm();
                               Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(builder: (_) => const LoginView()),
+                                MaterialPageRoute(
+                                  builder: (_) => const LoginView(),
+                                ),
                               );
                             },
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  'Register',
+                                  'Masuk',
                                   style: GoogleFonts.poppins(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.textRed.withValues(alpha: 0.8),
+                                    color: AppColors.textRed.withValues(
+                                      alpha: 0.8,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 4),
                                 Icon(
                                   Icons.arrow_forward,
                                   size: 14,
-                                  color: AppColors.textRed.withValues(alpha: 0.8),
+                                  color: AppColors.textRed.withValues(
+                                    alpha: 0.8,
+                                  ),
                                 ),
                               ],
                             ),

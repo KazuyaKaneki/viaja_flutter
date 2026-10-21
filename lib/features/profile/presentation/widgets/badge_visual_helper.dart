@@ -29,6 +29,8 @@ class BadgeVisualHelper {
         return Icons.travel_explore_rounded;
       case 'sailboat':
         return Icons.sailing_rounded;
+      case 'map':
+        return Icons.map_rounded;
       default:
         return Icons.military_tech_rounded;
     }
@@ -89,6 +91,10 @@ class BadgeVisualHelper {
         return const LinearGradient(
           colors: [AppColors.brandBlueLight, AppColors.brandBlueDark],
         );
+      case 'map':
+        return const LinearGradient(
+          colors: [AppColors.missionPurple, AppColors.infoCyanDark],
+        );
       case 'star':
       default:
         if (category == BadgeCategory.unesco) {
@@ -136,6 +142,8 @@ class BadgeVisualHelper {
         return AppColors.infoCyanPastel.withValues(alpha: 0.4);
       case 'sailboat':
         return AppColors.brandBluePastel.withValues(alpha: 0.4);
+      case 'map':
+        return AppColors.missionPurplePastel.withValues(alpha: 0.45);
       case 'star':
       default:
         return AppColors.rewardAmberPastel.withValues(alpha: 0.35);
@@ -166,6 +174,8 @@ class BadgeVisualHelper {
         return AppColors.successGreen.withValues(alpha: 0.4);
       case 'sailboat':
         return AppColors.brandBlue.withValues(alpha: 0.4);
+      case 'map':
+        return AppColors.missionPurple.withValues(alpha: 0.4);
       case 'star':
       default:
         return AppColors.rewardAmberBorder.withValues(alpha: 0.5);
@@ -184,6 +194,7 @@ class BadgeVisualHelper {
       case 'mountain_lake':
         return AppColors.brandBlue.withValues(alpha: 0.35);
       case 'pin':
+      case 'map':
         return AppColors.missionPurple.withValues(alpha: 0.35);
       case 'leaf':
       case 'forest':

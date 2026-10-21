@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/home/presentation/widgets/foto_dialog.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
 class LaporanMasalahView extends StatefulWidget {
   const LaporanMasalahView({super.key});
@@ -13,6 +13,14 @@ class LaporanMasalahView extends StatefulWidget {
 class _LaporanMasalahViewState extends State<LaporanMasalahView> {
   int _selectedPriority = 1;
   final TextEditingController _descController = TextEditingController();
+  final List<String> _attachments = [
+    'assets/images/laporan_bukti_jalur.png',
+    'assets/images/laporan_bukti_tangkapan.png',
+  ];
+  bool _showDescError = false;
+
+  static const int _maxAttachments = 3;
+  static const int _minDescLength = 15;
 
   @override
   void dispose() {
@@ -20,25 +28,72 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
     super.dispose();
   }
 
+  Future<void> _addAttachment() async {
+    if (_attachments.length >= _maxAttachments) {
+      _showSnack('Maksimal $_maxAttachments foto bukti.');
+      return;
+    }
+    final path = await FeedMediaPickerHelper.showSourceSelectorSheet(
+      context,
+      title: 'Unggah Bukti Laporan',
+    );
+    if (path == null || !mounted) return;
+    setState(() => _attachments.add(path));
+  }
+
+  void _removeAttachment(int index) {
+    setState(() => _attachments.removeAt(index));
+  }
+
+  void _showSnack(String message, {Color? background}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: GoogleFonts.poppins(fontSize: 12)),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: background ?? AppColors.slateTextDark,
+      ),
+    );
+  }
+
+  void _submitReport() {
+    if (_descController.text.trim().length < _minDescLength) {
+      setState(() => _showDescError = true);
+      _showSnack(
+        'Jelaskan kendala minimal $_minDescLength karakter agar tim kurator dapat menindaklanjuti.',
+      );
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final priorities = ['Rendah', 'Sedang', 'Mendesak'];
+    _showSnack(
+      'Laporan prioritas ${priorities[_selectedPriority]} berhasil dikirim. Terima kasih telah berkontribusi!',
+      background: AppColors.successGreenAlt,
+    );
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.white,
         elevation: 0,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppColors.transparent,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFF0F172A), size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.slateTextDark,
+            size: 20,
+          ),
         ),
         title: Text(
           'Lapor Masalah',
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF0F172A),
+            color: AppColors.slateTextDark,
           ),
         ),
         centerTitle: true,
@@ -62,21 +117,10 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
               width: double.infinity,
               height: 52,
               child: ElevatedButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Laporan berhasil dikirim. Terima kasih telah berkontribusi!',
-                        style: GoogleFonts.poppins(fontSize: 12),
-                      ),
-                      backgroundColor: const Color(0xFF16A34A),
-                    ),
-                  );
-                  Navigator.of(context).pop();
-                },
+                onPressed: _submitReport,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.buttonBlue,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -95,8 +139,11 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.access_time_rounded,
-                    size: 14, color: Color(0xFF94A3B8)),
+                const Icon(
+                  Icons.access_time_rounded,
+                  size: 14,
+                  color: AppColors.slateTextLight,
+                ),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
@@ -104,7 +151,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: const Color(0xFF94A3B8),
+                      color: AppColors.slateTextLight,
                     ),
                   ),
                 ),
@@ -121,9 +168,9 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: AppColors.skyBlueBadge,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(color: AppColors.brandBluePastel),
       ),
       child: Row(
         children: [
@@ -132,8 +179,10 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.buttonBlue,
                     borderRadius: BorderRadius.circular(6),
@@ -143,7 +192,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                     style: GoogleFonts.poppins(
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.white,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -154,7 +203,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.slateTextDark,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -162,7 +211,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                   'Laporkan kendala geofence, konten tidak pantas, atau anomali sistem demi petualangan yang aman dan nyaman.',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: const Color(0xFF64748B),
+                    color: AppColors.slateTextMuted,
                     height: 1.4,
                   ),
                 ),
@@ -190,7 +239,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF64748B),
+            color: AppColors.slateTextMuted,
             letterSpacing: 0.5,
           ),
         ),
@@ -199,24 +248,27 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: AppColors.pageBackgroundAlt,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: AppColors.slateBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.location_on_rounded,
-                      color: AppColors.buttonBlue, size: 18),
+                  const Icon(
+                    Icons.location_on_rounded,
+                    color: AppColors.buttonBlue,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Ranu Kumbolo, Gn. Semeru',
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF0F172A),
+                      color: AppColors.slateTextDark,
                     ),
                   ),
                 ],
@@ -225,7 +277,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: AppColors.skyBlueBadge,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -256,7 +308,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF64748B),
+                color: AppColors.slateTextMuted,
                 letterSpacing: 0.5,
               ),
             ),
@@ -264,7 +316,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
               '${_descController.text.length}/500',
               style: GoogleFonts.poppins(
                 fontSize: 10,
-                color: const Color(0xFF94A3B8),
+                color: AppColors.slateTextLight,
               ),
             ),
           ],
@@ -274,24 +326,26 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
           controller: _descController,
           maxLines: 4,
           maxLength: 500,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(() => _showDescError = false),
           decoration: InputDecoration(
             counterText: '',
-            hintText:
-                'Ceritakan kendala yang kamu temukan di lapangan, misalnya radius terlalu sempit atau jalur ditutup...',
+            errorText: _showDescError
+                ? 'Minimal $_minDescLength karakter'
+                : null,
+            hintText: 'Ceritakan kendala yang kamu temukan di lapangan, misalnya radius terlalu sempit atau jalur ditutup...',
             hintStyle: GoogleFonts.poppins(
               fontSize: 12,
-              color: const Color(0xFF94A3B8),
+              color: AppColors.slateTextLight,
             ),
-            fillColor: const Color(0xFFF8FAFC),
+            fillColor: AppColors.pageBackgroundAlt,
             filled: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              borderSide: const BorderSide(color: AppColors.slateBorder),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              borderSide: const BorderSide(color: AppColors.slateBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -313,61 +367,61 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF64748B),
+            color: AppColors.slateTextMuted,
             letterSpacing: 0.5,
           ),
         ),
         const SizedBox(height: 8),
-        Row(
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
           children: [
-            _buildThumbnailCard(
-              filename: 'bukti_jalur.jpg',
-              size: '1.2 MB',
-              imagePath: 'assets/images/laporan_bukti_jalur.png',
-            ),
-            const SizedBox(width: 10),
-            _buildThumbnailCard(
-              filename: 'tangkapan_layar.png',
-              size: '840 KB',
-              imagePath: 'assets/images/laporan_bukti_tangkapan.png',
-            ),
-            const SizedBox(width: 10),
-            InkWell(
-              onTap: () => FotoDialog.show(context),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 90,
-                height: 90,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.buttonBlue,
-                    style: BorderStyle.solid,
+            for (var i = 0; i < _attachments.length; i++)
+              _buildThumbnailCard(
+                filename: _attachments[i].split(RegExp(r'[\\/]')).last,
+                imagePath: _attachments[i],
+                onRemove: () => _removeAttachment(i),
+              ),
+            if (_attachments.length < _maxAttachments)
+              InkWell(
+                onTap: _addAttachment,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 90,
+                  height: 90,
+                  decoration: BoxDecoration(
+                    color: AppColors.pageBackgroundAlt,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.buttonBlue,
+                      style: BorderStyle.solid,
+                    ),
                   ),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.add_photo_alternate_rounded,
-                          color: AppColors.buttonBlue, size: 22),
-                      const SizedBox(height: 4),
-                      Text(
-                        '+ Tambah\nFoto',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.add_photo_alternate_rounded,
                           color: AppColors.buttonBlue,
-                          height: 1.1,
+                          size: 22,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          '+ Tambah\nFoto',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.buttonBlue,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -375,7 +429,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
           'Format JPG, PNG maks. 5MB. Membantu tim kurator memvalidasi lebih cepat.',
           style: GoogleFonts.poppins(
             fontSize: 10,
-            color: const Color(0xFF94A3B8),
+            color: AppColors.slateTextLight,
           ),
         ),
       ],
@@ -384,8 +438,8 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
 
   Widget _buildThumbnailCard({
     required String filename,
-    required String size,
     required String imagePath,
+    required VoidCallback onRemove,
   }) {
     return Stack(
       children: [
@@ -394,9 +448,9 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
           height: 90,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: AppColors.slateBorder),
             image: DecorationImage(
-              image: AssetImage(imagePath),
+              image: FeedMediaPickerHelper.getImageProvider(imagePath),
               fit: BoxFit.cover,
             ),
           ),
@@ -405,16 +459,14 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.6),
-              borderRadius:
-                  const BorderRadius.vertical(bottom: Radius.circular(11)),
+              color: AppColors.black.withValues(alpha: 0.6),
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(11),
+              ),
             ),
             child: Text(
               filename,
-              style: GoogleFonts.poppins(
-                fontSize: 8,
-                color: Colors.white,
-              ),
+              style: GoogleFonts.poppins(fontSize: 8, color: AppColors.white),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -423,13 +475,20 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
         Positioned(
           top: 4,
           right: 4,
-          child: Container(
-            padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(
-              color: Colors.black54,
-              shape: BoxShape.circle,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: AppColors.black.withValues(alpha: 0.54),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 12,
+                color: AppColors.white,
+              ),
             ),
-            child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
           ),
         ),
       ],
@@ -451,7 +510,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF64748B),
+            color: AppColors.slateTextMuted,
             letterSpacing: 0.5,
           ),
         ),
@@ -470,18 +529,21 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                 },
                 child: Container(
                   margin: EdgeInsets.only(
-                      right: index < priorities.length - 1 ? 8 : 0),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                    right: index < priorities.length - 1 ? 8 : 0,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? const Color(0xFFEFF6FF)
-                        : const Color(0xFFF8FAFC),
+                        ? AppColors.skyBlueBadge
+                        : AppColors.pageBackgroundAlt,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected
                           ? AppColors.buttonBlue
-                          : const Color(0xFFE2E8F0),
+                          : AppColors.slateBorder,
                       width: isSelected ? 1.5 : 1,
                     ),
                   ),
@@ -494,7 +556,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                           fontWeight: FontWeight.w700,
                           color: isSelected
                               ? AppColors.buttonBlue
-                              : const Color(0xFF0F172A),
+                              : AppColors.slateTextDark,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -502,7 +564,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                         p['subtitle']!,
                         style: GoogleFonts.poppins(
                           fontSize: 9,
-                          color: const Color(0xFF64748B),
+                          color: AppColors.slateTextMuted,
                         ),
                         textAlign: TextAlign.center,
                         maxLines: 1,

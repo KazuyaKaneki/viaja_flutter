@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -336,16 +338,16 @@ class WriteReviewView extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Gunakan foto contoh di bawah untuk lampiran.',
-                                  style: GoogleFonts.poppins(fontSize: 11),
-                                ),
-                                backgroundColor: AppColors.slateTextDark,
-                              ),
-                            );
+                          onPressed: () async {
+                            try {
+                              final picker = ImagePicker();
+                              final file = await picker.pickImage(
+                                source: ImageSource.camera,
+                              );
+                              if (file != null) {
+                                viewModel.addDraftPhoto(file.path);
+                              }
+                            } catch (_) {}
                           },
                           icon: const Icon(Icons.photo_camera_outlined, size: 17),
                           label: Text(
@@ -361,7 +363,17 @@ class WriteReviewView extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {},
+                          onPressed: () async {
+                            try {
+                              final picker = ImagePicker();
+                              final file = await picker.pickImage(
+                                source: ImageSource.gallery,
+                              );
+                              if (file != null) {
+                                viewModel.addDraftPhoto(file.path);
+                              }
+                            } catch (_) {}
+                          },
                           icon: const Icon(Icons.photo_library_outlined, size: 17),
                           label: Text(
                             'Galeri',
@@ -551,12 +563,19 @@ class _PhotoAttachments extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(11),
-                  child: Image.asset(
-                    path,
-                    width: 68,
-                    height: 68,
-                    fit: BoxFit.cover,
-                  ),
+                  child: path.startsWith('assets/')
+                      ? Image.asset(
+                          path,
+                          width: 68,
+                          height: 68,
+                          fit: BoxFit.cover,
+                        )
+                      : Image.file(
+                          File(path),
+                          width: 68,
+                          height: 68,
+                          fit: BoxFit.cover,
+                        ),
                 ),
                 Positioned(
                   top: 2,

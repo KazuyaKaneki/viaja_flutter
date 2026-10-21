@@ -4,55 +4,476 @@
 COMPLETED
 
 ## Last Updated
-2026-10-20 14:15:00
+2026-10-21 18:06:21
 
 ## Current Task
-Integrasi API Backend Laravel Secara Paralel (Opsi A: Modul Event & Leaderboard, Opsi B: Modul Eksplorasi Geofencing, Opsi C: Modul Feeds Social & Komentar) — SELESAI
+Profil penjelajah dari daftar pengikut + penyamaan kartu statistik
 
 ## Completed
-- Menyiapkan infrastruktur jaringan inti di `lib/core/network/`:
-  - `pubspec.yaml`: Menambahkan dependensi `http: ^1.2.2`.
-  - `api_constants.dart`: Konstanta endpoint, query parameter, dan URL environment.
-  - `api_client.dart`: HTTP Client terpusat dengan penanganan Bearer token, JSON parsing, multipart uploads, dan exception `ApiException`.
-- OPSI A: Modul Event & Leaderboard (Subagent 1):
-  - Service: `lib/features/event/data/services/event_api_service.dart` (6 endpoint: active event, event detail, collect checkpoint 6 karakter, leaderboard).
-  - Repository: `lib/features/event/data/repositories/event_remote_repository.dart` dengan in-memory cache dan fallback graceful ke `MockEventRepository`.
-  - Unit Tests: `test/event_api_test.dart` (19/19 tests lulus).
-- OPSI B: Modul Eksplorasi (Waypoint Geofencing) (Subagent 2):
-  - Model DTO: `lib/features/exploration/data/models/waypoint_api_models.dart`.
-  - Service: `lib/features/exploration/data/services/exploration_api_service.dart` (current waypoint `GET /steps/current`, verifikasi geofence GPS Haversine + QR hash `POST /steps/verify`, dan destinasi).
-  - Repository: `lib/features/exploration/data/repositories/exploration_remote_repository.dart` terintegrasi dengan provider Riverpod.
-  - Unit Tests: `test/exploration_api_test.dart` (5/5 tests lulus).
-- OPSI C: Modul Feeds (Social Interactions & Komentar) (Subagent 3):
-  - Service: `lib/features/feeds/data/services/feeds_api_service.dart` (11 endpoint: get posts, create post multipart, like/unlike, save/unsave, get/add comments, liked posts, saved posts, delete post).
-  - Repository: `lib/features/feeds/data/repositories/feeds_remote_repository.dart` terintegrasi Riverpod provider.
-  - Unit Tests: `test/feeds_api_test.dart` (18/18 tests lulus).
-- Verifikasi dan Kepatuhan:
-  - Seluruh test suite proyek lulus: 403/403 tests (100% lulus, no regressions).
-  - Static analysis: `flutter analyze --no-pub` 100% bersih (0 warnings, 0 errors).
-  - 0 komentar kode ([remove-code.md]).
-  - 0 raw color literals ([colors.md]).
-  - Audit kesenjangan API backend lengkap tercatat di `log-api.txt`.
+- Tap pengikut di Profil > Pengikut kini membuka FeedOtherUserProfileView (halaman profil penjelajah penuh seperti di Feeds), bukan bottom sheet. Data pengikut dipetakan ke FeedOtherUserProfile; status Ikuti tersinkron dengan profileViewModelProvider. Avatar kosong menampilkan inisial.
+- Kartu statistik profil penjelajah memakai ProfileStatsCard (Destinasi, Pengikut, Jarak, Foto) yang sama dengan Profil utama; ProfileStatsCard mendapat konstruktor .values.
+- UserDetailSheet dihapus karena tidak terpakai lagi.
+- Test baru: test/features/profile/follower_profile_view_test.dart.
+- Verifikasi: flutter analyze 0 issues; flutter test semua lulus.
 
 ## In Progress
-- Menunggu arahan lebih lanjut dari user.
+None.
 
 ## Remaining
-- Integrasi modul lainnya (Auth, Destinasi/Search, dan Profil) apabila backend telah menyediakan endpoint terkait.
+- Pengikut tanpa data detail (followers/following/foto) menampilkan 0 dan jarak estimasi (spot x 24,5 km).
 
 ## Decisions
-- Menggunakan arsitektur berlapis Clean MVVM (UI -> ViewModel -> Repository -> Service -> ApiClient) dengan Riverpod sebagai Dependency Injection.
-- Menerapkan dual repository pattern (Remote Repository dengan fallback in-memory/mock) sehingga aplikasi dapat berjalan offline secara mulus dan siap terhubung langsung ke backend Laravel saat server aktif.
+None.
 
 ## Issues / Blockers
-- Sesuai audit di log-api.txt, backend belum memiliki endpoint Login/Auth, Story Feeds, Review Destinasi, dan Misi Harian Home.
+None.
 
 ## Next Step
-Menyerahkan laporan hasil integrasi paralel kepada user.
+Konfirmasi pengguna.
 
 ## Progress History
 
-### 2026-10-20 14:15:00
+### 2026-10-21 18:06:21
+- Profil penjelajah dari pengikut & kartu statistik seragam.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 17:27:06
+
+## Current Task
+Dropdown wilayah dengan pencarian + label info & kapsul trending kartu Rekomendasi Wisata
+
+## Completed
+- RegionDropdownSelector (lib/core/widgets) menggantikan bottom sheet Pilih Wilayah di Home, Eksplorasi, Hub Misi: dropdown di bawah kartu, kolom "Cari lokasi…", "Lokasi tidak ditemukan", tutup saat tap luar/back. home_region_sheet.dart & exploration_region_sheet.dart dihapus.
+- Kartu Rekomendasi Wisata: label Buka/Tutup (dari jam buka katalog vs jam sekarang), Hidden Gems, Sudah Dikunjungi (biru muda agar tidak rancu dengan hijau Buka); tinggi kartu seragam.
+- Mode Populer: kapsul "#N Trending" di kiri bawah foto (#1 merah, #2 amber, #3 indigo, sisanya gelap).
+- Perbaikan sampingan: chip rarity di kartu quest Hub Misi overflow pada 360px.
+- Token baru: errorRedText #B91C1C.
+- Tidak ada di Figma: dropdown wilayah + pencarian, label info kartu, kapsul trending.
+- Verifikasi: flutter analyze 0 issues; flutter test semua lulus.
+
+## In Progress
+None.
+
+## Remaining
+- Menunggu daftar bug berikutnya dari pengguna.
+
+## Decisions
+- Jam buka: buka dari jam buka sampai sebelum jam tutup; "24 jam" selalu buka.
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 17:27:06
+- Dropdown wilayah & label kartu rekomendasi selesai.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 17:01:09
+
+## Current Task
+Variasi hero card event berfoto (Home & Hub Misi) + kartu check-in di Home main
+
+## Completed
+- EventHeroCard dengan 3 varian: Sampul Foto (poster + rute kunci), Tiket Perjalanan (boarding pass berperforasi), Kartu Pos (polaroid lokasi bertumpuk + cap kunci). Default: Home = Tiket, Hub Misi = Sampul Foto. Varian bisa diganti via handle demo kedua (debug only), state di Notifier.
+- Event model: coverAsset (Ranu Kumbolo), rewardXp, tagline, badgeRewardLabel (field tambahan dengan default).
+- HomeCheckInCard di Home main di bawah hero event (prioritas lebih rendah): kartu putih aksen hijau, alur scan QR yang sama, status "Sudah check-in · +150 XP". Sumber data HomeArrivalRepository juga dipakai Secondary V2.
+- Token baru: eventGlassFill, eventGlassBorder, eventTrackEmptyDark, eventMutedOnDark, eventNavyTint, eventShadowNavy, eventPrintVeil, eventPhotoChipFill, eventPhotoScrimGradient, eventStubScrimGradient.
+- Tidak ada di Figma: ketiga varian hero event, kartu check-in ringkas, switcher varian debug.
+- Verifikasi: flutter analyze 0 issues; flutter test semua lulus.
+
+## In Progress
+None.
+
+## Remaining
+- colors.md bagian 5 (Home hero = status lokasi) bertentangan dengan permintaan baru; perlu diperbarui atas persetujuan pengguna.
+- HomeNearbyMapWidget overflow 21px pada 360px (temuan, belum diperbaiki).
+- Check-in belum terhubung ke penambahan streak.
+
+## Decisions
+- Default varian dipilih agar tidak terlalu mencolok di Home (Tiket putih) dan sesuai aturan navy/cyan di Hub Misi (Sampul Foto).
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 17:01:09
+- Varian hero card event & kartu check-in selesai.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 16:15:10
+
+## Current Task
+Revisi Liga (selisih XP, ikon penjelajah), akses Streak dari Hub Misi, layar Jarak Tempuh
+
+## Completed
+- Teks liga: "N XP lagi ke peringkat 7" atau "Zona naik ke Liga Emas · unggul N XP dari peringkat 8" (dihitung di LeagueState), juga tampil di sheet Liga.
+- LeagueTierBadge baru bertema penjelajah: Perunggu ransel, Perak kompas, Emas peta lipat + pin, Zamrud puncak gunung + bendera, Berlian globe + pesawat; menggantikan league_hex_badge.dart. Tile "TIER" di Hub Misi memakai badge tier pengguna.
+- Kartu & pill streak di Hub Misi membuka StreakView (data dari streakViewModelProvider).
+- Modul Jarak Tempuh (lib/features/journey) dibuka dari kartu Jarak tempuh: hero rute, statistik, grafik 7 hari, daftar destinasi dikunjungi, milestone jarak, tombol Jelajahi Destinasi Baru. (tidak ada di Figma)
+- Token estimasi (belum dari Figma, perlu konfirmasi): journeyMintLight #A7F3D0, journeyMintMid #34D399, journeyForestText #064E3B.
+- Verifikasi: flutter analyze 0 issues; flutter test semua lulus.
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- Data dummy jarak harian, total bulanan, check-in, misi, milestone hanya di MockJourneyRepository.
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 16:15:10
+- Revisi liga, akses streak, modul Jarak Tempuh selesai.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 15:44:55
+
+## Current Task
+Modul baru Streak dan Liga (desain Stitch)
+
+## Completed
+- Modul Streak (lib/features/streak): StreakRepository/StreakViewModel sumber tunggal (Home card + layar), hero api (CustomPainter), Minggu Ini + countdown, kartu statistik, kalender bulanan dengan pita streak & navigasi bulan, Target Streak 7/14/30, tombol Selesaikan Misi Harian/Cari destinasi terdekat. Kartu Klub Streak dihapus sesuai permintaan. Tanggal mengikuti DateTime.now().
+- Modul Liga (lib/features/league): LeagueRepository/LeagueViewModel, sheet hampir layar penuh dari kartu liga Hub Misi, 5 lencana heksagon, podium top 3, papan peringkat 4-10 dengan baris pengguna & batas naik Top 7, sheet aturan, ringkasan pemain; peringkat pengguna mengikuti weeklyXp secara live; kartu Hub Misi membaca data liga.
+- Token warna baru: blok streak* dan league* di AppColors (tanpa mengubah token lama).
+- Deviasi: header Liga memakai brandBlue (aturan warna), peserta 11-30 dummy tambahan, avatar inisial, bottom bar Streak memakai bottomNavigationBar.
+- Verifikasi: flutter analyze 0 issues; flutter test 547/547 passed.
+
+## In Progress
+None.
+
+## Remaining
+- Keputusan arti "XP lagi ke Liga Emas" (target 1.200 XP mingguan vs selisih ke peringkat 7).
+
+## Decisions
+- MCP Stitch ditambahkan ke konfigurasi lokal (aktif setelah restart sesi).
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 15:44:55
+- Modul Streak & Liga selesai; 547 test lulus.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 11:23:00
+
+## Current Task
+Revisi modul Search, Misi Harian, Lencana, Rekomendasi Wisata, nama event, pengikut
+
+## Completed
+- XP share Misi Selesai hanya +50 (FeedCreatePostView.awardPostXp=false; pesan sukses tanpa XP).
+- Slider jarak filter Search 0-1500 km, maks = "Semua jarak", default tanpa batas.
+- Search Home: Pencarian Terakhir, chip Kategori, Sedang Tren, Destinasi Populer (gaya Search Feeds). Search Feeds memakai AppSearchHeader ("Pencarian Feeds").
+- Misi Harian: ruang kosong dihapus (ListView.separated -> Column) di Home & Hub Misi.
+- Hampir Terbuka memakai lencana "Penjelajah Jawa Tengah" dari repository badge (kategori baru Penjelajah Wilayah, 10/12); koleksi lencana dihitung dari data (52).
+- Rekomendasi Wisata: chip kategori diganti selector Wilayah + Terdekat/Populer + Urutan + Favorit/Sudah Dikunjungi/Hidden Gems.
+- Nama event diselaraskan ke "Berburu Cahaya Timur" (dibaca dari event view model) di notifikasi & varian Home.
+- Nadia Salsabila ditambahkan ke pengikut; Ikuti Balik notifikasi tersinkron dengan state follow profil.
+- Tidak ada di Figma: chip Kategori/Sedang Tren/Destinasi Populer di Search Home, hero Pencarian Feeds, badge Semua jarak, selector Wilayah & filter Rekomendasi, tombol hati kartu rekomendasi, kategori Penjelajah Wilayah, progres pada lencana terkunci, avatar inisial pengikut.
+- Verifikasi: flutter analyze 0 issues; flutter test 519/519 passed.
+
+## In Progress
+None.
+
+## Remaining
+- Uji perangkat: kamera Scan QR, drag sheet misi.
+
+## Decisions
+- Total lencana 52 memakai hitungan tambahan lencana non-detail di repository (detail hanya 13 entri).
+- Kartu "Event berikutnya" di home_secondary_view kini Berburu Cahaya Timur (Babak 03 tidak ada di data).
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 11:23:00
+- Revisi Search/Misi Harian/Lencana/Rekomendasi/event/pengikut selesai; 519 test lulus.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 10:50:58
+
+## Current Task
+Perbaikan 5 bug hasil review pengguna (flutter run)
+
+## Completed
+- Sheet misi aktif (Waypoint Terverifikasi & semua stage): drag handle bisa diperlebar/diciutkan (sentuh & mouse) via ExplorationSheetDragRegion bersama; scroll structure disatukan agar drag tidak putus saat swap minimized/full.
+- Radius check-in 100 m kini CircleMarker(useRadiusInMeter: true) sehingga skala mengikuti zoom; label disembunyikan bila lingkaran < 40 px. Border kini solid (CircleMarker tidak mendukung dashed).
+- Bagikan lencana ke Feeds: FeedBadgeAttachment di post, tombol Bagikan Lencana + picker di Buat Post, Misi Selesai membuka Buat Post terisi lencana (+50 XP hanya setelah terbit), tombol Bagikan ke Feeds di sheet detail lencana.
+- Notifikasi Home memakai layout Notifikasi Feeds (header biru, baca semua, grup Hari Ini/Kemarin, chip kategori), konten tetap; tap notifikasi membuka sheet info (destinasi/event/pengikut/misi) dengan tombol ke halaman terkait.
+- Scan QR bergaya Tambah Story dengan kamera asli (mobile_scanner ^7.4.2): flash, ganti kamera, Galeri, Kode Manual, panel status, fallback izin ditolak/tanpa kamera, validasi di ScanQrViewModel (+150 XP).
+- Tidak ada di Figma: picker lencana, kartu lencana di post, sheet detail notifikasi, avatar inisial, panel Scan QR, fallback kamera.
+- Verifikasi: flutter analyze 0 issues; flutter test 491/491 passed.
+
+## In Progress
+None.
+
+## Remaining
+- Kenaikan batas slider jarak Search (menunggu konfirmasi).
+- Uji di perangkat: kamera Scan QR (izin, kamera depan), drag sheet misi.
+
+## Decisions
+- XP share misi: +150 (post) + 50 (bonus) = +200, menunggu keputusan pengguna.
+- Rarity lencana diturunkan dari XP reward (>=1000 Legendary, >=500 Epic, >=350 Rare).
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 10:50:58
+- 5 bug review pengguna diperbaiki; 491 test lulus.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 06:23:00
+
+## Current Task
+Audit UI via flutter web (375x812) dan perbaikan seluruh temuan userflow (data masih dummy, belum sambung API)
+
+## Completed
+- Auth & Sesi: shared_preferences (session_repository, session_view_model), splash auto-route, izin akses hanya sekali, logout benar-benar keluar ke WelcomeView, teks dialog logout diperbaiki, kredensial prefilled dihapus, validasi register/login/lupa sandi/OTP di ViewModel (S&K wajib), OTP tidak overflow di 375px + dukungan paste multi-digit, judul onboarding 3 lengkap, teks auth Bahasa Indonesia, divider OR dihapus, nama pengguna dari sesi di Home & Profil, main.dart dibersihkan (IoT/Firebase dihapus).
+- Eksplorasi: tombol tutup (X) + drag mouse di sheet detail, sizing sheet disatukan, controller sheet baru per buka, Pilih Wilayah sheet, Lapisan Peta (Standar/Satelit), filter header membuka ExplorationFilterModal, Bagikan (clipboard), Galeri foto, salin link Google Maps, konsumsi explorationFocusDestinationProvider, tap pin waypoint & titik user.
+- Home/Search/Navbar: Bagikan misi harian membuka FeedCreatePostView (selesai hanya jika post dibuat), Mulai Eksplorasi memfokuskan destinasi di peta, Peta Terdekat jadi FlutterMap, bubble navbar tidak keluar pill, switcher demo jadi tab kecil di tepi kanan, Ingatkan Saya toggle, Hampir Terbuka -> BadgesListView, sheet info streak.
+- Data: lib/core/data/destination_catalog.dart sebagai sumber tunggal fakta destinasi (Search/Exploration/Home konsisten; id borobudur -> candi-borobudur), foto destinasi eksplorasi dilengkapi, jarak dihitung dari lokasi simulasi.
+- Sweep tombol mati: share/salin tautan feeds & profil benar-benar menyalin, item notifikasi bisa ditap, Lapor Masalah validasi + foto picker + hapus thumbnail, Simpan Draft event kontributor, quest terkunci Hub Misi.
+- Format: AppNumberFormatter.formatThousands & formatDistanceKm dipakai di kartu & detail Search; path avatar search diperbaiki; password dummy profil diganti nilai netral.
+- Tidak ada di Figma: sheet Pilih Wilayah, kartu wilayah kosong, sheet Lapisan Peta, galeri foto destinasi, sheet info streak, state Diingatkan, tab switcher demo.
+- Verifikasi: flutter analyze --no-pub 0 issues; flutter test 451/451 passed.
+
+## In Progress
+None.
+
+## Remaining
+- Integrasi REST API ke viaja_laravel (remote repository belum dipasang ke provider).
+- Verifikasi sheet detail Eksplorasi di perangkat/Chrome normal (di panel browser tersembunyi rAF ~2 fps sehingga frame tertinggal dari layout).
+
+## Decisions
+- Pekerjaan dibagi ke 5 subagent per kepemilikan file; folder viaja_laravel tidak disentuh.
+- Peta Terdekat Home menampilkan Borobudur & Pawon (dekat lokasi simulasi), bukan Semarang.
+
+## Issues / Blockers
+- Slider jarak filter Search (maks 100 km, default 25 km) kini mengecualikan destinasi luar Jateng karena jarak nyata; perlu keputusan produk.
+- firebase_core & firebase_database masih di pubspec namun tidak dipakai.
+
+## Next Step
+Konfirmasi pengguna, lalu lanjut integrasi API.
+
+## Progress History
+
+### 2026-10-21 06:23:00
+- Audit UI flutter web dan perbaikan seluruh temuan userflow selesai; 451 test lulus.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-20 15:35:45
+
+## Current Task
+Perbaikan Title Feeds, Status Bar Home, dan Bottom Navigasi Hub Misi dari Home Selesai
+
+## Completed
+- Worker 1: Perbaikan Text Title 'Viaja! Feeds' pada Modul Feeds (lib/features/feeds/presentation/views/feeds_main_view.dart):
+  - Membungkus teks judul dengan FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft).
+  - Menyesuaikan style menjadi fontSize: 22, fontWeight: FontWeight.w800, maxLines: 1 sehingga tidak pernah terpotong di layar compact/360dp.
+- Worker 2: Status Bar / UI Atas (Jam & Baterai) Halaman Home Mengikuti Warna Header:
+  - lib/features/home/presentation/views/main_navigation_scaffold.dart: Menghilangkan pembungkus SafeArea(bottom: false) luar pada tab Home (body: currentBody) dan membungkus Scaffold dengan AnnotatedRegion<SystemUiOverlayStyle>(statusBarColor: AppColors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark).
+  - lib/features/home/presentation/widgets/home_header_widget.dart: Menyesuaikan padding atas header menjadi MediaQuery.paddingOf(context).top + 10.0, sehingga warna biru AppColors.brandBlue memenuhi seluruh area atas layar di balik status bar.
+- Worker 3: Bottom Navigasi untuk Hub Misi dari Modul Home:
+  - lib/features/home/presentation/widgets/home_quick_menu_widget.dart: Diubah menjadi ConsumerWidget, menyambungkan tombol Misi dan Hadiah untuk memanggil ref.read(homeViewModelProvider.notifier).setNavIndex(2), sehingga pengguna langsung beralih ke tab Hub Misi dengan bottom navigation bar aktif di tab Misi.
+- Verifikasi Penuh:
+  - flutter analyze --no-pub: 0 issues found!
+  - flutter test test/widget_test.dart test/features/home/worker1_home_auth_test.dart test/feeds_test.dart: All 75 tests passed!
+  - 0 komentar kode (remove-code.md), 0 raw color literals (colors.md).
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- Membagi pekerjaan ke 3 subagent independen per berkas: Feeds Title (Worker 1), Home Status Bar (Worker 2), dan Hub Misi Navigation (Worker 3).
+- Tombol Misi dan Hadiah pada modul Home diintegrasikan ke router state tab 2 (setNavIndex(2)) pada MainNavigationScaffold sehingga navbar selalu aktif dan terlihat.
+
+## Issues / Blockers
+None.
+
+## Next Step
+Menyampaikan laporan hasil perbaikan kepada pengguna.
+
+## Progress History
+
+### 2026-10-20 15:35:45
+- Menyelesaikan perbaikan title 'Viaja! Feeds' terpotong di modul Feeds.
+- Menyelesaikan penyesuaian status bar UI (jam & baterai) halaman Home mengikuti warna header biru brandBlue.
+- Menambahkan bottom navigasi untuk modul Hub Misi yang diakses melalui tombol Misi dan Hadiah di Home.
+- flutter analyze: 0 issues, test passed 100%.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-20 15:33:00
+
+## Current Task
+Verifikasi & Perbaikan Seluruh Userflow & Kamera QR Selesai
+
+## Completed
+- Worker 3: Bottom Navigation untuk Hub Misi dari Home (home_quick_menu_widget.dart): Tombol Misi dan Hadiah mengarahkan ke tab 2 (setNavIndex(2)) via Riverpod ConsumerWidget.
+- Worker 1: Perbaikan Alur Auth & Home / QR Scanner Selesai:
+  - verify_email_view.dart: Navigasi Continue diarahkan ke LocationPermissionView.
+  - register_view.dart: Teks tombol submit diubah menjadi 'Daftar' dan link akun menjadi 'Masuk'.
+  - scan_qr_view.dart: StatefulWidget interaktif dengan toggle senter _isFlashOn, simulasi scan otomatis +150 XP, dan modal bottom sheet input kode manual (4-6 digit).
+  - home_quick_menu_widget.dart: Menu Hadiah membuka HubMisiView.
+  - home_secondary_view.dart: ConsumerWidget tombol Navigasi ke Lokasi beralih ke tab Eksplorasi (setNavIndex(1)).
+  - home_recommendations_widget.dart: Lihat Semua membuka SearchEntryView dan kartu destinasi membuka DestinationDetailView.
+  - home_nearby_map_widget.dart: ConsumerWidget teks Buka Peta beralih ke tab Eksplorasi (setNavIndex(1)).
+  - hub_misi_view.dart: Tombol Lanjutkan Misi dan kartu quest beralih ke tab Eksplorasi (setNavIndex(1)).
+  - Unit/Widget Tests: test/features/home/worker1_home_auth_test.dart (8/8 pass) dan test/widget_test.dart (16/16 pass).
+- Worker 2: Perbaikan Alur Search & Detail Destinasi Selesai:
+  - destination_detail_view.dart: Floating Bottom Bar dengan tombol CTA 'Mulai Eksplorasi' (setNavIndex(1)) dan tombol Share di header.
+  - write_review_view.dart: Tombol Kamera & Galeri terhubung ke ImagePicker (pickImage).
+  - destination_review_card.dart: Dukungan rendering foto lokal dan remote.
+  - Unit/Widget Tests: test/features/search/destination_detail_flow_test.dart (2/2 pass).
+- Worker 3: Perbaikan Alur Eksplorasi (Waypoint & Navigasi) Selesai:
+  - exploration_mission_completed_view.dart: Kartu 'Lihat di Profil' interaktif (klaim reward, navigasi ke tab profil setNavIndex(4), popUntil root).
+  - exploration_waypoint_verification_view.dart: Modal dialog input kode plakat manual (TextField) dengan validasi.
+  - exploration_navigation_view.dart: Tombol Layers membuka modal sheet opsi tampilan peta, dan tombol Menu Navigasi membuka modal sheet langkah belokan.
+  - Unit/Widget Tests: test/features/exploration/presentation/exploration_worker3_test.dart (3/3 pass).
+- Worker 4: Perbaikan Alur Event Selesai:
+  - event_prize_view.dart: Baris Periode Event membuka modal dialog jadwal resmi, dan tombol peran nonParticipant aktif 'Mulai Berburu Kunci'.
+  - event_scanner_view.dart: ConsumerStatefulWidget dengan toggle senter flash di header scanner.
+  - event_validation_result_sheet.dart: Tombol 'Lihat 3 Petunjuk Pos' disematkan pada status invalidCode dan outOfRange.
+  - Unit/Widget Tests: test/event_view_model_test.dart (74/74 pass).
+- Verifikasi Penuh Proyek:
+  - flutter analyze --no-pub: 0 issues, 0 warnings, 0 errors.
+  - flutter test: 420/420 tests passed (100% pass).
+  - 0 komentar kode (remove-code.md), 0 raw color literals (colors.md).
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- Menggunakan pembagian subagent paralel per modul sehingga tidak ada race condition file.
+- Setiap tombol kosong (no-op) telah disambungkan ke state management Riverpod, modal interaktif, atau navigasi lintas modul yang kohesif.
+
+## Issues / Blockers
+None.
+
+## Next Step
+Menyampaikan laporan komprehensif kepada pengguna.
+
+## Progress History
+
+### 2026-10-20 15:33:00
+- HomeQuickMenuWidget diubah menjadi ConsumerWidget.
+- Tombol Misi dan Hadiah diarahkan ke setNavIndex(2).
+- Test worker1_home_auth_test.dart lulus 8/8.
+
+### 2026-10-20 15:33:00
+- Verifikasi akhir seluruh proyek selesai.
+- flutter analyze --no-pub: 0 issues found!
+- flutter test: 420/420 tests passed!
+- Semua userflow tersambung dan kamera QR interaktif di seluruh modul.
+
+### 2026-10-20 15:15:30
+- Worker 1 menyelesaikan seluruh tugas perbaikan alur Auth & Home / QR Scanner:
+  - verify_email_view.dart -> Navigasi Continue diarahkan ke LocationPermissionView.
+  - register_view.dart -> Teks tombol submit 'Daftar' dan teks link akun 'Masuk'.
+  - scan_qr_view.dart -> Interaktivitas senter, simulasi scanning plakat (+150 XP), dan modal kode manual.
+  - home_quick_menu_widget.dart -> Menu Hadiah membuka HubMisiView.
+  - home_secondary_view.dart -> ConsumerWidget tombol Navigasi ke Lokasi mengalihkan ke tab Eksplorasi (setNavIndex(1)).
+  - home_recommendations_widget.dart -> Lihat Semua membuka SearchEntryView dan kartu destinasi membuka DestinationDetailView.
+  - home_nearby_map_widget.dart -> ConsumerWidget teks Buka Peta mengalihkan ke tab Eksplorasi (setNavIndex(1)).
+  - hub_misi_view.dart -> Tombol Lanjutkan Misi dan kartu quest mengalihkan ke tab Eksplorasi (setNavIndex(1)).
+  - 8 unit/widget tests lulus di worker1_home_auth_test.dart dan 16 tests lulus di widget_test.dart.
+  - 0 komentar kode, 0 raw color literals, flutter analyze 0 issues.
+
+### 2026-10-20 15:12:16
+- Worker 4 menyelesaikan perbaikan alur event: EventPrizeView (Periode dialog & CTA Mulai Berburu Kunci), EventScannerView (Flashlight toggle), dan EventValidationResultSheet (Tombol shortcut petunjuk pos). Semua unit test lulus dan flutter analyze 0 warning.
+
+### 2026-10-20 15:06:45
+- Worker 3: Menyelesaikan perbaikan alur eksplorasi (Waypoint & Navigasi):
+  - Mengubah kartu "Lihat di Profil" pada `exploration_mission_completed_view.dart` menjadi `InkWell` yang mengklaim reward, navigasi ke tab profil (index 4), dan `popUntil((route) => route.isFirst)`.
+  - Mengganti eksekusi instan tombol kode plakat pada `exploration_waypoint_verification_view.dart` dengan modal dialog input kode Viaja, validasi input, dan verifikasi waypoint.
+  - Menghubungkan tombol Layers pada `exploration_navigation_view.dart` ke modal sheet layer peta (Peta Standar, Rute Pejalan Kaki, Mode Kontras Tinggi), dan tombol Menu Navigasi ke modal sheet rincian langkah belokan (`routeSteps`).
+  - Menulis 3 unit/widget test komprehensif di `test/features/exploration/presentation/exploration_worker3_test.dart` (3/3 passed).
+  - Verifikasi: 0 komentar kode, 0 raw color literals, flutter analyze exploration 0 issues.
+
+### 2026-10-20 14:51:30
+- Memulai eksekusi paralel perbaikan interaktivitas userflow dan fungsi kamera QR menggunakan 4 subagent.
+- Menyelesaikan audit mendalam userflow dari kelima subagent secara paralel.
+- Mengidentifikasi seluruh tombol no-op, kamera QR scan, dan dead-end userflow di seluruh modul aplikasi Viaja.
+- Menyusun tabel rencana perbaikan komprehensif untuk konfirmasi user sesuai aturan figma-workflow.md.
 - Menyelesaikan integrasi API Backend Laravel secara paralel menggunakan 3 subagents untuk Opsi A, B, dan C.
 - Menambahkan 42 unit tests baru (total 403 tests proyek lulus 100%).
 - flutter analyze 0 issues, 0 komentar kode, 0 raw color literals.
@@ -233,8 +654,6 @@ Comments removed: 0
 [2026-10-20 00:52:00] Remove all code comments — COMPLETED
 Files modified: 3
 Comments removed: 0
-
-## Progress History
 
 ### 2026-10-20 00:33:45
 - Memperbaiki penukaran titik koordinat GPS (`movePoiUp` & `movePoiDown`) dengan list mutable di `ContributorRepository` dan sinkronisasi `_selectedPoiIndex` di `ContributorDestinationFormView`.
@@ -803,8 +1222,6 @@ Comments removed: 0
 ## Next Step
 Menunggu instruksi user untuk tahap selanjutnya.
 
-## Progress History
-
 ### 2026-10-15 02:33:45
 - Menyelesaikan penggantian foto dataran tinggi dan penghapusan duplikasi teks versi pada profil kontributor:
   - Mengganti path gambar kartu foto dataran tinggi pojok kiri bawah (`photo-10`) di `ProfileRepository` dari gambar ilustrasi `mountain-welcome.png` ke foto pemandangan nyata beresolusi tinggi `assets/images/feeds/feed_danau_toba.png`.
@@ -1004,6 +1421,14 @@ Comments removed: 0
 Penambahan Badge Bintang Kontributor pada Avatar dan Penghapusan Tombol Share di AppBar Profil Kontributor.
 
 ## Completed
+- Worker 3: Bottom Navigation untuk Hub Misi dari Home (home_quick_menu_widget.dart): Tombol Misi dan Hadiah mengarahkan ke tab 2 (setNavIndex(2)) via Riverpod ConsumerWidget.
+- Worker 4: Perbaikan Alur Modul Event Selesai:
+  - lib/features/event/presentation/views/event_prize_view.dart: Mengganti onTap: null pada baris 'Periode Event' dengan modal dialog bertema gelap (AppColors.eventSurfaceDark) yang menampilkan jadwal resmi ('Jadwal Babak 01: 10 - 24 Okt 2026'). Mengubah tombol klaim XP untuk peran 
+onParticipant menjadi aktif dengan teks 'Mulai Berburu Kunci' dan onPressed memanggil Navigator.of(context).pop().
+  - lib/features/event/presentation/views/event_scanner_view.dart: Mengubah view menjadi ConsumerStatefulWidget dan menambahkan tombol senter (Icons.flash_on_rounded) di header dengan toggle state boolean _isFlashOn.
+  - lib/features/event/presentation/widgets/event_validation_result_sheet.dart: Menambahkan tombol 'Lihat 3 Petunjuk Pos' berdampingan dengan 'Coba Lagi' pada status invalidCode dan outOfRange yang memanggil EventClueSheet.show(context, location!).
+  - Unit/Widget test: 	est/event_view_model_test.dart group 'Worker 4 Alur Event Tests' (4/4 tests baru lulus, total 74/74 tests lulus).
+  - Static analysis: lutter analyze lib/features/event (0 issues).
 - Menambahkan Badge Bintang Kontributor pada Avatar (`ProfileHeaderWidget` - `lib/features/profile/presentation/widgets/profile_header_widget.dart`):
   - Menambahkan parameter `isContributor` pada `ProfileHeaderWidget`.
   - Merender badge lingkaran bintang oranye (`AppColors.rewardAmberDark`) dengan border putih (`AppColors.cardWhite`) dan ikon bintang `Icons.star_rounded` di sudut kanan bawah avatar saat profil adalah kontributor sesuai Figma `Profil.png`.
@@ -1036,8 +1461,6 @@ Penambahan Badge Bintang Kontributor pada Avatar dan Penghapusan Tombol Share di
 
 ## Next Step
 Menunggu instruksi lanjutan dari pengguna.
-
-## Progress History
 
 ### 2026-10-14 01:36:12
 - Menyelesaikan 3 Permintaan Perubahan User (Sheet Pratinjau G4 di Mode Daftar, Favorit pada Kartu Terdekat, Pil Melayang & Toggle Navbar):
@@ -1231,3 +1654,4 @@ Comments removed: 0
 - Memverifikasi koordinat dan perhitungan matematis Haversine 8 destinasi Magelang.
 - Mengonfirmasi 0 file `.dart` dimodifikasi.
 - Memverifikasi `flutter analyze --no-pub` (0 issues) dan `flutter test` (103/103 passed).
+

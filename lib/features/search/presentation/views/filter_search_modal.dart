@@ -109,7 +109,7 @@ Future<void> showSearchFilterModal(BuildContext context, WidgetRef ref) async {
                                   borderRadius: BorderRadius.circular(18),
                                 ),
                                 child: Text(
-                                  '≤ ${filters.maxDistanceKm.round()} km',
+                                  filters.distanceLabel,
                                   style: GoogleFonts.poppins(
                                     color: AppColors.brandBlueDark,
                                     fontSize: 11,
@@ -135,10 +135,15 @@ Future<void> showSearchFilterModal(BuildContext context, WidgetRef ref) async {
                               trackShape: const RoundedRectSliderTrackShape(),
                             ),
                             child: Slider(
-                              value: filters.maxDistanceKm,
+                              value: filters.maxDistanceKm.clamp(
+                                0,
+                                SearchFilters.distanceLimitMaxKm,
+                              ),
                               min: 0,
-                              max: 100,
-                              divisions: 20,
+                              max: SearchFilters.distanceLimitMaxKm,
+                              divisions: (SearchFilters.distanceLimitMaxKm /
+                                      SearchFilters.distanceStepKm)
+                                  .round(),
                               onChanged: viewModel.setFilterDistance,
                             ),
                           ),
@@ -148,8 +153,8 @@ Future<void> showSearchFilterModal(BuildContext context, WidgetRef ref) async {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 const _ScaleLabel('0 km'),
-                                const _ScaleLabel('50 km'),
-                                const _ScaleLabel('100 km'),
+                                const _ScaleLabel('750 km'),
+                                const _ScaleLabel('1.500 km'),
                               ],
                             ),
                           ),

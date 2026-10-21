@@ -47,6 +47,19 @@ class DailyMissionViewModel extends Notifier<DailyMissionState> {
     final updated = await _repository.getDailyMissions();
     state = state.copyWith(missions: updated);
   }
+
+  Future<bool> completeShareMissionIfPosted({
+    required String missionId,
+    required Set<String> postIdsBefore,
+    required Iterable<String> postIdsAfter,
+  }) async {
+    final hasNewPost = postIdsAfter.any((id) => !postIdsBefore.contains(id));
+    if (!hasNewPost) return false;
+    await _repository.completeDailyMission(missionId);
+    final updated = await _repository.getDailyMissions();
+    state = state.copyWith(missions: updated);
+    return true;
+  }
 }
 
 final dailyMissionProvider =

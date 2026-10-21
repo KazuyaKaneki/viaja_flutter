@@ -22,6 +22,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_sec
 import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_preview.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
+import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
 class ProfileMainView extends ConsumerWidget {
   final bool enableInteractiveDetails;
@@ -80,16 +81,11 @@ class ProfileMainView extends ConsumerWidget {
             ProfileHeaderWidget(
               profile: state.userProfile,
               onLevelTap: enableInteractiveDetails
-                  ? () => ProfileLevelDetailSheet.show(
-                        context,
-                        state.userProfile,
-                      )
+                  ? () =>
+                        ProfileLevelDetailSheet.show(context, state.userProfile)
                   : null,
               onRankTap: enableInteractiveDetails
-                  ? () => RankInfoSheet.show(
-                        context,
-                        state.userProfile,
-                      )
+                  ? () => RankInfoSheet.show(context, state.userProfile)
                   : null,
             ),
             const SizedBox(height: 16),
@@ -122,7 +118,8 @@ class ProfileMainView extends ConsumerWidget {
                               context,
                               title: 'Akumulasi Jarak Penjelajahan',
                               emoji: '🚶‍♂️',
-                              badge: '${state.userProfile.distanceKm.toStringAsFixed(1)} km',
+                              badge:
+                                  '${state.userProfile.distanceKm.toStringAsFixed(1)} km',
                               badgeColor: AppColors.infoCyanDark,
                               description:
                                   'Total ${state.userProfile.distanceKm.toStringAsFixed(1)} km tercatat secara otomatis melalui sinkronisasi GPS dan verifikasi titik check-in di 24 rute ekspedisi.',
@@ -231,17 +228,19 @@ class ProfileMainView extends ConsumerWidget {
                       );
                     },
                     onLogoutTap: () async {
-                      final confirmed =
-                          await ProfileDialogs.showConfirmLogout(
+                      final confirmed = await ProfileDialogs.showConfirmLogout(
                         context: context,
                       );
-                      if (confirmed == true && context.mounted) {
-                        ProfileDialogs.showSuccess(
-                          context: context,
-                          title: 'Keluar Berhasil',
-                          message: 'Anda telah berhasil keluar dari akun.',
-                        );
-                      }
+                      if (confirmed != true || !context.mounted) return;
+                      final navigator = Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      );
+                      await viewModel.logout();
+                      navigator.pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const WelcomeView()),
+                        (route) => false,
+                      );
                     },
                   ),
                   const SizedBox(height: 100),
@@ -292,10 +291,7 @@ class ProfileMainView extends ConsumerWidget {
                   color: badgeColor.withValues(alpha: 0.15),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  emoji,
-                  style: const TextStyle(fontSize: 26),
-                ),
+                child: Text(emoji, style: const TextStyle(fontSize: 26)),
               ),
               const SizedBox(height: 12),
               Text(
@@ -309,7 +305,10 @@ class ProfileMainView extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: badgeColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(999),

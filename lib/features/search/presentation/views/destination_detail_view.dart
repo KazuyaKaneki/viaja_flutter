@@ -1,8 +1,14 @@
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
+
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -42,7 +48,8 @@ class DestinationDetailView extends ConsumerWidget {
                   _MainInfoCard(
                     destination: destination,
                     rating: currentRating,
-                    reviewCount: destination.reviewCount +
+                    reviewCount:
+                        destination.reviewCount +
                         reviews.where((review) => review.isCurrentUser).length,
                   ),
                   _MissionCard(destination: destination),
@@ -54,9 +61,8 @@ class DestinationDetailView extends ConsumerWidget {
                       viewModel.beginReview(destination.id);
                       await Navigator.of(context).push<bool>(
                         MaterialPageRoute<bool>(
-                          builder: (context) => WriteReviewView(
-                            destinationId: destination.id,
-                          ),
+                          builder: (context) =>
+                              WriteReviewView(destinationId: destination.id),
                         ),
                       );
                     },
@@ -77,6 +83,56 @@ class DestinationDetailView extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+        decoration: const BoxDecoration(
+          color: AppColors.cardWhite,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadowLight,
+              blurRadius: 10,
+              offset: Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                ref
+                    .read(explorationFocusDestinationProvider.notifier)
+                    .focus(destination.id);
+                ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
+              icon: const Icon(
+                Icons.navigation_rounded,
+                color: AppColors.cardWhite,
+                size: 20,
+              ),
+              label: Text(
+                'Mulai Eksplorasi',
+                style: GoogleFonts.poppins(
+                  color: AppColors.cardWhite,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandBlue,
+                foregroundColor: AppColors.cardWhite,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -139,6 +195,37 @@ class _DetailHeader extends StatelessWidget {
                       ),
                     ),
                   ),
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Material(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(10),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.share_rounded,
+                          color: AppColors.slateTextMuted,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Tautan destinasi berhasil disalin!',
+                                style: GoogleFonts.poppins(
+                                  color: AppColors.cardWhite,
+                                ),
+                              ),
+                              backgroundColor: AppColors.brandBlue,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   SizedBox(
                     width: 40,
                     height: 40,
@@ -224,8 +311,10 @@ class _HeroCard extends StatelessWidget {
                 top: 12,
                 left: 12,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite,
                     borderRadius: BorderRadius.circular(20),
@@ -262,8 +351,10 @@ class _HeroCard extends StatelessWidget {
                 top: 12,
                 right: 12,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.brandBlue,
                     borderRadius: BorderRadius.circular(20),
@@ -285,7 +376,9 @@ class _HeroCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${destination.distanceKm.toStringAsFixed(1)} km',
+                        AppNumberFormatter.formatDistanceKm(
+                          destination.distanceKm,
+                        ),
                         style: GoogleFonts.poppins(
                           color: AppColors.cardWhite,
                           fontSize: 10,
@@ -568,8 +661,10 @@ class _MissionCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(14),
@@ -605,8 +700,7 @@ class _MissionCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.rewardAmber,
                   borderRadius: BorderRadius.circular(14),
@@ -621,7 +715,7 @@ class _MissionCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 2),
                     Text(
-                      '+$xp XP',
+                      '+${AppNumberFormatter.formatThousands(xp)} XP',
                       style: GoogleFonts.poppins(
                         color: AppColors.slateTextDark,
                         fontSize: 10,
@@ -823,8 +917,9 @@ class _AboutCardState extends State<_AboutCard> {
           Text(
             widget.aboutText,
             maxLines: _isExpanded ? null : 3,
-            overflow:
-                _isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+            overflow: _isExpanded
+                ? TextOverflow.visible
+                : TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               color: AppColors.slateTextMedium,
               fontSize: 11,
@@ -894,8 +989,12 @@ class _FacilitiesCard extends StatelessWidget {
     if (lower.contains('istirahat') || lower.contains('shelter')) {
       return Icons.chair_alt_outlined;
     }
-    if (lower.contains('toilet') || lower.contains('wc')) return Icons.wc_rounded;
-    if (lower.contains('pos') || lower.contains('tenda')) return Icons.flag_outlined;
+    if (lower.contains('toilet') || lower.contains('wc')) {
+      return Icons.wc_rounded;
+    }
+    if (lower.contains('pos') || lower.contains('tenda')) {
+      return Icons.flag_outlined;
+    }
     if (lower.contains('air')) return Icons.water_drop_outlined;
     if (lower.contains('foto')) return Icons.camera_alt_outlined;
     if (lower.contains('snorkeling') || lower.contains('selam')) {
@@ -911,11 +1010,13 @@ class _FacilitiesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<DestinationFacilityItem> items =
         destination.facilityItems.isNotEmpty
-            ? destination.facilityItems
-            : destination.facilities
-                .map((f) =>
-                    DestinationFacilityItem(name: f, icon: _iconForFacility(f)))
-                .toList();
+        ? destination.facilityItems
+        : destination.facilities
+              .map(
+                (f) =>
+                    DestinationFacilityItem(name: f, icon: _iconForFacility(f)),
+              )
+              .toList();
 
     final shortName = destination.name.split(' ').first;
 
@@ -969,8 +1070,10 @@ class _FacilitiesCard extends StatelessWidget {
                 children: items.take(6).map((item) {
                   return Container(
                     width: tileWidth,
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.skyBlueBadge,
                       borderRadius: BorderRadius.circular(14),
@@ -978,11 +1081,7 @@ class _FacilitiesCard extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          item.icon,
-                          color: AppColors.brandBlue,
-                          size: 21,
-                        ),
+                        Icon(item.icon, color: AppColors.brandBlue, size: 21),
                         const SizedBox(height: 5),
                         Text(
                           item.name,
@@ -1041,10 +1140,7 @@ class _FacilitiesCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   onPressed: onWriteReview,
-                  icon: const Icon(
-                    Icons.edit_note_rounded,
-                    size: 15,
-                  ),
+                  icon: const Icon(Icons.edit_note_rounded, size: 15),
                   label: Text(
                     'Tulis Ulasan',
                     style: GoogleFonts.poppins(
@@ -1055,8 +1151,10 @@ class _FacilitiesCard extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 8,
+                    ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: RoundedRectangleBorder(
@@ -1077,10 +1175,7 @@ class _ReviewsCard extends StatelessWidget {
   final List<DestinationReview> reviews;
   final VoidCallback onViewAll;
 
-  const _ReviewsCard({
-    required this.reviews,
-    required this.onViewAll,
-  });
+  const _ReviewsCard({required this.reviews, required this.onViewAll});
 
   @override
   Widget build(BuildContext context) {
@@ -1118,8 +1213,10 @@ class _ReviewsCard extends StatelessWidget {
                 onTap: onViewAll,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
                   child: Text(
                     'Lihat Semua',
                     style: GoogleFonts.poppins(
@@ -1262,13 +1359,21 @@ class _FeaturedReviewItem extends StatelessWidget {
               children: review.photos.take(4).map((photo) {
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    photo,
-                    width: 44,
-                    height: 44,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.medium,
-                  ),
+                  child: photo.startsWith('assets/')
+                      ? Image.asset(
+                          photo,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.medium,
+                        )
+                      : Image.file(
+                          File(photo),
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.medium,
+                        ),
                 );
               }).toList(),
             ),

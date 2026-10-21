@@ -17,6 +17,9 @@ import 'package:viaja_app/features/home/presentation/view_models/user_progress_v
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_section.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
+import 'package:viaja_app/core/widgets/app_search_bar.dart';
+import 'package:viaja_app/core/widgets/app_search_header.dart';
+import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
@@ -757,7 +760,16 @@ void main() {
       expect(find.text('Biosphere'), findsOneWidget);
       expect(find.byIcon(Icons.star_rounded), findsOneWidget);
       expect(find.byIcon(Icons.ac_unit_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.location_on_rounded), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Waypoint'),
+            matching: find.byType(Column),
+          ).first,
+          matching: find.byIcon(Icons.location_on_rounded),
+        ),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.eco_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -849,6 +861,64 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(FeedOtherUserProfileView), findsOneWidget);
+    });
+
+    testWidgets('FeedsSearchView uses the shared search hero with title row and search field below', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const FeedsSearchView(),
+                      ),
+                    ),
+                    child: const Text('Buka Pencarian'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Buka Pencarian'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppSearchHeader), findsOneWidget);
+      expect(find.text('Pencarian Feeds'), findsOneWidget);
+      expect(find.byType(SearchBackButton), findsOneWidget);
+      expect(find.byIcon(Icons.tune_rounded), findsNothing);
+      expect(find.text('Cari destinasi, traveler, atau hashtag'), findsOneWidget);
+
+      final titleRect = tester.getRect(find.text('Pencarian Feeds'));
+      final backRect = tester.getRect(find.byType(SearchBackButton));
+      final barRect = tester.getRect(find.byType(AppSearchBar));
+      expect(barRect.top, greaterThan(titleRect.bottom));
+      expect(barRect.top, greaterThan(backRect.bottom));
+      expect(barRect.height, 46);
+
+      await tester.enterText(find.byType(TextField), 'Danau');
+      await tester.pumpAndSettle();
+      expect(find.text('Hasil Pencarian'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Hasil Pencarian'), findsNothing);
+
+      await tester.tap(find.byType(SearchBackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedsSearchView), findsNothing);
+      expect(find.text('Buka Pencarian'), findsOneWidget);
     });
 
     testWidgets('FeedCreatePostView initializes with custom destination and supports mission selection sheet', (tester) async {

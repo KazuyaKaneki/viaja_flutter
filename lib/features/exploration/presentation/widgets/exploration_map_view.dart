@@ -1,3 +1,5 @@
+import 'package:viaja_app/core/data/destination_catalog.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -14,7 +16,10 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_popup.dart';
 
-const LatLng simulatedUserLocation = LatLng(-7.609500, 110.206500);
+const LatLng simulatedUserLocation = LatLng(
+  DestinationCatalog.simulatedUserLatitude,
+  DestinationCatalog.simulatedUserLongitude,
+);
 
 class ExplorationMapView extends ConsumerStatefulWidget {
   static const double initialMapZoom = 15.0;
@@ -74,6 +79,14 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
     }
   }
 
+  void _centerOnUser(LatLng userLocation) {
+    try {
+      _mapController.move(userLocation, _mapController.camera.zoom);
+    } catch (_) {
+      _mapController.move(userLocation, ExplorationMapView.initialMapZoom);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(explorationViewModelProvider);
@@ -94,7 +107,9 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              child: const ExplorationMissionWaypointMarker(),
+              child: ExplorationMissionWaypointMarker(
+                onTap: () => _handlePinTap(viewModel, destination),
+              ),
             ),
           );
         }
@@ -111,11 +126,14 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        child: const ExplorationUserMarker(),
+        child: ExplorationUserMarker(
+          onTap: () => _centerOnUser(effectiveUserLocation),
+        ),
       ),
     );
 
     final List<Polygon> polygons = [];
+    LatLng? checkInCenter;
     if (isAtLocation) {
       final borobudur = destinations
           .where((d) => d.id == 'candi-borobudur')
@@ -123,81 +141,8 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
       final borobudurLat = borobudur?.latitude ?? -7.607874;
       final borobudurLon = borobudur?.longitude ?? 110.203751;
 
-      markers.add(
-        Marker(
-          point: LatLng(borobudurLat, borobudurLon),
-          width: 170,
-          height: 170,
-          alignment: Alignment.center,
-          child: IgnorePointer(
-            child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              CustomPaint(
-                size: const Size(144, 144),
-                painter: _DashedCirclePainter(
-                  color: AppColors.successGreen,
-                  fillColor: AppColors.successGreen.withValues(alpha: 0.12),
-                ),
-              ),
-              Positioned(
-                top: 2,
-                child: Center(
-                  child: UnconstrainedBox(
-                    child: Container(
-                      height: 22,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AppColors.successGreen,
-                          width: 1.5,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.shadowLight,
-                            blurRadius: 4,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.successGreen,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Radius check-in 100 m',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.successGreenDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+      checkInCenter = LatLng(borobudurLat, borobudurLon);
+    }
 
     for (int i = 0; i < destinations.length; i++) {
       final destination = destinations[i];
@@ -284,6 +229,10 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             children: [
               tileLayerBuilder(context),
               if (polygons.isNotEmpty) PolygonLayer(polygons: polygons),
+              if (checkInCenter != null)
+                ExplorationCheckInRadius.circleLayer(checkInCenter),
+              if (checkInCenter != null)
+                ExplorationCheckInRadiusLabelLayer(center: checkInCenter),
               MarkerLayer(markers: markers),
               if (popupMarker != null) MarkerLayer(markers: [popupMarker]),
             ],
@@ -292,7 +241,11 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             Positioned(
               bottom: (screenHeight * 0.20) + 8,
               right: 8,
-              child: const ExplorationOsmAttribution(),
+              child: ExplorationOsmAttribution(
+                label: ExplorationOsmAttribution.labelFor(
+                  ref.watch(explorationMapStyleProvider),
+                ),
+              ),
             ),
         ],
       ),
@@ -305,6 +258,10 @@ class ExplorationOsmAttribution extends StatelessWidget {
   final double? screenHeight;
   final double? headerHeight;
   final double defaultFraction;
+  final String label;
+
+  static const String osmLabel = '© OpenStreetMap contributors';
+  static const String satelliteLabel = '© Esri World Imagery';
 
   const ExplorationOsmAttribution({
     super.key,
@@ -312,7 +269,12 @@ class ExplorationOsmAttribution extends StatelessWidget {
     this.screenHeight,
     this.headerHeight,
     this.defaultFraction = 0.20,
+    this.label = osmLabel,
   });
+
+  static String labelFor(ExplorationMapStyle style) {
+    return style == ExplorationMapStyle.satellite ? satelliteLabel : osmLabel;
+  }
 
   static double computeBottomOffset({
     required DraggableScrollableController? controller,
@@ -323,27 +285,23 @@ class ExplorationOsmAttribution extends StatelessWidget {
     final sheetFraction = (controller != null && controller.isAttached)
         ? controller.size
         : defaultFraction;
-    final maxAttributionBottom =
-        math.max(8.0, screenHeight - headerHeight - 24.0);
-    return math.min(
-      (screenHeight * sheetFraction) + 8.0,
-      maxAttributionBottom,
+    final maxAttributionBottom = math.max(
+      8.0,
+      screenHeight - headerHeight - 24.0,
     );
+    return math.min((screenHeight * sheetFraction) + 8.0, maxAttributionBottom);
   }
 
   @override
   Widget build(BuildContext context) {
     final badge = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: AppColors.cardWhite.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        '© OpenStreetMap contributors',
+        label,
         style: GoogleFonts.poppins(
           fontSize: 9,
           fontWeight: FontWeight.w500,
@@ -380,54 +338,3 @@ class ExplorationOsmAttribution extends StatelessWidget {
     );
   }
 }
-
-class _DashedCirclePainter extends CustomPainter {
-  final Color color;
-  final Color fillColor;
-
-  const _DashedCirclePainter({
-    required this.color,
-    required this.fillColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 2;
-
-    final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius, fillPaint);
-
-    final strokePaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
-
-    const dashLength = 6.0;
-    const gapLength = 4.0;
-    final circumference = 2 * math.pi * radius;
-    final dashCount = (circumference / (dashLength + gapLength)).floor();
-    final actualDashAngle = (dashLength / circumference) * 2 * math.pi;
-    final actualGapAngle = (gapLength / circumference) * 2 * math.pi;
-
-    double currentAngle = 0.0;
-    for (int i = 0; i < dashCount; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        currentAngle,
-        actualDashAngle,
-        false,
-        strokePaint,
-      );
-      currentAngle += actualDashAngle + actualGapAngle;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.fillColor != fillColor;
-  }
-}
-

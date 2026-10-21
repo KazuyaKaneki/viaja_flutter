@@ -2,19 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
+import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
+import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 import 'package:viaja_app/features/search/presentation/views/filter_search_modal.dart';
 import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
+import 'package:viaja_app/features/search/presentation/widgets/search_discover_widgets.dart';
 
 class SearchEntryView extends ConsumerStatefulWidget {
   final bool isFromHome;
 
-  const SearchEntryView({
-    super.key,
-    this.isFromHome = false,
-  });
+  const SearchEntryView({super.key, this.isFromHome = false});
 
   @override
   ConsumerState<SearchEntryView> createState() => _SearchEntryViewState();
@@ -22,8 +23,12 @@ class SearchEntryView extends ConsumerStatefulWidget {
 
 class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
   late final TextEditingController _controller;
-  final Set<String> _hiddenPopularSearches = {};
-  bool _showAllPopular = false;
+
+  static const _categoryIcons = {
+    'Gunung & Alam': Icons.landscape_outlined,
+    'Wisata Budaya': Icons.account_balance_outlined,
+    'Bahari & Pantai': Icons.waves_rounded,
+  };
 
   @override
   void initState() {
@@ -48,6 +53,10 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
     } else {
       viewModel.submitSearch(query);
     }
+    _openResults();
+  }
+
+  void _openResults() {
     if (widget.isFromHome) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
@@ -59,16 +68,29 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
     }
   }
 
+  void _openAllDestinations() {
+    FocusScope.of(context).unfocus();
+    _controller.clear();
+    ref.read(searchViewModelProvider.notifier).openAllDiscoverDestinations();
+    _openResults();
+  }
+
+  void _openDestination(Destination destination) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            DestinationDetailView(destinationId: destination.id),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(searchViewModelProvider);
     final viewModel = ref.read(searchViewModelProvider.notifier);
-    final popularSearches = viewModel.popularSearches
-        .where((item) => !_hiddenPopularSearches.contains(item))
-        .toList(growable: false);
-    final visiblePopularSearches = _showAllPopular
-        ? popularSearches
-        : popularSearches.take(2).toList(growable: false);
+    final trending = viewModel.trendingDestinations;
+    final popular = viewModel.popularDestinations;
 
     return Scaffold(
       backgroundColor: AppColors.cardWhite,
@@ -90,42 +112,101 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
             ),
           ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
-              child: Column(
-                children: [
-                  _SearchListCard(
-                    title: 'Riwayat Pencarian',
-                    icon: Icons.schedule_rounded,
-                    actionLabel:
-                        state.searchHistory.isEmpty ? null : 'Hapus Semua',
-                    onAction: viewModel.clearSearchHistory,
-                    items: state.searchHistory,
-                    emptyLabel: 'Belum ada riwayat pencarian.',
-                    onSelect: _submitSearch,
-                    onRemove: viewModel.removeSearchHistory,
-                  ),
-                  const SizedBox(height: 12),
-                  _SearchListCard(
-                    title: 'Paling Banyak Dicari',
-                    icon: Icons.bar_chart_rounded,
-                    actionLabel: popularSearches.length > 2
-                        ? _showAllPopular
-                            ? 'Tampilkan Sedikit'
-                            : 'Lihat Semua'
-                        : null,
-                    onAction: () => setState(
-                      () => _showAllPopular = !_showAllPopular,
-                    ),
-                    items: visiblePopularSearches,
-                    emptyLabel: 'Belum ada pencarian populer.',
-                    onSelect: _submitSearch,
-                    onRemove: (item) => setState(
-                      () => _hiddenPopularSearches.add(item),
-                    ),
-                  ),
-                ],
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.searchHorizontalPadding,
+                20,
+                AppDimensions.searchHorizontalPadding,
+                24,
               ),
+              children: [
+                SearchSectionHeader(
+                  title: 'Pencarian Terakhir',
+                  trailing: state.searchHistory.isEmpty ? null : 'Hapus Semua',
+                  onTrailingTap: viewModel.clearSearchHistory,
+                ),
+                const SizedBox(height: 12),
+                if (state.searchHistory.isEmpty)
+                  const _EmptySectionCard(text: 'Belum ada riwayat pencarian.')
+                else
+                  ...state.searchHistory.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SearchHistoryTile(
+                        item: item,
+                        onTap: () => _submitSearch(item),
+                        onRemove: () => viewModel.removeSearchHistory(item),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                const SearchSectionHeader(title: 'Kategori'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SearchCategoryPill(
+                      label: 'Semua',
+                      icon: Icons.apps_rounded,
+                      selected: state.discoverCategory == null,
+                      onTap: () => viewModel.setDiscoverCategory(null),
+                    ),
+                    ...SearchViewModel.discoverCategories.map(
+                      (category) => SearchCategoryPill(
+                        label: category,
+                        icon: _categoryIcons[category] ?? Icons.place_outlined,
+                        selected: state.discoverCategory == category,
+                        onTap: () => viewModel.setDiscoverCategory(category),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                const SearchSectionHeader(title: 'Sedang Tren'),
+                const SizedBox(height: 12),
+                if (trending.isEmpty)
+                  const _EmptySectionCard(
+                    text: 'Belum ada destinasi di kategori ini.',
+                  )
+                else
+                  ...List.generate(trending.length, (index) {
+                    final destination = trending[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: TrendingDestinationTile(
+                        rank: index + 1,
+                        destination: destination,
+                        onTap: () => _openDestination(destination),
+                      ),
+                    );
+                  }),
+                const SizedBox(height: 14),
+                SearchSectionHeader(
+                  title: 'Destinasi Populer',
+                  trailing: 'Lihat Semua',
+                  onTrailingTap: _openAllDestinations,
+                ),
+                const SizedBox(height: 12),
+                if (popular.isEmpty)
+                  const _EmptySectionCard(
+                    text: 'Belum ada destinasi di kategori ini.',
+                  )
+                else
+                  ...popular.map(
+                    (destination) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: PopularDestinationCard(
+                        destination: destination,
+                        isFavorite: state.favorites.contains(destination.id),
+                        onTap: () => _openDestination(destination),
+                        onFavoriteTap: () =>
+                            viewModel.toggleFavorite(destination.id),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
@@ -134,172 +215,27 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
   }
 }
 
-class _SearchListCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final String? actionLabel;
-  final VoidCallback onAction;
-  final List<String> items;
-  final String emptyLabel;
-  final ValueChanged<String> onSelect;
-  final ValueChanged<String> onRemove;
+class _EmptySectionCard extends StatelessWidget {
+  final String text;
 
-  const _SearchListCard({
-    required this.title,
-    required this.icon,
-    required this.actionLabel,
-    required this.onAction,
-    required this.items,
-    required this.emptyLabel,
-    required this.onSelect,
-    required this.onRemove,
-  });
+  const _EmptySectionCard({required this.text});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(11, 9, 9, 7),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(13),
         border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: AppColors.brandBlue, size: 13),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (actionLabel != null)
-                InkWell(
-                  onTap: onAction,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 4,
-                    ),
-                    child: Text(
-                      actionLabel!,
-                      style: GoogleFonts.poppins(
-                        color: AppColors.slateTextMuted,
-                        fontSize: 9,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 12, 2, 10),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  emptyLabel,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
-                    fontSize: 10,
-                  ),
-                ),
-              ),
-            )
-          else
-            ...List.generate(items.length, (index) {
-              final item = items[index];
-              return Column(
-                children: [
-                  if (index > 0)
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: AppColors.slateDivider,
-                    ),
-                  _SearchTermTile(
-                    label: item,
-                    onTap: () => onSelect(item),
-                    onRemove: () => onRemove(item),
-                  ),
-                ],
-              );
-            }),
-        ],
-      ),
-    );
-  }
-}
-
-class _SearchTermTile extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  final VoidCallback onRemove;
-
-  const _SearchTermTile({
-    required this.label,
-    required this.onTap,
-    required this.onRemove,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 31,
-      child: Row(
-        children: [
-          Container(
-              width: 18,
-              height: 18,
-            decoration: const BoxDecoration(
-              color: AppColors.brandBluePastel,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.schedule_rounded,
-              color: AppColors.brandBlue,
-              size: 10,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: InkWell(
-              onTap: onTap,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            onPressed: onRemove,
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 22, height: 26),
-            icon: const Icon(
-              Icons.close_rounded,
-              color: AppColors.slateTextLight,
-              size: 14,
-            ),
-          ),
-        ],
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: GoogleFonts.poppins(
+          fontSize: 10,
+          color: AppColors.slateTextMuted,
+        ),
       ),
     );
   }

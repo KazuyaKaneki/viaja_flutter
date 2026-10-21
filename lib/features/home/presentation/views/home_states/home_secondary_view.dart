@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/event_reminder_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
@@ -12,62 +17,28 @@ import 'package:viaja_app/features/home/presentation/widgets/home_recommendation
 import 'package:viaja_app/features/home/presentation/widgets/home_streak_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_weather_widget.dart';
 
-class HomeSecondaryView extends StatelessWidget {
+class HomeSecondaryView extends ConsumerWidget {
   const HomeSecondaryView({super.key});
 
-  static const List<DestinationItem> _destinations = [
-    DestinationItem(
-      id: '1',
-      title: 'Lawang Sewu',
-      location: 'Semarang, Jawa Tengah',
-      rating: 4.8,
-      xpReward: 150,
-      imagePath: 'assets/images/destination_lawang_sewu.png',
-      category: 'Budaya',
-    ),
-    DestinationItem(
-      id: '2',
-      title: 'Kota Lama Semarang',
-      location: 'Semarang, Jawa Tengah',
-      rating: 4.7,
-      xpReward: 120,
-      imagePath: 'assets/images/destination_kota_lama.png',
-      category: 'Budaya',
-    ),
-    DestinationItem(
-      id: '3',
-      title: 'Curug Lawe Benowo',
-      location: 'Ungaran, Jawa Tengah',
-      rating: 4.9,
-      xpReward: 200,
-      imagePath: 'assets/images/destination_curug_lawe.png',
-      category: 'Alam',
-    ),
-    DestinationItem(
-      id: '4',
-      title: 'Candi Gedong Songo',
-      location: 'Bandungan, Jawa Tengah',
-      rating: 4.8,
-      xpReward: 250,
-      imagePath: 'assets/images/destination_gedong_songo.png',
-      category: 'Budaya',
-    ),
-  ];
+  static final List<DestinationItem> _destinations =
+      HomeRecommendationsWidget.catalogItems(
+    DestinationCatalog.nearbyRecommendationIds,
+  );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
       child: Column(
         children: [
           const HomeHeaderWidget(),
-          _buildActiveDestinationCard(context),
-          _buildSecondaryEventCard(),
+          _buildActiveDestinationCard(context, ref),
+          _buildSecondaryEventCard(context, ref),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),
           const HomeWeatherWidget(),
           const HomeNearbyMapWidget(),
-          const HomeRecommendationsWidget(
+          HomeRecommendationsWidget(
             title: 'Rekomendasi Wisata',
             items: _destinations,
           ),
@@ -79,7 +50,7 @@ class HomeSecondaryView extends StatelessWidget {
     );
   }
 
-  Widget _buildActiveDestinationCard(BuildContext context) {
+  Widget _buildActiveDestinationCard(BuildContext context, WidgetRef ref) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(16.0),
@@ -214,7 +185,9 @@ class HomeSecondaryView extends StatelessWidget {
             width: double.infinity,
             height: 42,
             child: ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+              },
               icon: const Icon(Icons.navigation_rounded, size: 16),
               label: Text(
                 'Navigasi ke Lokasi',
@@ -238,7 +211,12 @@ class HomeSecondaryView extends StatelessWidget {
     );
   }
 
-  Widget _buildSecondaryEventCard() {
+  Widget _buildSecondaryEventCard(BuildContext context, WidgetRef ref) {
+    final isReminderSet = ref.watch(eventReminderProvider);
+    final eventTitle = ref.watch(
+      eventViewModelProvider.select((s) => s.activeBabak.title),
+    );
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 4.0),
       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
@@ -275,7 +253,7 @@ class HomeSecondaryView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Jejak Nusantara · Babak 03',
+                  eventTitle,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -286,9 +264,31 @@ class HomeSecondaryView extends StatelessWidget {
             ),
           ),
           OutlinedButton(
-            onPressed: () {},
+            onPressed: () {
+              final enabled =
+                  ref.read(eventReminderProvider.notifier).toggle();
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      enabled
+                          ? 'Pengingat diatur untuk Jumat 19:00'
+                          : 'Pengingat dibatalkan',
+                      style: GoogleFonts.poppins(fontSize: 12),
+                    ),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+            },
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: AppColors.slateBorder),
+              backgroundColor:
+                  isReminderSet ? AppColors.brandBluePastel : null,
+              side: BorderSide(
+                color: isReminderSet
+                    ? AppColors.brandBlue
+                    : AppColors.slateBorder,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -297,7 +297,7 @@ class HomeSecondaryView extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Ingatkan Saya',
+              isReminderSet ? 'Diingatkan' : 'Ingatkan Saya',
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,

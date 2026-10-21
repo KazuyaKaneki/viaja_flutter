@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/home/data/repositories/mission_repository.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
@@ -19,6 +20,16 @@ class HubMisiState {
     this.selectedSort = MissionSortOption.nearest,
     required this.regionalQuests,
   });
+
+  List<RegionDropdownItem> get regionOptions => List.unmodifiable([
+        for (final region in regions)
+          RegionDropdownItem(
+            id: region.id,
+            name: region.name,
+            subtitle: region.province,
+            count: region.missionCount,
+          ),
+      ]);
 
   HubMisiState copyWith({
     int? userLevel,
@@ -81,6 +92,12 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
       selectedRegion: region,
       regionalQuests: sorted,
     );
+  }
+
+  Future<void> selectRegionById(String id) async {
+    final region = state.regions.where((r) => r.id == id).firstOrNull;
+    if (region == null) return;
+    await selectRegion(region);
   }
 
   void setSortOption(MissionSortOption sortOption) {

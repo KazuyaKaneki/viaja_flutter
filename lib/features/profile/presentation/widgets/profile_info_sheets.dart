@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -1239,6 +1240,12 @@ class ProfileShareSheet extends StatelessWidget {
               height: 48,
               child: ElevatedButton.icon(
                 onPressed: () {
+                  Clipboard.setData(
+                    ClipboardData(
+                      text:
+                          'Ikuti petualangan ${profile.name} di Viaja! https://viaja.app/u/${profile.username}',
+                    ),
+                  );
                   Navigator.of(context).pop();
                   ProfileDialogs.showSuccess(
                     context: context,

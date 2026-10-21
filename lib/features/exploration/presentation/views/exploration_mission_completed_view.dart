@@ -5,6 +5,9 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
+import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 class ExplorationMissionCompletedView extends ConsumerStatefulWidget {
@@ -17,10 +20,39 @@ class ExplorationMissionCompletedView extends ConsumerStatefulWidget {
 
 class _ExplorationMissionCompletedViewState
     extends ConsumerState<ExplorationMissionCompletedView> {
-  bool _hasSharedToFeeds = false;
+  static const FeedBadgeAttachment _missionBadge = FeedBadgeAttachment(
+    id: 'borobudur-master-kuil',
+    name: 'Borobudur',
+    subtitle: 'Master Kuil',
+    rarity: FeedBadgeRarity.legendary,
+    progressLabel: '5/5',
+    iconKey: 'star',
+    location: 'Candi Borobudur, Magelang',
+  );
 
-  void _shareToFeeds() {
-    if (_hasSharedToFeeds) return;
+  static const String _shareCaption =
+      'Baru saja menuntaskan Tantangan Borobudur dan meraih lencana Borobudur!';
+
+  bool _hasSharedToFeeds = false;
+  bool _isComposingShare = false;
+
+  Future<void> _shareToFeeds() async {
+    if (_hasSharedToFeeds || _isComposingShare) return;
+    _isComposingShare = true;
+    final published = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const FeedCreatePostView(
+          initialDestinationName: 'Candi Borobudur',
+          initialLocation: 'Candi Borobudur, Magelang',
+          initialSpot: 'Spot: Pintu Gerbang Utama & Stupa',
+          initialCaption: _shareCaption,
+          initialBadge: _missionBadge,
+          awardPostXp: false,
+        ),
+      ),
+    );
+    _isComposingShare = false;
+    if (published != true || !mounted || _hasSharedToFeeds) return;
     setState(() {
       _hasSharedToFeeds = true;
     });
@@ -75,6 +107,14 @@ class _ExplorationMissionCompletedViewState
     ref
         .read(explorationActiveMissionViewModelProvider.notifier)
         .claimFinalMissionRewards();
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  void _viewInProfile() {
+    ref
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .claimFinalMissionRewards();
+    ref.read(homeViewModelProvider.notifier).setNavIndex(4);
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
@@ -521,35 +561,40 @@ class _ExplorationMissionCompletedViewState
     return Row(
       children: [
         Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.slateBorder),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.workspace_premium_rounded,
-                  size: 18,
-                  color: AppColors.rewardAmberDark,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    'Lihat di Profil',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          child: InkWell(
+            key: const ValueKey('view-profile-button'),
+            onTap: _viewInProfile,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.slateBorder),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.workspace_premium_rounded,
+                    size: 18,
+                    color: AppColors.rewardAmberDark,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'Lihat di Profil',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slateTextDark,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

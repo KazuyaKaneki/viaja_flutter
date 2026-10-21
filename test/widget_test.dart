@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
@@ -18,7 +19,13 @@ import 'package:viaja_app/features/search/presentation/widgets/search_back_butto
 import 'package:viaja_app/features/search/presentation/widgets/search_not_found_view.dart';
 import 'package:viaja_app/main.dart';
 
+import 'features/home/fakes/fake_scan_qr_scanner.dart';
+
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('App smoke test loads SplashView', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: MyApp()));
     expect(find.text('Viaja!'), findsOneWidget);
@@ -50,8 +57,10 @@ void main() {
   testWidgets('LocationPermissionView renders properly',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: LocationPermissionView(),
+      const ProviderScope(
+        child: MaterialApp(
+          home: LocationPermissionView(),
+        ),
       ),
     );
 
@@ -62,13 +71,23 @@ void main() {
   });
 
   testWidgets('ScanQrView renders properly', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
-      const MaterialApp(
-        home: ScanQrView(),
+      ProviderScope(
+        overrides: scanQrTestOverrides(FakeScanQrScanner()),
+        child: const MaterialApp(
+          home: ScanQrView(),
+        ),
       ),
     );
+    await tester.pump();
 
     expect(find.text('Scan QR'), findsOneWidget);
+    expect(find.text('Pindai Plakat'), findsOneWidget);
     expect(find.text('Menunggu kode...'), findsOneWidget);
     expect(find.text('Kode Manual'), findsOneWidget);
   });
@@ -247,7 +266,7 @@ void main() {
 
     expect(find.byType(SearchNotFoundView), findsNothing);
     expect(find.text('Destinasi Terdekat'), findsOneWidget);
-    expect(find.text('Gunung & Alam (3)'), findsOneWidget);
+    expect(find.text('Gunung & Alam (4)'), findsOneWidget);
   });
 
   testWidgets(
@@ -294,7 +313,7 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(
-          home: DestinationDetailView(destinationId: 'borobudur'),
+          home: DestinationDetailView(destinationId: 'candi-borobudur'),
         ),
       ),
     );
@@ -307,8 +326,8 @@ void main() {
     expect(find.text('Buka Hari Ini'), findsOneWidget);
     expect(find.text('Tiket Reguler'), findsOneWidget);
     expect(find.text('MISI WAYPOINT AKTIF'), findsOneWidget);
-    expect(find.text('+350 XP'), findsOneWidget);
-    expect(find.text('Temukan Relief Karmawibhangga'), findsOneWidget);
+    expect(find.text('+1.200 XP'), findsOneWidget);
+    expect(find.text('Tantangan Borobudur'), findsOneWidget);
     expect(find.text('26°C'), findsOneWidget);
     expect(find.text('Waktu terbaik: 06:30 - 09:00 WIB'), findsOneWidget);
     expect(find.text('INDEKS UV'), findsOneWidget);
@@ -374,7 +393,7 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(
-          home: DestinationDetailView(destinationId: 'borobudur'),
+          home: DestinationDetailView(destinationId: 'candi-borobudur'),
         ),
       ),
     );

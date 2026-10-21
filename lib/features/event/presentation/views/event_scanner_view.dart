@@ -11,7 +11,7 @@ import 'package:viaja_app/features/event/presentation/widgets/event_manual_code_
 import 'package:viaja_app/features/event/presentation/widgets/event_scanner_overlay.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_validation_result_sheet.dart';
 
-class EventScannerView extends ConsumerWidget {
+class EventScannerView extends ConsumerStatefulWidget {
   final String locationId;
 
   const EventScannerView({
@@ -20,12 +20,19 @@ class EventScannerView extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventScannerView> createState() => _EventScannerViewState();
+}
+
+class _EventScannerViewState extends ConsumerState<EventScannerView> {
+  bool _isFlashOn = false;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(eventViewModelProvider);
     final viewModel = ref.read(eventViewModelProvider.notifier);
 
     final location = state.locations.firstWhere(
-      (loc) => loc.id == locationId,
+      (loc) => loc.id == widget.locationId,
       orElse: () => state.selectedLocation,
     );
 
@@ -74,6 +81,7 @@ class EventScannerView extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -84,6 +92,24 @@ class EventScannerView extends ConsumerWidget {
             ),
             style: IconButton.styleFrom(
               backgroundColor: AppColors.cardWhite.withValues(alpha: 0.1),
+              shape: const CircleBorder(),
+            ),
+          ),
+          IconButton(
+            onPressed: () {
+              setState(() {
+                _isFlashOn = !_isFlashOn;
+              });
+            },
+            icon: Icon(
+              Icons.flash_on_rounded,
+              color: _isFlashOn ? AppColors.rewardAmber : AppColors.cardWhite,
+              size: 20,
+            ),
+            style: IconButton.styleFrom(
+              backgroundColor: _isFlashOn
+                  ? AppColors.rewardAmberPastel
+                  : AppColors.cardWhite.withValues(alpha: 0.1),
               shape: const CircleBorder(),
             ),
           ),
@@ -216,6 +242,7 @@ class EventScannerView extends ConsumerWidget {
                           context,
                           result,
                           ref.read(eventViewModelProvider).currentUserEntry,
+                          location,
                         );
                       }
                     }
@@ -285,6 +312,7 @@ class EventScannerView extends ConsumerWidget {
                           context,
                           result,
                           ref.read(eventViewModelProvider).currentUserEntry,
+                          location,
                         );
                       },
                 style: ElevatedButton.styleFrom(
@@ -341,11 +369,13 @@ class EventScannerView extends ConsumerWidget {
     BuildContext context,
     dynamic result,
     dynamic currentUserEntry,
+    EventLocation location,
   ) {
     EventValidationResultSheet.show(
       context,
       result: result,
       currentUserEntry: currentUserEntry,
+      location: location,
       onOpenLeaderboard: () {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(

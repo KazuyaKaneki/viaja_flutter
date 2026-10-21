@@ -8,13 +8,61 @@ import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_she
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
+class _BadgeCategoryConfig {
+  final BadgeCategory category;
+  final String filterLabel;
+  final String sectionTitle;
+
+  const _BadgeCategoryConfig({
+    required this.category,
+    required this.filterLabel,
+    required this.sectionTitle,
+  });
+}
+
 class BadgesListView extends ConsumerWidget {
   const BadgesListView({super.key});
+
+  static const List<_BadgeCategoryConfig> _categories = [
+    _BadgeCategoryConfig(
+      category: BadgeCategory.rareAndEvent,
+      filterLabel: 'Langka & Event',
+      sectionTitle: '⭐ Lencana Langka & Event',
+    ),
+    _BadgeCategoryConfig(
+      category: BadgeCategory.unesco,
+      filterLabel: 'UNESCO',
+      sectionTitle: '🌐 Situs Warisan Dunia (UNESCO)',
+    ),
+    _BadgeCategoryConfig(
+      category: BadgeCategory.volcanic,
+      filterLabel: 'Vulkanik',
+      sectionTitle: '🌋 Penakluk Puncak & Vulkanik',
+    ),
+    _BadgeCategoryConfig(
+      category: BadgeCategory.marine,
+      filterLabel: 'Bahari',
+      sectionTitle: '🌊 Jelajah Bahari Nusantara',
+    ),
+    _BadgeCategoryConfig(
+      category: BadgeCategory.regional,
+      filterLabel: 'Wilayah',
+      sectionTitle: '🧭 Penjelajah Wilayah',
+    ),
+  ];
+
+  static String _statusTag(BadgeCategoryStats stats) {
+    if (stats.total > 0 && stats.unlocked == stats.total) {
+      return '${stats.unlocked} Terbuka';
+    }
+    return '${stats.unlocked}/${stats.total} Terbuka';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileViewModelProvider);
     final viewModel = ref.read(profileViewModelProvider.notifier);
+    final collection = state.badgeCollectionStats(BadgeCategory.all);
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -158,7 +206,7 @@ class BadgesListView extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              '22 / 51 Total Lencana Terbuka',
+                              '${collection.unlocked} / ${collection.total} Total Lencana Terbuka',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 color: AppColors.slateTextLight,
@@ -176,7 +224,7 @@ class BadgesListView extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          '43%',
+                          '${collection.percent}%',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -189,12 +237,12 @@ class BadgesListView extends ConsumerWidget {
                   const SizedBox(height: 10),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    child: const LinearProgressIndicator(
-                      value: 22 / 51,
+                    child: LinearProgressIndicator(
+                      value: collection.ratio,
                       minHeight: 8,
                       backgroundColor: AppColors.slateDivider,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.brandBlue),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -203,44 +251,23 @@ class BadgesListView extends ConsumerWidget {
                     child: Row(
                       children: [
                         _buildFilterPill(
-                          label: 'Semua (51)',
+                          label: 'Semua (${collection.total})',
                           category: BadgeCategory.all,
                           current: state.selectedBadgeCategory,
                           onTap: () => viewModel
                               .setSelectedBadgeCategory(BadgeCategory.all),
                         ),
-                        const SizedBox(width: 8),
-                        _buildFilterPill(
-                          label: 'Langka & Event (8)',
-                          category: BadgeCategory.rareAndEvent,
-                          current: state.selectedBadgeCategory,
-                          onTap: () => viewModel.setSelectedBadgeCategory(
-                              BadgeCategory.rareAndEvent),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildFilterPill(
-                          label: 'UNESCO (6)',
-                          category: BadgeCategory.unesco,
-                          current: state.selectedBadgeCategory,
-                          onTap: () => viewModel
-                              .setSelectedBadgeCategory(BadgeCategory.unesco),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildFilterPill(
-                          label: 'Vulkanik (3)',
-                          category: BadgeCategory.volcanic,
-                          current: state.selectedBadgeCategory,
-                          onTap: () => viewModel.setSelectedBadgeCategory(
-                              BadgeCategory.volcanic),
-                        ),
-                        const SizedBox(width: 8),
-                        _buildFilterPill(
-                          label: 'Bahari (3)',
-                          category: BadgeCategory.marine,
-                          current: state.selectedBadgeCategory,
-                          onTap: () => viewModel
-                              .setSelectedBadgeCategory(BadgeCategory.marine),
-                        ),
+                        for (final config in _categories) ...[
+                          const SizedBox(width: 8),
+                          _buildFilterPill(
+                            label:
+                                '${config.filterLabel} (${state.badgeCollectionStats(config.category).total})',
+                            category: config.category,
+                            current: state.selectedBadgeCategory,
+                            onTap: () => viewModel
+                                .setSelectedBadgeCategory(config.category),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -248,50 +275,16 @@ class BadgesListView extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 20),
-            if (state.selectedBadgeCategory == BadgeCategory.all ||
-                state.selectedBadgeCategory == BadgeCategory.rareAndEvent)
-              _buildCategorySection(
-                context,
-                title: '⭐ Lencana Langka & Event',
-                statusTag: '3 Terbuka',
-                statusFilter: state.selectedBadgeStatusFilter,
-                badges: state.badges
-                    .where((b) => b.category == BadgeCategory.rareAndEvent)
-                    .toList(),
-              ),
-            if (state.selectedBadgeCategory == BadgeCategory.all ||
-                state.selectedBadgeCategory == BadgeCategory.unesco)
-              _buildCategorySection(
-                context,
-                title: '🌐 Situs Warisan Dunia (UNESCO)',
-                statusTag: '1/3 Terbuka',
-                statusFilter: state.selectedBadgeStatusFilter,
-                badges: state.badges
-                    .where((b) => b.category == BadgeCategory.unesco)
-                    .toList(),
-              ),
-            if (state.selectedBadgeCategory == BadgeCategory.all ||
-                state.selectedBadgeCategory == BadgeCategory.volcanic)
-              _buildCategorySection(
-                context,
-                title: '🌋 Penakluk Puncak & Vulkanik',
-                statusTag: '2/3 Terbuka',
-                statusFilter: state.selectedBadgeStatusFilter,
-                badges: state.badges
-                    .where((b) => b.category == BadgeCategory.volcanic)
-                    .toList(),
-              ),
-            if (state.selectedBadgeCategory == BadgeCategory.all ||
-                state.selectedBadgeCategory == BadgeCategory.marine)
-              _buildCategorySection(
-                context,
-                title: '🌊 Jelajah Bahari Nusantara',
-                statusTag: '1/3 Terbuka',
-                statusFilter: state.selectedBadgeStatusFilter,
-                badges: state.badges
-                    .where((b) => b.category == BadgeCategory.marine)
-                    .toList(),
-              ),
+            for (final config in _categories)
+              if (state.selectedBadgeCategory == BadgeCategory.all ||
+                  state.selectedBadgeCategory == config.category)
+                _buildCategorySection(
+                  context,
+                  title: config.sectionTitle,
+                  statusTag: _statusTag(state.listedBadgeStats(config.category)),
+                  statusFilter: state.selectedBadgeStatusFilter,
+                  badges: state.badgesInCategory(config.category),
+                ),
             const SizedBox(height: 40),
           ],
         ),
@@ -404,6 +397,7 @@ class BadgesListView extends ConsumerWidget {
 
   Widget _buildBadgeCard(BuildContext context, ProfileBadge badge) {
     return InkWell(
+      key: ValueKey('badge-card-${badge.id}'),
       onTap: () {
         BadgeDetailSheet.show(context, badge);
       },
@@ -528,6 +522,20 @@ class BadgesListView extends ConsumerWidget {
               ),
             ),
             const Spacer(),
+            if (badge.hasProgress) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: badge.progressRatio,
+                  minHeight: 3,
+                  backgroundColor: AppColors.slateDivider,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.rewardAmberDark,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             Container(
               width: double.infinity,
               height: 22,
@@ -539,7 +547,11 @@ class BadgesListView extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                badge.isUnlocked ? 'Buka Detail' : '🔒 Terkunci',
+                badge.isUnlocked
+                    ? 'Buka Detail'
+                    : badge.hasProgress
+                        ? '🔒 ${badge.progressLabel}'
+                        : '🔒 Terkunci',
                 style: GoogleFonts.poppins(
                   fontSize: 9,
                   fontWeight: FontWeight.w600,

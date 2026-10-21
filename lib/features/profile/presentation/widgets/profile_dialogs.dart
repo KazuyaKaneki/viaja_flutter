@@ -246,7 +246,7 @@ class ProfileDialogs {
                   color: AppColors.socialPinkPastel.withValues(alpha: 0.5),
                 ),
                 child: const Icon(
-                  Icons.delete_outline_rounded,
+                  Icons.logout_rounded,
                   size: 22,
                   color: AppColors.badgeRed,
                 ),
@@ -262,7 +262,7 @@ class ProfileDialogs {
               ),
               const SizedBox(height: 8),
               Text(
-                'Semua data penjelajah Anda akan dihapus permanen.',
+                'Anda perlu masuk kembali untuk melanjutkan petualangan.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12,

@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/features/event/domain/models/event_info.dart';
+import 'package:viaja_app/features/event/domain/models/event_location.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+
+class EventHeroStop {
+  final String name;
+  final String photoAsset;
+  final bool isClaimed;
+  final bool isNext;
+
+  const EventHeroStop({
+    required this.name,
+    required this.photoAsset,
+    required this.isClaimed,
+    required this.isNext,
+  });
+}
+
+class EventHeroData {
+  final String title;
+  final String roundLabel;
+  final String roundCaption;
+  final String roundNumber;
+  final String tagline;
+  final String coverAsset;
+  final bool isCompleted;
+  final String badgeLabel;
+  final String countdownCaption;
+  final String countdownValue;
+  final int keysCount;
+  final int totalKeys;
+  final int percentage;
+  final String progressText;
+  final String rankShort;
+  final String rankText;
+  final String xpLabel;
+  final String rewardBadgeLabel;
+  final String actionLabel;
+  final IconData actionIcon;
+  final List<EventHeroStop> stops;
+
+  const EventHeroData({
+    required this.title,
+    required this.roundLabel,
+    required this.roundCaption,
+    required this.roundNumber,
+    required this.tagline,
+    required this.coverAsset,
+    required this.isCompleted,
+    required this.badgeLabel,
+    required this.countdownCaption,
+    required this.countdownValue,
+    required this.keysCount,
+    required this.totalKeys,
+    required this.percentage,
+    required this.progressText,
+    required this.rankShort,
+    required this.rankText,
+    required this.xpLabel,
+    required this.rewardBadgeLabel,
+    required this.actionLabel,
+    required this.actionIcon,
+    required this.stops,
+  });
+
+  factory EventHeroData.fromState(
+    EventState state, {
+    String? progressOverride,
+    String? actionOverride,
+  }) {
+    final babak = state.activeBabak;
+    final isCompleted = babak.status == EventStatus.completed;
+    final sorted = List<EventLocation>.of(state.locations)
+      ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
+    final nextIndex = isCompleted
+        ? -1
+        : sorted.indexWhere((loc) => loc.status != EventKeyStatus.claimed);
+    final stops = <EventHeroStop>[
+      for (var i = 0; i < sorted.length; i++)
+        EventHeroStop(
+          name: sorted[i].name,
+          photoAsset: sorted[i].photoAsset,
+          isClaimed: sorted[i].status == EventKeyStatus.claimed,
+          isNext: i == nextIndex,
+        ),
+    ];
+    final roundParts = _roundParts(babak.roundTitle);
+    final rank = state.currentUserEntry.rank;
+
+    return EventHeroData(
+      title: babak.title,
+      roundLabel: _titleCase(babak.roundTitle),
+      roundCaption: roundParts.$1,
+      roundNumber: roundParts.$2,
+      tagline: babak.tagline,
+      coverAsset: babak.coverAsset,
+      isCompleted: isCompleted,
+      badgeLabel: isCompleted ? 'EVENT SELESAI' : 'EVENT AKTIF',
+      countdownCaption: isCompleted ? 'STATUS' : 'SELESAI DALAM',
+      countdownValue: state.remainingTimeFormatted,
+      keysCount: state.userKeysCount,
+      totalKeys: stops.isEmpty ? 3 : stops.length,
+      percentage: state.userProgressPercentage,
+      progressText: progressOverride ?? state.userProgressText,
+      rankShort: '#$rank',
+      rankText: 'Peringkat #$rank',
+      xpLabel: '+${AppNumberFormatter.formatThousands(babak.rewardXp)} XP',
+      rewardBadgeLabel: babak.badgeRewardLabel,
+      actionLabel:
+          actionOverride ?? (isCompleted ? 'Lihat Hasil' : 'Lanjutkan Event'),
+      actionIcon: isCompleted
+          ? Icons.emoji_events_rounded
+          : Icons.play_arrow_rounded,
+      stops: stops,
+    );
+  }
+
+  static String _titleCase(String value) {
+    return value
+        .toLowerCase()
+        .split(' ')
+        .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
+  }
+
+  static (String, String) _roundParts(String roundTitle) {
+    final segment = roundTitle.split('·').last.trim();
+    final words = segment.split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.length >= 2) {
+      return (words.sublist(0, words.length - 1).join(' '), words.last);
+    }
+    return ('BABAK', segment);
+  }
+}

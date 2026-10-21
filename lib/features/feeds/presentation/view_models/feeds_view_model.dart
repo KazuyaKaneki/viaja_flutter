@@ -316,37 +316,37 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(stories: updatedStories);
   }
 
-  void addPost({
-    required String imagePath,
+  FeedPost addPost({
+    String imagePath = '',
     required String caption,
     required String location,
     List<String> images = const [],
     List<String> hashtags = const [],
     CompletedMission? completedMission,
+    FeedBadgeAttachment? badge,
+    bool awardXp = true,
   }) {
     final profile = ref.read(profileViewModelProvider).userProfile;
-    final effectiveImages = images.isNotEmpty ? images : [imagePath];
-    final newPost = FeedPost(
-      id: 'post-kamu-${DateTime.now().microsecondsSinceEpoch}',
-      authorId: 'kamu',
-      author: profile.name,
-      handle: '@${profile.username}',
-      location: location,
-      level: 'Lv.${profile.level}',
-      avatarPath: profile.avatarPath,
-      imagePath: imagePath,
-      images: effectiveImages,
-      title: location,
-      caption: caption,
-      hashtags: hashtags,
-      likesCount: 0,
-      commentsCount: 0,
-      sharesCount: 0,
-      timeAgo: 'Baru saja',
-      completedMission: completedMission,
+    final newPost = _repository.createLocalPost(
+      FeedPostDraft(
+        authorName: profile.name,
+        handle: '@${profile.username}',
+        avatarPath: profile.avatarPath,
+        level: 'Lv.${profile.level}',
+        location: location,
+        caption: caption,
+        imagePath: imagePath,
+        images: images,
+        hashtags: hashtags,
+        completedMission: completedMission,
+        badge: badge,
+      ),
     );
     state = state.copyWith(posts: [newPost, ...state.posts]);
-    ref.read(userProgressProvider.notifier).addXp(150);
+    if (awardXp) {
+      ref.read(userProgressProvider.notifier).addXp(150);
+    }
+    return newPost;
   }
 
   void deletePost(String postId) {

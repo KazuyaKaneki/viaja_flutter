@@ -749,12 +749,7 @@ class _ExplorationWaypointVerificationViewState
         const SizedBox(height: 10),
         OutlinedButton(
           key: const ValueKey('verification-manual-code-button'),
-          onPressed: () {
-            ref
-                .read(explorationActiveMissionViewModelProvider.notifier)
-                .markCurrentWaypointVerified();
-            Navigator.pop(context);
-          },
+          onPressed: _showManualCodeDialog,
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.brandBlue,
             side: const BorderSide(color: AppColors.brandBlue, width: 1.2),
@@ -772,6 +767,192 @@ class _ExplorationWaypointVerificationViewState
           ),
         ),
       ],
+    );
+  }
+
+  void _showManualCodeDialog() {
+    final codeController = TextEditingController();
+    String? errorMessage;
+
+    showDialog<void>(
+      context: context,
+      barrierColor: AppColors.black.withValues(alpha: 0.6),
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              backgroundColor: AppColors.transparent,
+              insetPadding:
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.slateBorder),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowMedium,
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.brandBluePastel,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.pin_outlined,
+                            size: 20,
+                            color: AppColors.brandBlue,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Masukkan Kode Plakat',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.slateTextDark,
+                                ),
+                              ),
+                              Text(
+                                'Waypoint #${widget.waypoint.number}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  color: AppColors.slateTextMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 20,
+                            color: AppColors.slateTextMuted,
+                          ),
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Masukkan kode unik yang tertera pada plakat fisik waypoint ini.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      key: const ValueKey('plaque-code-input-field'),
+                      controller: codeController,
+                      textCapitalization: TextCapitalization.characters,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                        color: AppColors.slateTextDark,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'BORO-0${widget.waypoint.number}',
+                        hintStyle: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        errorText: errorMessage,
+                        errorStyle: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.badgeRed,
+                        ),
+                        filled: true,
+                        fillColor: AppColors.pageBackground,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide:
+                              const BorderSide(color: AppColors.slateBorder),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide:
+                              const BorderSide(color: AppColors.slateBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(
+                            color: AppColors.brandBlue,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    ElevatedButton(
+                      key: const ValueKey('plaque-code-verify-button'),
+                      onPressed: () {
+                        final text = codeController.text.trim();
+                        if (text.isEmpty) {
+                          setDialogState(() {
+                            errorMessage = 'Kode plakat tidak boleh kosong';
+                          });
+                          return;
+                        }
+                        if (text.length < 4) {
+                          setDialogState(() {
+                            errorMessage =
+                                'Format kode minimal 4 karakter (misal BORO-01)';
+                          });
+                          return;
+                        }
+                        Navigator.of(dialogContext).pop();
+                        ref
+                            .read(explorationActiveMissionViewModelProvider.notifier)
+                            .markCurrentWaypointVerified();
+                        Navigator.of(context).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.brandBlue,
+                        foregroundColor: AppColors.cardWhite,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        'Verifikasi',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

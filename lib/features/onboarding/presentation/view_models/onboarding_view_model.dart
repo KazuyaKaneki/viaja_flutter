@@ -9,4 +9,6 @@ class OnboardingViewModel extends Notifier<int> {
   }
 }
 
-final onboardingViewModelProvider = NotifierProvider<OnboardingViewModel, int>(OnboardingViewModel.new);
+final onboardingViewModelProvider = NotifierProvider<OnboardingViewModel, int>(
+  OnboardingViewModel.new,
+);

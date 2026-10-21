@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/home/domain/models/daily_mission.dart';
 import 'package:viaja_app/features/home/presentation/view_models/daily_mission_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -107,19 +109,23 @@ class DailyMissionSection extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: state.missions.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(height: 16, color: AppColors.slateDivider),
-                  itemBuilder: (context, index) {
-                    final item = state.missions[index];
-                    return _buildMissionRow(context, ref, item);
-                  },
+                Column(
+                  key: const Key('daily_mission_rows'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < state.missions.length; i++) ...[
+                      if (i > 0)
+                        const Divider(
+                          height: 16,
+                          color: AppColors.slateDivider,
+                        ),
+                      _buildMissionRow(context, ref, state.missions[i]),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Container(
+                  key: const Key('daily_mission_bonus_row'),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
@@ -236,9 +242,7 @@ class DailyMissionSection extends ConsumerWidget {
           SizedBox(
             height: 28,
             child: OutlinedButton(
-              onPressed: () => ref
-                  .read(dailyMissionProvider.notifier)
-                  .toggleMission(item.id),
+              onPressed: () => _onMissionAction(context, ref, item),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppColors.brandBlue),
                 shape: RoundedRectangleBorder(
@@ -259,6 +263,29 @@ class DailyMissionSection extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+
+  Future<void> _onMissionAction(
+      BuildContext context, WidgetRef ref, DailyMission item) async {
+    final missionNotifier = ref.read(dailyMissionProvider.notifier);
+    if (item.type != DailyMissionType.share) {
+      await missionNotifier.toggleMission(item.id);
+      return;
+    }
+    final postIdsBefore =
+        ref.read(feedsViewModelProvider).posts.map((p) => p.id).toSet();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const FeedCreatePostView(),
+      ),
+    );
+    if (!context.mounted) return;
+    final postIdsAfter = ref.read(feedsViewModelProvider).posts.map((p) => p.id);
+    await missionNotifier.completeShareMissionIfPosted(
+      missionId: item.id,
+      postIdsBefore: postIdsBefore,
+      postIdsAfter: postIdsAfter,
     );
   }
 

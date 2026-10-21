@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
@@ -375,6 +377,32 @@ class BadgeDetailSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (badge.isUnlocked) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('badge-share-to-feeds-button'),
+                    onPressed: () => _shareToFeeds(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.brandBlue,
+                      side: const BorderSide(color: AppColors.brandBlue),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.share_rounded, size: 18),
+                    label: Text(
+                      'Bagikan ke Feeds',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               SizedBox(
                 width: double.infinity,
                 height: 46,
@@ -399,6 +427,20 @@ class BadgeDetailSheet extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _shareToFeeds(BuildContext context) {
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    navigator.push(
+      MaterialPageRoute<bool>(
+        builder: (_) => FeedCreatePostView(
+          initialBadge: feedBadgeFromProfileBadge(badge),
+          initialCaption:
+              'Baru saja meraih lencana ${badge.name} ${badge.subtitle} bersama Viaja!',
         ),
       ),
     );
@@ -538,6 +580,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return 'Penakluk Puncak & Vulkanik';
       case BadgeCategory.marine:
         return 'Jelajah Bahari Nusantara';
+      case BadgeCategory.regional:
+        return 'Penjelajah Wilayah';
       case BadgeCategory.all:
         return 'Koleksi Lencana';
     }
@@ -553,6 +597,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return '🌋';
       case BadgeCategory.marine:
         return '🌊';
+      case BadgeCategory.regional:
+        return '🧭';
       case BadgeCategory.all:
         return '🏆';
     }
@@ -568,6 +614,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.streakOrangePastel;
       case BadgeCategory.marine:
         return AppColors.infoCyanPastel;
+      case BadgeCategory.regional:
+        return AppColors.missionPurplePastel;
       case BadgeCategory.all:
         return AppColors.brandBluePastel;
     }
@@ -583,6 +631,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.streakOrangePastel;
       case BadgeCategory.marine:
         return AppColors.infoCyanPastel;
+      case BadgeCategory.regional:
+        return AppColors.missionPurplePastel;
       case BadgeCategory.all:
         return AppColors.brandBluePastel;
     }
@@ -598,6 +648,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.streakOrangeText;
       case BadgeCategory.marine:
         return AppColors.infoCyanText;
+      case BadgeCategory.regional:
+        return AppColors.missionPurpleText;
       case BadgeCategory.all:
         return AppColors.brandBlueDark;
     }

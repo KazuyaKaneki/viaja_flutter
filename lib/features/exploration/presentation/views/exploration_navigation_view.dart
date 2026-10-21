@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,9 +13,11 @@ import 'package:viaja_app/features/exploration/domain/services/exploration_road_
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 
 class ExplorationNavigationView extends ConsumerStatefulWidget {
   final ExplorationDestination destination;
@@ -33,6 +36,7 @@ class _ExplorationNavigationViewState
     extends ConsumerState<ExplorationNavigationView> {
   bool _hasArrivedInRoute = false;
   bool _stayOnRoute = false;
+  String _selectedMapLayer = 'Peta Standar';
   late final MapController _mapController;
   late final DraggableScrollableController _sheetController;
   double? _cachedScreenHeight;
@@ -260,84 +264,6 @@ class _ExplorationNavigationViewState
       ),
     ];
 
-    if (hasMission) {
-      markers.add(
-        Marker(
-          point: LatLng(destLat, destLon),
-          width: 170,
-          height: 170,
-          alignment: Alignment.center,
-          child: IgnorePointer(
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                CustomPaint(
-                  size: const Size(144, 144),
-                  painter: _DashedCirclePainter(
-                    color: AppColors.successGreen,
-                    fillColor: AppColors.successGreen.withValues(alpha: 0.12),
-                  ),
-                ),
-                Positioned(
-                  top: 2,
-                  child: Center(
-                    child: UnconstrainedBox(
-                      child: Container(
-                        key: const ValueKey('navigation-radius-capsule'),
-                        height: 22,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: AppColors.successGreen,
-                            width: 1.5,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: AppColors.shadowLight,
-                              blurRadius: 4,
-                              offset: Offset(0, 1),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: AppColors.successGreen,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              'Radius check-in 100 m',
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.successGreenDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     markers.add(
       Marker(
         point: LatLng(destLat, destLon),
@@ -444,6 +370,15 @@ class _ExplorationNavigationViewState
                 PolylineLayer(
                   polylines: polylines,
                 ),
+                if (hasMission)
+                  ExplorationCheckInRadius.circleLayer(
+                    LatLng(destLat, destLon),
+                  ),
+                if (hasMission)
+                  ExplorationCheckInRadiusLabelLayer(
+                    center: LatLng(destLat, destLon),
+                    labelKey: const ValueKey('navigation-radius-capsule'),
+                  ),
                 MarkerLayer(markers: markers),
               ],
             ),
@@ -464,13 +399,15 @@ class _ExplorationNavigationViewState
                 ),
                 const SizedBox(height: 8),
                 _buildMapCircleButton(
+                  key: const ValueKey('navigation-layers-button'),
                   icon: Icons.layers_outlined,
-                  onTap: () {},
+                  onTap: _showMapLayersSheet,
                 ),
                 const SizedBox(height: 8),
                 _buildMapCircleButton(
+                  key: const ValueKey('navigation-menu-button'),
                   icon: Icons.menu_rounded,
-                  onTap: () {},
+                  onTap: () => _showRouteStepsSheet(routeSteps),
                 ),
                 const SizedBox(height: 8),
                 _buildMapCircleButton(
@@ -512,185 +449,198 @@ class _ExplorationNavigationViewState
                     ),
                     child: SafeArea(
                       top: false,
-                      child: ListView(
-                        controller: scrollController,
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                      child: Stack(
                         children: [
-                          Center(
-                            child: Container(
-                              key: const ValueKey(
-                                  'navigation-sheet-drag-handle'),
-                              width: 36,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: AppColors.slateBorder,
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            key: const ValueKey('navigation-summary-row'),
+                          Positioned.fill(
+                            child: ListView(
+                            controller: scrollController,
+                            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
                             children: [
-                              Text(
-                                '$remainingMinutes mnt',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.successGreenDark,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '$distanceFormatted · tiba 09:12',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColors.slateTextMuted,
+                              Center(
+                                child: Container(
+                                  key: const ValueKey(
+                                      'navigation-sheet-drag-handle'),
+                                  width: 36,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.slateBorder,
+                                    borderRadius: BorderRadius.circular(2),
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            ],
-                          ),
-                          ListenableBuilder(
-                            listenable: _sheetController,
-                            builder: (context, _) {
-                              final isNearCollapsed =
-                                  _sheetController.isAttached &&
-                                      _sheetController.size <=
-                                          _collapsedSnap + 0.03;
-                              if (isNearCollapsed) {
-                                return const SizedBox.shrink();
-                              }
-                              return Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                              const SizedBox(height: 12),
+                              Row(
+                                key: const ValueKey('navigation-summary-row'),
                                 children: [
-                                  const SizedBox(height: 14),
-                                  _buildInstructionRow(
-                                    icon: routeSteps[0].icon,
-                                    text: routeSteps[0].instruction,
-                                  ),
-                                  if (routeSteps.length > 1) ...[
-                                    const SizedBox(height: 10),
-                                    _buildInstructionRow(
-                                      icon: routeSteps[1].icon,
-                                      text: routeSteps[1].instruction,
-                                    ),
-                                  ],
-                                  if (hasMission) ...[
-                                    const SizedBox(height: 14),
-                                    Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.brandBluePastel,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.info_outline_rounded,
-                                            size: 18,
-                                            color: AppColors.brandBlue,
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: Text(
-                                              'Check-in aktif saat kamu berada dalam radius 100 m',
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w500,
-                                                color: AppColors.brandBlueDark,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    height: 48,
-                                    child: ElevatedButton(
-                                      key: const ValueKey(
-                                          'navigation-cancel-button'),
-                                      onPressed: () =>
-                                          Navigator.of(context).pop(),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppColors.brandBlue,
-                                        foregroundColor: AppColors.cardWhite,
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'Batalkan Navigasi',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
+                                  Text(
+                                    '$remainingMinutes mnt',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.successGreenDark,
                                     ),
                                   ),
-                                  const SizedBox(height: 10),
-                                  SizedBox(
-                                    height: 48,
-                                    child: OutlinedButton(
-                                      key: const ValueKey(
-                                          'navigation-google-maps-button'),
-                                      onPressed: () {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                'Membuka Google Maps (simulasi)'),
-                                          ),
-                                        );
-                                      },
-                                      style: OutlinedButton.styleFrom(
-                                        side: const BorderSide(
-                                            color: AppColors.brandBlue,
-                                            width: 1.5),
-                                        foregroundColor: AppColors.brandBlue,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '$distanceFormatted · tiba 09:12',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.slateTextMuted,
                                       ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          const Icon(
-                                            Icons.explore_outlined,
-                                            size: 18,
-                                            color: AppColors.brandBlue,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Flexible(
-                                            child: Text(
-                                              'Buka di Google Maps',
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
-                              );
-                            },
+                              ),
+                              ListenableBuilder(
+                                listenable: _sheetController,
+                                builder: (context, _) {
+                                  final isNearCollapsed =
+                                      _sheetController.isAttached &&
+                                          _sheetController.size <=
+                                              _collapsedSnap + 0.03;
+                                  if (isNearCollapsed) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      const SizedBox(height: 14),
+                                      _buildInstructionRow(
+                                        icon: routeSteps[0].icon,
+                                        text: routeSteps[0].instruction,
+                                      ),
+                                      if (routeSteps.length > 1) ...[
+                                        const SizedBox(height: 10),
+                                        _buildInstructionRow(
+                                          icon: routeSteps[1].icon,
+                                          text: routeSteps[1].instruction,
+                                        ),
+                                      ],
+                                      if (hasMission) ...[
+                                        const SizedBox(height: 14),
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.brandBluePastel,
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.info_outline_rounded,
+                                                size: 18,
+                                                color: AppColors.brandBlue,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Text(
+                                                  'Check-in aktif saat kamu berada dalam radius 100 m',
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w500,
+                                                    color: AppColors.brandBlueDark,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 16),
+                                      SizedBox(
+                                        height: 48,
+                                        child: ElevatedButton(
+                                          key: const ValueKey(
+                                              'navigation-cancel-button'),
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppColors.brandBlue,
+                                            foregroundColor: AppColors.cardWhite,
+                                            elevation: 0,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Batalkan Navigasi',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      SizedBox(
+                                        height: 48,
+                                        child: OutlinedButton(
+                                          key: const ValueKey(
+                                              'navigation-google-maps-button'),
+                                          onPressed: _copyGoogleMapsLink,
+                                          style: OutlinedButton.styleFrom(
+                                            side: const BorderSide(
+                                                color: AppColors.brandBlue,
+                                                width: 1.5),
+                                            foregroundColor: AppColors.brandBlue,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(
+                                                Icons.explore_outlined,
+                                                size: 18,
+                                                color: AppColors.brandBlue,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Flexible(
+                                                child: Text(
+                                                  'Buka di Google Maps',
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: 30,
+                          child: ExplorationSheetDragRegion(
+                            key: const ValueKey(
+                                'navigation-sheet-drag-region'),
+                            controller: _sheetController,
+                            snapSizes: _routeSheetSnapSizes,
+                            minSize: _collapsedSnap,
+                            maxSize: _expandedSnap,
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ],
                       ),
                     ),
                   );
@@ -1050,55 +1000,346 @@ class _ExplorationNavigationViewState
       ],
     );
   }
-}
 
-class _DashedCirclePainter extends CustomPainter {
-  final Color color;
-  final Color fillColor;
-
-  const _DashedCirclePainter({
-    required this.color,
-    required this.fillColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 2;
-
-    final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(center, radius, fillPaint);
-
-    final strokePaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
-
-    const dashLength = 6.0;
-    const gapLength = 4.0;
-    final circumference = 2 * math.pi * radius;
-    final dashCount = (circumference / (dashLength + gapLength)).floor();
-    final actualDashAngle = (dashLength / circumference) * 2 * math.pi;
-    final actualGapAngle = (gapLength / circumference) * 2 * math.pi;
-
-    double currentAngle = 0.0;
-    for (int i = 0; i < dashCount; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        currentAngle,
-        actualDashAngle,
-        false,
-        strokePaint,
-      );
-      currentAngle += actualDashAngle + actualGapAngle;
-    }
+  void _copyGoogleMapsLink() {
+    final url = ExplorationShareText.googleMapsDirectionsUrl(
+      latitude: widget.destination.latitude,
+      longitude: widget.destination.longitude,
+    );
+    Clipboard.setData(ClipboardData(text: url));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Tautan Google Maps disalin'),
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
-  @override
-  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.fillColor != fillColor;
+  void _showMapLayersSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final options = [
+              (
+                title: 'Peta Standar',
+                subtitle: 'Tampilan peta umum dan jalan utama',
+                icon: Icons.map_outlined,
+              ),
+              (
+                title: 'Rute Pejalan Kaki',
+                subtitle: 'Fokus pada trotoar dan rute aman pejalan kaki',
+                icon: Icons.directions_walk_rounded,
+              ),
+              (
+                title: 'Mode Kontras Tinggi',
+                subtitle:
+                    'Visual dengan saturasi tinggi untuk navigasi luar ruangan',
+                icon: Icons.contrast_rounded,
+              ),
+            ];
+
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              decoration: const BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.slateBorder,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Pilihan Tampilan Peta',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Pilih layer visual yang sesuai dengan kebutuhan perjalanan',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ...options.map((opt) {
+                      final isSelected = _selectedMapLayer == opt.title;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: InkWell(
+                          key: ValueKey('map-layer-${opt.title}'),
+                          onTap: () {
+                            setState(() {
+                              _selectedMapLayer = opt.title;
+                            });
+                            Navigator.of(sheetContext).pop();
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppColors.brandBluePastel
+                                  : AppColors.cardWhite,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppColors.brandBlue
+                                    : AppColors.slateBorder,
+                                width: isSelected ? 1.5 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                opt.icon,
+                                size: 22,
+                                color: isSelected
+                                    ? AppColors.brandBlue
+                                    : AppColors.slateTextMuted,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      opt.title,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                        color: isSelected
+                                            ? AppColors.brandBlueDark
+                                            : AppColors.slateTextDark,
+                                      ),
+                                    ),
+                                    Text(
+                                      opt.subtitle,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        color: isSelected
+                                            ? AppColors.brandBlueDark
+                                            : AppColors.slateTextMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (isSelected)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 20,
+                                  color: AppColors.brandBlue,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+  void _showRouteStepsSheet(List<ExplorationRouteStep> steps) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.transparent,
+      builder: (sheetContext) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          decoration: const BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.slateBorder,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBluePastel,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.turn_right_rounded,
+                      size: 20,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Rincian Langkah Rute',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                        Text(
+                          '${steps.length} langkah navigasi menuju destinasi',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('close-route-steps-sheet-button'),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: steps.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final step = steps[index];
+                    final isFirst = index == 0;
+                    return Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: isFirst
+                            ? AppColors.brandBluePastel
+                            : AppColors.pageBackground,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isFirst
+                              ? AppColors.brandBlue
+                              : AppColors.slateBorder,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: isFirst
+                                  ? AppColors.brandBlue
+                                  : AppColors.cardWhite,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              step.icon,
+                              size: 18,
+                              color: isFirst
+                                  ? AppColors.cardWhite
+                                  : AppColors.brandBlue,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isFirst
+                                      ? 'Langkah Saat Ini'
+                                      : 'Langkah ${index + 1}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: isFirst
+                                        ? AppColors.brandBlueDark
+                                        : AppColors.slateTextMuted,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  step.instruction,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: isFirst
+                                        ? AppColors.brandBlueDark
+                                        : AppColors.slateTextDark,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

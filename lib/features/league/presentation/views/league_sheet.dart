@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/league/domain/models/league_standing.dart';
+import 'package:viaja_app/features/league/domain/models/league_state.dart';
+import 'package:viaja_app/features/league/presentation/view_models/league_view_model.dart';
+import 'package:viaja_app/features/league/presentation/widgets/league_hero_section.dart';
+import 'package:viaja_app/features/league/presentation/widgets/league_leaderboard_card.dart';
+import 'package:viaja_app/features/league/presentation/widgets/league_participant_sheet.dart';
+import 'package:viaja_app/features/league/presentation/widgets/league_podium.dart';
+import 'package:viaja_app/features/league/presentation/widgets/league_rules_sheet.dart';
+import 'package:viaja_app/features/league/presentation/widgets/league_sheet_header.dart';
+
+class LeagueSheet extends ConsumerStatefulWidget {
+  const LeagueSheet({super.key});
+
+  static const double topOffset = 24;
+  static const double topRadius = 28;
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.transparent,
+      elevation: 0,
+      barrierColor: AppColors.leagueSheetBarrier,
+      builder: (_) => LayoutBuilder(
+        builder: (context, constraints) {
+          final height = constraints.maxHeight - topOffset;
+          return SizedBox(
+            height: height < 0 ? 0 : height,
+            child: const LeagueSheet(),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  ConsumerState<LeagueSheet> createState() => _LeagueSheetState();
+}
+
+class _LeagueSheetState extends ConsumerState<LeagueSheet> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(leagueViewModelProvider.notifier).refreshTimeLeft();
+    });
+  }
+
+  void _openParticipant(LeagueState state, LeagueStanding standing) {
+    LeagueParticipantSheet.show(
+      context,
+      standing: standing,
+      leagueName: state.currentTier.displayName,
+      promotionCutoff: state.promotionCutoff,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(leagueViewModelProvider);
+
+    return Container(
+      key: const ValueKey('league-sheet'),
+      clipBehavior: Clip.antiAlias,
+      decoration: const BoxDecoration(
+        color: AppColors.leagueSheetBackground,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(LeagueSheet.topRadius),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.leagueSheetShadow,
+            blurRadius: 32,
+            offset: Offset(0, -8),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          LeagueSheetHeader(
+            onBack: () => Navigator.of(context).maybePop(),
+            onInfo: () => LeagueRulesSheet.show(context, state),
+          ),
+          Expanded(
+            child: ListView(
+              key: const ValueKey('league-sheet-scroll'),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+              children: [
+                LeagueHeroSection(state: state),
+                const SizedBox(height: 20),
+                LeaguePodium(
+                  podium: state.podium,
+                  onTap: (standing) => _openParticipant(state, standing),
+                ),
+                LeagueLeaderboardCard(
+                  rows: state.leaderboardRows,
+                  promotionCutoff: state.promotionCutoff,
+                  onTap: (standing) => _openParticipant(state, standing),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

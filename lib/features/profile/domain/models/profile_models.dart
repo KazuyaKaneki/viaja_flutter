@@ -4,6 +4,7 @@ enum BadgeCategory {
   unesco,
   volcanic,
   marine,
+  regional,
 }
 
 enum BadgeDifficulty {
@@ -158,6 +159,9 @@ class ProfileBadge {
   final List<BadgeRequirementItem> requirements;
   final String iconKey;
   final List<String> collectorInitials;
+  final int? progressCurrent;
+  final int? progressTarget;
+  final String progressUnit;
 
   const ProfileBadge({
     required this.id,
@@ -177,7 +181,49 @@ class ProfileBadge {
     this.requirements = const [],
     this.iconKey = 'temple',
     this.collectorInitials = const ['R', 'A', 'Y'],
+    this.progressCurrent,
+    this.progressTarget,
+    this.progressUnit = 'destinasi',
   });
+
+  bool get hasProgress =>
+      !isUnlocked &&
+      progressCurrent != null &&
+      progressTarget != null &&
+      progressTarget! > 0;
+
+  double get progressRatio =>
+      hasProgress ? (progressCurrent! / progressTarget!).clamp(0.0, 1.0) : 0;
+
+  int get remainingProgress => hasProgress
+      ? (progressTarget! - progressCurrent!).clamp(0, progressTarget!)
+      : 0;
+
+  String get progressLabel =>
+      hasProgress ? '$progressCurrent/$progressTarget' : '';
+}
+
+class BadgeCatalogExtra {
+  final BadgeCategory? category;
+  final int total;
+  final int unlocked;
+
+  const BadgeCatalogExtra({
+    required this.category,
+    required this.total,
+    required this.unlocked,
+  });
+}
+
+class BadgeCategoryStats {
+  final int total;
+  final int unlocked;
+
+  const BadgeCategoryStats({required this.total, required this.unlocked});
+
+  double get ratio => total == 0 ? 0 : unlocked / total;
+
+  int get percent => (ratio * 100).round();
 }
 
 class ProfilePhoto {
@@ -258,6 +304,16 @@ class FollowerUser {
     this.bio = 'Penjelajah keindahan alam Nusantara bersama komunitas Viaja.',
     this.title = 'Penjelajah Aktif',
   });
+
+  bool get hasAvatar => avatarPath.trim().isNotEmpty;
+
+  String get initials => name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .take(2)
+      .map((part) => part[0].toUpperCase())
+      .join();
 
   FollowerUser copyWith({
     String? id,

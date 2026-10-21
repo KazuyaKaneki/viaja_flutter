@@ -11,6 +11,7 @@ import 'package:viaja_app/features/exploration/presentation/views/exploration_mi
 import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_dialogs.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
 
 class ExplorationActiveMissionView extends ConsumerStatefulWidget {
@@ -23,6 +24,16 @@ class ExplorationActiveMissionView extends ConsumerStatefulWidget {
 
 class _ExplorationActiveMissionViewState
     extends ConsumerState<ExplorationActiveMissionView> {
+  static const double _minimizedSnap = 0.16;
+  static const double _maxSheetSize = 0.92;
+  static const double _minSheetBodyHeight = 240;
+  static const List<double> _sheetSnapSizes = [0.0, _minimizedSnap, 0.50, 0.72];
+  static const List<double> _dragRegionSnapSizes = [
+    ..._sheetSnapSizes,
+    _maxSheetSize,
+  ];
+  static const ScrollPhysics _sheetScrollPhysics =
+      AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics());
   Timer? _preparingRouteTimer;
   bool _isMissionSheetOpen = true;
   late final DraggableScrollableController _sheetController;
@@ -432,9 +443,9 @@ class _ExplorationActiveMissionViewState
       controller: _sheetController,
       initialChildSize: initialSize,
       minChildSize: 0.0,
-      maxChildSize: 0.92,
+      maxChildSize: _maxSheetSize,
       snap: true,
-      snapSizes: const [0.0, 0.16, 0.50, 0.72],
+      snapSizes: _sheetSnapSizes,
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
@@ -457,11 +468,49 @@ class _ExplorationActiveMissionViewState
                     _sheetController.size <= 0.22 &&
                     _sheetController.size > 0.05;
 
-                if (isMinimized) {
-                  return _buildMinimizedSheetBody(state, scrollController);
-                }
-
-                return _buildStageSheetBody(state, scrollController);
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ClipRect(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final bodyHeight = constraints.maxHeight <
+                                    _minSheetBodyHeight
+                                ? _minSheetBodyHeight
+                                : constraints.maxHeight;
+                            return OverflowBox(
+                              alignment: Alignment.topCenter,
+                              minHeight: bodyHeight,
+                              maxHeight: bodyHeight,
+                              child: isMinimized
+                                  ? _buildMinimizedSheetBody(
+                                      state,
+                                      scrollController,
+                                    )
+                                  : _buildStageSheetBody(
+                                      state,
+                                      scrollController,
+                                    ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: isMinimized ? 62 : 28,
+                      child: ExplorationSheetDragRegion(
+                        key: const ValueKey('active-mission-sheet-drag-region'),
+                        controller: _sheetController,
+                        snapSizes: _dragRegionSnapSizes,
+                        maxSize: _maxSheetSize,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ],
+                );
               },
             ),
           ),
@@ -485,6 +534,34 @@ class _ExplorationActiveMissionViewState
     );
   }
 
+  Key _sheetScrollKey(ExplorationActiveMissionState state) {
+    return ValueKey(
+      'active-mission-sheet-scroll-${state.stage.name}-${state.currentWaypointIndex}',
+    );
+  }
+
+  Widget _buildSheetScrollFrame(
+    ExplorationActiveMissionState state, {
+    required ScrollController? scrollController,
+    required Widget child,
+    EdgeInsetsGeometry? padding,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            key: _sheetScrollKey(state),
+            controller: scrollController,
+            physics: _sheetScrollPhysics,
+            padding: padding,
+            child: child,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildMinimizedSheetBody(
     ExplorationActiveMissionState state,
     ScrollController scrollController,
@@ -494,11 +571,9 @@ class _ExplorationActiveMissionViewState
         state.stage == ExplorationActiveMissionStage.waypointVerified;
     final isNear = state.stage == ExplorationActiveMissionStage.nearWaypoint;
 
-    return SingleChildScrollView(
-      controller: scrollController,
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: ClampingScrollPhysics(),
-      ),
+    return _buildSheetScrollFrame(
+      state,
+      scrollController: scrollController,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -766,8 +841,9 @@ class _ExplorationActiveMissionViewState
   }) {
     final currentWp = state.currentWaypoint;
 
-    return SingleChildScrollView(
-      controller: scrollController,
+    return _buildSheetScrollFrame(
+      state,
+      scrollController: scrollController,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1060,7 +1136,9 @@ class _ExplorationActiveMissionViewState
       children: [
         Expanded(
           child: SingleChildScrollView(
+            key: _sheetScrollKey(state),
             controller: scrollController,
+            physics: _sheetScrollPhysics,
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1497,7 +1575,9 @@ class _ExplorationActiveMissionViewState
       children: [
         Expanded(
           child: SingleChildScrollView(
+            key: _sheetScrollKey(state),
             controller: scrollController,
+            physics: _sheetScrollPhysics,
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,

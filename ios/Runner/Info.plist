@@ -67,7 +67,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Viaja membutuhkan akses kamera untuk mengambil foto dan video story perjalananmu.</string>
+	<string>Viaja membutuhkan akses kamera untuk memindai QR plakat wisata serta mengambil foto dan video story perjalananmu.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Viaja membutuhkan akses galeri untuk memilih foto petualanganmu.</string>
 	<key>NSMicrophoneUsageDescription</key>

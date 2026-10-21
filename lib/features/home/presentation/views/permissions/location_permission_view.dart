@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/camera_permission_view.dart';
 
-class LocationPermissionView extends StatelessWidget {
+class LocationPermissionView extends ConsumerWidget {
   const LocationPermissionView({super.key});
 
-  void _skipAll(BuildContext context) {
+  void _skipAll(BuildContext context, WidgetRef ref) {
+    ref.read(sessionProvider.notifier).completePermissions();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const MainNavigationScaffold()),
       (route) => false,
@@ -15,15 +18,14 @@ class LocationPermissionView extends StatelessWidget {
   }
 
   void _nextStep(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const CameraPermissionView()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const CameraPermissionView()));
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.white,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -48,7 +50,7 @@ class LocationPermissionView extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFE2E8F0),
+                          color: AppColors.slateBorder,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -57,7 +59,7 @@ class LocationPermissionView extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFE2E8F0),
+                          color: AppColors.slateBorder,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -67,19 +69,19 @@ class LocationPermissionView extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF64748B),
+                          color: AppColors.textMuted,
                         ),
                       ),
                     ],
                   ),
                   TextButton(
-                    onPressed: () => _skipAll(context),
+                    onPressed: () => _skipAll(context, ref),
                     child: Text(
                       'Lewati',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: const Color(0xFF64748B),
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ),
@@ -92,17 +94,24 @@ class LocationPermissionView extends StatelessWidget {
                       const SizedBox(height: 20),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
+                          color: AppColors.skyBlueBadge,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                          border: Border.all(
+                            color: AppColors.titleBlue.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.explore_rounded,
-                                size: 14, color: AppColors.primaryBlue),
+                            const Icon(
+                              Icons.explore_rounded,
+                              size: 14,
+                              color: AppColors.primaryBlue,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               'VIAJA QUEST',
@@ -132,7 +141,7 @@ class LocationPermissionView extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textDark,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -142,7 +151,7 @@ class LocationPermissionView extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: const Color(0xFF64748B),
+                          color: AppColors.textMuted,
                           height: 1.5,
                         ),
                         textAlign: TextAlign.center,
@@ -154,17 +163,18 @@ class LocationPermissionView extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: AppColors.pageBackgroundAlt,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                    color: const Color(0xFFE2E8F0)),
+                                  color: AppColors.slateBorder,
+                                ),
                               ),
                               child: Row(
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEFF6FF),
+                                      color: AppColors.skyBlueBadge,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Icon(
@@ -184,14 +194,14 @@ class LocationPermissionView extends StatelessWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: const Color(0xFF0F172A),
+                                            color: AppColors.textDark,
                                           ),
                                         ),
                                         Text(
                                           'Radius 500m',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
-                                            color: const Color(0xFF64748B),
+                                            color: AppColors.textMuted,
                                           ),
                                         ),
                                       ],
@@ -206,23 +216,24 @@ class LocationPermissionView extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: AppColors.pageBackgroundAlt,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                    color: const Color(0xFFE2E8F0)),
+                                  color: AppColors.slateBorder,
+                                ),
                               ),
                               child: Row(
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFEF3C7),
+                                      color: AppColors.rewardAmberPastel,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Icon(
                                       Icons.stars_rounded,
                                       size: 18,
-                                      color: Color(0xFFD97706),
+                                      color: AppColors.rewardAmberDark,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -236,14 +247,14 @@ class LocationPermissionView extends StatelessWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: const Color(0xFF0F172A),
+                                            color: AppColors.textDark,
                                           ),
                                         ),
                                         Text(
                                           'Otomatis Klaim',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
-                                            color: const Color(0xFF64748B),
+                                            color: AppColors.textMuted,
                                           ),
                                         ),
                                       ],
@@ -258,18 +269,20 @@ class LocationPermissionView extends StatelessWidget {
                       const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppColors.pageBackgroundAlt,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.slateBorder),
                         ),
                         child: Row(
                           children: [
                             const Icon(
                               Icons.verified_user_outlined,
                               size: 16,
-                              color: Color(0xFF64748B),
+                              color: AppColors.textMuted,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -277,7 +290,7 @@ class LocationPermissionView extends StatelessWidget {
                                 'Datamu aman. Kamu bisa mengubah izin kapan saja di Pengaturan.',
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
-                                  color: const Color(0xFF64748B),
+                                  color: AppColors.textMuted,
                                 ),
                               ),
                             ),
@@ -298,7 +311,7 @@ class LocationPermissionView extends StatelessWidget {
                       onPressed: () => _nextStep(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.buttonBlue,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -321,7 +334,7 @@ class LocationPermissionView extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: const Color(0xFF64748B),
+                        color: AppColors.textMuted,
                       ),
                     ),
                   ),

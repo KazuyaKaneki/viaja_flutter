@@ -256,6 +256,10 @@ class MockEventRepository implements EventRepository {
       status: status,
       officialWinnerName: winnerName,
       bonusClaimed: bonusClaimed,
+      coverAsset: 'assets/images/search/ranu_kumbolo_hd.jpg',
+      rewardXp: 1200,
+      tagline: 'Eksplorasi sunrise point eksotis',
+      badgeRewardLabel: 'Lencana Cahaya Timur · Epic',
       grandPrize: const EventPrizeInfo(
         title: 'Jersey Real Madrid',
         subtitle: 'Original Official Match Edition',

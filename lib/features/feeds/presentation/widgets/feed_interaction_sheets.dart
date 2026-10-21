@@ -1,12 +1,14 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachment_card.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -506,15 +508,18 @@ class _CommentPostPreview extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              post.imagePath,
-              width: 44,
-              height: 44,
-              fit: BoxFit.cover,
+          if (post.imagePath.isEmpty && post.badge != null)
+            FeedBadgeEmblem(badge: post.badge!, size: 44)
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                post.imagePath,
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1043,7 +1048,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         AppColors.missionPurple,
                       ],
                     ),
-                    onTap: () => _showUnavailableMessage(context, 'IG Story'),
+                    onTap: () => _shareToChannel(context, 'IG Story'),
                   ),
                 ),
                 Expanded(
@@ -1052,7 +1057,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     label: 'WhatsApp',
                     backgroundColor: AppColors.successGreen,
                     iconColor: AppColors.cardWhite,
-                    onTap: () => _showUnavailableMessage(context, 'WhatsApp'),
+                    onTap: () => _shareToChannel(context, 'WhatsApp'),
                   ),
                 ),
                 Expanded(
@@ -1062,6 +1067,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     backgroundColor: AppColors.pageBackgroundAlt,
                     iconColor: AppColors.slateTextDark,
                     onTap: () {
+                      Clipboard.setData(ClipboardData(text: _postLink));
                       ref
                           .read(feedsViewModelProvider.notifier)
                           .incrementShareCount(widget.post.id);
@@ -1081,8 +1087,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     label: 'Unduh Foto',
                     backgroundColor: AppColors.pageBackgroundAlt,
                     iconColor: AppColors.slateTextDark,
-                    onTap: () =>
-                        _showUnavailableMessage(context, 'Unduh Foto'),
+                    onTap: () => _copyPhotoLink(context),
                   ),
                 ),
               ],
@@ -1132,7 +1137,12 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     );
   }
 
-  void _showUnavailableMessage(BuildContext context, String channel) {
+  String get _postLink => 'https://viaja.app/feeds/${widget.post.id}';
+
+  void _shareToChannel(BuildContext context, String channel) {
+    final text =
+        '${widget.post.title} oleh ${widget.post.author} di ${widget.post.location}. Lihat perjalanannya di Viaja! $_postLink';
+    Clipboard.setData(ClipboardData(text: text));
     ref
         .read(feedsViewModelProvider.notifier)
         .incrementShareCount(widget.post.id);
@@ -1140,10 +1150,29 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     FeedDialogs.showSuccess(
       context: context,
       title: 'Sukses',
-      message: 'Bagikan melalui $channel',
+      message:
+          'Teks bagikan disalin ke clipboard. Tempel di $channel untuk membagikan perjalanan ini.',
       buttonText: 'Continue',
     );
   }
+
+  void _copyPhotoLink(BuildContext context) {
+    final photoPath = widget.post.images.isNotEmpty
+        ? widget.post.images.first
+        : widget.post.imagePath;
+    Clipboard.setData(
+      ClipboardData(text: '$_postLink/foto?src=${Uri.encodeComponent(photoPath)}'),
+    );
+    Navigator.of(context).pop();
+    FeedDialogs.showSuccess(
+      context: context,
+      title: 'Sukses',
+      message:
+          'Tautan foto disalin ke clipboard. Buka tautan di peramban untuk mengunduh foto.',
+      buttonText: 'Continue',
+    );
+  }
+
 }
 
 class _ShareOption extends StatelessWidget {

@@ -7,6 +7,7 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachment_card.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -65,13 +66,27 @@ class FeedPostCard extends StatelessWidget {
             onDelete: onDelete,
             onAuthorTap: onAuthorTap,
           ),
-          _PostPhoto(
-            post: post,
-            onDoubleTap: () {
-              HapticFeedback.lightImpact();
-              onLike();
-            },
-          ),
+          if (post.allImages.isNotEmpty)
+            _PostPhoto(
+              post: post,
+              onDoubleTap: () {
+                HapticFeedback.lightImpact();
+                onLike();
+              },
+            ),
+          if (post.badge != null)
+            GestureDetector(
+              onDoubleTap: () {
+                HapticFeedback.lightImpact();
+                onLike();
+              },
+              child: post.allImages.isEmpty
+                  ? FeedBadgeAttachmentCard(badge: post.badge!, isHero: true)
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                      child: FeedBadgeAttachmentCard(badge: post.badge!),
+                    ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
             child: Column(

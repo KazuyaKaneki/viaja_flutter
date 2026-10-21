@@ -8,6 +8,7 @@ abstract class MissionRepository {
   Future<List<RegionItem>> getRegions();
   Future<List<QuestItem>> getQuestsByRegion(String regionId);
   Future<void> toggleDailyMission(String id);
+  Future<void> completeDailyMission(String id);
 }
 
 class MockMissionRepository implements MissionRepository {
@@ -380,6 +381,16 @@ class MockMissionRepository implements MissionRepository {
     _dailyMissions = _dailyMissions.map((m) {
       if (m.id == id) {
         return m.copyWith(isCompleted: !m.isCompleted);
+      }
+      return m;
+    }).toList();
+  }
+
+  @override
+  Future<void> completeDailyMission(String id) async {
+    _dailyMissions = _dailyMissions.map((m) {
+      if (m.id == id && !m.isCompleted) {
+        return m.copyWith(isCompleted: true);
       }
       return m;
     }).toList();

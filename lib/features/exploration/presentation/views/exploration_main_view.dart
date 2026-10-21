@@ -3,9 +3,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_bottom_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
@@ -16,8 +20,11 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_header_widget.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_list_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_controls.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_style_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_near_destinations_pill.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_region_empty_card.dart';
+import 'package:viaja_app/features/home/domain/models/region_item.dart';
 
 class ExplorationMainView extends ConsumerStatefulWidget {
   final MapController? mapController;
@@ -44,7 +51,11 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
   String? _activeDetailDestinationId;
   double _lastListSheetSize = 0.20;
   final GlobalKey _headerKey = GlobalKey();
+  final RegionDropdownController _regionDropdownController =
+      RegionDropdownController();
   double? _measuredHeaderHeight;
+  double? _lastScreenHeight;
+  bool _isFocusConsumptionScheduled = false;
 
   @override
   void initState() {
@@ -54,6 +65,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     _sheetController =
         widget.sheetController ?? DraggableScrollableController();
     _sheetController.addListener(_recordListSheetSize);
+    _scheduleFocusConsumption();
   }
 
   @override
@@ -78,16 +90,81 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     }
     if (_ownedDetailController == null ||
         _activeDetailDestinationId != destinationId) {
-      final previousController = _ownedDetailController;
+      _releaseOwnedDetailController();
       _activeDetailDestinationId = destinationId;
       _ownedDetailController = DraggableScrollableController();
-      if (previousController != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          previousController.dispose();
-        });
-      }
     }
     return _ownedDetailController!;
+  }
+
+  void _releaseOwnedDetailController() {
+    final previousController = _ownedDetailController;
+    _ownedDetailController = null;
+    _activeDetailDestinationId = null;
+    if (previousController != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        previousController.dispose();
+      });
+    }
+  }
+
+  void _scheduleFocusConsumption() {
+    if (_isFocusConsumptionScheduled) return;
+    _isFocusConsumptionScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isFocusConsumptionScheduled = false;
+      if (!mounted) return;
+      _consumeFocusRequest();
+    });
+  }
+
+  void _consumeFocusRequest() {
+    final destinationId = ref.read(explorationFocusDestinationProvider);
+    if (destinationId == null) return;
+    final focusNotifier = ref.read(explorationFocusDestinationProvider.notifier);
+    final repository = ref.read(explorationRepositoryProvider);
+    final destination = repository.getDestinationById(destinationId);
+    if (destination == null) {
+      focusNotifier.clear();
+      return;
+    }
+    final viewModel = ref.read(explorationViewModelProvider.notifier);
+    final current = ref.read(explorationViewModelProvider);
+    final resolved = current.destinations
+            .where((d) => d.id == destinationId)
+            .firstOrNull ??
+        destination;
+    if (!ref.read(isExplorationRegionCoveredProvider)) {
+      ref.read(explorationSelectedRegionProvider.notifier).reset();
+    }
+    if (current.viewMode != ExplorationViewMode.map) {
+      viewModel.setViewMode(ExplorationViewMode.map);
+    }
+    if (current.isListSheetOpen) {
+      viewModel.setListSheetOpen(false);
+    }
+    final size = MediaQuery.maybeSizeOf(context);
+    final screenHeight = _lastScreenHeight ?? size?.height ?? 0.0;
+    final headerHeight = _measuredHeaderHeight ??
+        (MediaQuery.maybePaddingOf(context)?.top ?? 0.0) + 178.0;
+    _handleDestinationSelected(
+      destination: resolved,
+      viewModel: viewModel,
+      screenHeight: screenHeight,
+      headerHeight: headerHeight,
+      openDetailSheet: true,
+    );
+    focusNotifier.clear();
+  }
+
+  void _openRegionDropdown() => _regionDropdownController.open();
+
+  void _handleRegionSelected(RegionItem region) {
+    final viewModel = ref.read(explorationViewModelProvider.notifier);
+    viewModel.clearSelectedDestination();
+    if (region.id != explorationCoveredRegionId) {
+      viewModel.setListSheetOpen(false);
+    }
   }
 
   void _updateHeaderHeight() {
@@ -207,6 +284,21 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final selected = state.selectedDestination;
 
     final isDetailOpen = state.isCompactSheetOpen && selected != null;
+    final isRegionCovered = ref.watch(isExplorationRegionCoveredProvider);
+    final selectedRegion = ref.watch(explorationSelectedRegionProvider);
+    final attributionLabel = ExplorationOsmAttribution.labelFor(
+      ref.watch(explorationMapStyleProvider),
+    );
+
+    ref.listen<String?>(explorationFocusDestinationProvider, (previous, next) {
+      if (next != null) _scheduleFocusConsumption();
+    });
+
+    if (!isDetailOpen &&
+        widget.detailSheetController == null &&
+        _ownedDetailController != null) {
+      _releaseOwnedDetailController();
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) => _updateHeaderHeight());
 
@@ -231,6 +323,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
             final fallbackHeaderHeight = mediaQuery.padding.top +
                 (state.filters.selectedCategories.isNotEmpty ? 214.0 : 178.0);
             final headerHeight = _measuredHeaderHeight ?? fallbackHeaderHeight;
+            _lastScreenHeight = screenHeight;
             final maxChildSize = screenHeight > 0
                 ? ((screenHeight - headerHeight) / screenHeight)
                     .clamp(0.50, 0.95)
@@ -300,6 +393,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     ),
                   ),
                   if (!state.isGpsEnabled ||
+                      !isRegionCovered ||
                       (hasEmptyFilterState && !isDetailOpen))
                     Positioned.fill(
                       child: IgnorePointer(
@@ -333,10 +427,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                               _mapController.camera.zoom,
                             );
                           },
-                          onLayersTap: () => _showSnackBarMessage(
-                            context,
-                            'Pengaturan lapisan peta segera hadir.',
-                          ),
+                          onLayersTap: () =>
+                              ExplorationMapStyleSheet.show(context),
                         ),
                       ],
                     ),
@@ -349,6 +441,25 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       sheetController: activeSheetController,
                       headerHeight: headerHeight,
                       onClose: () => viewModel.clearSelectedDestination(),
+                    )
+                  else if (!isRegionCovered)
+                    Positioned(
+                      top: headerHeight + 50,
+                      bottom: 16,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: ExplorationRegionEmptyCard(
+                            regionName: selectedRegion.shortName,
+                            onBackToCoveredRegion: () => ref
+                                .read(explorationSelectedRegionProvider.notifier)
+                                .reset(),
+                            onChangeRegion: _openRegionDropdown,
+                          ),
+                        ),
+                      ),
                     )
                   else if (!state.isGpsEnabled)
                     Positioned(
@@ -453,7 +564,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                               child: child,
                             );
                           },
-                          child: const ExplorationOsmAttribution(),
+                          child: ExplorationOsmAttribution(
+                            label: attributionLabel,
+                          ),
                         ),
                       ),
                     ),
@@ -472,8 +585,10 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     Positioned(
                       bottom: 114,
                       right: 8,
-                      child: const IgnorePointer(
-                        child: ExplorationOsmAttribution(),
+                      child: IgnorePointer(
+                        child: ExplorationOsmAttribution(
+                          label: attributionLabel,
+                        ),
                       ),
                     ),
                   ],
@@ -492,10 +607,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                         builder: (context) => const ExplorationFilterModal(),
                       );
                     },
-                    onWilayahTap: () => _showSnackBarMessage(
-                      context,
-                      'Pemilihan wilayah segera hadir.',
-                    ),
+                    regionDropdownController: _regionDropdownController,
+                    onRegionSelected: _handleRegionSelected,
                   ),
                 ),
               ],

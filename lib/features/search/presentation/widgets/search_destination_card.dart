@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -144,7 +145,9 @@ class SearchDestinationCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              '${destination.distanceKm.toStringAsFixed(1)} km',
+                              AppNumberFormatter.formatDistanceKm(
+                                destination.distanceKm,
+                              ),
                               style: GoogleFonts.poppins(
                                 color: AppColors.brandBlue,
                                 fontSize: 12,
@@ -205,7 +208,9 @@ class SearchDestinationCard extends StatelessWidget {
                             spacing: 6,
                             runSpacing: 5,
                             children: destination.tags.take(2).map((tag) {
-                              final isLevel = tag.toLowerCase().startsWith('level');
+                              final isLevel = tag.toLowerCase().startsWith(
+                                'level',
+                              );
                               return _DestinationTag(
                                 label: tag,
                                 background: isLevel
@@ -280,7 +285,11 @@ class _RatingBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.star_rounded, color: AppColors.rewardAmber, size: 14),
+          const Icon(
+            Icons.star_rounded,
+            color: AppColors.rewardAmber,
+            size: 14,
+          ),
           const SizedBox(width: 3),
           Text(
             rating.toStringAsFixed(1),
@@ -343,9 +352,9 @@ class _ExplorerAvatars extends StatelessWidget {
   const _ExplorerAvatars();
 
   static const _avatarPaths = [
-    'assets/images/avatar_farel.png',
-    'assets/images/avatar_nduy.png',
-    'assets/images/avatar_rakhuy_explorer.png',
+    'assets/images/feeds/avatar_farel.png',
+    'assets/images/feeds/avatar_nduy.png',
+    'assets/images/feeds/avatar_rakhuy_explorer.png',
   ];
 
   @override
@@ -360,7 +369,10 @@ class _ExplorerAvatars extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.cardWhite, width: 1.2),
-              image: DecorationImage(image: AssetImage(path), fit: BoxFit.cover),
+              image: DecorationImage(
+                image: AssetImage(path),
+                fit: BoxFit.cover,
+              ),
             ),
           ),
         Container(
@@ -433,11 +445,14 @@ class _ExperienceBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.emoji_events_rounded,
-              color: AppColors.rewardAmberText, size: 12),
+          const Icon(
+            Icons.emoji_events_rounded,
+            color: AppColors.rewardAmberText,
+            size: 12,
+          ),
           const SizedBox(width: 3),
           Text(
-            '+$xpReward XP',
+            '+${AppNumberFormatter.formatThousands(xpReward)} XP',
             style: GoogleFonts.poppins(
               color: AppColors.rewardAmberText,
               fontSize: 8,
