@@ -3,7 +3,11 @@ import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/profile/data/repositories/profile_repository.dart';
+import 'package:viaja_app/features/journey/data/repositories/journey_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/progress_badges.dart';
+import 'package:viaja_app/features/streak/data/repositories/streak_repository.dart';
+import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => ProfileRepository(),
@@ -158,13 +162,28 @@ class ProfileViewModel extends Notifier<ProfileState> {
     });
     return ProfileState(
       userProfile: _repository.getUserProfile(),
-      badges: _repository.getBadges(),
+      badges: _allBadges(),
       badgeCatalogExtras: _repository.getBadgeCatalogExtras(),
       photos: _repository.getPhotos(),
       followers: _repository.getFollowers(),
       following: _repository.getFollowing(),
       destinations: _repository.getVisitedDestinations(),
     );
+  }
+
+  List<ProfileBadge> _allBadges() {
+    final streak = ref
+        .read(streakRepositoryProvider)
+        .getStreak(today: ref.read(streakClockProvider)());
+    final journey = ref.read(journeyRepositoryProvider).getJourney();
+    return List.unmodifiable([
+      ..._repository.getBadges(),
+      ...ProgressBadges.streak(streak),
+      ...ProgressBadges.distance(
+        milestones: journey.milestones,
+        totalKm: _repository.getUserProfile().distanceKm,
+      ),
+    ]);
   }
 
   void _applySession(UserSession? session) {
@@ -183,7 +202,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
   void refreshData() {
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
-      badges: _repository.getBadges(),
+      badges: _allBadges(),
       photos: _repository.getPhotos(),
       followers: _repository.getFollowers(),
       following: _repository.getFollowing(),

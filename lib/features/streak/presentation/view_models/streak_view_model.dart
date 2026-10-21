@@ -32,6 +32,24 @@ class StreakState {
   int get recordStreak => data.recordStreak;
   DateTime get activeSince => data.activeSince;
   int get shieldsUsed => data.shieldsUsed;
+  int get shieldsOwned => data.shieldsOwned.clamp(0, data.shieldCapacity);
+  int get shieldCapacity => data.shieldCapacity;
+  bool get isShieldFull => shieldsOwned >= shieldCapacity;
+  bool get isProtected => shieldsOwned > 0;
+
+  int get shieldCycleDays {
+    final every = data.shieldEarnEveryDays;
+    if (every <= 0) return 0;
+    final remainder = currentStreak % every;
+    return remainder == 0 && currentStreak > 0 ? every : remainder;
+  }
+
+  int get daysToNextShield =>
+      isShieldFull ? 0 : data.shieldEarnEveryDays - shieldCycleDays;
+
+  double get shieldProgress => data.shieldEarnEveryDays <= 0
+      ? 0
+      : shieldCycleDays / data.shieldEarnEveryDays;
   int get dailyXpReward => data.dailyXpReward;
   List<StreakMilestone> get milestones => data.milestones;
 

@@ -5,8 +5,9 @@ import 'package:viaja_app/features/streak/presentation/view_models/streak_view_m
 
 class StreakStatCards extends StatelessWidget {
   final StreakState state;
+  final VoidCallback? onShieldTap;
 
-  const StreakStatCards({super.key, required this.state});
+  const StreakStatCards({super.key, required this.state, this.onShieldTap});
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +38,7 @@ class StreakStatCards extends StatelessWidget {
               key: const ValueKey('streak-stat-shields'),
               value: '${state.shieldsUsed}',
               label: 'Pelindung digunakan',
+              onTap: onShieldTap,
               background: AppColors.cardWhite,
               border: AppColors.slateBorder,
               valueColor: AppColors.slateTextDark,
@@ -74,6 +76,7 @@ class _StreakStatCard extends StatelessWidget {
   final FontWeight labelWeight;
   final Widget leading;
   final bool hasShadow;
+  final VoidCallback? onTap;
 
   const _StreakStatCard({
     super.key,
@@ -86,11 +89,12 @@ class _StreakStatCard extends StatelessWidget {
     required this.labelWeight,
     required this.leading,
     this.hasShadow = false,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       constraints: const BoxConstraints(minHeight: 88),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -139,6 +143,15 @@ class _StreakStatCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+    if (onTap == null) return card;
+    return Material(
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: card,
       ),
     );
   }

@@ -1,4 +1,13 @@
-enum BadgeCategory { all, rareAndEvent, unesco, volcanic, marine, regional }
+enum BadgeCategory {
+  all,
+  rareAndEvent,
+  unesco,
+  volcanic,
+  marine,
+  regional,
+  streak,
+  distance,
+}
 
 enum BadgeDifficulty { easy, medium, hard }
 

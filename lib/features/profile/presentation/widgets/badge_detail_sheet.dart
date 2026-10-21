@@ -621,6 +621,10 @@ class BadgeDetailSheet extends StatelessWidget {
         return 'Jelajah Bahari Nusantara';
       case BadgeCategory.regional:
         return 'Penjelajah Wilayah';
+      case BadgeCategory.streak:
+        return 'Penjaga Api Streak';
+      case BadgeCategory.distance:
+        return 'Jarak Tempuh';
       case BadgeCategory.all:
         return 'Koleksi Lencana';
     }
@@ -638,6 +642,10 @@ class BadgeDetailSheet extends StatelessWidget {
         return '🌊';
       case BadgeCategory.regional:
         return '🧭';
+      case BadgeCategory.streak:
+        return '🔥';
+      case BadgeCategory.distance:
+        return '🥾';
       case BadgeCategory.all:
         return '🏆';
     }
@@ -655,6 +663,10 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.infoCyanPastel;
       case BadgeCategory.regional:
         return AppColors.missionPurplePastel;
+      case BadgeCategory.streak:
+        return AppColors.streakPeach;
+      case BadgeCategory.distance:
+        return AppColors.successGreenPastel;
       case BadgeCategory.all:
         return AppColors.brandBluePastel;
     }
@@ -672,6 +684,10 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.infoCyanPastel;
       case BadgeCategory.regional:
         return AppColors.missionPurplePastel;
+      case BadgeCategory.streak:
+        return AppColors.streakPeach;
+      case BadgeCategory.distance:
+        return AppColors.successGreenPastel;
       case BadgeCategory.all:
         return AppColors.brandBluePastel;
     }
@@ -689,6 +705,10 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.infoCyanText;
       case BadgeCategory.regional:
         return AppColors.missionPurpleText;
+      case BadgeCategory.streak:
+        return AppColors.streakPeachText;
+      case BadgeCategory.distance:
+        return AppColors.successGreenText;
       case BadgeCategory.all:
         return AppColors.brandBlueDark;
     }

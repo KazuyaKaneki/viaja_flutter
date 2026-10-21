@@ -167,7 +167,7 @@ class ExplorationMissionCard extends StatelessWidget {
               ),
               if (!compact) ...[
                 const SizedBox(height: 10),
-                _MissionBadgeStrip(badge: badge, isEarned: true),
+                MissionBadgeStrip(badge: badge, isEarned: true),
               ],
             ],
           ),
@@ -251,7 +251,7 @@ class ExplorationMissionCard extends StatelessWidget {
             ),
             if (!compact) ...[
               const SizedBox(height: 10),
-              _MissionBadgeStrip(badge: badge, isEarned: false),
+              MissionBadgeStrip(badge: badge, isEarned: false),
             ],
             if (!isAtLocation) ...[
               const SizedBox(height: 10),
@@ -291,82 +291,6 @@ class ExplorationMissionCard extends StatelessWidget {
         ),
       ),
       AppColors.cardWhite,
-    );
-  }
-}
-
-class _MissionBadgeStrip extends StatelessWidget {
-  final MissionBadgeReward badge;
-  final bool isEarned;
-
-  const _MissionBadgeStrip({required this.badge, required this.isEarned});
-
-  @override
-  Widget build(BuildContext context) {
-    final onLight = isEarned;
-    return Container(
-      key: const ValueKey('mission-card-badge'),
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
-      decoration: BoxDecoration(
-        color: onLight
-            ? AppColors.cardWhite
-            : AppColors.cardWhite.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: onLight
-              ? AppColors.successGreen.withValues(alpha: 0.25)
-              : AppColors.cardWhite.withValues(alpha: 0.28),
-        ),
-      ),
-      child: Row(
-        children: [
-          MissionBadgeMedallion(
-            badge: badge,
-            size: 38,
-            ringColor: onLight
-                ? AppColors.successGreenPastel
-                : AppColors.cardWhite,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  isEarned ? 'LENCANA DIRAIH' : 'LENCANA YANG DIPEROLEH',
-                  style: GoogleFonts.poppins(
-                    fontSize: 9,
-                    letterSpacing: 0.6,
-                    fontWeight: FontWeight.w700,
-                    color: onLight
-                        ? AppColors.successGreenText
-                        : AppColors.cardWhite.withValues(alpha: 0.8),
-                  ),
-                ),
-                Text(
-                  badge.fullName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: onLight
-                        ? AppColors.slateTextDark
-                        : AppColors.cardWhite,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          MissionBadgeRarityPill(
-            rarity: badge.rarity,
-            label: badge.rarityLabel,
-          ),
-        ],
-      ),
     );
   }
 }

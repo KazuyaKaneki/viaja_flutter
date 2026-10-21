@@ -36,6 +36,9 @@ class StreakData {
   final Set<DateTime> activeDays;
   final List<StreakMilestone> milestones;
   final int shieldsUsed;
+  final int shieldsOwned;
+  final int shieldCapacity;
+  final int shieldEarnEveryDays;
   final int dailyXpReward;
 
   const StreakData({
@@ -46,6 +49,9 @@ class StreakData {
     required this.activeDays,
     required this.milestones,
     required this.shieldsUsed,
+    this.shieldsOwned = 0,
+    this.shieldCapacity = 3,
+    this.shieldEarnEveryDays = 7,
     required this.dailyXpReward,
   });
 

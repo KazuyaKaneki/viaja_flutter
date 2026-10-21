@@ -9,6 +9,7 @@ import 'package:viaja_app/features/streak/presentation/widgets/streak_app_bar.da
 import 'package:viaja_app/features/streak/presentation/widgets/streak_bottom_bar.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_calendar_card.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_hero_card.dart';
+import 'package:viaja_app/features/streak/presentation/widgets/streak_shield_card.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_stat_cards.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_target_card.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_week_card.dart';
@@ -40,7 +41,15 @@ class StreakView extends ConsumerWidget {
                 const SizedBox(height: 14),
                 StreakWeekCard(state: state),
                 const SizedBox(height: 14),
-                StreakStatCards(state: state),
+                StreakStatCards(
+                  state: state,
+                  onShieldTap: () => showStreakShieldInfo(context, state),
+                ),
+                const SizedBox(height: 14),
+                StreakShieldCard(
+                  state: state,
+                  onShowInfo: () => showStreakShieldInfo(context, state),
+                ),
                 const SizedBox(height: 14),
                 StreakCalendarCard(
                   state: state,

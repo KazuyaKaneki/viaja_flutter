@@ -31,6 +31,10 @@ class BadgeVisualHelper {
         return Icons.sailing_rounded;
       case 'map':
         return Icons.map_rounded;
+      case 'flame':
+        return Icons.local_fire_department_rounded;
+      case 'route':
+        return Icons.hiking_rounded;
       default:
         return Icons.military_tech_rounded;
     }
@@ -95,6 +99,12 @@ class BadgeVisualHelper {
         return const LinearGradient(
           colors: [AppColors.missionPurple, AppColors.infoCyanDark],
         );
+      case 'flame':
+        return AppColors.streakProgressGradient;
+      case 'route':
+        return const LinearGradient(
+          colors: [AppColors.successGreen, AppColors.infoCyanDark],
+        );
       case 'star':
       default:
         if (category == BadgeCategory.unesco) {
@@ -144,6 +154,10 @@ class BadgeVisualHelper {
         return AppColors.brandBluePastel.withValues(alpha: 0.4);
       case 'map':
         return AppColors.missionPurplePastel.withValues(alpha: 0.45);
+      case 'flame':
+        return AppColors.streakPeach.withValues(alpha: 0.6);
+      case 'route':
+        return AppColors.successGreenPastel.withValues(alpha: 0.45);
       case 'star':
       default:
         return AppColors.rewardAmberPastel.withValues(alpha: 0.35);
@@ -176,6 +190,10 @@ class BadgeVisualHelper {
         return AppColors.brandBlue.withValues(alpha: 0.4);
       case 'map':
         return AppColors.missionPurple.withValues(alpha: 0.4);
+      case 'flame':
+        return AppColors.streakOrange.withValues(alpha: 0.4);
+      case 'route':
+        return AppColors.successGreen.withValues(alpha: 0.4);
       case 'star':
       default:
         return AppColors.rewardAmberBorder.withValues(alpha: 0.5);
@@ -204,6 +222,10 @@ class BadgeVisualHelper {
         return AppColors.tierBronzeBorder.withValues(alpha: 0.35);
       case 'fire':
         return AppColors.badgeRed.withValues(alpha: 0.35);
+      case 'flame':
+        return AppColors.streakOrange.withValues(alpha: 0.35);
+      case 'route':
+        return AppColors.successGreen.withValues(alpha: 0.35);
       case 'mountain':
         return AppColors.streakOrange.withValues(alpha: 0.35);
       case 'sailboat':

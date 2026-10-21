@@ -49,6 +49,16 @@ class BadgesListView extends ConsumerWidget {
       filterLabel: 'Wilayah',
       sectionTitle: '🧭 Penjelajah Wilayah',
     ),
+    _BadgeCategoryConfig(
+      category: BadgeCategory.streak,
+      filterLabel: 'Streak',
+      sectionTitle: '🔥 Penjaga Api Streak',
+    ),
+    _BadgeCategoryConfig(
+      category: BadgeCategory.distance,
+      filterLabel: 'Jarak Tempuh',
+      sectionTitle: '🥾 Jarak Tempuh',
+    ),
   ];
 
   static String _statusTag(BadgeCategoryStats stats) {

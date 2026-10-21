@@ -149,8 +149,8 @@ void main() {
         expect(badge.remainingProgress, 2);
 
         final all = state.badgeCollectionStats(BadgeCategory.all);
-        expect(all.total, 52);
-        expect(all.unlocked, 22);
+        expect(all.total, 58);
+        expect(all.unlocked, 24);
         expect(state.badgeCollectionStats(BadgeCategory.rareAndEvent).total, 8);
         expect(state.badgeCollectionStats(BadgeCategory.unesco).total, 6);
         expect(state.badgeCollectionStats(BadgeCategory.regional).total, 1);
@@ -163,9 +163,9 @@ void main() {
     ) async {
       await pump(tester, const BadgesListView());
 
-      expect(find.text('Semua (52)'), findsOneWidget);
-      expect(find.text('22 / 52 Total Lencana Terbuka'), findsOneWidget);
-      expect(find.text('42%'), findsOneWidget);
+      expect(find.text('Semua (58)'), findsOneWidget);
+      expect(find.text('24 / 58 Total Lencana Terbuka'), findsOneWidget);
+      expect(find.text('41%'), findsOneWidget);
       expect(find.text('Langka & Event (8)'), findsOneWidget);
       expect(find.text('UNESCO (6)'), findsOneWidget);
 

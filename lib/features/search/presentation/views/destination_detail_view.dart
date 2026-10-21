@@ -5,9 +5,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/mission_badge_catalog.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
@@ -103,9 +108,20 @@ class DestinationDetailView extends ConsumerWidget {
             height: 48,
             child: ElevatedButton.icon(
               onPressed: () {
+                final onMap =
+                    ref
+                        .read(explorationRepositoryProvider)
+                        .getDestinationById(destination.id) !=
+                    null;
+                final hasMission =
+                    DestinationCatalog.byId(destination.id)?.mission != null;
                 ref
                     .read(explorationFocusDestinationProvider.notifier)
-                    .focus(destination.id);
+                    .focus(
+                      !onMap && hasMission
+                          ? missionFocusId(destination.id)
+                          : destination.id,
+                    );
                 ref.read(homeViewModelProvider.notifier).setNavIndex(1);
                 Navigator.of(context).popUntil((route) => route.isFirst);
               },
@@ -639,6 +655,12 @@ class _MissionCard extends StatelessWidget {
     }
 
     final xp = destination.missionXp ?? destination.xpReward;
+    final catalogMission = DestinationCatalog.byId(destination.id)?.mission;
+    final badge = MissionBadgeCatalog.forMission(
+      missionId: catalogMission?.id ?? '${destination.id}-mission',
+      title: title,
+      xpReward: xp,
+    );
 
     return Container(
       margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
@@ -747,6 +769,8 @@ class _MissionCard extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: 12),
+          MissionBadgeStrip(badge: badge, isEarned: false),
         ],
       ),
     );

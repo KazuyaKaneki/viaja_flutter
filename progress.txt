@@ -4,6 +4,40 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 10:00:00
+
+## Current Task
+Pelindung streak, lencana streak/jarak, lencana & pin misi
+
+## Completed
+- Pelindung streak (tidak ada di Figma): StreakData menambah shieldsOwned (2), shieldCapacity (3), shieldEarnEveryDays (7). Kartu "Pelindung Streak" di StreakView (slot perisai, progres ke pelindung berikutnya, status terlindungi) + sheet "Cara kerja"; kartu statistik "Pelindung digunakan" kini membuka sheet yang sama.
+- Menu Badge: kategori baru Streak dan Jarak Tempuh (BadgeCategory.streak/distance). Lencana dibangkitkan dari milestone streak (Api Kecil 14 hari, Api Abadi 30 hari) dan milestone jarak (Langkah Awal, Jalur Panjang, Lintas Pulau, Nusantara) lewat ProgressBadges, lengkap dengan progres hari/km. Ikon baru 'flame' dan 'route'.
+- Kartu misi di DestinationDetailView menampilkan strip lencana (MissionBadgeStrip kini publik di mission_badge_medallion.dart).
+- Pin misi di peta Eksplorasi untuk destinasi bermisi di luar data peta (Ranu Kumbolo, Kawah Ijen, Lawang Sewu): pin medali lencana + label "Misi <nama>", kartu misi (judul, waypoint, XP, lencana, Lihat Detail Destinasi). Tombol "Mulai Eksplorasi" di detail destinasi kini memfokuskan pin misi tersebut (prefix fokus 'mission:').
+- Test: test/features/streak/streak_shield_and_badges_test.dart; total koleksi lencana di home_revisions_test diperbarui (58 total, 24 terbuka). Verifikasi: flutter analyze 0 issues; flutter test 665/665; dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+- Data pelindung masih mock; belum ada logika pemakaian pelindung otomatis saat hari terlewat.
+- Nilai XP lencana streak/jarak adalah contoh (hari x 10, km / 5).
+
+## Decisions
+- Lencana streak terbuka berdasarkan rekor terbaik (bukan hanya streak saat ini); progres memakai streak saat ini.
+- Pin misi diletakkan di bawah titik koordinat agar tidak bertumpuk dengan pin kunci event di lokasi yang sama.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 01:30:00
 
 ## Current Task

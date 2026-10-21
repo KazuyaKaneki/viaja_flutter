@@ -9,6 +9,9 @@ class MockStreakRepository implements StreakRepository {
   static const int _currentStreak = 5;
   static const int _recordStreak = 12;
   static const int _shieldsUsed = 0;
+  static const int _shieldsOwned = 2;
+  static const int _shieldCapacity = 3;
+  static const int _shieldEarnEveryDays = 7;
   static const int _dailyXpReward = 20;
 
   static const List<StreakMilestone> _milestones = [
@@ -50,6 +53,9 @@ class MockStreakRepository implements StreakRepository {
       activeDays: Set.unmodifiable(activeDays),
       milestones: _milestones,
       shieldsUsed: _shieldsUsed,
+      shieldsOwned: _shieldsOwned,
+      shieldCapacity: _shieldCapacity,
+      shieldEarnEveryDays: _shieldEarnEveryDays,
       dailyXpReward: _dailyXpReward,
     );
   }
