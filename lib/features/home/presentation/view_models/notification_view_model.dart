@@ -63,8 +63,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
     const NotificationItem(
       id: '1',
       title: 'Destinasi Baru di Sekitarmu!',
-      message:
-          'Kawah Gunung Bromo berjarak hanya 5.2 km dari lokasimu. Ayo check-in dan klaim +120 XP!',
+      message: 'Kawah Gunung Bromo berjarak hanya 5.2 km dari lokasimu. Ayo check-in dan klaim +120 XP!',
       timeAgo: '10 mnt yang lalu',
       category: NotificationCategory.destinasiEvent,
       isUnread: true,
@@ -78,8 +77,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
     NotificationItem(
       id: '2',
       title: 'Event Dimulai: $eventTitle',
-      message:
-          'Selesaikan event ekspedisi terbatas (sisa 02h : 22m) dan menangkan lencana emas!',
+      message: 'Selesaikan event ekspedisi terbatas (sisa 02h : 22m) dan menangkan lencana emas!',
       timeAgo: '45 mnt yang lalu',
       category: NotificationCategory.destinasiEvent,
       isUnread: true,
@@ -91,8 +89,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
     const NotificationItem(
       id: '3',
       title: 'Pengikut Baru',
-      message:
-          'Nadia Salsabila mulai mengikuti jejak petualanganmu. Lihat profilnya!',
+      message: 'Nadia Salsabila mulai mengikuti jejak petualanganmu. Lihat profilnya!',
       timeAgo: '2 jam yang lalu',
       category: NotificationCategory.sosialMedia,
       isUnread: true,
@@ -107,8 +104,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
     const NotificationItem(
       id: '4',
       title: 'Misi Waypoint Tercapai!',
-      message:
-          'Kamu berhasil menyelesaikan check-in di Candi Borobudur (+300 XP didapatkan).',
+      message: 'Kamu berhasil menyelesaikan check-in di Candi Borobudur (+300 XP didapatkan).',
       timeAgo: '5 jam yang lalu',
       category: NotificationCategory.misiXp,
       isUnread: false,
@@ -121,8 +117,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
     const NotificationItem(
       id: '5',
       title: 'Rekomendasi Populer',
-      message:
-          'Ranu Kumbolo sedang ramai dikunjungi oleh 1.8k penjelajah minggu ini.',
+      message: 'Ranu Kumbolo sedang ramai dikunjungi oleh 1.8k penjelajah minggu ini.',
       timeAgo: '1 hari yang lalu',
       category: NotificationCategory.destinasiEvent,
       isUnread: false,
@@ -137,8 +132,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
 
   @override
   NotificationState build() {
-    final eventTitle =
-        ref.read(eventRepositoryProvider).getActiveEvent().title;
+    final eventTitle = ref.read(eventRepositoryProvider).getActiveEvent().title;
     ref.listen<ProfileState>(profileViewModelProvider, (previous, next) {
       state = state.copyWith(followedBackIds: _followingIds(next));
     });
@@ -169,9 +163,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
   void markAllAsRead() {
     if (state.unreadCount == 0) return;
     state = state.copyWith(
-      items: [
-        for (final item in state.items) item.copyWith(isUnread: false),
-      ],
+      items: [for (final item in state.items) item.copyWith(isUnread: false)],
     );
   }
 
@@ -182,4 +174,5 @@ class NotificationViewModel extends Notifier<NotificationState> {
 
 final notificationViewModelProvider =
     NotifierProvider<NotificationViewModel, NotificationState>(
-        NotificationViewModel.new);
+      NotificationViewModel.new,
+    );

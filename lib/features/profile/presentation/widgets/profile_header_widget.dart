@@ -27,18 +27,15 @@ class ProfileHeaderWidget extends StatelessWidget {
         path,
         fit: BoxFit.cover,
         filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) => Container(
-          color: AppColors.brandBlue,
-        ),
+        errorBuilder: (ctx, err, stack) =>
+            Container(color: AppColors.brandBlue),
       );
     }
     return Image.file(
       File(path),
       fit: BoxFit.cover,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) => Container(
-        color: AppColors.brandBlue,
-      ),
+      errorBuilder: (ctx, err, stack) => Container(color: AppColors.brandBlue),
     );
   }
 
@@ -48,22 +45,16 @@ class ProfileHeaderWidget extends StatelessWidget {
         path,
         fit: BoxFit.cover,
         filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) => const Icon(
-          Icons.person,
-          size: 60,
-          color: AppColors.brandBlue,
-        ),
+        errorBuilder: (ctx, err, stack) =>
+            const Icon(Icons.person, size: 60, color: AppColors.brandBlue),
       );
     }
     return Image.file(
       File(path),
       fit: BoxFit.cover,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) => const Icon(
-        Icons.person,
-        size: 60,
-        color: AppColors.brandBlue,
-      ),
+      errorBuilder: (ctx, err, stack) =>
+          const Icon(Icons.person, size: 60, color: AppColors.brandBlue),
     );
   }
 
@@ -189,9 +180,7 @@ class ProfileHeaderWidget extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.brandBluePastel,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: AppColors.brandBluePastel,
-                ),
+                border: Border.all(color: AppColors.brandBluePastel),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

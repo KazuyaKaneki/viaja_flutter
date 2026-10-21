@@ -125,8 +125,11 @@ class _ExplorationDetailSheetState
         _snapSizes.length != 3) {
       _compactSnap = computedCompact;
       _expandedSnap = computedExpanded;
-      _snapSizes =
-          List<double>.unmodifiable([0.0, _compactSnap, _expandedSnap]);
+      _snapSizes = List<double>.unmodifiable([
+        0.0,
+        _compactSnap,
+        _expandedSnap,
+      ]);
     }
   }
 
@@ -275,9 +278,8 @@ class _ExplorationDetailSheetState
   void _openGallery(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ExplorationPhotoGalleryView(
-          destination: widget.destination,
-        ),
+        builder: (_) =>
+            ExplorationPhotoGalleryView(destination: widget.destination),
       ),
     );
   }
@@ -332,9 +334,7 @@ class _ExplorationDetailSheetState
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.slateTextDark,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         content: Row(
           children: [
@@ -393,8 +393,8 @@ class _ExplorationDetailSheetState
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final availableHeight = constraints.maxHeight.isFinite &&
-                constraints.maxHeight > 0
+        final availableHeight =
+            constraints.maxHeight.isFinite && constraints.maxHeight > 0
             ? constraints.maxHeight
             : MediaQuery.sizeOf(context).height;
         _updateSnapConfig(availableHeight);
@@ -422,9 +422,7 @@ class _ExplorationDetailSheetState
         return Container(
           decoration: BoxDecoration(
             color: AppColors.cardWhite,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(24),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
                 color: AppColors.shadowMedium,
@@ -440,7 +438,8 @@ class _ExplorationDetailSheetState
                   ? widget.sheetController.size
                   : initialSnap;
               final isExpanded =
-                  currentSize > (_compactSnap + (_expandedSnap - _compactSnap) * 0.4);
+                  currentSize >
+                  (_compactSnap + (_expandedSnap - _compactSnap) * 0.4);
 
               return Column(
                 children: [
@@ -461,8 +460,7 @@ class _ExplorationDetailSheetState
                             closeTime,
                           ),
                   ),
-                  if (isExpanded)
-                    _buildStickyBottomBar(context, destination),
+                  if (isExpanded) _buildStickyBottomBar(context, destination),
                 ],
               );
             },
@@ -485,8 +483,9 @@ class _ExplorationDetailSheetState
     final ratingText =
         '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
     final mission = destination.mission;
-    final isCheckedIn =
-        ref.watch(isDestinationCheckedInProvider(destination.id));
+    final isCheckedIn = ref.watch(
+      isDestinationCheckedInProvider(destination.id),
+    );
     final checkInTime =
         ref.watch(checkedInDestinationsProvider)[destination.id] ?? '09:12';
 
@@ -518,12 +517,15 @@ class _ExplorationDetailSheetState
       ),
     );
 
-    final activeMissionState =
-        ref.watch(explorationActiveMissionViewModelProvider);
-    final isMissionCompleted = activeMissionState.isMissionCompleted &&
+    final activeMissionState = ref.watch(
+      explorationActiveMissionViewModelProvider,
+    );
+    final isMissionCompleted =
+        activeMissionState.isMissionCompleted &&
         (activeMissionState.destination?.id == destination.id ||
             destination.id == 'candi-borobudur');
-    final isResuming = activeMissionState.isPaused &&
+    final isResuming =
+        activeMissionState.isPaused &&
         activeMissionState.completedWaypointIds.isNotEmpty &&
         !isMissionCompleted &&
         activeMissionState.destination?.id == destination.id;
@@ -533,7 +535,8 @@ class _ExplorationDetailSheetState
     final bool isUserArrivedAtDifferentDestination =
         activeArrivedId != null && activeArrivedId != destination.id;
 
-    final bool isAtThisDestination = widget.isAtLocation &&
+    final bool isAtThisDestination =
+        widget.isAtLocation &&
         !isUserArrivedAtDifferentDestination &&
         destination.mission != null &&
         ((destination.distanceMeters ?? 999.0) <= 100.0);
@@ -551,13 +554,14 @@ class _ExplorationDetailSheetState
             children: [
               _buildSheetTopBar(bottomGap: 12),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.successGreenPastel,
                   borderRadius: BorderRadius.circular(14),
-                  border:
-                      Border.all(color: AppColors.successGreen, width: 1.5),
+                  border: Border.all(color: AppColors.successGreen, width: 1.5),
                 ),
                 child: Row(
                   children: [
@@ -618,14 +622,12 @@ class _ExplorationDetailSheetState
                     ref
                         .read(checkedInDestinationsProvider.notifier)
                         .checkIn(destination.id);
-                    final checkInTime = ref
-                            .read(checkedInDestinationsProvider)[destination.id] ??
+                    final checkInTime =
+                        ref.read(
+                          checkedInDestinationsProvider,
+                        )[destination.id] ??
                         '09:12';
-                    _showCheckInSuccessModal(
-                      context,
-                      destination,
-                      checkInTime,
-                    );
+                    _showCheckInSuccessModal(context, destination, checkInTime);
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
@@ -740,13 +742,14 @@ class _ExplorationDetailSheetState
             children: [
               _buildSheetTopBar(bottomGap: 12),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.successGreenPastel,
                   borderRadius: BorderRadius.circular(14),
-                  border:
-                      Border.all(color: AppColors.successGreen, width: 1.5),
+                  border: Border.all(color: AppColors.successGreen, width: 1.5),
                 ),
                 child: Row(
                   children: [
@@ -782,8 +785,7 @@ class _ExplorationDetailSheetState
                       decoration: BoxDecoration(
                         color: AppColors.rewardAmberPastel,
                         borderRadius: BorderRadius.circular(16),
-                        border:
-                            Border.all(color: AppColors.rewardAmberBorder),
+                        border: Border.all(color: AppColors.rewardAmberBorder),
                       ),
                       child: Text(
                         '+50 XP',
@@ -808,7 +810,8 @@ class _ExplorationDetailSheetState
                     if (isMissionCompleted) {
                       ref
                           .read(
-                              explorationActiveMissionViewModelProvider.notifier)
+                            explorationActiveMissionViewModelProvider.notifier,
+                          )
                           .restartMissionForReplay(destination);
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -842,8 +845,8 @@ class _ExplorationDetailSheetState
                         isMissionCompleted
                             ? 'Ulangi Misi'
                             : (isResuming
-                                ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
-                                : 'Mulai Misi'),
+                                  ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+                                  : 'Mulai Misi'),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -865,8 +868,9 @@ class _ExplorationDetailSheetState
                           color: AppColors.successGreenPastel,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color:
-                                AppColors.successGreen.withValues(alpha: 0.35),
+                            color: AppColors.successGreen.withValues(
+                              alpha: 0.35,
+                            ),
                           ),
                         ),
                         child: Row(
@@ -956,9 +960,7 @@ class _ExplorationDetailSheetState
                         if (destination.isVerified) ...[
                           const SizedBox(width: 6),
                           Container(
-                            key: const ValueKey(
-                              'detail-sheet-verified-badge',
-                            ),
+                            key: const ValueKey('detail-sheet-verified-badge'),
                             width: 18,
                             height: 18,
                             decoration: const BoxDecoration(
@@ -1072,10 +1074,7 @@ class _ExplorationDetailSheetState
                 backgroundColor: AppColors.pageBackground,
                 textColor: AppColors.slateTextMuted,
                 fontSize: 10,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
             ],
           ),
@@ -1085,6 +1084,7 @@ class _ExplorationDetailSheetState
               mission: mission,
               isAtLocation: false,
               isCompleted: isMissionCompleted,
+              compact: true,
             ),
             const SizedBox(height: 12),
           ],
@@ -1138,7 +1138,9 @@ class _ExplorationDetailSheetState
                             if (isMissionCompleted) {
                               ref
                                   .read(
-                                      explorationActiveMissionViewModelProvider.notifier)
+                                    explorationActiveMissionViewModelProvider
+                                        .notifier,
+                                  )
                                   .restartMissionForReplay(destination);
                             }
                             Navigator.of(context).push(
@@ -1164,8 +1166,8 @@ class _ExplorationDetailSheetState
                             isMissionCompleted
                                 ? Icons.refresh_rounded
                                 : (isResuming
-                                    ? Icons.play_arrow_rounded
-                                    : Icons.lock_rounded),
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.lock_rounded),
                             size: 15,
                             color: (isMissionCompleted || isResuming)
                                 ? AppColors.cardWhite
@@ -1176,8 +1178,8 @@ class _ExplorationDetailSheetState
                             isMissionCompleted
                                 ? 'Ulangi Misi'
                                 : (isResuming
-                                    ? 'Buka Misi Aktif'
-                                    : 'Mulai Misi'),
+                                      ? 'Buka Misi Aktif'
+                                      : 'Mulai Misi'),
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -1366,8 +1368,9 @@ class _ExplorationDetailSheetState
         ? 'Cagar Budaya'
         : destination.category.label;
     final mission = destination.mission;
-    final activeMissionState =
-        ref.watch(explorationActiveMissionViewModelProvider);
+    final activeMissionState = ref.watch(
+      explorationActiveMissionViewModelProvider,
+    );
     final isMissionCompleted = activeMissionState.isMissionCompleted;
 
     return SingleChildScrollView(
@@ -1501,7 +1504,8 @@ class _ExplorationDetailSheetState
             const SizedBox(height: 14),
             ExplorationMissionCard(
               mission: mission,
-              isAtLocation: widget.isAtLocation &&
+              isAtLocation:
+                  widget.isAtLocation &&
                   ref.watch(isDestinationCheckedInProvider(destination.id)),
               isCompleted: isMissionCompleted,
             ),
@@ -1769,9 +1773,7 @@ class _ExplorationDetailSheetState
               color: AppColors.durationPastel,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: CustomPaint(
-              painter: _MiniRoutePainter(),
-            ),
+            child: CustomPaint(painter: _MiniRoutePainter()),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1967,10 +1969,7 @@ class _ExplorationDetailSheetState
               backgroundColor: AppColors.streakOrangePastel,
               textColor: AppColors.streakOrangeText,
               fontSize: 10,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             ),
         ],
       ),
@@ -2106,18 +2105,23 @@ class _ExplorationDetailSheetState
     final bool isUserArrivedAtDifferentDestination =
         activeArrivedId != null && activeArrivedId != destination.id;
 
-    final bool isAtThisDestination = widget.isAtLocation &&
+    final bool isAtThisDestination =
+        widget.isAtLocation &&
         !isUserArrivedAtDifferentDestination &&
         mission != null &&
         ((destination.distanceMeters ?? 999.0) <= 100.0);
-    final isCheckedIn =
-        ref.watch(isDestinationCheckedInProvider(destination.id));
-    final activeMissionState =
-        ref.watch(explorationActiveMissionViewModelProvider);
-    final isMissionCompleted = activeMissionState.isMissionCompleted &&
+    final isCheckedIn = ref.watch(
+      isDestinationCheckedInProvider(destination.id),
+    );
+    final activeMissionState = ref.watch(
+      explorationActiveMissionViewModelProvider,
+    );
+    final isMissionCompleted =
+        activeMissionState.isMissionCompleted &&
         (activeMissionState.destination?.id == destination.id ||
             destination.id == 'candi-borobudur');
-    final isResuming = activeMissionState.isPaused &&
+    final isResuming =
+        activeMissionState.isPaused &&
         activeMissionState.completedWaypointIds.isNotEmpty &&
         !isMissionCompleted &&
         activeMissionState.destination?.id == destination.id;
@@ -2192,8 +2196,9 @@ class _ExplorationDetailSheetState
                             if (isMissionCompleted) {
                               ref
                                   .read(
-                                      explorationActiveMissionViewModelProvider
-                                          .notifier)
+                                    explorationActiveMissionViewModelProvider
+                                        .notifier,
+                                  )
                                   .restartMissionForReplay(destination);
                               Navigator.of(context).push(
                                 MaterialPageRoute(
@@ -2221,8 +2226,8 @@ class _ExplorationDetailSheetState
                             isMissionCompleted
                                 ? Icons.refresh_rounded
                                 : (isMissionUnlocked
-                                    ? Icons.play_arrow_rounded
-                                    : Icons.lock_rounded),
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.lock_rounded),
                             size: 16,
                             color: isMissionUnlocked
                                 ? AppColors.cardWhite
@@ -2234,8 +2239,8 @@ class _ExplorationDetailSheetState
                               isMissionCompleted
                                   ? 'Ulangi Misi'
                                   : (isResuming
-                                      ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
-                                      : 'Mulai Misi'),
+                                        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+                                        : 'Mulai Misi'),
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -2331,11 +2336,7 @@ class _MiniRoutePainter extends CustomPainter {
     );
 
     final endDot = Paint()..color = AppColors.badgeRed;
-    canvas.drawCircle(
-      Offset(size.width * 0.82, size.height * 0.35),
-      4,
-      endDot,
-    );
+    canvas.drawCircle(Offset(size.width * 0.82, size.height * 0.35), 4, endDot);
   }
 
   @override

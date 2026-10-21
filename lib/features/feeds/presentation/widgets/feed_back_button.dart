@@ -4,10 +4,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class FeedBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
-  const FeedBackButton({
-    super.key,
-    this.onPressed,
-  });
+  const FeedBackButton({super.key, this.onPressed});
 
   @override
   Widget build(BuildContext context) {

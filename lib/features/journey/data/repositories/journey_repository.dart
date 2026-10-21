@@ -9,7 +9,15 @@ abstract class JourneyRepository {
 }
 
 class MockJourneyRepository implements JourneyRepository {
-  static const List<double> _lastSevenDaysKm = [1.8, 0, 3.2, 2.4, 0.9, 2.1, 2.1];
+  static const List<double> _lastSevenDaysKm = [
+    1.8,
+    0,
+    3.2,
+    2.4,
+    0.9,
+    2.1,
+    2.1,
+  ];
   static const double _monthlyDistanceKm = 48.6;
   static const int _recordedCheckIns = 57;
   static const int _completedMissions = 24;

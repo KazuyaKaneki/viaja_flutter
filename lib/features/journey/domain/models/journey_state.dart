@@ -26,8 +26,7 @@ class JourneyState {
     required this.comparisons,
   });
 
-  double get weeklyDistanceKm =>
-      weekDays.fold(0.0, (sum, day) => sum + day.km);
+  double get weeklyDistanceKm => weekDays.fold(0.0, (sum, day) => sum + day.km);
 
   double get maxDayKm =>
       weekDays.fold(0.0, (max, day) => day.km > max ? day.km : max);

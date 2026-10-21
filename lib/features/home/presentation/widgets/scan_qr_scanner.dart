@@ -30,7 +30,8 @@ class ScanQrScannerConfig {
 typedef ScanQrScannerBuilder = Widget Function(ScanQrScannerConfig config);
 
 final scanQrScannerBuilderProvider = Provider<ScanQrScannerBuilder>(
-  (ref) => (config) => MobileScannerPreview(config: config),
+  (ref) =>
+      (config) => MobileScannerPreview(config: config),
 );
 
 bool get isLiveScannerSupported {
@@ -132,7 +133,9 @@ class _MobileScannerPreviewState extends State<MobileScannerPreview>
       return;
     }
     if (old.isPaused != _config.isPaused) {
-      unawaited(_config.isPaused ? _safe(controller.pause) : _safe(controller.start));
+      unawaited(
+        _config.isPaused ? _safe(controller.pause) : _safe(controller.start),
+      );
     }
     if (old.useFrontCamera != _config.useFrontCamera) {
       unawaited(_safe(controller.switchCamera));
@@ -152,8 +155,9 @@ class _MobileScannerPreviewState extends State<MobileScannerPreview>
     if (!mounted) return;
     await _safe(
       () => controller.start(
-        cameraDirection:
-            _config.useFrontCamera ? CameraFacing.front : CameraFacing.back,
+        cameraDirection: _config.useFrontCamera
+            ? CameraFacing.front
+            : CameraFacing.back,
       ),
     );
   }

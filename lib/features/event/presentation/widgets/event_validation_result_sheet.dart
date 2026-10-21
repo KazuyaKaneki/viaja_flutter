@@ -64,10 +64,7 @@ class EventValidationResultSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.eventSurfaceDark,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(
-          color: AppColors.eventCardBorder,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.eventCardBorder, width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -228,8 +225,10 @@ class EventValidationResultSheet extends StatelessWidget {
             ),
             if (isAllCollected)
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.infoCyanDark.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(8),
@@ -471,8 +470,9 @@ class EventValidationResultSheet extends StatelessWidget {
                       ? () => EventClueSheet.show(context, location!)
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        AppColors.infoCyanDark.withValues(alpha: 0.35),
+                    backgroundColor: AppColors.infoCyanDark.withValues(
+                      alpha: 0.35,
+                    ),
                     foregroundColor: AppColors.cyanVibrant,
                     disabledForegroundColor: AppColors.slateTextMuted,
                     disabledBackgroundColor: AppColors.eventCardDark,
@@ -580,8 +580,9 @@ class EventValidationResultSheet extends StatelessWidget {
                       ? () => EventClueSheet.show(context, location!)
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        AppColors.infoCyanDark.withValues(alpha: 0.35),
+                    backgroundColor: AppColors.infoCyanDark.withValues(
+                      alpha: 0.35,
+                    ),
                     foregroundColor: AppColors.cyanVibrant,
                     disabledForegroundColor: AppColors.slateTextMuted,
                     disabledBackgroundColor: AppColors.eventCardDark,

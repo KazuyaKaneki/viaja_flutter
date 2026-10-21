@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/features/event/presentation/views/event_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_expedition_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
@@ -93,19 +93,24 @@ void main() {
 
       viewModel.toggleFollowBack('user-nadia');
       expect(
-        container.read(notificationViewModelProvider).isFollowedBack('user-nadia'),
+        container
+            .read(notificationViewModelProvider)
+            .isFollowedBack('user-nadia'),
         isTrue,
       );
       viewModel.toggleFollowBack('user-nadia');
       expect(
-        container.read(notificationViewModelProvider).isFollowedBack('user-nadia'),
+        container
+            .read(notificationViewModelProvider)
+            .isFollowedBack('user-nadia'),
         isFalse,
       );
     });
   });
 
-  testWidgets('renders feeds-style groups and keeps original content',
-      (tester) async {
+  testWidgets('renders feeds-style groups and keeps original content', (
+    tester,
+  ) async {
     await pumpFromRoot(tester);
 
     expect(find.text('Notifikasi'), findsOneWidget);
@@ -143,8 +148,9 @@ void main() {
     expect(find.byType(NotificationView), findsOneWidget);
   });
 
-  testWidgets('destination notification sheet focuses exploration',
-      (tester) async {
+  testWidgets('destination notification sheet focuses exploration', (
+    tester,
+  ) async {
     final container = await pumpFromRoot(tester);
 
     await openSheet(tester, '5');
@@ -152,29 +158,33 @@ void main() {
     expect(find.text('Lihat di Eksplorasi'), findsOneWidget);
     await tapPrimary(tester);
 
-    expect(container.read(explorationFocusDestinationProvider),
-        DestinationCatalog.ranuKumboloId);
+    expect(
+      container.read(explorationFocusDestinationProvider),
+      DestinationCatalog.ranuKumboloId,
+    );
     expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
     expect(find.byType(NotificationView), findsNothing);
   });
 
-  testWidgets('nearby destination sheet uses notification info and marks read',
-      (tester) async {
-    final container = await pumpFromRoot(tester);
+  testWidgets(
+    'nearby destination sheet uses notification info and marks read',
+    (tester) async {
+      final container = await pumpFromRoot(tester);
 
-    await openSheet(tester, '1');
-    expect(container.read(notificationViewModelProvider).unreadCount, 2);
-    expect(find.text('Kawah Gunung Bromo'), findsOneWidget);
-    expect(find.text('5.2 km'), findsOneWidget);
-    expect(find.text('+120 XP'), findsOneWidget);
-    await tapPrimary(tester);
+      await openSheet(tester, '1');
+      expect(container.read(notificationViewModelProvider).unreadCount, 2);
+      expect(find.text('Kawah Gunung Bromo'), findsOneWidget);
+      expect(find.text('5.2 km'), findsOneWidget);
+      expect(find.text('+120 XP'), findsOneWidget);
+      await tapPrimary(tester);
 
-    expect(container.read(explorationFocusDestinationProvider), isNull);
-    expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
-    expect(find.byType(NotificationView), findsNothing);
-  });
+      expect(container.read(explorationFocusDestinationProvider), isNull);
+      expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
+      expect(find.byType(NotificationView), findsNothing);
+    },
+  );
 
-  testWidgets('event notification sheet opens EventView', (tester) async {
+  testWidgets('event notification sheet opens the event page', (tester) async {
     await pumpFromRoot(tester);
 
     await openSheet(tester, '2');
@@ -182,12 +192,13 @@ void main() {
     expect(find.text('Buka Event'), findsOneWidget);
     await tapPrimary(tester);
 
-    expect(find.byType(EventView), findsOneWidget);
+    expect(find.byType(EventExpeditionView), findsOneWidget);
     expect(find.byType(NotificationDetailSheet), findsNothing);
   });
 
-  testWidgets('follower notification sheet follows back and opens followers',
-      (tester) async {
+  testWidgets('follower notification sheet follows back and opens followers', (
+    tester,
+  ) async {
     final container = await pumpFromRoot(tester);
 
     await openSheet(tester, '3');
@@ -197,7 +208,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mengikuti'), findsOneWidget);
     expect(
-      container.read(notificationViewModelProvider).isFollowedBack('user-nadia'),
+      container
+          .read(notificationViewModelProvider)
+          .isFollowedBack('user-nadia'),
       isTrue,
     );
 

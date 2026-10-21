@@ -55,17 +55,11 @@ class ExplorationApiService {
     int perPage = 15,
     Map<String, dynamic>? additionalFilters,
   }) async {
-    final queryParams = <String, dynamic>{
-      'page': page,
-      'per_page': perPage,
-    };
+    final queryParams = <String, dynamic>{'page': page, 'per_page': perPage};
     if (additionalFilters != null && additionalFilters.isNotEmpty) {
       queryParams.addAll(additionalFilters);
     }
-    return _client.get(
-      ApiConstants.destinations,
-      queryParameters: queryParams,
-    );
+    return _client.get(ApiConstants.destinations, queryParameters: queryParams);
   }
 }
 

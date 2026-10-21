@@ -20,8 +20,8 @@ class HomeMissingPermissionView extends StatelessWidget {
 
   static final List<DestinationItem> _nationalDestinations =
       HomeRecommendationsWidget.catalogItems(
-    DestinationCatalog.nationalRecommendationIds,
-  );
+        DestinationCatalog.nationalRecommendationIds,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +30,7 @@ class HomeMissingPermissionView extends StatelessWidget {
         children: [
           const HomeHeaderWidget(),
           _buildWarningBanner(context),
-          HomeEventBannerWidget(
-            onAction: () => openEventView(context),
-          ),
+          HomeEventBannerWidget(onAction: () => openEventView(context)),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),

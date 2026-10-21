@@ -65,5 +65,5 @@ class UserProgressNotifier extends Notifier<UserProgress> {
 
 final userProgressProvider =
     NotifierProvider<UserProgressNotifier, UserProgress>(
-  UserProgressNotifier.new,
-);
+      UserProgressNotifier.new,
+    );

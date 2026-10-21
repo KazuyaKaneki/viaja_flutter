@@ -28,8 +28,8 @@ class ExplorationMapStyleNotifier extends Notifier<ExplorationMapStyle> {
 
 final explorationMapStyleProvider =
     NotifierProvider<ExplorationMapStyleNotifier, ExplorationMapStyle>(
-  ExplorationMapStyleNotifier.new,
-);
+      ExplorationMapStyleNotifier.new,
+    );
 
 final tileLayerBuilderProvider = Provider<TileLayerBuilder>((ref) {
   final style = ref.watch(explorationMapStyleProvider);
@@ -37,9 +37,9 @@ final tileLayerBuilderProvider = Provider<TileLayerBuilder>((ref) {
       ? explorationSatelliteTileUrl
       : explorationStandardTileUrl;
   return (context) => TileLayer(
-        key: ValueKey('exploration-tile-layer-${style.name}'),
-        urlTemplate: urlTemplate,
-        maxZoom: 18,
-        userAgentPackageName: 'com.example.viaja_app',
-      );
+    key: ValueKey('exploration-tile-layer-${style.name}'),
+    urlTemplate: urlTemplate,
+    maxZoom: 18,
+    userAgentPackageName: 'com.example.viaja_app',
+  );
 });

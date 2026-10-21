@@ -5,17 +5,16 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
-import 'package:viaja_app/features/search/presentation/views/filter_search_modal.dart';
-import 'package:viaja_app/features/search/presentation/views/search_main_view.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_discover_widgets.dart';
 
 class SearchEntryView extends ConsumerStatefulWidget {
-  final bool isFromHome;
-
-  const SearchEntryView({super.key, this.isFromHome = false});
+  const SearchEntryView({super.key});
 
   @override
   ConsumerState<SearchEntryView> createState() => _SearchEntryViewState();
@@ -24,17 +23,11 @@ class SearchEntryView extends ConsumerStatefulWidget {
 class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
   late final TextEditingController _controller;
 
-  static const _categoryIcons = {
-    'Gunung & Alam': Icons.landscape_outlined,
-    'Wisata Budaya': Icons.account_balance_outlined,
-    'Bahari & Pantai': Icons.waves_rounded,
-  };
-
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(
-      text: ref.read(searchViewModelProvider).query,
+      text: ref.read(explorationViewModelProvider).searchQuery,
     );
   }
 
@@ -46,33 +39,23 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
 
   void _submitSearch(String value) {
     final query = value.trim();
-    FocusScope.of(context).unfocus();
-    final viewModel = ref.read(searchViewModelProvider.notifier);
-    if (query.isEmpty) {
-      viewModel.setQuery('');
-    } else {
-      viewModel.submitSearch(query);
-    }
-    _openResults();
+    ref.read(searchViewModelProvider.notifier).recordSearch(query);
+    openExplorationResults(context, ref, query: query);
   }
 
-  void _openResults() {
-    if (widget.isFromHome) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(
-          builder: (context) => const SearchMainView(isStandalone: true),
-        ),
-      );
-    } else {
-      Navigator.of(context).pop();
-    }
+  Future<void> _openFilter() async {
+    final applied = await showExplorationFilter(context);
+    if (!applied || !mounted) return;
+    openExplorationResults(context, ref, query: _controller.text.trim());
   }
 
   void _openAllDestinations() {
-    FocusScope.of(context).unfocus();
-    _controller.clear();
-    ref.read(searchViewModelProvider.notifier).openAllDiscoverDestinations();
-    _openResults();
+    openExplorationResults(
+      context,
+      ref,
+      query: '',
+      tab: ExplorationTab.popular,
+    );
   }
 
   void _openDestination(Destination destination) {
@@ -103,12 +86,8 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
               autofocus: true,
               readOnly: false,
               onSubmitted: _submitSearch,
-              onChanged: viewModel.setQuery,
-              onClear: () {
-                _controller.clear();
-                viewModel.setQuery('');
-              },
-              onFilterTap: () => showSearchFilterModal(context, ref),
+              onClear: _controller.clear,
+              onFilterTap: _openFilter,
             ),
           ),
           Expanded(
@@ -141,34 +120,11 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
                     ),
                   ),
                 const SizedBox(height: 14),
-                const SearchSectionHeader(title: 'Kategori'),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    SearchCategoryPill(
-                      label: 'Semua',
-                      icon: Icons.apps_rounded,
-                      selected: state.discoverCategory == null,
-                      onTap: () => viewModel.setDiscoverCategory(null),
-                    ),
-                    ...SearchViewModel.discoverCategories.map(
-                      (category) => SearchCategoryPill(
-                        label: category,
-                        icon: _categoryIcons[category] ?? Icons.place_outlined,
-                        selected: state.discoverCategory == category,
-                        onTap: () => viewModel.setDiscoverCategory(category),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
                 const SearchSectionHeader(title: 'Sedang Tren'),
                 const SizedBox(height: 12),
                 if (trending.isEmpty)
                   const _EmptySectionCard(
-                    text: 'Belum ada destinasi di kategori ini.',
+                    text: 'Belum ada destinasi untuk ditampilkan.',
                   )
                 else
                   ...List.generate(trending.length, (index) {
@@ -191,7 +147,7 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
                 const SizedBox(height: 12),
                 if (popular.isEmpty)
                   const _EmptySectionCard(
-                    text: 'Belum ada destinasi di kategori ini.',
+                    text: 'Belum ada destinasi untuk ditampilkan.',
                   )
                 else
                   ...popular.map(

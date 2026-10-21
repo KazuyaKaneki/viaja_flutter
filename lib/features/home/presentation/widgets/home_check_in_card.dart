@@ -4,15 +4,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_parts.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 
 Future<void> startHomeCheckIn(BuildContext context, WidgetRef ref) async {
-  final checkedIn = await Navigator.of(context).push<bool>(
-    MaterialPageRoute(builder: (_) => const ScanQrView()),
-  );
+  final checkedIn = await Navigator.of(context)
+      .push<bool>(MaterialPageRoute(builder: (_) => const ScanQrView()));
   if (checkedIn != true || !context.mounted) return;
   ref.read(homeArrivalViewModelProvider.notifier).markCheckedIn();
 }
@@ -23,7 +23,18 @@ class HomeCheckInCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final arrival = ref.watch(homeArrivalViewModelProvider);
-    if (!arrival.isAtDestination) return const SizedBox.shrink();
+    if (!arrival.isAtDestination) {
+      return HomeNavigatingCard(
+        destinationName: arrival.destinationName,
+        distanceLabel: arrival.distanceLabel,
+        photoAsset: arrival.photoAsset,
+        travelLabel: arrival.travelLabel,
+        openUntilLabel: arrival.openUntilLabel,
+        xpReward: arrival.xpReward,
+        onNavigate: () =>
+            ref.read(homeViewModelProvider.notifier).setNavIndex(1),
+      );
+    }
     final nextStreak = ref.watch(
       streakViewModelProvider.select((s) => s.currentStreak + 1),
     );
@@ -45,11 +56,130 @@ class HomeCheckInCard extends ConsumerWidget {
   }
 }
 
+class HomeNavigatingCard extends StatelessWidget {
+  final String destinationName;
+  final String distanceLabel;
+  final String photoAsset;
+  final String travelLabel;
+  final String openUntilLabel;
+  final int xpReward;
+  final VoidCallback onNavigate;
+
+  const HomeNavigatingCard({
+    super.key,
+    required this.destinationName,
+    required this.distanceLabel,
+    required this.photoAsset,
+    required this.travelLabel,
+    required this.openUntilLabel,
+    required this.xpReward,
+    required this.onNavigate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const chipPadding = EdgeInsets.symmetric(horizontal: 6, vertical: 2);
+    return _CheckInShell(
+      key: const ValueKey('home-navigating-card'),
+      accent: AppColors.brandBlue,
+      child: Row(
+        children: [
+          _ArrivalThumb(asset: photoAsset, size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ViajaChip(
+                  label: 'Terdekat darimu',
+                  icon: Icons.near_me_rounded,
+                  backgroundColor: AppColors.brandBluePastel,
+                  textColor: AppColors.brandBlueDark,
+                  fontSize: 9,
+                  padding: chipPadding,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$destinationName hanya $distanceLabel darimu',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    ViajaChip(
+                      label: travelLabel,
+                      icon: Icons.directions_walk_rounded,
+                      backgroundColor: AppColors.slateDivider,
+                      textColor: AppColors.slateTextMuted,
+                      fontSize: 9,
+                      padding: chipPadding,
+                    ),
+                    ViajaChip(
+                      label: openUntilLabel,
+                      icon: Icons.access_time_rounded,
+                      backgroundColor: AppColors.slateDivider,
+                      textColor: AppColors.slateTextMuted,
+                      fontSize: 9,
+                      padding: chipPadding,
+                    ),
+                    ViajaChip(
+                      label: '+$xpReward XP',
+                      icon: Icons.flash_on_rounded,
+                      backgroundColor: AppColors.rewardAmberPastel,
+                      textColor: AppColors.rewardAmberText,
+                      fontSize: 9,
+                      padding: chipPadding,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('home-navigating-button'),
+            onPressed: onNavigate,
+            icon: const Icon(Icons.navigation_rounded, size: 14),
+            label: Text(
+              'Navigasi',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.brandBlueDark,
+              backgroundColor: AppColors.brandBluePastel,
+              side: const BorderSide(color: AppColors.brandBlue),
+              minimumSize: const Size(0, 34),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              tapTargetSize: MaterialTapTargetSize.padded,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CheckInShell extends StatelessWidget {
   final Color accent;
   final Widget child;
 
-  const _CheckInShell({required this.accent, required this.child});
+  const _CheckInShell({super.key, required this.accent, required this.child});
 
   @override
   Widget build(BuildContext context) {

@@ -15,7 +15,8 @@ class HaversineDistanceCalculator {
     final lat1Rad = _toRadians(lat1);
     final lat2Rad = _toRadians(lat2);
 
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(lat1Rad) *
             math.cos(lat2Rad) *
             math.sin(dLon / 2) *

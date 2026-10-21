@@ -100,7 +100,10 @@ class PhotoDetailSheet extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(999),
@@ -143,7 +146,8 @@ class PhotoDetailSheet extends StatelessWidget {
                                 ),
                                 actions: [
                                   TextButton(
-                                    onPressed: () => Navigator.of(ctx).pop(false),
+                                    onPressed: () =>
+                                        Navigator.of(ctx).pop(false),
                                     child: Text(
                                       'Batal',
                                       style: GoogleFonts.poppins(
@@ -153,7 +157,8 @@ class PhotoDetailSheet extends StatelessWidget {
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () => Navigator.of(ctx).pop(true),
+                                    onPressed: () =>
+                                        Navigator.of(ctx).pop(true),
                                     child: Text(
                                       'Hapus',
                                       style: GoogleFonts.poppins(
@@ -170,7 +175,9 @@ class PhotoDetailSheet extends StatelessWidget {
                               Navigator.of(context).pop();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Foto "${photo.title}" berhasil dihapus.'),
+                                  content: Text(
+                                    'Foto "${photo.title}" berhasil dihapus.',
+                                  ),
                                   duration: const Duration(seconds: 2),
                                 ),
                               );
@@ -249,7 +256,10 @@ class PhotoDetailSheet extends StatelessWidget {
                     onTap: onLikeToggle,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: photo.isLikedByUser
                             ? AppColors.socialPinkPastel
@@ -265,9 +275,13 @@ class PhotoDetailSheet extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            photo.isLikedByUser ? Icons.favorite : Icons.favorite_border_rounded,
+                            photo.isLikedByUser
+                                ? Icons.favorite
+                                : Icons.favorite_border_rounded,
                             size: 18,
-                            color: photo.isLikedByUser ? AppColors.badgeRed : AppColors.slateTextMuted,
+                            color: photo.isLikedByUser
+                                ? AppColors.badgeRed
+                                : AppColors.slateTextMuted,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -275,7 +289,9 @@ class PhotoDetailSheet extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: photo.isLikedByUser ? AppColors.badgeRed : AppColors.slateTextDark,
+                              color: photo.isLikedByUser
+                                  ? AppColors.badgeRed
+                                  : AppColors.slateTextDark,
                             ),
                           ),
                         ],

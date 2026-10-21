@@ -23,7 +23,8 @@ class ExplorationSheetCardNear extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final distanceText = HaversineDistanceCalculator.formatDistance(
-        destination.distanceMeters ?? 0.0);
+      destination.distanceMeters ?? 0.0,
+    );
     final ratingText =
         '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
     final xpText = '+${destination.xpReward} XP';
@@ -42,10 +43,7 @@ class ExplorationSheetCardNear extends StatelessWidget {
           borderRadius: BorderRadius.circular(
             ExplorationSheetCardDimensions.cardRadius,
           ),
-          border: Border.all(
-            color: AppColors.slateBorder,
-            width: 1,
-          ),
+          border: Border.all(color: AppColors.slateBorder, width: 1),
           boxShadow: [
             BoxShadow(
               color: AppColors.shadowLight,

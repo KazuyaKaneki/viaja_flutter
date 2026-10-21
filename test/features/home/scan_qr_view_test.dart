@@ -72,24 +72,34 @@ void main() {
       viewModel.onCodeDetected('VIAJA-PRAMBANAN');
       expect(container.read(scanQrViewModelProvider).isScanningPaused, true);
       viewModel.onCodeDetected('POS999');
-      expect(container.read(scanQrViewModelProvider).detectedCode,
-          'VIAJA-PRAMBANAN');
+      expect(
+        container.read(scanQrViewModelProvider).detectedCode,
+        'VIAJA-PRAMBANAN',
+      );
 
       final result = viewModel.verifyDetectedCode();
       expect(result?.isValid, true);
-      expect(container.read(scanQrViewModelProvider).status,
-          ScanQrStatus.success);
-      expect(container.read(userProgressProvider).weeklyXp,
-          startXp + scanQrXpReward);
+      expect(
+        container.read(scanQrViewModelProvider).status,
+        ScanQrStatus.success,
+      );
+      expect(
+        container.read(userProgressProvider).weeklyXp,
+        startXp + scanQrXpReward,
+      );
 
       viewModel.rescan();
       viewModel.onCodeDetected('VIAJA-PRAMBANAN');
       final again = viewModel.verifyDetectedCode();
       expect(again?.isValid, false);
-      expect(container.read(scanQrViewModelProvider).errorMessage,
-          'Kode ini sudah diklaim');
-      expect(container.read(userProgressProvider).weeklyXp,
-          startXp + scanQrXpReward);
+      expect(
+        container.read(scanQrViewModelProvider).errorMessage,
+        'Kode ini sudah diklaim',
+      );
+      expect(
+        container.read(userProgressProvider).weeklyXp,
+        startXp + scanQrXpReward,
+      );
     });
 
     test('manual code validation follows the 4-6 character rule', () {
@@ -99,10 +109,14 @@ void main() {
       addTearDown(sub.close);
       final viewModel = container.read(scanQrViewModelProvider.notifier);
 
-      expect(viewModel.validateManualCode('AB'),
-          'Masukkan minimal 4 - 6 digit kode');
-      expect(viewModel.validateManualCode('AB-1'),
-          'Kode hanya boleh berisi huruf dan angka');
+      expect(
+        viewModel.validateManualCode('AB'),
+        'Masukkan minimal 4 - 6 digit kode',
+      );
+      expect(
+        viewModel.validateManualCode('AB-1'),
+        'Kode hanya boleh berisi huruf dan angka',
+      );
       expect(viewModel.validateManualCode('POS150'), isNull);
     });
   });
@@ -122,8 +136,9 @@ void main() {
     expect(find.byIcon(Icons.flip_camera_ios_rounded), findsOneWidget);
   });
 
-  testWidgets('flash toggle switches icon when camera is ready',
-      (tester) async {
+  testWidgets('flash toggle switches icon when camera is ready', (
+    tester,
+  ) async {
     final scanner = FakeScanQrScanner();
     await pumpScanQr(tester, scanner);
 
@@ -151,12 +166,15 @@ void main() {
     expect(find.text('Check-in Pos Berhasil!'), findsOneWidget);
     expect(find.text('QR Plakat Candi Borobudur'), findsOneWidget);
     expect(find.text('+150 XP'), findsWidgets);
-    expect(container.read(userProgressProvider).weeklyXp,
-        startXp + scanQrXpReward);
+    expect(
+      container.read(userProgressProvider).weeklyXp,
+      startXp + scanQrXpReward,
+    );
   });
 
-  testWidgets('invalid QR shows invalid status and allows rescanning',
-      (tester) async {
+  testWidgets('invalid QR shows invalid status and allows rescanning', (
+    tester,
+  ) async {
     final scanner = FakeScanQrScanner();
     final container = await pumpScanQr(tester, scanner);
     final startXp = container.read(userProgressProvider).weeklyXp;
@@ -177,8 +195,7 @@ void main() {
     expect(scanner.config!.isPaused, false);
   });
 
-  testWidgets('manual code flow validates input and checks in',
-      (tester) async {
+  testWidgets('manual code flow validates input and checks in', (tester) async {
     final container = await pumpScanQr(tester, FakeScanQrScanner());
     final startXp = container.read(userProgressProvider).weeklyXp;
 
@@ -197,14 +214,18 @@ void main() {
 
     expect(find.text('Check-in Pos Berhasil!'), findsOneWidget);
     expect(find.text('Kode Pos: POS123'), findsOneWidget);
-    expect(container.read(userProgressProvider).weeklyXp,
-        startXp + scanQrXpReward);
+    expect(
+      container.read(userProgressProvider).weeklyXp,
+      startXp + scanQrXpReward,
+    );
   });
 
-  testWidgets('permission denied shows fallback with retry and manual code',
-      (tester) async {
-    final scanner =
-        FakeScanQrScanner(initialStatus: ScanCameraStatus.permissionDenied);
+  testWidgets('permission denied shows fallback with retry and manual code', (
+    tester,
+  ) async {
+    final scanner = FakeScanQrScanner(
+      initialStatus: ScanCameraStatus.permissionDenied,
+    );
     await pumpScanQr(tester, scanner);
 
     expect(find.text('Izin kamera ditolak'), findsOneWidget);
@@ -248,5 +269,4 @@ void main() {
     expect(find.text('Kode terdeteksi'), findsOneWidget);
     expect(find.text('VIAJA-RELIEF01'), findsOneWidget);
   });
-
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
@@ -24,9 +25,7 @@ class MockHttpClient extends http.BaseClient {
 
 void main() {
   group('ExplorationApiService Tests', () {
-    test(
-        'getCurrentWaypoint successfully calls GET /api/missions/{mission}/steps/current and parses response',
-        () async {
+    test('getCurrentWaypoint successfully calls GET /api/missions/{mission}/steps/current and parses response', () async {
       final mockClient = MockHttpClient((request) async {
         expect(request.method, equals('GET'));
         expect(
@@ -100,7 +99,9 @@ void main() {
       expect(result.currentStep?.geofence?.targetLongitude, equals(110.205500));
       expect(result.currentStep?.geofence?.radiusMeters, equals(50.0));
 
-      final domainTask = result.toDomainTask(missionId: 'mgl-borobudur-challenge');
+      final domainTask = result.toDomainTask(
+        missionId: 'mgl-borobudur-challenge',
+      );
       expect(domainTask.number, equals(1));
       expect(domainTask.title, equals('Gerbang Utama'));
       expect(domainTask.xpReward, equals(240));
@@ -109,9 +110,7 @@ void main() {
       expect(domainTask.isLastWaypoint, isFalse);
     });
 
-    test(
-        'verifyWaypoint successfully calls POST /api/missions/{mission}/steps/verify with correct payload and parses response',
-        () async {
+    test('verifyWaypoint successfully calls POST /api/missions/{mission}/steps/verify with correct payload and parses response', () async {
       final mockClient = MockHttpClient((request) async {
         expect(request.method, equals('POST'));
         expect(
@@ -120,7 +119,8 @@ void main() {
         );
         expect(request.headers['Content-Type'], contains('application/json'));
 
-        final body = jsonDecode((request as http.Request).body) as Map<String, dynamic>;
+        final body =
+            jsonDecode((request as http.Request).body) as Map<String, dynamic>;
         expect(body['user_id'], equals(1));
         expect(body['step_id'], equals(101));
         expect(body['qr_payload_hash'], equals('hash_borobudur_01'));
@@ -137,10 +137,7 @@ void main() {
             'xp_earned': 240,
             'is_mission_completed': false,
             'badge_unlocked': null,
-            'next_step': {
-              'step_number': 2,
-              'title': 'Relief Barat',
-            },
+            'next_step': {'step_number': 2, 'title': 'Relief Barat'},
           },
         });
 
@@ -172,18 +169,15 @@ void main() {
       expect(result.isMissionCompleted, isFalse);
     });
 
-    test(
-        'verifyWaypoint handles HTTP 422 geofence radius mismatch and throws ApiException with descriptive message',
-        () async {
+    test('verifyWaypoint handles HTTP 422 geofence radius mismatch and throws ApiException with descriptive message', () async {
       final mockClient = MockHttpClient((request) async {
         final errorBody = jsonEncode({
-          'message':
-              'Anda berada di luar radius geofence waypoint (jarak saat ini: 185m, batas maksimal: 50m).',
+          'message': 'Anda berada di luar radius geofence waypoint (jarak saat ini: 185m, batas maksimal: 50m).',
           'errors': {
             'location': [
-              'Koordinat pengguna berada di luar radius validasi geofence.'
-            ]
-          }
+              'Koordinat pengguna berada di luar radius validasi geofence.',
+            ],
+          },
         });
 
         return http.Response(
@@ -217,48 +211,44 @@ void main() {
       );
     });
 
-    test('getDestinations calls GET /api/destinations with pagination params',
-        () async {
-      final mockClient = MockHttpClient((request) async {
-        expect(request.method, equals('GET'));
-        expect(request.url.path, equals('/api/destinations'));
-        expect(request.url.queryParameters['page'], equals('2'));
-        expect(request.url.queryParameters['per_page'], equals('10'));
+    test(
+      'getDestinations calls GET /api/destinations with pagination params',
+      () async {
+        final mockClient = MockHttpClient((request) async {
+          expect(request.method, equals('GET'));
+          expect(request.url.path, equals('/api/destinations'));
+          expect(request.url.queryParameters['page'], equals('2'));
+          expect(request.url.queryParameters['per_page'], equals('10'));
 
-        final responseBody = jsonEncode({
-          'data': [
-            {'id': 1, 'name': 'Candi Borobudur'},
-            {'id': 2, 'name': 'Candi Pawon'},
-          ],
-          'meta': {
-            'current_page': 2,
-            'per_page': 10,
-            'total': 25,
-          }
+          final responseBody = jsonEncode({
+            'data': [
+              {'id': 1, 'name': 'Candi Borobudur'},
+              {'id': 2, 'name': 'Candi Pawon'},
+            ],
+            'meta': {'current_page': 2, 'per_page': 10, 'total': 25},
+          });
+
+          return http.Response(
+            responseBody,
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         });
 
-        return http.Response(
-          responseBody,
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
+        final apiClient = ApiClient(client: mockClient);
+        final apiService = ExplorationApiService(apiClient);
 
-      final apiClient = ApiClient(client: mockClient);
-      final apiService = ExplorationApiService(apiClient);
-
-      final response = await apiService.getDestinations(page: 2, perPage: 10);
-      expect(response, isA<Map<String, dynamic>>());
-      final map = response as Map<String, dynamic>;
-      expect(map['data'], isA<List>());
-      expect((map['data'] as List).length, equals(2));
-    });
+        final response = await apiService.getDestinations(page: 2, perPage: 10);
+        expect(response, isA<Map<String, dynamic>>());
+        final map = response as Map<String, dynamic>;
+        expect(map['data'], isA<List>());
+        expect((map['data'] as List).length, equals(2));
+      },
+    );
   });
 
   group('ExplorationRemoteRepository Tests', () {
-    test(
-        'ExplorationRemoteRepository delegates remote calls and fallback queries correctly',
-        () async {
+    test('ExplorationRemoteRepository delegates remote calls and fallback queries correctly', () async {
       final mockClient = MockHttpClient((request) async {
         final responseBody = jsonEncode({
           'success': true,
@@ -270,7 +260,7 @@ void main() {
             'xp_earned': 100,
             'is_mission_completed': true,
             'badge_unlocked': 'Penakluk Borobudur',
-          }
+          },
         });
 
         return http.Response(
@@ -301,7 +291,9 @@ void main() {
       expect(destinations.length, equals(8));
       expect(destinations.first.name, equals('Candi Borobudur'));
 
-      final waypoints = repository.getMissionWaypoints('mgl-borobudur-challenge');
+      final waypoints = repository.getMissionWaypoints(
+        'mgl-borobudur-challenge',
+      );
       expect(waypoints.length, equals(5));
       expect(waypoints.first.title, equals('Gerbang Utama'));
     });

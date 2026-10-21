@@ -6,10 +6,12 @@ import 'package:viaja_app/features/search/data/repositories/search_repository.da
 
 void main() {
   test('Search dan Eksplorasi menampilkan fakta Candi Borobudur yang sama', () {
-    final search = SearchRepository()
-        .findDestination(DestinationCatalog.candiBorobudurId);
-    final exploration = const ExplorationRepositoryImpl()
-        .getDestinationById(DestinationCatalog.candiBorobudurId);
+    final search = SearchRepository().findDestination(
+      DestinationCatalog.candiBorobudurId,
+    );
+    final exploration = const ExplorationRepositoryImpl().getDestinationById(
+      DestinationCatalog.candiBorobudurId,
+    );
 
     expect(search, isNotNull);
     expect(exploration, isNotNull);

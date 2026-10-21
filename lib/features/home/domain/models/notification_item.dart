@@ -1,17 +1,6 @@
-enum NotificationCategory {
-  semua,
-  destinasiEvent,
-  sosialMedia,
-  misiXp,
-}
+enum NotificationCategory { semua, destinasiEvent, sosialMedia, misiXp }
 
-enum NotificationKind {
-  general,
-  destination,
-  event,
-  follower,
-  mission,
-}
+enum NotificationKind { general, destination, event, follower, mission }
 
 class NotificationItem {
   final String id;

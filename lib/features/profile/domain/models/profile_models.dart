@@ -1,42 +1,18 @@
-enum BadgeCategory {
-  all,
-  rareAndEvent,
-  unesco,
-  volcanic,
-  marine,
-  regional,
-}
+enum BadgeCategory { all, rareAndEvent, unesco, volcanic, marine, regional }
 
-enum BadgeDifficulty {
-  easy,
-  medium,
-  hard,
-}
+enum BadgeDifficulty { easy, medium, hard }
 
-enum GalleryLayoutMode {
-  twoColumn,
-  masonry,
-}
+enum GalleryLayoutMode { twoColumn, masonry }
 
-enum PasswordStrength {
-  weak,
-  medium,
-  strong,
-}
+enum PasswordStrength { weak, medium, strong }
 
-enum FollowTab {
-  followers,
-  following,
-}
+enum FollowTab { followers, following }
 
 class BadgeRequirementItem {
   final String title;
   final bool isCompleted;
 
-  const BadgeRequirementItem({
-    required this.title,
-    this.isCompleted = true,
-  });
+  const BadgeRequirementItem({required this.title, this.isCompleted = true});
 }
 
 class UserProfile {
@@ -67,8 +43,7 @@ class UserProfile {
     this.id = 'arkansas-pp',
     this.name = 'ArkansasPP',
     this.username = 'arkangaming123',
-    this.bio =
-        'Menyusuri jalur pendakian Nusantara, berbagi cerita, dan melangkah tanpa batas bersama #ViajaExpedition.',
+    this.bio = 'Menyusuri jalur pendakian Nusantara, berbagi cerita, dan melangkah tanpa batas bersama #ViajaExpedition.',
     this.email = 'Arkanepepgaming@gmail.com',
     this.phone = '+62 812 3456 6666',
     this.domicile = 'Kota Semarang',
@@ -133,8 +108,7 @@ class UserProfile {
       followingCount: followingCount ?? this.followingCount,
       distanceKm: distanceKm ?? this.distanceKm,
       photosCount: photosCount ?? this.photosCount,
-      activeExpeditionName:
-          activeExpeditionName ?? this.activeExpeditionName,
+      activeExpeditionName: activeExpeditionName ?? this.activeExpeditionName,
       activeExpeditionKm: activeExpeditionKm ?? this.activeExpeditionKm,
       isContributor: isContributor ?? this.isContributor,
     );

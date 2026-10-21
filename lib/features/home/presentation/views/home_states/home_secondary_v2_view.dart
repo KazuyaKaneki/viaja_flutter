@@ -26,8 +26,8 @@ class HomeSecondaryV2View extends ConsumerWidget {
 
   static final List<DestinationItem> _destinations =
       HomeRecommendationsWidget.catalogItems(
-    DestinationCatalog.nearbyRecommendationIds,
-  );
+        DestinationCatalog.nearbyRecommendationIds,
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,7 +92,9 @@ class HomeSecondaryV2View extends ConsumerWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.cardWhite.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
@@ -100,11 +102,16 @@ class HomeSecondaryV2View extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.check_circle_rounded,
-                              size: 12, color: AppColors.cardWhite),
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            size: 12,
+                            color: AppColors.cardWhite,
+                          ),
                           const SizedBox(width: 4),
                           Text(
-                            arrival.isCheckedIn ? 'Sudah check-in' : 'Di lokasi',
+                            arrival.isCheckedIn
+                                ? 'Sudah check-in'
+                                : 'Di lokasi',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -161,7 +168,9 @@ class HomeSecondaryV2View extends ConsumerWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.cardWhite,
                 foregroundColor: AppColors.successGreenDark,
-                disabledBackgroundColor: AppColors.cardWhite.withValues(alpha: 0.2),
+                disabledBackgroundColor: AppColors.cardWhite.withValues(
+                  alpha: 0.2,
+                ),
                 disabledForegroundColor: AppColors.cardWhite,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -228,10 +237,7 @@ class HomeSecondaryV2View extends ConsumerWidget {
             onTap: () => openEventView(context),
             borderRadius: BorderRadius.circular(8),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: 48,
-                minWidth: 48,
-              ),
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
               child: Align(
                 alignment: Alignment.centerRight,
                 child: Text(

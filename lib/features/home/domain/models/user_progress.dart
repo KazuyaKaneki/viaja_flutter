@@ -51,7 +51,8 @@ class UserProgress {
   String get formattedNextLevelXp => formatNumber(nextLevelXp);
   String get formattedWeeklyXp => formatNumber(weeklyXp);
   String get formattedXpToNextTier => formatNumber(xpToNextTier);
-  String get formattedXpSummary => '$formattedCurrentXp/$formattedNextLevelXp XP';
+  String get formattedXpSummary =>
+      '$formattedCurrentXp/$formattedNextLevelXp XP';
 
   UserProgress copyWith({
     int? currentXp,

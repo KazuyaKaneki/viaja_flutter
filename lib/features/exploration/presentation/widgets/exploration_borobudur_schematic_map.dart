@@ -55,10 +55,7 @@ class _ExplorationBorobudurSchematicMapState
         widget.currentWaypointIndex >= 0 &&
         widget.currentWaypointIndex < widget.waypoints.length) {
       final activeWp = widget.waypoints[widget.currentWaypointIndex];
-      _mapController.move(
-        LatLng(activeWp.latitude, activeWp.longitude),
-        16.8,
-      );
+      _mapController.move(LatLng(activeWp.latitude, activeWp.longitude), 16.8);
     } else {
       _mapController.move(_borobudurCenter, 16.8);
     }
@@ -78,13 +75,15 @@ class _ExplorationBorobudurSchematicMapState
         widget.waypoints[i + 1].latitude,
         widget.waypoints[i + 1].longitude,
       );
-      final bool isP1Done =
-          widget.completedWaypointIds.contains(widget.waypoints[i].id);
-      final bool isP2Done =
-          widget.completedWaypointIds.contains(widget.waypoints[i + 1].id);
+      final bool isP1Done = widget.completedWaypointIds.contains(
+        widget.waypoints[i].id,
+      );
+      final bool isP2Done = widget.completedWaypointIds.contains(
+        widget.waypoints[i + 1].id,
+      );
       final bool isCurrentLeading =
           (isP1Done && (widget.currentWaypointIndex == i + 1)) ||
-              (i == 0 && widget.currentWaypointIndex == 0);
+          (i == 0 && widget.currentWaypointIndex == 0);
 
       if (isP1Done && isP2Done) {
         polylines.add(
@@ -191,54 +190,51 @@ class _ExplorationBorobudurSchematicMapState
                         ),
                       )
                     : isActive
-                        ? Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: AppColors.missionPurple,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.cardWhite,
-                                width: 2,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: AppColors.shadowMedium,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.flag_rounded,
-                              color: AppColors.cardWhite,
-                              size: 18,
-                            ),
-                          )
-                        : Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: AppColors.slateDivider,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.cardWhite,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.lock_outline_rounded,
-                              color: AppColors.slateTextMuted,
-                              size: 14,
-                            ),
+                    ? Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: AppColors.missionPurple,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.cardWhite,
+                            width: 2,
                           ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.shadowMedium,
+                              blurRadius: 6,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.flag_rounded,
+                          color: AppColors.cardWhite,
+                          size: 18,
+                        ),
+                      )
+                    : Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: AppColors.slateDivider,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.cardWhite,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.lock_outline_rounded,
+                          color: AppColors.slateTextMuted,
+                          size: 14,
+                        ),
+                      ),
               ),
               const SizedBox(height: 2),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 5,
-                  vertical: 1,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
                   color: AppColors.cardWhite.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(4),
@@ -252,8 +248,8 @@ class _ExplorationBorobudurSchematicMapState
                     color: isActive
                         ? AppColors.missionPurpleText
                         : isCompleted
-                            ? AppColors.successGreenText
-                            : AppColors.slateTextMuted,
+                        ? AppColors.successGreenText
+                        : AppColors.slateTextMuted,
                   ),
                 ),
               ),
@@ -295,10 +291,7 @@ class _ExplorationBorobudurSchematicMapState
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.cardWhite,
                   borderRadius: BorderRadius.circular(16),
@@ -336,10 +329,7 @@ class _ExplorationBorobudurSchematicMapState
               ),
               const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 2,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.cardWhite.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(4),
@@ -440,11 +430,7 @@ class _ExplorationBorobudurSchematicMapState
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Icon(
-            icon,
-            size: 20,
-            color: AppColors.slateTextDark,
-          ),
+          child: Icon(icon, size: 20, color: AppColors.slateTextDark),
         ),
       ),
     );

@@ -72,8 +72,9 @@ class ScanQrState {
       useFrontCamera: useFrontCamera ?? this.useFrontCamera,
       cameraRetryToken: cameraRetryToken ?? this.cameraRetryToken,
       detectedCode: detectedCode != null ? detectedCode() : this.detectedCode,
-      successPosName:
-          successPosName != null ? successPosName() : this.successPosName,
+      successPosName: successPosName != null
+          ? successPosName()
+          : this.successPosName,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
       claimedCodes: claimedCodes ?? this.claimedCodes,
     );
@@ -184,7 +185,8 @@ class ScanQrViewModel extends Notifier<ScanQrState> {
         state = state.copyWith(
           status: ScanQrStatus.invalid,
           detectedCode: () => null,
-          errorMessage: () => 'Pindai dari galeri belum didukung di perangkat ini',
+          errorMessage: () =>
+              'Pindai dari galeri belum didukung di perangkat ini',
         );
     }
   }
@@ -235,5 +237,5 @@ class ScanQrViewModel extends Notifier<ScanQrState> {
 
 final scanQrViewModelProvider =
     NotifierProvider.autoDispose<ScanQrViewModel, ScanQrState>(
-  ScanQrViewModel.new,
-);
+      ScanQrViewModel.new,
+    );

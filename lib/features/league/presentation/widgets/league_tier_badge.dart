@@ -448,16 +448,15 @@ class LeagueTierGlyphs {
     );
     g.fill(Path()..addRRect(g.rrect(24, 26, 76, 92, 13)), p.ink);
     g.fill(
-      Path()
-        ..addRRect(
-          RRect.fromRectAndCorners(
-            g.rect(24, 26, 76, 50),
-            topLeft: Radius.circular(g.s(13)),
-            topRight: Radius.circular(g.s(13)),
-            bottomLeft: Radius.circular(g.s(4)),
-            bottomRight: Radius.circular(g.s(4)),
-          ),
+      Path()..addRRect(
+        RRect.fromRectAndCorners(
+          g.rect(24, 26, 76, 50),
+          topLeft: Radius.circular(g.s(13)),
+          topRight: Radius.circular(g.s(13)),
+          bottomLeft: Radius.circular(g.s(4)),
+          bottomRight: Radius.circular(g.s(4)),
         ),
+      ),
       p.accent,
     );
     g.fill(Path()..addRRect(g.rrect(44, 44, 56, 56, 2.5)), p.paper);
@@ -490,11 +489,7 @@ class LeagueTierGlyphs {
       if (i.isEven) continue;
       final angle = i * math.pi / 4;
       final dir = Offset(math.cos(angle), math.sin(angle));
-      g.canvas.drawLine(
-        center + dir * g.s(30),
-        center + dir * g.s(35),
-        tick,
-      );
+      g.canvas.drawLine(center + dir * g.s(30), center + dir * g.s(35), tick);
     }
     g.fill(
       Path()
@@ -672,12 +667,9 @@ class LeagueTierGlyphs {
     g.canvas.rotate(tilt);
     LeagueTierBadgePainter.drawDashedPath(
       g.canvas,
-      Path()
-        ..addOval(Rect.fromCenter(
-          center: Offset.zero,
-          width: rx * 2,
-          height: ry * 2,
-        )),
+      Path()..addOval(
+        Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2),
+      ),
       Paint()
         ..color = p.ink
         ..style = PaintingStyle.stroke

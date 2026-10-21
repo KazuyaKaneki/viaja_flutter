@@ -12,7 +12,9 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_empty_filter_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_gps_disabled_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_list_card.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_other_region_results.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/features/search/domain/models/destination.dart';
 
 class ExplorationListView extends ConsumerWidget {
   final double headerHeight;
@@ -157,9 +159,7 @@ class ExplorationListView extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isActive
-              ? AppColors.brandBluePastel
-              : AppColors.cardWhite,
+          color: isActive ? AppColors.brandBluePastel : AppColors.cardWhite,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
@@ -199,6 +199,10 @@ class ExplorationListView extends ConsumerWidget {
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final favorites = ref.watch(explorationFavoritesProvider);
     final destinations = state.destinations;
+    final query = state.searchQuery;
+    final otherRegion = query.isEmpty
+        ? const <Destination>[]
+        : ref.watch(explorationOtherRegionResultsProvider(query));
 
     return Container(
       color: AppColors.pageBackground,
@@ -219,7 +223,9 @@ class ExplorationListView extends ConsumerWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                'Destinasi di sekitar',
+                                query.isEmpty
+                                    ? 'Destinasi di sekitar'
+                                    : 'Hasil "$query"',
                                 style: GoogleFonts.poppins(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -338,28 +344,34 @@ class ExplorationListView extends ConsumerWidget {
                         _buildSubFilterChip(
                           label: 'Favorit',
                           icon: Icons.favorite_rounded,
-                          isActive: state.subFilters
-                              .contains(ExplorationSubFilter.favorite),
+                          isActive: state.subFilters.contains(
+                            ExplorationSubFilter.favorite,
+                          ),
                           onTap: () => viewModel.toggleSubFilter(
-                              ExplorationSubFilter.favorite),
+                            ExplorationSubFilter.favorite,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         _buildSubFilterChip(
                           label: 'Sudah Dikunjungi',
                           icon: Icons.check_circle_rounded,
-                          isActive: state.subFilters
-                              .contains(ExplorationSubFilter.visited),
+                          isActive: state.subFilters.contains(
+                            ExplorationSubFilter.visited,
+                          ),
                           onTap: () => viewModel.toggleSubFilter(
-                              ExplorationSubFilter.visited),
+                            ExplorationSubFilter.visited,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         _buildSubFilterChip(
                           label: 'Hidden Gems',
                           icon: Icons.auto_awesome_rounded,
-                          isActive: state.subFilters
-                              .contains(ExplorationSubFilter.hiddenGems),
+                          isActive: state.subFilters.contains(
+                            ExplorationSubFilter.hiddenGems,
+                          ),
                           onTap: () => viewModel.toggleSubFilter(
-                              ExplorationSubFilter.hiddenGems),
+                            ExplorationSubFilter.hiddenGems,
+                          ),
                         ),
                       ],
                     ),
@@ -392,7 +404,20 @@ class ExplorationListView extends ConsumerWidget {
                     ),
                   )
                 else if (destinations.isEmpty)
-                  if (state.subFilters.isNotEmpty)
+                  if (otherRegion.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                      child: Text(
+                        'Tidak ada hasil di sekitar wilayah ini.',
+                        key: const ValueKey('exploration-search-no-nearby'),
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                    )
+                  else if (state.subFilters.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
@@ -400,8 +425,9 @@ class ExplorationListView extends ConsumerWidget {
                       ),
                       child: Center(
                         child: Text(
-                          state.subFilters
-                                  .contains(ExplorationSubFilter.favorite)
+                          state.subFilters.contains(
+                                ExplorationSubFilter.favorite,
+                              )
                               ? 'Belum ada destinasi favorit'
                               : 'Tidak ada destinasi untuk filter ini',
                           textAlign: TextAlign.center,
@@ -438,6 +464,8 @@ class ExplorationListView extends ConsumerWidget {
                       onDetailTap: () => onDestinationSelected(destinations[i]),
                     ),
                   ],
+                if (state.isGpsEnabled && otherRegion.isNotEmpty)
+                  ExplorationOtherRegionResults(destinations: otherRegion),
               ],
             ),
           ),

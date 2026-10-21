@@ -17,7 +17,7 @@ class ExplorationRemoteRepository implements ExplorationRepository {
     required this.apiService,
     ExplorationRepository? fallbackRepository,
   }) : _fallbackRepository =
-            fallbackRepository ?? const ExplorationRepositoryImpl();
+           fallbackRepository ?? const ExplorationRepositoryImpl();
 
   @override
   double get userLatitude => _fallbackRepository.userLatitude;
@@ -129,6 +129,6 @@ class ExplorationRemoteRepository implements ExplorationRepository {
 
 final explorationRemoteRepositoryProvider =
     Provider<ExplorationRemoteRepository>((ref) {
-  final apiService = ref.watch(explorationApiServiceProvider);
-  return ExplorationRemoteRepository(apiService: apiService);
-});
+      final apiService = ref.watch(explorationApiServiceProvider);
+      return ExplorationRemoteRepository(apiService: apiService);
+    });

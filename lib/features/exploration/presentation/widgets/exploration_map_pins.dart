@@ -34,10 +34,7 @@ class ExplorationUserMarker extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.brandBlue,
-                  border: Border.all(
-                    color: AppColors.cardWhite,
-                    width: 2.5,
-                  ),
+                  border: Border.all(color: AppColors.cardWhite, width: 2.5),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.shadowMedium,
@@ -71,21 +68,18 @@ class ExplorationCategoryMarker extends StatelessWidget {
   Widget build(BuildContext context) {
     final (borderColor, iconData) = switch (destination.category) {
       ExplorationCategory.gunungAlam => (
-          AppColors.successGreen,
-          Icons.terrain_rounded,
-        ),
+        AppColors.successGreen,
+        Icons.terrain_rounded,
+      ),
       ExplorationCategory.wisataBudaya => (
-          AppColors.rewardAmber,
-          Icons.account_balance_rounded,
-        ),
+        AppColors.rewardAmber,
+        Icons.account_balance_rounded,
+      ),
       ExplorationCategory.kuliner => (
-          AppColors.streakOrange,
-          Icons.restaurant_rounded,
-        ),
-      ExplorationCategory.bahari => (
-          AppColors.infoCyan,
-          Icons.water_rounded,
-        ),
+        AppColors.streakOrange,
+        Icons.restaurant_rounded,
+      ),
+      ExplorationCategory.bahari => (AppColors.infoCyan, Icons.water_rounded),
     };
 
     final size = isSelected ? 46.0 : 38.0;
@@ -210,10 +204,7 @@ class ExplorationTrendingMarker extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.cardWhite,
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: AppColors.cardWhite, width: 1.5),
                 ),
                 child: Text(
                   '#$rank',
@@ -250,10 +241,7 @@ class ExplorationMissionWaypointMarker extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.mapPinMission,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.cardWhite,
-              width: 2.0,
-            ),
+            border: Border.all(color: AppColors.cardWhite, width: 2.0),
             boxShadow: [
               BoxShadow(
                 color: AppColors.shadowLight,
@@ -282,8 +270,7 @@ class ExplorationCheckInRadius {
   static const double minLabelDiameter = 40;
 
   static LatLng topEdge(LatLng center) {
-    return const Distance(roundResult: false)
-        .offset(center, radiusMeters, 0);
+    return const Distance(roundResult: false).offset(center, radiusMeters, 0);
   }
 
   static double screenDiameter(MapCamera camera, LatLng center) {
@@ -337,9 +324,7 @@ class ExplorationCheckInRadiusLabelLayer extends StatelessWidget {
           height: 22,
           alignment: Alignment.center,
           child: IgnorePointer(
-            child: Center(
-              child: ExplorationCheckInRadiusLabel(key: labelKey),
-            ),
+            child: Center(child: ExplorationCheckInRadiusLabel(key: labelKey)),
           ),
         ),
       ],

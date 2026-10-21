@@ -2,10 +2,7 @@ class CompletedMission {
   final String name;
   final int xp;
 
-  const CompletedMission({
-    required this.name,
-    required this.xp,
-  });
+  const CompletedMission({required this.name, required this.xp});
 }
 
 enum FeedBadgeRarity { common, rare, epic, legendary }
@@ -144,8 +141,9 @@ class FeedPost {
 
   bool get hasBadge => badge != null;
 
-  List<String> get allImages =>
-      images.isNotEmpty ? images : (imagePath.isNotEmpty ? [imagePath] : const []);
+  List<String> get allImages => images.isNotEmpty
+      ? images
+      : (imagePath.isNotEmpty ? [imagePath] : const []);
 
   String? get questLabel => completedMission != null
       ? 'Misi Selesai +${completedMission!.xp} XP'

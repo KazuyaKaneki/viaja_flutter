@@ -20,6 +20,10 @@ import 'package:viaja_app/features/league/domain/models/league_state.dart';
 import 'package:viaja_app/features/league/presentation/view_models/league_view_model.dart';
 import 'package:viaja_app/features/league/presentation/views/league_sheet.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_tier_badge.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
+import 'package:viaja_app/features/mission_history/presentation/utils/mission_history_formatters.dart';
+import 'package:viaja_app/features/mission_history/presentation/view_models/mission_history_view_model.dart';
+import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/views/streak_view.dart';
 
@@ -68,7 +72,7 @@ class HubMisiView extends ConsumerWidget {
             _buildOngoingMissionCard(context, ref),
             const DailyMissionSection(),
             _buildRegionalMissionsSection(context, state, viewModel, ref),
-            _buildCompletedMissionsSection(),
+            _buildCompletedMissionsSection(context, ref),
             const SizedBox(height: 120),
           ],
         ),
@@ -307,15 +311,13 @@ class HubMisiView extends ConsumerWidget {
   }
 
   void _openStreak(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const StreakView()));
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const StreakView()));
   }
 
   void _openJourney(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const JourneyView()));
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const JourneyView()));
   }
 
   Widget _buildTwoWeeklyStatCards(
@@ -586,10 +588,7 @@ class HubMisiView extends ConsumerWidget {
                 backgroundColor: AppColors.brandBluePastel,
                 textColor: AppColors.brandBlue,
                 fontSize: 11,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
             ),
           ),
@@ -954,9 +953,7 @@ class HubMisiView extends ConsumerWidget {
                         ),
                         const SizedBox(width: 4),
                         if (quest.badgeRarity != null) ...[
-                          Flexible(
-                            child: _buildRarityChip(quest.badgeRarity!),
-                          ),
+                          Flexible(child: _buildRarityChip(quest.badgeRarity!)),
                           const SizedBox(width: 4),
                         ],
                         ViajaChip(
@@ -1061,58 +1058,106 @@ class HubMisiView extends ConsumerWidget {
     }
   }
 
-  Widget _buildCompletedMissionsSection() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-      padding: const EdgeInsets.all(14.0),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
-      ),
-      child: Row(
+  Widget _buildCompletedMissionsSection(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(missionHistoryViewModelProvider);
+    final latest = history.latest;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.successGreenPastel,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.check_circle_rounded,
-              color: AppColors.successGreen,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Jejak Kota Lama',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
-                  ),
-                ),
-                Text(
-                  'Selesai 28 Sep 2026 · +400 XP',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.successGreenText,
-                  ),
-                ),
-              ],
-            ),
-          ),
           Text(
-            'Lihat Semua →',
+            'Riwayat Misi',
             style: GoogleFonts.poppins(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.brandBlue,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Material(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              key: const ValueKey('hub-misi-history-card'),
+              onTap: () => openMissionHistory(context),
+              borderRadius: BorderRadius.circular(16),
+              child: Ink(
+                padding: const EdgeInsets.all(14.0),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.slateBorder),
+                ),
+                child: Row(
+                  children: [
+                    if (latest != null)
+                      MissionBadgeMedallion(
+                        badge: latest.badge,
+                        size: 44,
+                        ringColor: AppColors.successGreenPastel,
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.successGreenPastel,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.successGreen,
+                          size: 24,
+                        ),
+                      ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            latest?.title ?? 'Belum ada misi tuntas',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.slateTextDark,
+                            ),
+                          ),
+                          if (latest != null)
+                            Text(
+                              'Selesai ${MissionHistoryFormatters.shortDate(latest.completedAt)} · +${latest.xpEarned} XP',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.successGreenText,
+                              ),
+                            ),
+                          Text(
+                            '${history.missions.length} misi tuntas · ${history.badgeCount} lencana',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Lihat Semua →',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

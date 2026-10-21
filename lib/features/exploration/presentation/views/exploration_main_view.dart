@@ -4,6 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
+import 'package:viaja_app/features/event/presentation/utils/event_navigation.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/event/presentation/views/event_scan_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
@@ -14,7 +21,7 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_bottom_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_empty_filter_card.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_gps_disabled_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_gps_status_chip.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_header_widget.dart';
@@ -121,7 +128,15 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
   void _consumeFocusRequest() {
     final destinationId = ref.read(explorationFocusDestinationProvider);
     if (destinationId == null) return;
-    final focusNotifier = ref.read(explorationFocusDestinationProvider.notifier);
+    final focusNotifier = ref.read(
+      explorationFocusDestinationProvider.notifier,
+    );
+    final eventLocationId = eventLocationIdFromFocus(destinationId);
+    if (eventLocationId != null) {
+      _focusEventStop(eventLocationId);
+      focusNotifier.clear();
+      return;
+    }
     final repository = ref.read(explorationRepositoryProvider);
     final destination = repository.getDestinationById(destinationId);
     if (destination == null) {
@@ -130,9 +145,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     }
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final current = ref.read(explorationViewModelProvider);
-    final resolved = current.destinations
-            .where((d) => d.id == destinationId)
-            .firstOrNull ??
+    final resolved =
+        current.destinations.where((d) => d.id == destinationId).firstOrNull ??
         destination;
     if (!ref.read(isExplorationRegionCoveredProvider)) {
       ref.read(explorationSelectedRegionProvider.notifier).reset();
@@ -145,7 +159,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     }
     final size = MediaQuery.maybeSizeOf(context);
     final screenHeight = _lastScreenHeight ?? size?.height ?? 0.0;
-    final headerHeight = _measuredHeaderHeight ??
+    final headerHeight =
+        _measuredHeaderHeight ??
         (MediaQuery.maybePaddingOf(context)?.top ?? 0.0) + 178.0;
     _handleDestinationSelected(
       destination: resolved,
@@ -155,6 +170,43 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       openDetailSheet: true,
     );
     focusNotifier.clear();
+  }
+
+  void _focusEventStop(String locationId) {
+    final stop = eventStopById(
+      ref.read(eventStopsProximityProvider),
+      locationId,
+    );
+    if (stop == null || !stop.location.hasCoordinates) return;
+    final viewModel = ref.read(explorationViewModelProvider.notifier);
+    final current = ref.read(explorationViewModelProvider);
+    if (current.viewMode != ExplorationViewMode.map) {
+      viewModel.setViewMode(ExplorationViewMode.map);
+    }
+    if (current.isListSheetOpen) viewModel.setListSheetOpen(false);
+    viewModel.clearSelectedDestination();
+    ref.read(explorationSelectedEventPinProvider.notifier).select(locationId);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        _mapController.move(ExplorationEventPins.pointOf(stop), 15.5);
+      } catch (_) {}
+    });
+  }
+
+  Widget _buildEventPinCard(EventStopProximity stop) {
+    final pinNotifier = ref.read(explorationSelectedEventPinProvider.notifier);
+    return ExplorationEventPinCard(
+      stop: stop,
+      eventTitle: ref.read(eventViewModelProvider).activeBabak.title,
+      onClose: pinNotifier.clear,
+      onScan: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EventScanView(locationId: stop.location.id),
+        ),
+      ),
+      onOpenEvent: () => openEventView(context),
+    );
   }
 
   void _openRegionDropdown() => _regionDropdownController.open();
@@ -172,7 +224,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     if (renderObject is RenderBox && renderObject.hasSize) {
       final newHeight = renderObject.size.height;
       final previousHeight = _measuredHeaderHeight;
-      if ((previousHeight == null || (newHeight - previousHeight).abs() > 0.5) &&
+      if ((previousHeight == null ||
+              (newHeight - previousHeight).abs() > 0.5) &&
           mounted) {
         setState(() {
           _measuredHeaderHeight = newHeight;
@@ -186,10 +239,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     if (messenger == null) return;
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 1),
-      ),
+      SnackBar(content: Text(message), duration: const Duration(seconds: 1)),
     );
   }
 
@@ -233,7 +283,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
   }) {
     _recordListSheetSize();
     final currentState = ref.read(explorationViewModelProvider);
-    final shouldOpenSheet = openDetailSheet ||
+    final shouldOpenSheet =
+        openDetailSheet ||
         currentState.isCompactSheetOpen ||
         currentState.selectedDestination?.id == destination.id;
 
@@ -290,6 +341,14 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       ref.watch(explorationMapStyleProvider),
     );
 
+    final selectedEventId = ref.watch(explorationSelectedEventPinProvider);
+    final selectedEventStop = selectedEventId == null
+        ? null
+        : eventStopById(
+            ref.watch(eventStopsProximityProvider),
+            selectedEventId,
+          );
+
     ref.listen<String?>(explorationFocusDestinationProvider, (previous, next) {
       if (next != null) _scheduleFocusConsumption();
     });
@@ -320,13 +379,16 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
             final screenHeight = constraints.maxHeight > 0
                 ? constraints.maxHeight
                 : mediaQuery.size.height;
-            final fallbackHeaderHeight = mediaQuery.padding.top +
+            final fallbackHeaderHeight =
+                mediaQuery.padding.top +
                 (state.filters.selectedCategories.isNotEmpty ? 214.0 : 178.0);
             final headerHeight = _measuredHeaderHeight ?? fallbackHeaderHeight;
             _lastScreenHeight = screenHeight;
             final maxChildSize = screenHeight > 0
-                ? ((screenHeight - headerHeight) / screenHeight)
-                    .clamp(0.50, 0.95)
+                ? ((screenHeight - headerHeight) / screenHeight).clamp(
+                    0.50,
+                    0.95,
+                  )
                 : 0.80;
 
             final DraggableScrollableController activeSheetController;
@@ -346,7 +408,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
 
             final isListMode = state.viewMode == ExplorationViewMode.list;
 
-            final hasEmptyFilterState = state.destinations.isEmpty &&
+            final hasEmptyFilterState =
+                state.destinations.isEmpty &&
                 (state.filters.activeFilterCount > 0 ||
                     state.searchQuery.isNotEmpty) &&
                 state.subFilters.isEmpty;
@@ -359,12 +422,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       headerHeight: headerHeight,
                       onDestinationSelected: (destination) =>
                           _handleDestinationSelected(
-                        destination: destination,
-                        viewModel: viewModel,
-                        screenHeight: screenHeight,
-                        headerHeight: headerHeight,
-                        openDetailSheet: true,
-                      ),
+                            destination: destination,
+                            viewModel: viewModel,
+                            screenHeight: screenHeight,
+                            headerHeight: headerHeight,
+                            openDetailSheet: true,
+                          ),
                     ),
                   ),
                   if (isDetailOpen)
@@ -385,11 +448,11 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       isAtLocation: isAtLocation,
                       onDestinationSelected: (destination) =>
                           _handleDestinationSelected(
-                        destination: destination,
-                        viewModel: viewModel,
-                        screenHeight: screenHeight,
-                        headerHeight: headerHeight,
-                      ),
+                            destination: destination,
+                            viewModel: viewModel,
+                            screenHeight: screenHeight,
+                            headerHeight: headerHeight,
+                          ),
                     ),
                   ),
                   if (!state.isGpsEnabled ||
@@ -397,9 +460,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       (hasEmptyFilterState && !isDetailOpen))
                     Positioned.fill(
                       child: IgnorePointer(
-                        child: Container(
-                          color: AppColors.mapDimmedOverlay,
-                        ),
+                        child: Container(color: AppColors.mapDimmedOverlay),
                       ),
                     ),
                   Positioned(
@@ -420,8 +481,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                         const SizedBox(width: 8),
                         ExplorationMapControls(
                           onMyLocationTap: () {
-                            final userLoc =
-                                ref.read(explorationUserLocationProvider);
+                            final userLoc = ref.read(
+                              explorationUserLocationProvider,
+                            );
                             _mapController.move(
                               userLoc,
                               _mapController.camera.zoom,
@@ -454,7 +516,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           child: ExplorationRegionEmptyCard(
                             regionName: selectedRegion.shortName,
                             onBackToCoveredRegion: () => ref
-                                .read(explorationSelectedRegionProvider.notifier)
+                                .read(
+                                  explorationSelectedRegionProvider.notifier,
+                                )
                                 .reset(),
                             onChangeRegion: _openRegionDropdown,
                           ),
@@ -532,18 +596,21 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     ExplorationBottomSheet(
                       controller: _sheetController,
                       destinations: state.destinations,
-                      initialChildSize: _lastListSheetSize.clamp(0.45, maxChildSize),
+                      initialChildSize: _lastListSheetSize.clamp(
+                        0.45,
+                        maxChildSize,
+                      ),
                       minChildSize: 0.0,
                       maxChildSize: maxChildSize,
                       onClose: () => viewModel.setListSheetOpen(false),
                       onDestinationSelected: (destination) =>
                           _handleDestinationSelected(
-                        destination: destination,
-                        viewModel: viewModel,
-                        screenHeight: screenHeight,
-                        headerHeight: headerHeight,
-                        openDetailSheet: true,
-                      ),
+                            destination: destination,
+                            viewModel: viewModel,
+                            screenHeight: screenHeight,
+                            headerHeight: headerHeight,
+                            openDetailSheet: true,
+                          ),
                     ),
                     Positioned(
                       bottom: 0,
@@ -554,13 +621,15 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           builder: (context, child) {
                             final attributionBottom =
                                 ExplorationOsmAttribution.computeBottomOffset(
-                              controller: activeSheetController,
-                              screenHeight: screenHeight,
-                              headerHeight: headerHeight,
-                              defaultFraction: activeDefaultFraction,
-                            );
+                                  controller: activeSheetController,
+                                  screenHeight: screenHeight,
+                                  headerHeight: headerHeight,
+                                  defaultFraction: activeDefaultFraction,
+                                );
                             return Padding(
-                              padding: EdgeInsets.only(bottom: attributionBottom),
+                              padding: EdgeInsets.only(
+                                bottom: attributionBottom,
+                              ),
                               child: child,
                             );
                           },
@@ -569,6 +638,13 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           ),
                         ),
                       ),
+                    ),
+                  ] else if (selectedEventStop != null) ...[
+                    Positioned(
+                      bottom: 104,
+                      left: 16,
+                      right: 16,
+                      child: _buildEventPinCard(selectedEventStop),
                     ),
                   ] else ...[
                     Positioned(
@@ -599,14 +675,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                   right: 0,
                   child: ExplorationHeaderWidget(
                     key: _headerKey,
-                    onFilterTap: () {
-                      showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: AppColors.transparent,
-                        builder: (context) => const ExplorationFilterModal(),
-                      );
-                    },
+                    onFilterTap: () => showExplorationFilter(context),
                     regionDropdownController: _regionDropdownController,
                     onRegionSelected: _handleRegionSelected,
                   ),

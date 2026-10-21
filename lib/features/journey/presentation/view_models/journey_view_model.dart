@@ -65,7 +65,11 @@ class JourneyViewModel extends Notifier<JourneyState> {
     final today = DateTime(now.year, now.month, now.day);
     final count = distances.length;
     return List.generate(count, (i) {
-      final date = DateTime(today.year, today.month, today.day - (count - 1 - i));
+      final date = DateTime(
+        today.year,
+        today.month,
+        today.day - (count - 1 - i),
+      );
       return JourneyDayDistance(
         date: date,
         label: journeyWeekdayLabels[date.weekday - 1],
@@ -97,7 +101,11 @@ class JourneyViewModel extends Notifier<JourneyState> {
           category: catalog.category,
           imagePath: catalog.imagePath,
           destinationId: catalog.id,
-          distanceFromUserKm: _distance(data, catalog.latitude, catalog.longitude),
+          distanceFromUserKm: _distance(
+            data,
+            catalog.latitude,
+            catalog.longitude,
+          ),
           target: _targetFor(catalog.id),
         ),
       );
@@ -129,8 +137,9 @@ class JourneyViewModel extends Notifier<JourneyState> {
 
   JourneyVisitTarget _targetFor(String? destinationId) {
     if (destinationId == null) return JourneyVisitTarget.exploration;
-    final found =
-        ref.read(searchRepositoryProvider).findDestination(destinationId);
+    final found = ref
+        .read(searchRepositoryProvider)
+        .findDestination(destinationId);
     return found == null
         ? JourneyVisitTarget.exploration
         : JourneyVisitTarget.detail;

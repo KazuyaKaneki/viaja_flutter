@@ -54,8 +54,7 @@ class WaypointMissionInfo {
       id: (json['id'] as num?)?.toInt(),
       badgeTitle: json['badge_title']?.toString(),
       difficulty: json['difficulty']?.toString(),
-      estimatedDurationMins:
-          (json['estimated_duration_mins'] as num?)?.toInt(),
+      estimatedDurationMins: (json['estimated_duration_mins'] as num?)?.toInt(),
       completedSteps: (json['completed_steps'] as num?)?.toInt(),
       totalSteps: (json['total_steps'] as num?)?.toInt(),
       accumulatedXp: (json['accumulated_xp'] as num?)?.toInt(),
@@ -103,15 +102,17 @@ class WaypointCurrentStepInfo {
   factory WaypointCurrentStepInfo.fromJson(Map<String, dynamic> json) {
     WaypointGeofenceInfo? geofenceInfo;
     if (json['geofence'] is Map<String, dynamic>) {
-      geofenceInfo =
-          WaypointGeofenceInfo.fromJson(json['geofence'] as Map<String, dynamic>);
+      geofenceInfo = WaypointGeofenceInfo.fromJson(
+        json['geofence'] as Map<String, dynamic>,
+      );
     } else if (json['target_latitude'] != null &&
         json['target_longitude'] != null) {
       geofenceInfo = WaypointGeofenceInfo.fromJson(json);
     }
 
     return WaypointCurrentStepInfo(
-      id: (json['id'] as num?)?.toInt() ??
+      id:
+          (json['id'] as num?)?.toInt() ??
           (json['step_id'] as num?)?.toInt() ??
           (json['step_number'] as num?)?.toInt() ??
           1,
@@ -159,22 +160,25 @@ class WaypointCurrentResponse {
   factory WaypointCurrentResponse.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> data =
         json.containsKey('data') && json['data'] is Map<String, dynamic>
-            ? json['data'] as Map<String, dynamic>
-            : json;
+        ? json['data'] as Map<String, dynamic>
+        : json;
 
     WaypointMissionInfo? missionInfo;
     if (data['mission'] is Map<String, dynamic>) {
-      missionInfo =
-          WaypointMissionInfo.fromJson(data['mission'] as Map<String, dynamic>);
+      missionInfo = WaypointMissionInfo.fromJson(
+        data['mission'] as Map<String, dynamic>,
+      );
     }
 
     WaypointCurrentStepInfo? stepInfo;
     if (data['current_step'] is Map<String, dynamic>) {
       stepInfo = WaypointCurrentStepInfo.fromJson(
-          data['current_step'] as Map<String, dynamic>);
+        data['current_step'] as Map<String, dynamic>,
+      );
     } else if (data['step'] is Map<String, dynamic>) {
       stepInfo = WaypointCurrentStepInfo.fromJson(
-          data['step'] as Map<String, dynamic>);
+        data['step'] as Map<String, dynamic>,
+      );
     }
 
     return WaypointCurrentResponse(
@@ -215,8 +219,9 @@ class WaypointCurrentResponse {
       number: stepNum,
       title: stepTitle,
       subtitle: stepDesc.isNotEmpty ? stepDesc : 'Lokasi Waypoint #$stepNum',
-      listDescription:
-          stepDesc.isNotEmpty ? stepDesc : 'Kunjungi waypoint untuk melanjutkan',
+      listDescription: stepDesc.isNotEmpty
+          ? stepDesc
+          : 'Kunjungi waypoint untuk melanjutkan',
       xpReward: step?.xpReward ?? 50,
       instructionTitle: 'Instruksi Waypoint',
       instructionSubtitle:
@@ -231,8 +236,9 @@ class WaypointCurrentResponse {
       latitude: lat,
       longitude: lng,
       targetTitle: step?.targetIdentification ?? 'Target Waypoint',
-      targetSubtitle:
-          stepDesc.isNotEmpty ? stepDesc : 'Identifikasi target di lokasi',
+      targetSubtitle: stepDesc.isNotEmpty
+          ? stepDesc
+          : 'Identifikasi target di lokasi',
       isLastWaypoint: isLast,
       aiAnalyzingText: 'Memvalidasi waypoint...',
       aiMatchedSubtitle: 'Waypoint terverifikasi',
@@ -272,22 +278,23 @@ class WaypointVerifyResponse {
   factory WaypointVerifyResponse.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> data =
         json.containsKey('data') && json['data'] is Map<String, dynamic>
-            ? json['data'] as Map<String, dynamic>
-            : json;
+        ? json['data'] as Map<String, dynamic>
+        : json;
 
     return WaypointVerifyResponse(
       success: json['success'] as bool? ?? true,
       message: json['message']?.toString() ?? 'Waypoint berhasil diverifikasi',
-      stepId: (data['step_id'] as num?)?.toInt() ??
-          (data['id'] as num?)?.toInt(),
-      isCompleted: (data['completed'] as bool?) ??
+      stepId:
+          (data['step_id'] as num?)?.toInt() ?? (data['id'] as num?)?.toInt(),
+      isCompleted:
+          (data['completed'] as bool?) ??
           (data['is_completed'] as bool?) ??
           true,
       accumulatedXp: (data['accumulated_xp'] as num?)?.toInt(),
-      xpEarned: (data['xp_earned'] as num?)?.toInt() ??
+      xpEarned:
+          (data['xp_earned'] as num?)?.toInt() ??
           (data['xp_reward'] as num?)?.toInt(),
-      isMissionCompleted:
-          (data['is_mission_completed'] as bool?) ?? false,
+      isMissionCompleted: (data['is_mission_completed'] as bool?) ?? false,
       badgeUnlocked: data['badge_unlocked']?.toString(),
       nextStep: data['next_step'],
       rawData: json,

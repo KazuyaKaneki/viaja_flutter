@@ -64,13 +64,8 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
       totalLat += poi.lat;
       totalLng += poi.lng;
     }
-    return LatLng(
-      totalLat / widget.pois.length,
-      totalLng / widget.pois.length,
-    );
+    return LatLng(totalLat / widget.pois.length, totalLng / widget.pois.length);
   }
-
-
 
   double _calculateTotalDistance() {
     if (widget.pois.length < 2) return 11.4;
@@ -81,7 +76,8 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
       final p2 = widget.pois[i + 1];
       final dLat = (p2.lat - p1.lat) * math.pi / 180.0;
       final dLng = (p2.lng - p1.lng) * math.pi / 180.0;
-      final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+      final a =
+          math.sin(dLat / 2) * math.sin(dLat / 2) +
           math.cos(p1.lat * math.pi / 180.0) *
               math.cos(p2.lat * math.pi / 180.0) *
               math.sin(dLng / 2) *
@@ -419,8 +415,10 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
                 left: 10,
                 right: 10,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.brandBlueDark.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(8),
@@ -460,10 +458,7 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
                   color: AppColors.cardWhite.withValues(alpha: 0.95),
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowLight,
-                      blurRadius: 6,
-                    ),
+                    BoxShadow(color: AppColors.shadowLight, blurRadius: 6),
                   ],
                 ),
                 child: Row(
@@ -487,10 +482,7 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
                       height: 24,
                       color: AppColors.slateBorder,
                     ),
-                    _buildStatItem(
-                      'TITIK POI',
-                      '${widget.pois.length} Titik',
-                    ),
+                    _buildStatItem('TITIK POI', '${widget.pois.length} Titik'),
                   ],
                 ),
               ),

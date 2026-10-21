@@ -21,9 +21,9 @@ class RegionDropdownItem {
   const RegionDropdownItem.all({
     this.name = 'Semua Wilayah',
     required this.count,
-  })  : id = allId,
-        subtitle = '',
-        isAll = true;
+  }) : id = allId,
+       subtitle = '',
+       isAll = true;
 
   bool matches(String query) {
     final normalized = query.trim().toLowerCase();

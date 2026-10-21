@@ -8,14 +8,12 @@ class EventHeroTicket extends StatelessWidget {
   final EventHeroData data;
   final VoidCallback onAction;
   final EventHeroTone tone;
-  final bool showRewardBadge;
 
   const EventHeroTicket({
     super.key,
     required this.data,
     required this.onAction,
-    this.tone = EventHeroTone.light,
-    this.showRewardBadge = false,
+    this.tone = EventHeroTone.dark,
   });
 
   static const double _perforationWidth = 18;
@@ -50,9 +48,7 @@ class EventHeroTicket extends StatelessWidget {
             child: Stack(
               children: [
                 Padding(
-                  padding: EdgeInsets.only(
-                    left: stubWidth + _perforationWidth,
-                  ),
+                  padding: EdgeInsets.only(left: stubWidth + _perforationWidth),
                   child: _buildBody(palette),
                 ),
                 Positioned(
@@ -105,25 +101,46 @@ class EventHeroTicket extends StatelessWidget {
                 background: AppColors.eventPhotoChipFill,
               ),
               const Spacer(),
-              Text(
-                data.roundCaption,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.4,
-                  color: AppColors.eventMutedOnDark,
-                ),
-              ),
-              Text(
-                data.roundNumber,
-                maxLines: 1,
-                style: GoogleFonts.poppins(
-                  fontSize: 28,
-                  height: 1.05,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.cardWhite,
+              Semantics(
+                label: data.rankText,
+                excludeSemantics: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.emoji_events_rounded,
+                          size: 12,
+                          color: AppColors.rewardAmber,
+                        ),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            'Peringkat',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.eventMutedOnDark,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      data.rankShort,
+                      maxLines: 1,
+                      style: GoogleFonts.poppins(
+                        fontSize: 28,
+                        height: 1.05,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -155,7 +172,7 @@ class EventHeroTicket extends StatelessWidget {
             ),
           ),
           Text(
-            data.roundLabel,
+            data.seriesLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
@@ -165,48 +182,21 @@ class EventHeroTicket extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 14,
-            runSpacing: 8,
-            children: [
-              _TicketField(
-                caption: 'HADIAH',
-                captionColor: palette.muted,
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    EventHeroXpChip(label: data.xpLabel),
-                    if (showRewardBadge)
-                      EventHeroRewardBadgeChip(label: data.rewardBadgeLabel),
-                  ],
+          _TicketField(
+            caption: 'HADIAH',
+            captionColor: palette.muted,
+            child: Row(
+              children: [
+                EventHeroXpChip(label: data.xpLabel),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: EventHeroRewardBadgeChip(
+                    label: data.rewardBadgeLabel,
+                    compactLabel: data.rewardBadgeRarity,
+                  ),
                 ),
-              ),
-              _TicketField(
-                caption: 'PERINGKAT',
-                captionColor: palette.muted,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.emoji_events_rounded,
-                      size: 15,
-                      color: AppColors.rewardAmber,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      data.rankShort,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        height: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: palette.rankText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           EventHeroProgressHeader(

@@ -183,116 +183,146 @@ void main() {
       final evening = DateTime(2026, 10, 21, 19, 0);
       expect(OpeningHoursParser.isOpenAt('06:30–17:00', morning), isTrue);
       expect(OpeningHoursParser.isOpenAt('06:30–17:00', evening), isFalse);
-      expect(OpeningHoursParser.isOpenAt('Setiap hari, 08.00–20.00', morning),
-          isFalse);
-      expect(OpeningHoursParser.isOpenAt('Setiap hari, 08.00–20.00', evening),
-          isTrue);
-      expect(OpeningHoursParser.isOpenAt('Setiap hari, 24 jam', evening),
-          isTrue);
-      expect(OpeningHoursParser.isOpenAt('22:00–02:00', DateTime(2026, 1, 1, 1)),
-          isTrue);
+      expect(
+        OpeningHoursParser.isOpenAt('Setiap hari, 08.00–20.00', morning),
+        isFalse,
+      );
+      expect(
+        OpeningHoursParser.isOpenAt('Setiap hari, 08.00–20.00', evening),
+        isTrue,
+      );
+      expect(
+        OpeningHoursParser.isOpenAt('Setiap hari, 24 jam', evening),
+        isTrue,
+      );
+      expect(
+        OpeningHoursParser.isOpenAt('22:00–02:00', DateTime(2026, 1, 1, 1)),
+        isTrue,
+      );
       expect(OpeningHoursParser.isOpenAt('Info di lokasi', evening), isNull);
     });
   });
 
   group('Home Rekomendasi Wisata region dropdown', () {
-    testWidgets('opens below the selector, filters, shows empty text and selects',
-        (tester) async {
-      final container = await pumpHome(tester);
-      const trigger = ValueKey('home-reco-wilayah');
+    testWidgets(
+      'opens below the selector, filters, shows empty text and selects',
+      (tester) async {
+        final container = await pumpHome(tester);
+        const trigger = ValueKey('home-reco-wilayah');
 
-      await tester.tap(find.byKey(trigger));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('home-region-dropdown')), findsOneWidget);
-      expect(find.text('Cari lokasi…'), findsOneWidget);
-      expect(find.byKey(const ValueKey('home-region-option-all')), findsOneWidget);
-      expectPanelBelowTrigger(
-        tester,
-        triggerKey: trigger,
-        panelKey: const ValueKey('home-region-dropdown'),
-      );
-
-      await searchAndCheck(
-        tester,
-        prefix: 'home-region',
-        query: 'SEMA',
-        visibleIds: ['semarang'],
-        hiddenIds: ['magelang', 'yogyakarta', 'dieng', 'all'],
-      );
-      await searchAndCheck(
-        tester,
-        prefix: 'home-region',
-        query: 'jawa tengah',
-        visibleIds: ['magelang', 'semarang', 'dieng'],
-        hiddenIds: ['yogyakarta'],
-      );
-      await expectEmptyThenClear(
-        tester,
-        prefix: 'home-region',
-        restoredId: 'yogyakarta',
-      );
-
-      await tester.tap(find.byKey(const ValueKey('home-region-option-magelang')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('home-region-dropdown')), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byKey(trigger),
-          matching: find.text('Magelang, Jawa Tengah'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        container.read(homeRecommendationViewModelProvider).selectedRegion?.id,
-        'magelang',
-      );
-
-      await tester.tap(find.byKey(trigger));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('home-region-dropdown')), findsNothing);
-
-      await tester.tap(find.byKey(trigger));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('home-region-option-all')));
-      await tester.pumpAndSettle();
-      expect(
-        container.read(homeRecommendationViewModelProvider).selectedRegion,
-        isNull,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(trigger),
-          matching: find.text('Semua Wilayah'),
-        ),
-        findsOneWidget,
-      );
-    });
-
-    for (final width in [360.0, 430.0]) {
-      testWidgets('renders cards and the open dropdown without overflow at $width',
-          (tester) async {
-        await pumpHome(tester, size: Size(width, 760));
-        expect(tester.takeException(), isNull);
-        await tester.tap(find.byKey(const ValueKey('home-reco-tab-popular')));
+        await tester.tap(find.byKey(trigger));
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        await tester.tap(find.byKey(const ValueKey('home-reco-wilayah')));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
+        expect(
+          find.byKey(const ValueKey('home-region-dropdown')),
+          findsOneWidget,
+        );
+        expect(find.text('Cari lokasi…'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('home-region-option-all')),
+          findsOneWidget,
+        );
         expectPanelBelowTrigger(
           tester,
-          triggerKey: const ValueKey('home-reco-wilayah'),
+          triggerKey: trigger,
           panelKey: const ValueKey('home-region-dropdown'),
         );
-      });
+
+        await searchAndCheck(
+          tester,
+          prefix: 'home-region',
+          query: 'SEMA',
+          visibleIds: ['semarang'],
+          hiddenIds: ['magelang', 'yogyakarta', 'dieng', 'all'],
+        );
+        await searchAndCheck(
+          tester,
+          prefix: 'home-region',
+          query: 'jawa tengah',
+          visibleIds: ['magelang', 'semarang', 'dieng'],
+          hiddenIds: ['yogyakarta'],
+        );
+        await expectEmptyThenClear(
+          tester,
+          prefix: 'home-region',
+          restoredId: 'yogyakarta',
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('home-region-option-magelang')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('home-region-dropdown')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(trigger),
+            matching: find.text('Magelang, Jawa Tengah'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          container
+              .read(homeRecommendationViewModelProvider)
+              .selectedRegion
+              ?.id,
+          'magelang',
+        );
+
+        await tester.tap(find.byKey(trigger));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('home-region-dropdown')),
+          findsNothing,
+        );
+
+        await tester.tap(find.byKey(trigger));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('home-region-option-all')));
+        await tester.pumpAndSettle();
+        expect(
+          container.read(homeRecommendationViewModelProvider).selectedRegion,
+          isNull,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(trigger),
+            matching: find.text('Semua Wilayah'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    for (final width in [360.0, 430.0]) {
+      testWidgets(
+        'renders cards and the open dropdown without overflow at $width',
+        (tester) async {
+          await pumpHome(tester, size: Size(width, 760));
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const ValueKey('home-reco-tab-popular')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const ValueKey('home-reco-wilayah')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expectPanelBelowTrigger(
+            tester,
+            triggerKey: const ValueKey('home-reco-wilayah'),
+            panelKey: const ValueKey('home-region-dropdown'),
+          );
+        },
+      );
     }
   });
 
   group('Home Rekomendasi Wisata card labels', () {
-    testWidgets('shows Buka or Tutup from opening hours and the clock',
-        (tester) async {
+    testWidgets('shows Buka or Tutup from opening hours and the clock', (
+      tester,
+    ) async {
       await pumpHome(
         tester,
         size: const Size(1100, 900),
@@ -300,9 +330,9 @@ void main() {
       );
 
       Finder status(String id) => find.descendant(
-            of: find.byKey(ValueKey('home-reco-status-$id')),
-            matching: find.byType(Text),
-          );
+        of: find.byKey(ValueKey('home-reco-status-$id')),
+        matching: find.byType(Text),
+      );
       String statusText(String id) => tester.widget<Text>(status(id)).data!;
 
       expect(statusText(DestinationCatalog.lawangSewuId), 'Buka');
@@ -311,8 +341,9 @@ void main() {
       expect(statusText(DestinationCatalog.candiGedongSongoId), 'Tutup');
     });
 
-    testWidgets('late-night clock closes Lawang Sewu but keeps 24 jam open',
-        (tester) async {
+    testWidgets('late-night clock closes Lawang Sewu but keeps 24 jam open', (
+      tester,
+    ) async {
       await pumpHome(
         tester,
         size: const Size(1100, 900),
@@ -320,48 +351,63 @@ void main() {
       );
       final lawang = find.descendant(
         of: find.byKey(
-            const ValueKey('home-reco-status-${DestinationCatalog.lawangSewuId}')),
+          const ValueKey('home-reco-status-${DestinationCatalog.lawangSewuId}'),
+        ),
         matching: find.text('Tutup'),
       );
       final kotaLama = find.descendant(
-        of: find.byKey(const ValueKey(
-            'home-reco-status-${DestinationCatalog.kotaLamaSemarangId}')),
+        of: find.byKey(
+          const ValueKey(
+            'home-reco-status-${DestinationCatalog.kotaLamaSemarangId}',
+          ),
+        ),
         matching: find.text('Buka'),
       );
       expect(lawang, findsOneWidget);
       expect(kotaLama, findsOneWidget);
     });
 
-    testWidgets('Hidden Gems and Sudah Dikunjungi chips follow existing rules',
-        (tester) async {
-      await pumpHome(tester, size: const Size(1100, 900));
+    testWidgets(
+      'Hidden Gems and Sudah Dikunjungi chips follow existing rules',
+      (tester) async {
+        await pumpHome(tester, size: const Size(1100, 900));
 
-      expect(
-        find.byKey(const ValueKey(
-            'home-reco-hidden-gem-${DestinationCatalog.curugLaweBenowoId}')),
-        findsOneWidget,
-      );
-      for (final id in [
-        DestinationCatalog.lawangSewuId,
-        DestinationCatalog.kotaLamaSemarangId,
-        DestinationCatalog.candiGedongSongoId,
-      ]) {
-        expect(find.byKey(ValueKey('home-reco-hidden-gem-$id')), findsNothing);
-      }
+        expect(
+          find.byKey(
+            const ValueKey(
+              'home-reco-hidden-gem-${DestinationCatalog.curugLaweBenowoId}',
+            ),
+          ),
+          findsOneWidget,
+        );
+        for (final id in [
+          DestinationCatalog.lawangSewuId,
+          DestinationCatalog.kotaLamaSemarangId,
+          DestinationCatalog.candiGedongSongoId,
+        ]) {
+          expect(
+            find.byKey(ValueKey('home-reco-hidden-gem-$id')),
+            findsNothing,
+          );
+        }
 
-      for (final id in [
-        DestinationCatalog.lawangSewuId,
-        DestinationCatalog.curugLaweBenowoId,
-        DestinationCatalog.candiGedongSongoId,
-      ]) {
-        expect(find.byKey(ValueKey('home-reco-visited-$id')), findsOneWidget);
-      }
-      expect(
-        find.byKey(const ValueKey(
-            'home-reco-visited-${DestinationCatalog.kotaLamaSemarangId}')),
-        findsNothing,
-      );
-    });
+        for (final id in [
+          DestinationCatalog.lawangSewuId,
+          DestinationCatalog.curugLaweBenowoId,
+          DestinationCatalog.candiGedongSongoId,
+        ]) {
+          expect(find.byKey(ValueKey('home-reco-visited-$id')), findsOneWidget);
+        }
+        expect(
+          find.byKey(
+            const ValueKey(
+              'home-reco-visited-${DestinationCatalog.kotaLamaSemarangId}',
+            ),
+          ),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets('cards keep a consistent height', (tester) async {
       await pumpHome(tester, size: const Size(360, 760));
@@ -373,50 +419,60 @@ void main() {
       expect(heights.length, 1);
     });
 
-    testWidgets('trending capsules appear only in Populer with rank numbering',
-        (tester) async {
-      final container = await pumpHome(tester);
+    testWidgets(
+      'trending capsules appear only in Populer with rank numbering',
+      (tester) async {
+        final container = await pumpHome(tester);
 
-      expect(
-        find.byWidgetPredicate((w) {
-          final key = w.key;
-          return key is ValueKey<String> &&
-              key.value.startsWith('home-reco-trending-');
-        }),
-        findsNothing,
-      );
-      expect(find.textContaining('Trending'), findsNothing);
-
-      await tester.tap(find.byKey(const ValueKey('home-reco-tab-popular')));
-      await tester.pumpAndSettle();
-
-      final ordered = container.read(
-        homeRecommendationResultsProvider(HomeRecommendationQuery(nearbyItems)),
-      );
-      expect(ordered.first.id, DestinationCatalog.kotaLamaSemarangId);
-      for (var i = 0; i < ordered.length; i++) {
-        final capsule = find.byKey(ValueKey('home-reco-trending-${ordered[i].id}'));
-        await tester.dragUntilVisible(
-          capsule,
-          find.byKey(const ValueKey('home-reco-list')),
-          const Offset(-120, 0),
-        );
         expect(
-          find.descendant(of: capsule, matching: find.text('#${i + 1} Trending')),
-          findsOneWidget,
+          find.byWidgetPredicate((w) {
+            final key = w.key;
+            return key is ValueKey<String> &&
+                key.value.startsWith('home-reco-trending-');
+          }),
+          findsNothing,
         );
-      }
+        expect(find.textContaining('Trending'), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('home-reco-tab-nearest')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Trending'), findsNothing);
-    });
+        await tester.tap(find.byKey(const ValueKey('home-reco-tab-popular')));
+        await tester.pumpAndSettle();
+
+        final ordered = container.read(
+          homeRecommendationResultsProvider(
+            HomeRecommendationQuery(nearbyItems),
+          ),
+        );
+        expect(ordered.first.id, DestinationCatalog.kotaLamaSemarangId);
+        for (var i = 0; i < ordered.length; i++) {
+          final capsule = find.byKey(
+            ValueKey('home-reco-trending-${ordered[i].id}'),
+          );
+          await tester.dragUntilVisible(
+            capsule,
+            find.byKey(const ValueKey('home-reco-list')),
+            const Offset(-120, 0),
+          );
+          expect(
+            find.descendant(
+              of: capsule,
+              matching: find.text('#${i + 1} Trending'),
+            ),
+            findsOneWidget,
+          );
+        }
+
+        await tester.tap(find.byKey(const ValueKey('home-reco-tab-nearest')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Trending'), findsNothing);
+      },
+    );
   });
 
   group('Eksplorasi header region dropdown', () {
     for (final size in [const Size(360, 700), const Size(430, 900)]) {
-      testWidgets('opens over the map, filters and selects at ${size.width}',
-          (tester) async {
+      testWidgets('opens over the map, filters and selects at ${size.width}', (
+        tester,
+      ) async {
         final container = await pumpExploration(tester, size: size);
         const trigger = ValueKey('exploration-header-wilayah');
 
@@ -425,7 +481,11 @@ void main() {
         expect(tester.takeException(), isNull);
         const panelKey = ValueKey('exploration-region-dropdown');
         expect(find.byKey(panelKey), findsOneWidget);
-        expectPanelBelowTrigger(tester, triggerKey: trigger, panelKey: panelKey);
+        expectPanelBelowTrigger(
+          tester,
+          triggerKey: trigger,
+          panelKey: panelKey,
+        );
 
         final header = tester.getRect(find.byType(ExplorationHeaderWidget));
         final panel = tester.getRect(find.byKey(panelKey));
@@ -449,7 +509,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byKey(panelKey), findsNothing);
-        expect(container.read(explorationSelectedRegionProvider).id, 'semarang');
+        expect(
+          container.read(explorationSelectedRegionProvider).id,
+          'semarang',
+        );
         expect(
           find.descendant(
             of: find.byKey(trigger),
@@ -463,14 +526,19 @@ void main() {
     }
 
     testWidgets('empty-region card reopens the dropdown', (tester) async {
-      final container = await pumpExploration(tester, size: const Size(390, 844));
+      final container = await pumpExploration(
+        tester,
+        size: const Size(390, 844),
+      );
       container
           .read(explorationSelectedRegionProvider.notifier)
           .selectById('dieng');
       await tester.pumpAndSettle();
       expect(find.byType(ExplorationRegionEmptyCard), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('region-empty-change-button')));
+      await tester.tap(
+        find.byKey(const ValueKey('region-empty-change-button')),
+      );
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('exploration-region-dropdown')),
@@ -485,52 +553,62 @@ void main() {
 
   group('Hub Misi region dropdown', () {
     for (final size in [const Size(360, 760), const Size(430, 900)]) {
-      testWidgets('opens below the selector, filters and selects at ${size.width}',
-          (tester) async {
-        final container = await pumpHub(tester, size);
-        const trigger = ValueKey('hub-misi-wilayah');
+      testWidgets(
+        'opens below the selector, filters and selects at ${size.width}',
+        (tester) async {
+          final container = await pumpHub(tester, size);
+          const trigger = ValueKey('hub-misi-wilayah');
 
-        await tester.scrollUntilVisible(
-          find.byKey(trigger),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(trigger));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        const panelKey = ValueKey('hub-region-dropdown');
-        expect(find.byKey(panelKey), findsOneWidget);
-        expect(find.text('6 misi'), findsOneWidget);
-        expectPanelBelowTrigger(tester, triggerKey: trigger, panelKey: panelKey);
+          await tester.scrollUntilVisible(
+            find.byKey(trigger),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(trigger));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          const panelKey = ValueKey('hub-region-dropdown');
+          expect(find.byKey(panelKey), findsOneWidget);
+          expect(find.text('6 misi'), findsOneWidget);
+          expectPanelBelowTrigger(
+            tester,
+            triggerKey: trigger,
+            panelKey: panelKey,
+          );
 
-        await searchAndCheck(
-          tester,
-          prefix: 'hub-region',
-          query: 'Dieng',
-          visibleIds: ['dieng'],
-          hiddenIds: ['magelang', 'semarang', 'yogyakarta'],
-        );
-        await expectEmptyThenClear(
-          tester,
-          prefix: 'hub-region',
-          restoredId: 'yogyakarta',
-        );
+          await searchAndCheck(
+            tester,
+            prefix: 'hub-region',
+            query: 'Dieng',
+            visibleIds: ['dieng'],
+            hiddenIds: ['magelang', 'semarang', 'yogyakarta'],
+          );
+          await expectEmptyThenClear(
+            tester,
+            prefix: 'hub-region',
+            restoredId: 'yogyakarta',
+          );
 
-        await tester.tap(find.byKey(const ValueKey('hub-region-option-yogyakarta')));
-        await tester.pumpAndSettle();
-        expect(find.byKey(panelKey), findsNothing);
-        expect(container.read(hubMisiViewModelProvider).selectedRegion.id,
-            'yogyakarta');
-        expect(
-          find.descendant(
-            of: find.byKey(trigger),
-            matching: find.text('Yogyakarta, D.I. Yogyakarta'),
-          ),
-          findsOneWidget,
-        );
-        expect(tester.takeException(), isNull);
-      });
+          await tester.tap(
+            find.byKey(const ValueKey('hub-region-option-yogyakarta')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byKey(panelKey), findsNothing);
+          expect(
+            container.read(hubMisiViewModelProvider).selectedRegion.id,
+            'yogyakarta',
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(trigger),
+              matching: find.text('Yogyakarta, D.I. Yogyakarta'),
+            ),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   });
 }

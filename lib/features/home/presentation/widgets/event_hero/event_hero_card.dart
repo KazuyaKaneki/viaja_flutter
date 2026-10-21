@@ -31,7 +31,8 @@ class EventHeroCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final eventState = ref.watch(eventViewModelProvider);
-    final EventHeroVariant selected = variant ??
+    final EventHeroVariant selected =
+        variant ??
         ref.watch(
           eventHeroVariantProvider.select((s) => s.variantFor(placement)),
         );
@@ -55,12 +56,7 @@ class EventHeroCard extends ConsumerWidget {
           showRewardBadge: showRewardBadge,
         );
       case EventHeroVariant.ticket:
-        card = EventHeroTicket(
-          data: data,
-          onAction: action,
-          tone: tone,
-          showRewardBadge: showRewardBadge,
-        );
+        card = EventHeroTicket(data: data, onAction: action);
       case EventHeroVariant.postcard:
         card = EventHeroPostcard(
           data: data,

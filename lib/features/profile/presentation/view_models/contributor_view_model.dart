@@ -194,5 +194,5 @@ class ContributorViewModel extends Notifier<ContributorState> {
 
 final contributorViewModelProvider =
     NotifierProvider<ContributorViewModel, ContributorState>(
-  ContributorViewModel.new,
-);
+      ContributorViewModel.new,
+    );

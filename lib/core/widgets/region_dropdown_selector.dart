@@ -117,7 +117,9 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
 
   RenderBox? get _targetBox {
     final renderObject = _targetKey.currentContext?.findRenderObject();
-    if (renderObject is RenderBox && renderObject.attached && renderObject.hasSize) {
+    if (renderObject is RenderBox &&
+        renderObject.attached &&
+        renderObject.hasSize) {
       return renderObject;
     }
     return null;
@@ -378,8 +380,9 @@ class _RegionDropdownTrigger extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: _isProminent ? 14 : 13,
-                    fontWeight:
-                        _isProminent ? FontWeight.w700 : FontWeight.w600,
+                    fontWeight: _isProminent
+                        ? FontWeight.w700
+                        : FontWeight.w600,
                     color: AppColors.slateTextDark,
                   ),
                 ),
@@ -468,9 +471,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
                 child: _buildSearchField(),
               ),
-              Flexible(
-                child: items.isEmpty ? _buildEmpty() : _buildList(),
-              ),
+              Flexible(child: items.isEmpty ? _buildEmpty() : _buildList()),
             ],
           ),
         ),
@@ -508,16 +509,20 @@ class _RegionDropdownPanel extends StatelessWidget {
             size: 20,
             color: AppColors.slateTextMuted,
           ),
-          suffixIconConstraints:
-              const BoxConstraints(minWidth: 38, minHeight: 38),
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 38,
+            minHeight: 38,
+          ),
           suffixIcon: hasQuery
               ? IconButton(
                   key: ValueKey('$keyPrefix-search-clear'),
                   tooltip: 'Hapus pencarian',
                   onPressed: onClearQuery,
                   padding: EdgeInsets.zero,
-                  constraints:
-                      const BoxConstraints.tightFor(width: 36, height: 36),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 36,
+                    height: 36,
+                  ),
                   icon: const Icon(
                     Icons.close_rounded,
                     size: 18,
@@ -602,8 +607,9 @@ class _RegionDropdownPanel extends StatelessWidget {
               Icon(
                 item.isAll ? Icons.public_rounded : Icons.location_on_rounded,
                 size: 20,
-                color:
-                    isSelected ? AppColors.brandBlue : AppColors.slateTextMuted,
+                color: isSelected
+                    ? AppColors.brandBlue
+                    : AppColors.slateTextMuted,
               ),
               const SizedBox(width: 10),
               Expanded(

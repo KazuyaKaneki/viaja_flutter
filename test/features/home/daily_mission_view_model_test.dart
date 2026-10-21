@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/features/home/presentation/view_models/daily_mission_view_model.dart';
 
 void main() {
-  test('share mission stays incomplete when no new post was created',
-      () async {
+  test('share mission stays incomplete when no new post was created', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     container.read(dailyMissionProvider);

@@ -49,8 +49,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 24,
       address: DestinationCatalog.candiBorobudur.location,
-      description:
-          'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. [DUMMY] Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
+      description: 'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. [DUMMY] Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
       safetyRules: [
         'Gunakan alas kaki yang disediakan',
         'Dilarang menyentuh relief',
@@ -116,8 +115,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.candiPawon.location,
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -146,8 +144,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.svargabumiBorobudur.location,
-      description:
-          '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -176,8 +173,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: true,
       photosCount: 12,
       address: DestinationCatalog.bukitDagi.location,
-      description:
-          '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -206,8 +202,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.desaWisataCandirejo.location,
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -236,8 +231,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.candiMendut.location,
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -266,8 +260,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: true,
       photosCount: 12,
       address: DestinationCatalog.punthukSetumbu.location,
-      description:
-          '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
+      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -296,8 +289,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.bukitRhema.location,
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -347,11 +339,22 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       checkedInIds: checkedInIds,
     );
 
-    final cleanQuery = query.trim().toLowerCase();
-    if (cleanQuery.isNotEmpty) {
-      result = result
-          .where((d) => d.name.toLowerCase().contains(cleanQuery))
-          .toList();
+    final queryTerms = query
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'[\s,/&]+'))
+        .where((term) => term.isNotEmpty)
+        .toList();
+    if (queryTerms.isNotEmpty) {
+      result = result.where((d) {
+        final searchable = [
+          d.name,
+          d.address,
+          d.category.label,
+          ...d.hashtags,
+        ].join(' ').toLowerCase();
+        return queryTerms.every(searchable.contains);
+      }).toList();
     }
 
     if (filters.selectedCategories.isNotEmpty) {
@@ -397,8 +400,10 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     } else {
       switch (sortBy) {
         case ExplorationSortBy.distance:
-          result.sort((a, b) =>
-              (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0));
+          result.sort(
+            (a, b) =>
+                (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0),
+          );
           break;
         case ExplorationSortBy.rating:
           result.sort((a, b) {

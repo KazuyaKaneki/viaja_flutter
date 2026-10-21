@@ -75,8 +75,7 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final unlockedBadges =
-        widget.allBadges.where((b) => b.isUnlocked).toList();
+    final unlockedBadges = widget.allBadges.where((b) => b.isUnlocked).toList();
 
     return SafeArea(
       top: false,
@@ -190,8 +189,9 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? AppColors.brandBluePastel
-                                        .withValues(alpha: 0.3)
+                                    ? AppColors.brandBluePastel.withValues(
+                                        alpha: 0.3,
+                                      )
                                     : AppColors.pageBackgroundAlt,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(

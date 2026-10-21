@@ -21,8 +21,10 @@ class ExplorationWaypointListSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final completedCount = completedWaypointIds.length;
     final totalWaypoints = waypoints.length;
-    final lockedCount =
-        (totalWaypoints - completedCount - 1).clamp(0, totalWaypoints);
+    final lockedCount = (totalWaypoints - completedCount - 1).clamp(
+      0,
+      totalWaypoints,
+    );
 
     return Container(
       key: const ValueKey('exploration-waypoint-list-sheet'),
@@ -126,17 +128,22 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                   physics: const BouncingScrollPhysics(),
                   child: Column(
                     children: [
-                      for (int index = 0;
-                          index < waypoints.length;
-                          index++) ...[
+                      for (
+                        int index = 0;
+                        index < waypoints.length;
+                        index++
+                      ) ...[
                         if (index > 0) const SizedBox(height: 10),
                         _buildWaypointCard(
                           wp: waypoints[index],
-                          isCompleted: completedWaypointIds
-                              .contains(waypoints[index].id),
-                          isActive: currentWaypointIndex == index &&
-                              !completedWaypointIds
-                                  .contains(waypoints[index].id),
+                          isCompleted: completedWaypointIds.contains(
+                            waypoints[index].id,
+                          ),
+                          isActive:
+                              currentWaypointIndex == index &&
+                              !completedWaypointIds.contains(
+                                waypoints[index].id,
+                              ),
                         ),
                       ],
                     ],
@@ -217,23 +224,20 @@ class ExplorationWaypointListSheet extends StatelessWidget {
     final borderColor = isActive
         ? AppColors.mapPinMission
         : isCompleted
-            ? AppColors.successGreen.withValues(alpha: 0.5)
-            : AppColors.slateBorder;
+        ? AppColors.successGreen.withValues(alpha: 0.5)
+        : AppColors.slateBorder;
     final bgColor = isActive
         ? AppColors.missionPurplePastel.withValues(alpha: 0.25)
         : isCompleted
-            ? AppColors.cardWhite
-            : AppColors.pageBackground;
+        ? AppColors.cardWhite
+        : AppColors.pageBackground;
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: borderColor,
-          width: isActive ? 2 : 1,
-        ),
+        border: Border.all(color: borderColor, width: isActive ? 2 : 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,8 +249,8 @@ class ExplorationWaypointListSheet extends StatelessWidget {
               color: isCompleted
                   ? AppColors.successGreen
                   : isActive
-                      ? AppColors.mapPinMission
-                      : AppColors.slateBorderLight,
+                  ? AppColors.mapPinMission
+                  : AppColors.slateBorderLight,
               shape: BoxShape.circle,
             ),
             child: Center(

@@ -101,7 +101,10 @@ class MobileScannerImageReader implements ScanQrImageReader {
       );
       final value = capture?.barcodes
           .map((barcode) => barcode.rawValue)
-          .firstWhere((raw) => raw != null && raw.isNotEmpty, orElse: () => null);
+          .firstWhere(
+            (raw) => raw != null && raw.isNotEmpty,
+            orElse: () => null,
+          );
       if (value == null) {
         return const GalleryScanResult(GalleryScanOutcome.notFound);
       }

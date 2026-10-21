@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
-import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_clue_sheet.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_manual_code_dialog.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_scanner_overlay.dart';
@@ -14,10 +14,7 @@ import 'package:viaja_app/features/event/presentation/widgets/event_validation_r
 class EventScannerView extends ConsumerStatefulWidget {
   final String locationId;
 
-  const EventScannerView({
-    super.key,
-    required this.locationId,
-  });
+  const EventScannerView({super.key, required this.locationId});
 
   @override
   ConsumerState<EventScannerView> createState() => _EventScannerViewState();
@@ -45,8 +42,10 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final scannerSize =
-                  (constraints.maxWidth * 0.70).clamp(220.0, 270.0);
+              final scannerSize = (constraints.maxWidth * 0.70).clamp(
+                220.0,
+                270.0,
+              );
 
               return Column(
                 children: [
@@ -206,8 +205,10 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
                   onTap: () => EventClueSheet.show(context, location),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.infoCyanDark.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
@@ -249,8 +250,10 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
                   },
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.eventSurfaceDark,
                       borderRadius: BorderRadius.circular(8),
@@ -289,10 +292,7 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [
-                    AppColors.cyanVibrant,
-                    AppColors.brandBlue,
-                  ],
+                  colors: [AppColors.cyanVibrant, AppColors.brandBlue],
                 ),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
@@ -378,9 +378,7 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
       location: location,
       onOpenLeaderboard: () {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => const EventLeaderboardView(),
-          ),
+          MaterialPageRoute(builder: (_) => const EventLeaderboardView()),
         );
       },
       onContinue: () {

@@ -81,7 +81,15 @@ Future<void> _mouseClick(WidgetTester tester, Finder finder) async {
 
 Future<void> _openBorobudurFromList(WidgetTester tester) async {
   await _mouseClick(tester, find.byType(ExplorationNearDestinationsPill));
-  await _mouseClick(tester, find.text('Candi Borobudur').first);
+  await _mouseClick(
+    tester,
+    find
+        .descendant(
+          of: find.byType(ExplorationBottomSheet),
+          matching: find.text('Candi Borobudur'),
+        )
+        .first,
+  );
 }
 
 List<String> _mockClipboard(WidgetTester tester) {
@@ -97,65 +105,70 @@ List<String> _mockClipboard(WidgetTester tester) {
     },
   );
   addTearDown(
-    () => tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null),
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
   );
   return copied;
 }
 
 void main() {
   testWidgets(
-      'Detail sheet opened from the list on a 375x812 phone: Mulai Rute pushes ExplorationNavigationView',
-      (tester) async {
-    await _setPhoneViewport(tester);
-    final container = _createContainer();
-    addTearDown(container.dispose);
-    await _pumpExploration(tester, container);
+    'Detail sheet opened from the list on a 375x812 phone: Mulai Rute pushes ExplorationNavigationView',
+    (tester) async {
+      await _setPhoneViewport(tester);
+      final container = _createContainer();
+      addTearDown(container.dispose);
+      await _pumpExploration(tester, container);
 
-    await _openBorobudurFromList(tester);
+      await _openBorobudurFromList(tester);
 
-    expect(find.byType(ExplorationDetailSheet), findsOneWidget);
-    expect(container.read(isExplorationNavbarHiddenProvider), isTrue);
+      expect(find.byType(ExplorationDetailSheet), findsOneWidget);
+      expect(container.read(isExplorationNavbarHiddenProvider), isTrue);
 
-    await _mouseClick(
-      tester,
-      find.byKey(const ValueKey('detail-sheet-route-button')),
-    );
+      await _mouseClick(
+        tester,
+        find.byKey(const ValueKey('detail-sheet-route-button')),
+      );
 
-    expect(find.byType(ExplorationNavigationView), findsOneWidget);
-    expect(find.text('Menuju Candi Borobudur'), findsOneWidget);
-  });
+      expect(find.byType(ExplorationNavigationView), findsOneWidget);
+      expect(find.text('Menuju Candi Borobudur'), findsOneWidget);
+    },
+  );
 
   testWidgets(
-      'Detail sheet close button dismisses the sheet and restores the navbar',
-      (tester) async {
-    await _setPhoneViewport(tester);
-    final container = _createContainer();
-    addTearDown(container.dispose);
-    await _pumpExploration(tester, container);
+    'Detail sheet close button dismisses the sheet and restores the navbar',
+    (tester) async {
+      await _setPhoneViewport(tester);
+      final container = _createContainer();
+      addTearDown(container.dispose);
+      await _pumpExploration(tester, container);
 
-    await _openBorobudurFromList(tester);
-    expect(find.byType(ExplorationDetailSheet), findsOneWidget);
+      await _openBorobudurFromList(tester);
+      expect(find.byType(ExplorationDetailSheet), findsOneWidget);
 
-    await _mouseClick(
-      tester,
-      find.byKey(const ValueKey('detail-sheet-close-button')),
-    );
+      await _mouseClick(
+        tester,
+        find.byKey(const ValueKey('detail-sheet-close-button')),
+      );
 
-    expect(find.byType(ExplorationDetailSheet), findsNothing);
-    expect(container.read(isDetailSheetOpenProvider), isFalse);
-    expect(find.byType(ExplorationBottomSheet), findsOneWidget);
+      expect(find.byType(ExplorationDetailSheet), findsNothing);
+      expect(container.read(isDetailSheetOpenProvider), isFalse);
+      expect(find.byType(ExplorationBottomSheet), findsOneWidget);
 
-    await tester.tapAt(const Offset(40, 260));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(40, 260));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
 
-    expect(container.read(isExplorationNavbarHiddenProvider), isFalse);
-    expect(find.byType(ExplorationNearDestinationsPill), findsOneWidget);
-  });
+      expect(container.read(isExplorationNavbarHiddenProvider), isFalse);
+      expect(find.byType(ExplorationNearDestinationsPill), findsOneWidget);
+    },
+  );
 
-  testWidgets('Tapping the map above the detail sheet dismisses it',
-      (tester) async {
+  testWidgets('Tapping the map above the detail sheet dismisses it', (
+    tester,
+  ) async {
     await _setPhoneViewport(tester);
     final container = _createContainer();
     addTearDown(container.dispose);
@@ -174,8 +187,9 @@ void main() {
     expect(container.read(isDetailSheetOpenProvider), isFalse);
   });
 
-  testWidgets('Dragging the sheet handle down with a mouse closes the sheet',
-      (tester) async {
+  testWidgets('Dragging the sheet handle down with a mouse closes the sheet', (
+    tester,
+  ) async {
     await _setPhoneViewport(tester);
     final container = _createContainer();
     addTearDown(container.dispose);
@@ -198,8 +212,9 @@ void main() {
     expect(container.read(isDetailSheetOpenProvider), isFalse);
   });
 
-  testWidgets('Focus request set before mount opens the destination detail',
-      (tester) async {
+  testWidgets('Focus request set before mount opens the destination detail', (
+    tester,
+  ) async {
     await _setPhoneViewport(tester);
     final container = _createContainer();
     addTearDown(container.dispose);
@@ -218,60 +233,71 @@ void main() {
   });
 
   testWidgets(
-      'Focus request while mounted opens the detail; unknown ids are cleared silently',
-      (tester) async {
-    await _setPhoneViewport(tester);
-    final container = _createContainer();
-    addTearDown(container.dispose);
-    await _pumpExploration(tester, container);
+    'Focus request while mounted opens the detail; unknown ids are cleared silently',
+    (tester) async {
+      await _setPhoneViewport(tester);
+      final container = _createContainer();
+      addTearDown(container.dispose);
+      await _pumpExploration(tester, container);
 
-    container
-        .read(explorationFocusDestinationProvider.notifier)
-        .focus('tidak-ada');
-    await tester.pumpAndSettle();
-    expect(container.read(explorationFocusDestinationProvider), isNull);
-    expect(find.byType(ExplorationDetailSheet), findsNothing);
+      container
+          .read(explorationFocusDestinationProvider.notifier)
+          .focus('tidak-ada');
+      await tester.pumpAndSettle();
+      expect(container.read(explorationFocusDestinationProvider), isNull);
+      expect(find.byType(ExplorationDetailSheet), findsNothing);
 
-    container
-        .read(explorationFocusDestinationProvider.notifier)
-        .focus('candi-borobudur');
-    await tester.pumpAndSettle();
-    expect(find.byType(ExplorationDetailSheet), findsOneWidget);
-    expect(container.read(explorationFocusDestinationProvider), isNull);
-  });
+      container
+          .read(explorationFocusDestinationProvider.notifier)
+          .focus('candi-borobudur');
+      await tester.pumpAndSettle();
+      expect(find.byType(ExplorationDetailSheet), findsOneWidget);
+      expect(container.read(explorationFocusDestinationProvider), isNull);
+    },
+  );
 
   testWidgets(
-      'Wilayah selector updates the header and shows an empty state for regions without destinations',
-      (tester) async {
-    await _setPhoneViewport(tester);
-    final container = _createContainer();
-    addTearDown(container.dispose);
-    await _pumpExploration(tester, container);
+    'Wilayah selector updates the header and shows an empty state for regions without destinations',
+    (tester) async {
+      await _setPhoneViewport(tester);
+      final container = _createContainer();
+      addTearDown(container.dispose);
+      await _pumpExploration(tester, container);
 
-    await tester.tap(find.byKey(const ValueKey('exploration-header-wilayah')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('exploration-region-dropdown')), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('exploration-header-wilayah')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('exploration-region-dropdown')),
+        findsOneWidget,
+      );
 
-    await tester.tap(
-      find.byKey(const ValueKey('exploration-region-option-semarang')),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('exploration-region-option-semarang')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('exploration-region-dropdown')), findsNothing);
-    expect(container.read(explorationSelectedRegionProvider).id, 'semarang');
-    expect(find.text('Semarang, Jawa Tengah'), findsOneWidget);
-    expect(find.byType(ExplorationRegionEmptyCard), findsOneWidget);
-    expect(find.byType(ExplorationNearDestinationsPill), findsNothing);
+      expect(
+        find.byKey(const ValueKey('exploration-region-dropdown')),
+        findsNothing,
+      );
+      expect(container.read(explorationSelectedRegionProvider).id, 'semarang');
+      expect(find.text('Semarang, Jawa Tengah'), findsOneWidget);
+      expect(find.byType(ExplorationRegionEmptyCard), findsOneWidget);
+      expect(find.byType(ExplorationNearDestinationsPill), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('region-empty-back-button')));
-    await tester.pumpAndSettle();
-    expect(find.text('Magelang, Jawa Tengah'), findsOneWidget);
-    expect(find.byType(ExplorationRegionEmptyCard), findsNothing);
-    expect(find.byType(ExplorationNearDestinationsPill), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const ValueKey('region-empty-back-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Magelang, Jawa Tengah'), findsOneWidget);
+      expect(find.byType(ExplorationRegionEmptyCard), findsNothing);
+      expect(find.byType(ExplorationNearDestinationsPill), findsOneWidget);
+    },
+  );
 
-  testWidgets('Layers button switches the map style to satellite tiles',
-      (tester) async {
+  testWidgets('Layers button switches the map style to satellite tiles', (
+    tester,
+  ) async {
     await _setPhoneViewport(tester);
     final container = _createContainer();
     addTearDown(container.dispose);
@@ -311,47 +337,52 @@ void main() {
   });
 
   testWidgets(
-      'Expanded detail sheet: bagikan copies share text and galeri opens the photo gallery',
-      (tester) async {
-    await _setPhoneViewport(tester);
+    'Expanded detail sheet: bagikan copies share text and galeri opens the photo gallery',
+    (tester) async {
+      await _setPhoneViewport(tester);
+      final copied = _mockClipboard(tester);
+      final container = _createContainer();
+      addTearDown(container.dispose);
+      await _pumpExploration(tester, container);
+
+      await _openBorobudurFromList(tester);
+      await _mouseClick(
+        tester,
+        find.byKey(const ValueKey('detail-sheet-expand-link')),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('detail-sheet-share-button')));
+      await tester.pump();
+      expect(copied, hasLength(1));
+      expect(copied.single, contains('Candi Borobudur'));
+      expect(copied.single, contains('via Viaja'));
+      expect(
+        find.text('Info destinasi disalin. Tempel untuk membagikan.'),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('detail-sheet-photos-badge')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExplorationPhotoGalleryView), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey('photo-gallery-close-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ExplorationPhotoGalleryView), findsNothing);
+    },
+  );
+
+  testWidgets('Navigation view copies the Google Maps directions link', (
+    tester,
+  ) async {
     final copied = _mockClipboard(tester);
     final container = _createContainer();
     addTearDown(container.dispose);
-    await _pumpExploration(tester, container);
-
-    await _openBorobudurFromList(tester);
-    await _mouseClick(
-      tester,
-      find.byKey(const ValueKey('detail-sheet-expand-link')),
-    );
-
-    await tester.tap(find.byKey(const ValueKey('detail-sheet-share-button')));
-    await tester.pump();
-    expect(copied, hasLength(1));
-    expect(copied.single, contains('Candi Borobudur'));
-    expect(copied.single, contains('via Viaja'));
-    expect(
-      find.text('Info destinasi disalin. Tempel untuk membagikan.'),
-      findsOneWidget,
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('detail-sheet-photos-badge')));
-    await tester.pumpAndSettle();
-    expect(find.byType(ExplorationPhotoGalleryView), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('photo-gallery-close-button')));
-    await tester.pumpAndSettle();
-    expect(find.byType(ExplorationPhotoGalleryView), findsNothing);
-  });
-
-  testWidgets('Navigation view copies the Google Maps directions link',
-      (tester) async {
-    final copied = _mockClipboard(tester);
-    final container = _createContainer();
-    addTearDown(container.dispose);
-    final borobudur = const ExplorationRepositoryImpl()
-        .getDestinationById('candi-borobudur')!;
+    final borobudur = const ExplorationRepositoryImpl().getDestinationById(
+      'candi-borobudur',
+    )!;
 
     tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
@@ -368,19 +399,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final button =
-        find.byKey(const ValueKey('navigation-google-maps-button'));
+    final button = find.byKey(const ValueKey('navigation-google-maps-button'));
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pump();
 
-    expect(
-      copied,
-      [
-        'https://www.google.com/maps/dir/?api=1&destination=${borobudur.latitude},${borobudur.longitude}',
-      ],
-    );
+    expect(copied, [
+      'https://www.google.com/maps/dir/?api=1&destination=${borobudur.latitude},${borobudur.longitude}',
+    ]);
     expect(find.text('Tautan Google Maps disalin'), findsOneWidget);
   });
 }

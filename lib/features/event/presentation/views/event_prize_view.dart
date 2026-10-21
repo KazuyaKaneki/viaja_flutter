@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
-import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_ketentuan_dialog.dart';
 
 class EventPrizeView extends ConsumerWidget {
@@ -16,8 +16,9 @@ class EventPrizeView extends ConsumerWidget {
     final state = ref.watch(eventViewModelProvider);
     final viewModel = ref.read(eventViewModelProvider.notifier);
     final role = viewModel.getUserRole();
-    final topEntry =
-        state.leaderboard.isNotEmpty ? state.leaderboard.first : null;
+    final topEntry = state.leaderboard.isNotEmpty
+        ? state.leaderboard.first
+        : null;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -106,10 +107,7 @@ class EventPrizeView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.eventCardDark,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.eventCardBorder,
-          width: 1.2,
-        ),
+        border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowMedium,
@@ -130,7 +128,9 @@ class EventPrizeView extends ConsumerWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.rewardAmber.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
@@ -150,7 +150,9 @@ class EventPrizeView extends ConsumerWidget {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.infoCyanDark.withValues(alpha: 0.25),
                         borderRadius: BorderRadius.circular(8),
@@ -274,10 +276,7 @@ class EventPrizeView extends ConsumerWidget {
         decoration: BoxDecoration(
           gradient: isEnabled
               ? const LinearGradient(
-                  colors: [
-                    AppColors.cyanVibrant,
-                    AppColors.brandBlue,
-                  ],
+                  colors: [AppColors.cyanVibrant, AppColors.brandBlue],
                 )
               : null,
           borderRadius: BorderRadius.circular(14),
@@ -285,8 +284,9 @@ class EventPrizeView extends ConsumerWidget {
         child: ElevatedButton(
           onPressed: onPressed,
           style: ElevatedButton.styleFrom(
-            backgroundColor:
-                isEnabled ? AppColors.transparent : AppColors.eventCardDark,
+            backgroundColor: isEnabled
+                ? AppColors.transparent
+                : AppColors.eventCardDark,
             shadowColor: AppColors.transparent,
             disabledBackgroundColor: AppColors.eventCardDark,
             foregroundColor: AppColors.cardWhite,
@@ -306,8 +306,8 @@ class EventPrizeView extends ConsumerWidget {
                 isAlreadyClaimed
                     ? Icons.check_circle_rounded
                     : (isNonParticipant
-                        ? Icons.vpn_key_rounded
-                        : Icons.bolt_rounded),
+                          ? Icons.vpn_key_rounded
+                          : Icons.bolt_rounded),
                 size: 18,
                 color: isEnabled
                     ? AppColors.rewardAmber
@@ -331,7 +331,10 @@ class EventPrizeView extends ConsumerWidget {
     );
   }
 
-  void _showClaimXpFeedback(BuildContext context, EventBonusClaimResult result) {
+  void _showClaimXpFeedback(
+    BuildContext context,
+    EventBonusClaimResult result,
+  ) {
     showDialog<void>(
       context: context,
       barrierColor: AppColors.eventModalOverlay,
@@ -342,10 +345,7 @@ class EventPrizeView extends ConsumerWidget {
           decoration: BoxDecoration(
             color: AppColors.eventSurfaceDark,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: AppColors.eventCardBorder,
-              width: 1.2,
-            ),
+            border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -368,7 +368,9 @@ class EventPrizeView extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                result.isSuccess ? 'Bonus XP Berhasil Diklaim!' : 'Info Bonus XP',
+                result.isSuccess
+                    ? 'Bonus XP Berhasil Diklaim!'
+                    : 'Info Bonus XP',
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -548,7 +550,9 @@ class EventPrizeView extends ConsumerWidget {
                     const SizedBox(height: 3),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: chipColor.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
@@ -581,7 +585,7 @@ class EventPrizeView extends ConsumerWidget {
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const EventLeaderboardView(),
+                      builder: (_) => eventLeaderboardPage(context),
                     ),
                   );
                 },
@@ -592,8 +596,10 @@ class EventPrizeView extends ConsumerWidget {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   elevation: 0,
                 ),
                 child: Text(
@@ -629,10 +635,7 @@ class EventPrizeView extends ConsumerWidget {
           decoration: BoxDecoration(
             color: AppColors.eventCardDark,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: AppColors.eventCardBorder,
-              width: 1,
-            ),
+            border: Border.all(color: AppColors.eventCardBorder, width: 1),
           ),
           child: Column(
             children: [
@@ -707,11 +710,7 @@ class EventPrizeView extends ConsumerWidget {
                   color: AppColors.infoCyan.withValues(alpha: 0.4),
                 ),
               ),
-              child: Icon(
-                icon,
-                color: AppColors.infoCyan,
-                size: 18,
-              ),
+              child: Icon(icon, color: AppColors.infoCyan, size: 18),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -748,6 +747,7 @@ class EventPrizeView extends ConsumerWidget {
       ),
     );
   }
+
   void _showPeriodScheduleDialog(BuildContext context, EventBabak babak) {
     showDialog<void>(
       context: context,
@@ -759,10 +759,7 @@ class EventPrizeView extends ConsumerWidget {
           decoration: BoxDecoration(
             color: AppColors.eventSurfaceDark,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: AppColors.eventCardBorder,
-              width: 1.2,
-            ),
+            border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -796,13 +793,14 @@ class EventPrizeView extends ConsumerWidget {
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.eventCardDark,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.eventCardBorder,
-                  ),
+                  border: Border.all(color: AppColors.eventCardBorder),
                 ),
                 child: Text(
                   'Jadwal Babak 01: 10 - 24 Okt 2026',

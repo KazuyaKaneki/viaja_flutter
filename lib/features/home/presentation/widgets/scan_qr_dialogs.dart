@@ -60,8 +60,10 @@ class ScanQrDialogs {
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(12),
@@ -124,6 +126,11 @@ class ScanQrDialogs {
   static Future<String?> showManualCode({
     required BuildContext context,
     required String? Function(String code) validate,
+    String title = 'Masukkan Kode Manual',
+    String? description,
+    String hint = 'Misal: POS150',
+    String submitLabel = 'Validasi & Check-in',
+    int maxLength = scanManualCodeMaxLength,
   }) {
     return showModalBottomSheet<String>(
       context: context,
@@ -132,15 +139,36 @@ class ScanQrDialogs {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) => _ManualCodeSheet(validate: validate),
+      builder: (sheetContext) => _ManualCodeSheet(
+        validate: validate,
+        title: title,
+        description:
+            description ??
+            'Ketik $scanManualCodeMinLength - $scanManualCodeMaxLength karakter kode yang tertera di plakat atau tugu prasasti wisata.',
+        hint: hint,
+        submitLabel: submitLabel,
+        maxLength: maxLength,
+      ),
     );
   }
 }
 
 class _ManualCodeSheet extends StatefulWidget {
   final String? Function(String code) validate;
+  final String title;
+  final String description;
+  final String hint;
+  final String submitLabel;
+  final int maxLength;
 
-  const _ManualCodeSheet({required this.validate});
+  const _ManualCodeSheet({
+    required this.validate,
+    required this.title,
+    required this.description,
+    required this.hint,
+    required this.submitLabel,
+    required this.maxLength,
+  });
 
   @override
   State<_ManualCodeSheet> createState() => _ManualCodeSheetState();
@@ -196,7 +224,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
               children: [
                 Flexible(
                   child: Text(
-                    'Masukkan Kode Manual',
+                    widget.title,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
                       fontSize: 16,
@@ -215,7 +243,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
               ],
             ),
             Text(
-              'Ketik $scanManualCodeMinLength - $scanManualCodeMaxLength karakter kode yang tertera di plakat atau tugu prasasti wisata.',
+              widget.description,
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 color: AppColors.slateTextLight,
@@ -227,7 +255,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
               controller: _controller,
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
-              maxLength: scanManualCodeMaxLength,
+              maxLength: widget.maxLength,
               onSubmitted: (_) => _submit(),
               style: GoogleFonts.poppins(
                 fontSize: 14,
@@ -235,7 +263,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
                 color: AppColors.cardWhite,
               ),
               decoration: InputDecoration(
-                hintText: 'Misal: POS150',
+                hintText: widget.hint,
                 hintStyle: GoogleFonts.poppins(
                   fontSize: 14,
                   letterSpacing: 0,
@@ -246,7 +274,9 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
                 fillColor: AppColors.eventCardDark,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.eventCardBorder),
+                  borderSide: const BorderSide(
+                    color: AppColors.eventCardBorder,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -278,7 +308,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
                   elevation: 0,
                 ),
                 child: Text(
-                  'Validasi & Check-in',
+                  widget.submitLabel,
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

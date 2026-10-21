@@ -22,9 +22,9 @@ class HomeQuickMenuWidget extends ConsumerWidget {
               iconColor: AppColors.buttonBlue,
               bgColor: AppColors.skyBlueBadge,
               onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ScanQrView()),
-                );
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const ScanQrView()));
               },
             ),
           ),
@@ -86,10 +86,7 @@ class HomeQuickMenuWidget extends ConsumerWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
               child: Icon(icon, color: iconColor, size: 22),
             ),
             const SizedBox(height: 8),

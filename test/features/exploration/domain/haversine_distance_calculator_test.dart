@@ -6,9 +6,7 @@ void main() {
     const userLat = -7.609500;
     const userLon = 110.206500;
 
-    test(
-        'T06: HaversineDistanceCalculator calculates distances within ±0.01 km for all 8 destinations',
-        () {
+    test('T06: HaversineDistanceCalculator calculates distances within ±0.01 km for all 8 destinations', () {
       final borobudurKm = HaversineDistanceCalculator.calculateDistanceKm(
         userLat,
         userLon,
@@ -74,16 +72,14 @@ void main() {
       expect((rhemaKm - 4.503).abs(), lessThan(0.01));
     });
 
-    test(
-        'T07: HaversineDistanceCalculator formats distance under 1km to nearest 10m (Borobudur 350 m)',
-        () {
+    test('T07: HaversineDistanceCalculator formats distance under 1km to nearest 10m (Borobudur 350 m)', () {
       final borobudurMeters =
           HaversineDistanceCalculator.calculateDistanceMeters(
-        userLat,
-        userLon,
-        -7.607874,
-        110.203751,
-      );
+            userLat,
+            userLon,
+            -7.607874,
+            110.203751,
+          );
       expect(borobudurMeters, closeTo(353.0, 5.0));
       expect(
         HaversineDistanceCalculator.formatDistance(borobudurMeters),
@@ -91,9 +87,7 @@ void main() {
       );
     });
 
-    test(
-        'T08: HaversineDistanceCalculator formats distance over 1km with comma decimal (Pawon 1,6 km, Mendut 3,5 km, Setumbu 3,8 km)',
-        () {
+    test('T08: HaversineDistanceCalculator formats distance over 1km with comma decimal (Pawon 1,6 km, Mendut 3,5 km, Setumbu 3,8 km)', () {
       final pawonMeters = HaversineDistanceCalculator.calculateDistanceMeters(
         userLat,
         userLon,

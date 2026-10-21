@@ -130,28 +130,31 @@ class FeedsRemoteRepository implements FeedsRepository {
         ? raw['destination'] as Map<String, dynamic>
         : null;
 
-    final authorId = userObj?['id']?.toString() ??
-        raw['user_id']?.toString() ??
-        'kamu';
-    final author = userObj?['name']?.toString() ??
+    final authorId =
+        userObj?['id']?.toString() ?? raw['user_id']?.toString() ?? 'kamu';
+    final author =
+        userObj?['name']?.toString() ??
         raw['author']?.toString() ??
         'Penjelajah';
-    final handle = userObj?['handle']?.toString() ??
+    final handle =
+        userObj?['handle']?.toString() ??
         raw['handle']?.toString() ??
         '@${author.toLowerCase().replaceAll(' ', '')}';
-    final level = userObj?['level']?.toString() ??
-        raw['level']?.toString() ??
-        'Lvl 1';
-    final avatarPath = userObj?['avatar_url']?.toString() ??
+    final level =
+        userObj?['level']?.toString() ?? raw['level']?.toString() ?? 'Lvl 1';
+    final avatarPath =
+        userObj?['avatar_url']?.toString() ??
         userObj?['avatar']?.toString() ??
         raw['avatar_path']?.toString() ??
         'assets/images/feeds/avatar_user.png';
 
-    final location = destinationObj?['name']?.toString() ??
+    final location =
+        destinationObj?['name']?.toString() ??
         raw['location']?.toString() ??
         'Indonesia';
 
-    final imagePath = raw['image_url']?.toString() ??
+    final imagePath =
+        raw['image_url']?.toString() ??
         raw['image']?.toString() ??
         raw['image_path']?.toString() ??
         '';
@@ -164,7 +167,8 @@ class FeedsRemoteRepository implements FeedsRepository {
     }
 
     final caption = raw['caption']?.toString() ?? '';
-    final title = raw['title']?.toString() ??
+    final title =
+        raw['title']?.toString() ??
         (destinationObj?['name']?.toString() ?? 'Petualangan');
 
     List<String> hashtags = const [];
@@ -229,26 +233,25 @@ class FeedsRemoteRepository implements FeedsRepository {
         ? raw['user'] as Map<String, dynamic>
         : null;
 
-    final authorId = userObj?['id']?.toString() ??
-        raw['user_id']?.toString() ??
-        '';
-    final author = userObj?['name']?.toString() ??
+    final authorId =
+        userObj?['id']?.toString() ?? raw['user_id']?.toString() ?? '';
+    final author =
+        userObj?['name']?.toString() ??
         raw['author']?.toString() ??
         'Penjelajah';
-    final avatarPath = userObj?['avatar_url']?.toString() ??
+    final avatarPath =
+        userObj?['avatar_url']?.toString() ??
         userObj?['avatar']?.toString() ??
         raw['avatar_path']?.toString() ??
         'assets/images/feeds/avatar_user.png';
     final text = raw['comment']?.toString() ?? raw['text']?.toString() ?? '';
-    final level = userObj?['level']?.toString() ??
-        raw['level']?.toString() ??
-        'Lvl 1';
+    final level =
+        userObj?['level']?.toString() ?? raw['level']?.toString() ?? 'Lvl 1';
     final timeAgo = _formatTimeAgo(
       raw['created_at']?.toString() ?? raw['time_ago']?.toString(),
     );
-    final isOwner = raw['is_owner'] == true ||
-        authorId == 'kamu' ||
-        authorId == '1';
+    final isOwner =
+        raw['is_owner'] == true || authorId == 'kamu' || authorId == '1';
 
     return FeedComment(
       id: id,
@@ -338,9 +341,7 @@ class FeedsRemoteRepository implements FeedsRepository {
     if (index != -1) {
       final current = _cachedPosts[index];
       final newCount = (current.likesCount - 1).clamp(0, 9999999);
-      _cachedPosts[index] = current.copyWith(
-        likesCount: newCount,
-      );
+      _cachedPosts[index] = current.copyWith(likesCount: newCount);
     }
     if (response is Map<String, dynamic>) {
       final data = response['data'];

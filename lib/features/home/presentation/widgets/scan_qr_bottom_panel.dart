@@ -106,10 +106,12 @@ class ScanQrBottomPanel extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.brandBlue,
                 foregroundColor: AppColors.cardWhite,
-                disabledBackgroundColor:
-                    AppColors.brandBlue.withValues(alpha: 0.45),
-                disabledForegroundColor:
-                    AppColors.cardWhite.withValues(alpha: 0.7),
+                disabledBackgroundColor: AppColors.brandBlue.withValues(
+                  alpha: 0.45,
+                ),
+                disabledForegroundColor: AppColors.cardWhite.withValues(
+                  alpha: 0.7,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(25),
                 ),

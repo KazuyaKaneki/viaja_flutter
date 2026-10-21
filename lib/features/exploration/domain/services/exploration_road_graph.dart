@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 
@@ -35,10 +36,7 @@ class ExplorationRouteStep {
   final IconData icon;
   final String instruction;
 
-  const ExplorationRouteStep({
-    required this.icon,
-    required this.instruction,
-  });
+  const ExplorationRouteStep({required this.icon, required this.instruction});
 }
 
 class ExplorationRoadGraph {
@@ -77,11 +75,13 @@ class ExplorationRoadGraph {
       to.longitude,
     );
 
-    _edges.add(ExplorationRoadEdge(
-      fromNodeId: fromId,
-      toNodeId: toId,
-      distanceMeters: distance,
-    ));
+    _edges.add(
+      ExplorationRoadEdge(
+        fromNodeId: fromId,
+        toNodeId: toId,
+        distanceMeters: distance,
+      ),
+    );
 
     _adjacencyList[fromId]?.add(toId);
     _adjacencyList[toId]?.add(fromId);
@@ -99,7 +99,8 @@ class ExplorationRoadGraph {
     final deltaPhi = (lat2 - lat1) * math.pi / 180.0;
     final deltaLambda = (lon2 - lon1) * math.pi / 180.0;
 
-    final a = math.sin(deltaPhi / 2) * math.sin(deltaPhi / 2) +
+    final a =
+        math.sin(deltaPhi / 2) * math.sin(deltaPhi / 2) +
         math.cos(phi1) *
             math.cos(phi2) *
             math.sin(deltaLambda / 2) *
@@ -110,18 +111,8 @@ class ExplorationRoadGraph {
   }
 
   void _initGraph() {
-    _addNode(
-      'user-start',
-      -7.609500,
-      110.206500,
-      'Jl. Medang Kamulan',
-    );
-    _addNode(
-      'node-manohara-gate',
-      -7.609650,
-      110.207280,
-      'Jl. Medang Kamulan',
-    );
+    _addNode('user-start', -7.609500, 110.206500, 'Jl. Medang Kamulan');
+    _addNode('node-manohara-gate', -7.609650, 110.207280, 'Jl. Medang Kamulan');
     _addNode(
       'node-east-park-south',
       -7.608300,
@@ -134,37 +125,17 @@ class ExplorationRoadGraph {
       110.206750,
       'Jl. Medang Kamulan',
     );
-    _addNode(
-      'node-kenari-junction',
-      -7.604850,
-      110.206350,
-      'Jl. Badrawati',
-    );
+    _addNode('node-kenari-junction', -7.604850, 110.206350, 'Jl. Badrawati');
 
-    _addNode(
-      'node-kenari-west',
-      -7.604850,
-      110.204500,
-      'Jl. Badrawati',
-    );
+    _addNode('node-kenari-west', -7.604850, 110.204500, 'Jl. Badrawati');
     _addNode(
       'node-badrawati-northwest',
       -7.606200,
       110.204000,
       'Jl. Badrawati',
     );
-    _addNode(
-      'badrawati-gate',
-      -7.607874,
-      110.204000,
-      'Jl. Badrawati',
-    );
-    _addNode(
-      'candi-borobudur',
-      -7.607874,
-      110.203751,
-      'Candi Borobudur',
-    );
+    _addNode('badrawati-gate', -7.607874, 110.204000, 'Jl. Badrawati');
+    _addNode('candi-borobudur', -7.607874, 110.203751, 'Candi Borobudur');
 
     _addNode(
       'node-balaputradewa-west',
@@ -172,12 +143,7 @@ class ExplorationRoadGraph {
       110.209000,
       'Jl. Balaputradewa',
     );
-    _addNode(
-      'balaputradewa-mid',
-      -7.606200,
-      110.212500,
-      'Jl. Balaputradewa',
-    );
+    _addNode('balaputradewa-mid', -7.606200, 110.212500, 'Jl. Balaputradewa');
     _addNode(
       'balaputradewa-syailendra-junc',
       -7.604600,
@@ -190,18 +156,8 @@ class ExplorationRoadGraph {
       110.217500,
       'Jl. Brojonalan',
     );
-    _addNode(
-      'brojonalan-pawon',
-      -7.603600,
-      110.218500,
-      'Jl. Brojonalan',
-    );
-    _addNode(
-      'candi-pawon',
-      -7.603400,
-      110.219600,
-      'Candi Pawon',
-    );
+    _addNode('brojonalan-pawon', -7.603600, 110.218500, 'Jl. Brojonalan');
+    _addNode('candi-pawon', -7.603400, 110.219600, 'Candi Pawon');
 
     _addNode(
       'mendut-road-west',
@@ -215,37 +171,12 @@ class ExplorationRoadGraph {
       110.230000,
       'Jl. Raya Borobudur–Mendut',
     );
-    _addNode(
-      'mendut-junc',
-      -7.604400,
-      110.235000,
-      'Jl. Mayor Kusen',
-    );
-    _addNode(
-      'candi-mendut',
-      -7.604500,
-      110.237800,
-      'Candi Mendut',
-    );
+    _addNode('mendut-junc', -7.604400, 110.235000, 'Jl. Mayor Kusen');
+    _addNode('candi-mendut', -7.604500, 110.237800, 'Candi Mendut');
 
-    _addNode(
-      'candirejo-branch',
-      -7.608000,
-      110.220000,
-      'Jl. Candirejo',
-    );
-    _addNode(
-      'candirejo-mid',
-      -7.612000,
-      110.225000,
-      'Jl. Candirejo',
-    );
-    _addNode(
-      'candirejo-approach',
-      -7.616000,
-      110.230000,
-      'Jl. Candirejo',
-    );
+    _addNode('candirejo-branch', -7.608000, 110.220000, 'Jl. Candirejo');
+    _addNode('candirejo-mid', -7.612000, 110.225000, 'Jl. Candirejo');
+    _addNode('candirejo-approach', -7.616000, 110.230000, 'Jl. Candirejo');
     _addNode(
       'desa-wisata-candirejo',
       -7.618000,
@@ -265,12 +196,7 @@ class ExplorationRoadGraph {
       110.203200,
       'Jl. Borobudur–Ngadiharjo',
     );
-    _addNode(
-      'svargabumi-road-2',
-      -7.593000,
-      110.203000,
-      'Jl. Ngaran Lor',
-    );
+    _addNode('svargabumi-road-2', -7.593000, 110.203000, 'Jl. Ngaran Lor');
     _addNode(
       'svargabumi-borobudur',
       -7.591000,
@@ -278,80 +204,25 @@ class ExplorationRoadGraph {
       'Svargabumi Borobudur',
     );
 
-    _addNode(
-      'dagi-junc',
-      -7.594500,
-      110.201500,
-      'Jl. Dagi',
-    );
-    _addNode(
-      'dagi-ascent',
-      -7.591000,
-      110.200800,
-      'Jl. Puncak Dagi',
-    );
-    _addNode(
-      'bukit-dagi',
-      -7.588000,
-      110.199800,
-      'Bukit Dagi',
-    );
+    _addNode('dagi-junc', -7.594500, 110.201500, 'Jl. Dagi');
+    _addNode('dagi-ascent', -7.591000, 110.200800, 'Jl. Puncak Dagi');
+    _addNode('bukit-dagi', -7.588000, 110.199800, 'Bukit Dagi');
 
-    _addNode(
-      'node-badrawati-south',
-      -7.611100,
-      110.206900,
-      'Jl. Badrawati',
-    );
+    _addNode('node-badrawati-south', -7.611100, 110.206900, 'Jl. Badrawati');
     _addNode(
       'node-badrawati-southwest',
       -7.611500,
       110.201500,
       'Jl. Badrawati',
     );
-    _addNode(
-      'karangrejo-east',
-      -7.609200,
-      110.198000,
-      'Jl. Karangrejo',
-    );
-    _addNode(
-      'karangrejo-mid',
-      -7.608500,
-      110.190000,
-      'Jl. Karangrejo',
-    );
-    _addNode(
-      'karangrejo-west',
-      -7.607800,
-      110.182000,
-      'Jl. Karangrejo Barat',
-    );
-    _addNode(
-      'setumbu-junc',
-      -7.607000,
-      110.176000,
-      'Jl. Punthuk Setumbu',
-    );
-    _addNode(
-      'punthuk-setumbu',
-      -7.606200,
-      110.172200,
-      'Punthuk Setumbu',
-    );
+    _addNode('karangrejo-east', -7.609200, 110.198000, 'Jl. Karangrejo');
+    _addNode('karangrejo-mid', -7.608500, 110.190000, 'Jl. Karangrejo');
+    _addNode('karangrejo-west', -7.607800, 110.182000, 'Jl. Karangrejo Barat');
+    _addNode('setumbu-junc', -7.607000, 110.176000, 'Jl. Punthuk Setumbu');
+    _addNode('punthuk-setumbu', -7.606200, 110.172200, 'Punthuk Setumbu');
 
-    _addNode(
-      'rhema-approach',
-      -7.606500,
-      110.169000,
-      'Jl. Bukit Rhema',
-    );
-    _addNode(
-      'bukit-rhema',
-      -7.606000,
-      110.165800,
-      'Bukit Rhema (Gereja Ayam)',
-    );
+    _addNode('rhema-approach', -7.606500, 110.169000, 'Jl. Bukit Rhema');
+    _addNode('bukit-rhema', -7.606000, 110.165800, 'Bukit Rhema (Gereja Ayam)');
 
     _addEdge('user-start', 'node-manohara-gate');
     _addEdge('node-manohara-gate', 'node-east-park-south');
@@ -416,10 +287,12 @@ class ExplorationRoadGraph {
       final uri = Uri.parse(
         'https://router.project-osrm.org/route/v1/foot/110.206500,-7.609500;${destination.longitude},${destination.latitude}?overview=full&geometries=geojson&steps=true',
       );
-      final request =
-          await client.getUrl(uri).timeout(const Duration(seconds: 3));
-      final response =
-          await request.close().timeout(const Duration(seconds: 3));
+      final request = await client
+          .getUrl(uri)
+          .timeout(const Duration(seconds: 3));
+      final response = await request.close().timeout(
+        const Duration(seconds: 3),
+      );
       if (response.statusCode == 200) {
         final body = await response.transform(utf8.decoder).join();
         final json = jsonDecode(body) as Map<String, dynamic>;
@@ -610,10 +483,12 @@ class ExplorationRoadGraph {
       }
     }
 
-    final firstRoad =
-        distinctRoads.isNotEmpty ? distinctRoads.first : path[1].streetName;
-    final approachRoad =
-        distinctRoads.length > 1 ? distinctRoads.last : firstRoad;
+    final firstRoad = distinctRoads.isNotEmpty
+        ? distinctRoads.first
+        : path[1].streetName;
+    final approachRoad = distinctRoads.length > 1
+        ? distinctRoads.last
+        : firstRoad;
 
     return [
       ExplorationRouteStep(

@@ -120,8 +120,9 @@ class HomeRecommendationCardWidget extends StatelessWidget {
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
                   size: 16,
-                  color:
-                      isFavorite ? AppColors.socialPink : AppColors.slateTextMuted,
+                  color: isFavorite
+                      ? AppColors.socialPink
+                      : AppColors.slateTextMuted,
                 ),
               ),
             ),
@@ -180,10 +181,12 @@ class HomeRecommendationCardWidget extends StatelessWidget {
               key: ValueKey('home-reco-status-${card.id}'),
               label: isOpen ? 'Buka' : 'Tutup',
               icon: Icons.schedule_rounded,
-              backgroundColor:
-                  isOpen ? AppColors.successGreenPastel : AppColors.errorRedPastel,
-              textColor:
-                  isOpen ? AppColors.successGreenText : AppColors.errorRedText,
+              backgroundColor: isOpen
+                  ? AppColors.successGreenPastel
+                  : AppColors.errorRedPastel,
+              textColor: isOpen
+                  ? AppColors.successGreenText
+                  : AppColors.errorRedText,
               fontSize: 9,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             ),

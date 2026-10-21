@@ -118,8 +118,10 @@ class _ContributorGpsManageViewState
                   ],
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.successGreenPastel,
                     borderRadius: BorderRadius.circular(999),
@@ -166,44 +168,48 @@ class _ContributorGpsManageViewState
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: [
-                  'Pos Perizinan / Gate',
-                  'Sumber Air',
-                  'Shelter / Pos Istirahat',
-                ].map((poiType) {
-                  final isSelected = _selectedQuickPoi == poiType;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(
-                        isSelected ? '✓ $poiType' : poiType,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.brandBlue
-                              : AppColors.slateTextMedium,
+                children:
+                    [
+                      'Pos Perizinan / Gate',
+                      'Sumber Air',
+                      'Shelter / Pos Istirahat',
+                    ].map((poiType) {
+                      final isSelected = _selectedQuickPoi == poiType;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(
+                            isSelected ? '✓ $poiType' : poiType,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? AppColors.brandBlue
+                                  : AppColors.slateTextMedium,
+                            ),
+                          ),
+                          selected: isSelected,
+                          selectedColor: AppColors.brandBluePastel,
+                          backgroundColor: AppColors.cardWhite,
+                          showCheckmark: false,
+                          side: BorderSide(
+                            color: isSelected
+                                ? AppColors.brandBlue
+                                : AppColors.slateBorder,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          onSelected: (val) {
+                            if (val) {
+                              setState(() => _selectedQuickPoi = poiType);
+                            }
+                          },
                         ),
-                      ),
-                      selected: isSelected,
-                      selectedColor: AppColors.brandBluePastel,
-                      backgroundColor: AppColors.cardWhite,
-                      showCheckmark: false,
-                      side: BorderSide(
-                        color: isSelected
-                            ? AppColors.brandBlue
-                            : AppColors.slateBorder,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      onSelected: (val) {
-                        if (val) setState(() => _selectedQuickPoi = poiType);
-                      },
-                    ),
-                  );
-                }).toList(),
+                      );
+                    }).toList(),
               ),
             ),
             const SizedBox(height: 16),
@@ -292,10 +298,10 @@ class _ContributorGpsManageViewState
                           poi.name.contains('Puncak')
                               ? Icons.terrain_rounded
                               : poi.name.contains('Air')
-                                  ? Icons.water_drop_rounded
-                                  : poi.name.contains('Camp')
-                                      ? Icons.night_shelter_rounded
-                                      : Icons.flag_rounded,
+                              ? Icons.water_drop_rounded
+                              : poi.name.contains('Camp')
+                              ? Icons.night_shelter_rounded
+                              : Icons.flag_rounded,
                           size: 20,
                           color: AppColors.brandBlue,
                         ),
@@ -376,8 +382,10 @@ class _ContributorGpsManageViewState
                           InkWell(
                             onTap: index > 0
                                 ? () => ref
-                                    .read(contributorViewModelProvider.notifier)
-                                    .movePoiUp(index)
+                                      .read(
+                                        contributorViewModelProvider.notifier,
+                                      )
+                                      .movePoiUp(index)
                                 : null,
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
@@ -403,8 +411,10 @@ class _ContributorGpsManageViewState
                           InkWell(
                             onTap: index < state.pois.length - 1
                                 ? () => ref
-                                    .read(contributorViewModelProvider.notifier)
-                                    .movePoiDown(index)
+                                      .read(
+                                        contributorViewModelProvider.notifier,
+                                      )
+                                      .movePoiDown(index)
                                 : null,
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
@@ -540,7 +550,9 @@ class _ContributorGpsManageViewState
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.slateBorder),
+                      borderSide: const BorderSide(
+                        color: AppColors.slateBorder,
+                      ),
                     ),
                   ),
                 ),
@@ -566,7 +578,9 @@ class _ContributorGpsManageViewState
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.slateBorder),
+                      borderSide: const BorderSide(
+                        color: AppColors.slateBorder,
+                      ),
                     ),
                   ),
                 ),
@@ -593,7 +607,9 @@ class _ContributorGpsManageViewState
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.slateBorder),
+                      borderSide: const BorderSide(
+                        color: AppColors.slateBorder,
+                      ),
                     ),
                   ),
                 ),

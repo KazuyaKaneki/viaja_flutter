@@ -11,5 +11,5 @@ class ExplorationFocusNotifier extends Notifier<String?> {
 
 final explorationFocusDestinationProvider =
     NotifierProvider<ExplorationFocusNotifier, String?>(
-  ExplorationFocusNotifier.new,
-);
+      ExplorationFocusNotifier.new,
+    );

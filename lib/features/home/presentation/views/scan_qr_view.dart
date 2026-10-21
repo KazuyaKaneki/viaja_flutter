@@ -41,8 +41,9 @@ class ScanQrView extends ConsumerWidget {
   }
 
   Future<void> _verify(BuildContext context, WidgetRef ref) async {
-    final result =
-        ref.read(scanQrViewModelProvider.notifier).verifyDetectedCode();
+    final result = ref
+        .read(scanQrViewModelProvider.notifier)
+        .verifyDetectedCode();
     await _showSuccess(context, result);
   }
 
@@ -52,8 +53,8 @@ class ScanQrView extends ConsumerWidget {
     final viewModel = ref.read(scanQrViewModelProvider.notifier);
     final scannerBuilder = ref.watch(scanQrScannerBuilderProvider);
     final mediaQuery = MediaQuery.of(context);
-    final controlsEnabled = !state.isCameraBlocked &&
-        state.cameraStatus == ScanCameraStatus.ready;
+    final controlsEnabled =
+        !state.isCameraBlocked && state.cameraStatus == ScanCameraStatus.ready;
 
     return Scaffold(
       backgroundColor: AppColors.eventSurfaceDark,
@@ -141,14 +142,14 @@ class ScanQrView extends ConsumerWidget {
                   children: [
                     Flexible(
                       child: ScanQrInfoChip(
-                      icon: state.isCameraBlocked
-                          ? Icons.keyboard_rounded
-                          : Icons.qr_code_2_rounded,
-                      label: state.isCameraBlocked
-                          ? 'Kode · Manual'
-                          : state.useFrontCamera
-                              ? 'QR · Kamera Depan'
-                              : 'QR · Plakat',
+                        icon: state.isCameraBlocked
+                            ? Icons.keyboard_rounded
+                            : Icons.qr_code_2_rounded,
+                        label: state.isCameraBlocked
+                            ? 'Kode · Manual'
+                            : state.useFrontCamera
+                            ? 'QR · Kamera Depan'
+                            : 'QR · Plakat',
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -157,7 +158,9 @@ class ScanQrView extends ConsumerWidget {
                       icon: state.isTorchOn
                           ? Icons.flash_on_rounded
                           : Icons.flash_off_rounded,
-                      tooltip: state.isTorchOn ? 'Matikan flash' : 'Nyalakan flash',
+                      tooltip: state.isTorchOn
+                          ? 'Matikan flash'
+                          : 'Nyalakan flash',
                       isActive: state.isTorchOn,
                       onTap: controlsEnabled && state.isTorchAvailable
                           ? viewModel.toggleTorch

@@ -42,8 +42,8 @@ class ExplorationFavoritesNotifier extends Notifier<Set<String>> {
 
 final explorationFavoritesProvider =
     NotifierProvider<ExplorationFavoritesNotifier, Set<String>>(
-  ExplorationFavoritesNotifier.new,
-);
+      ExplorationFavoritesNotifier.new,
+    );
 
 final isDetailSheetOpenProvider = Provider<bool>((ref) {
   return ref.watch(
@@ -72,20 +72,22 @@ final isAtLocationProvider = Provider<bool>((ref) {
   return homeState.variation == HomeVariation.secondaryV2;
 });
 
-final explorationRouteLauncherProvider =
-    Provider<ExplorationRouteLauncher>((ref) {
+final explorationRouteLauncherProvider = Provider<ExplorationRouteLauncher>((
+  ref,
+) {
   return const DefaultExplorationRouteLauncher();
 });
 
-final explorationMissionLauncherProvider =
-    Provider<ExplorationMissionLauncher>((ref) {
-  return const DefaultExplorationMissionLauncher();
-});
+final explorationMissionLauncherProvider = Provider<ExplorationMissionLauncher>(
+  (ref) {
+    return const DefaultExplorationMissionLauncher();
+  },
+);
 
 final explorationActiveMissionLauncherProvider =
     Provider<ExplorationActiveMissionLauncher>((ref) {
-  return const DefaultExplorationActiveMissionLauncher();
-});
+      return const DefaultExplorationActiveMissionLauncher();
+    });
 
 class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
   @override
@@ -114,8 +116,8 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
 
 final checkedInDestinationsProvider =
     NotifierProvider<CheckedInDestinationsNotifier, Map<String, String>>(
-  CheckedInDestinationsNotifier.new,
-);
+      CheckedInDestinationsNotifier.new,
+    );
 
 final isDestinationCheckedInProvider = Provider.family<bool, String>((ref, id) {
   final checkedIn = ref.watch(checkedInDestinationsProvider);
@@ -139,8 +141,8 @@ final explorationRoadGraphProvider = Provider<ExplorationRoadGraph>((ref) {
   return ExplorationRoadGraph.instance;
 });
 
-final explorationActiveMissionViewModelProvider = NotifierProvider<
-    ExplorationActiveMissionViewModel, ExplorationActiveMissionState>(
-  ExplorationActiveMissionViewModel.new,
-);
-
+final explorationActiveMissionViewModelProvider =
+    NotifierProvider<
+      ExplorationActiveMissionViewModel,
+      ExplorationActiveMissionState
+    >(ExplorationActiveMissionViewModel.new);

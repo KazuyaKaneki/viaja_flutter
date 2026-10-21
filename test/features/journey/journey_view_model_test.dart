@@ -74,18 +74,18 @@ void main() {
   test('milestones track progress toward the next target', () {
     final state = buildContainer().read(journeyViewModelProvider);
 
-    expect(
-      state.milestones.map(state.milestoneStatus).toList(),
-      [
-        JourneyMilestoneStatus.reached,
-        JourneyMilestoneStatus.reached,
-        JourneyMilestoneStatus.current,
-        JourneyMilestoneStatus.locked,
-      ],
-    );
+    expect(state.milestones.map(state.milestoneStatus).toList(), [
+      JourneyMilestoneStatus.reached,
+      JourneyMilestoneStatus.reached,
+      JourneyMilestoneStatus.current,
+      JourneyMilestoneStatus.locked,
+    ]);
     expect(state.targetKm, 2000);
     expect(state.milestoneProgressLabel, '1.428 / 2.000 km');
-    expect(state.milestoneBannerLabel, '572 km lagi untuk Lencana Lintas Pulau');
+    expect(
+      state.milestoneBannerLabel,
+      '572 km lagi untuk Lencana Lintas Pulau',
+    );
     expect(state.milestoneTrackProgress, greaterThan(3 / 8));
     expect(state.milestoneTrackProgress, lessThan(5 / 8));
   });

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -209,11 +210,7 @@ class _ExplorationWaypointVerificationViewState
                   isLeft: false,
                   color: bracketColor,
                 ),
-                Positioned(
-                  top: 14,
-                  left: 14,
-                  child: _buildTopStatusPill(),
-                ),
+                Positioned(top: 14, left: 14, child: _buildTopStatusPill()),
                 Positioned(
                   bottom: 14,
                   right: 14,
@@ -228,10 +225,7 @@ class _ExplorationWaypointVerificationViewState
                       decoration: BoxDecoration(
                         color: AppColors.photoOverlayDark,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: AppColors.infoCyan,
-                          width: 1,
-                        ),
+                        border: Border.all(color: AppColors.infoCyan, width: 1),
                       ),
                       child: Text(
                         '✦ AI Vision · Borobudur',
@@ -462,9 +456,7 @@ class _ExplorationWaypointVerificationViewState
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColors.brandBlue,
-                ),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
               ),
             ),
             const SizedBox(width: 12),
@@ -782,8 +774,10 @@ class _ExplorationWaypointVerificationViewState
           builder: (context, setDialogState) {
             return Dialog(
               backgroundColor: AppColors.transparent,
-              insetPadding:
-                  const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 24,
+              ),
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -888,13 +882,15 @@ class _ExplorationWaypointVerificationViewState
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -918,14 +914,16 @@ class _ExplorationWaypointVerificationViewState
                         }
                         if (text.length < 4) {
                           setDialogState(() {
-                            errorMessage =
-                                'Format kode minimal 4 karakter (misal BORO-01)';
+                            errorMessage = 'Format kode minimal 4 karakter (misal BORO-01)';
                           });
                           return;
                         }
                         Navigator.of(dialogContext).pop();
                         ref
-                            .read(explorationActiveMissionViewModelProvider.notifier)
+                            .read(
+                              explorationActiveMissionViewModelProvider
+                                  .notifier,
+                            )
                             .markCurrentWaypointVerified();
                         Navigator.of(context).pop();
                       },

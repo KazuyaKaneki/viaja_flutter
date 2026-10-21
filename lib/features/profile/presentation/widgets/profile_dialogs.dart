@@ -211,9 +211,7 @@ class ProfileDialogs {
     );
   }
 
-  static Future<bool?> showConfirmLogout({
-    required BuildContext context,
-  }) {
+  static Future<bool?> showConfirmLogout({required BuildContext context}) {
     return showDialog<bool>(
       context: context,
       barrierColor: AppColors.black.withValues(alpha: 0.5),

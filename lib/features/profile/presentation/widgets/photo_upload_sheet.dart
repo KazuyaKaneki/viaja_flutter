@@ -9,10 +9,7 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 class PhotoUploadSheet extends StatefulWidget {
   final ValueChanged<ProfilePhoto>? onPhotoUploaded;
 
-  const PhotoUploadSheet({
-    super.key,
-    this.onPhotoUploaded,
-  });
+  const PhotoUploadSheet({super.key, this.onPhotoUploaded});
 
   static Future<void> show(
     BuildContext context, {
@@ -25,9 +22,7 @@ class PhotoUploadSheet extends StatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => PhotoUploadSheet(
-        onPhotoUploaded: onPhotoUploaded,
-      ),
+      builder: (context) => PhotoUploadSheet(onPhotoUploaded: onPhotoUploaded),
     );
   }
 
@@ -168,9 +163,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 children: [
                   for (int i = 0; i < 4; i++) ...[
                     if (i > 0) const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildSlotItem(i),
-                    ),
+                    Expanded(child: _buildSlotItem(i)),
                   ],
                 ],
               ),
@@ -181,9 +174,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 decoration: BoxDecoration(
                   color: AppColors.brandBluePastel.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.brandBluePastel,
-                  ),
+                  border: Border.all(color: AppColors.brandBluePastel),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +206,8 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                   onPressed: _slotImagePaths.isEmpty
                       ? null
                       : () {
-                          if (widget.onPhotoUploaded != null && _slotImagePaths.isNotEmpty) {
+                          if (widget.onPhotoUploaded != null &&
+                              _slotImagePaths.isNotEmpty) {
                             final latestPath = _slotImagePaths.first;
                             widget.onPhotoUploaded!(
                               ProfilePhoto(
@@ -232,7 +224,9 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Foto berhasil diunggah! +50 XP diperoleh.'),
+                              content: Text(
+                                'Foto berhasil diunggah! +50 XP diperoleh.',
+                              ),
                               duration: Duration(seconds: 2),
                             ),
                           );
@@ -389,7 +383,10 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 bottom: 4,
                 left: 4,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.brandBlue,
                     borderRadius: BorderRadius.circular(4),
@@ -438,9 +435,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
             decoration: BoxDecoration(
               color: AppColors.brandBluePastel.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.brandBlue,
-              ),
+              border: Border.all(color: AppColors.brandBlue),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -471,9 +466,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
           decoration: BoxDecoration(
             color: AppColors.pageBackgroundAlt,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.slateBorder,
-            ),
+            border: Border.all(color: AppColors.slateBorder),
           ),
           alignment: Alignment.center,
           child: Text(

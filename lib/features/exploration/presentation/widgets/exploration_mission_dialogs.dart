@@ -15,9 +15,7 @@ Future<void> showExplorationPauseMissionDialog(
       return Dialog(
         key: const ValueKey('pause-mission-dialog'),
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -155,9 +153,7 @@ Future<void> showExplorationCancelMissionDialog(
       return Dialog(
         key: const ValueKey('cancel-mission-dialog'),
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -299,9 +295,7 @@ Future<void> showExplorationTimeUpDialog(
       return Dialog(
         key: const ValueKey('time-up-dialog'),
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

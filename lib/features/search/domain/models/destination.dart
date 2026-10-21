@@ -4,10 +4,7 @@ class DestinationFacilityItem {
   final String name;
   final IconData icon;
 
-  const DestinationFacilityItem({
-    required this.name,
-    required this.icon,
-  });
+  const DestinationFacilityItem({required this.name, required this.icon});
 }
 
 class Destination {

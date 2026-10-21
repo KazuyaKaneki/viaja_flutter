@@ -103,9 +103,8 @@ void main() {
     await pumpHubMisi(tester, container);
     await openLeagueSheet(tester);
 
-    Text rankOf(String id) => tester.widget<Text>(
-          find.byKey(ValueKey('league-row-rank-$id')),
-        );
+    Text rankOf(String id) =>
+        tester.widget<Text>(find.byKey(ValueKey('league-row-rank-$id')));
 
     expect(rankOf('current-user').data, '7');
     expect(rankOf('salsa-kirana').data, '5');

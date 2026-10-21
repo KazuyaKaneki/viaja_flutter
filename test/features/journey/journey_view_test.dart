@@ -98,7 +98,10 @@ void main() {
       expect(find.text('7 Hari Terakhir'), findsOneWidget);
       expect(find.text('12,5 km'), findsOneWidget);
       expect(find.text('48,6 km'), findsOneWidget);
-      expect(find.byKey(const ValueKey('journey-bar-Rab-today')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('journey-bar-Rab-today')),
+        findsOneWidget,
+      );
       expect(find.text('Destinasi yang Dikunjungi'), findsOneWidget);
       expect(find.text('8 tempat'), findsOneWidget);
       expect(find.text('Candi Borobudur'), findsOneWidget);
@@ -195,9 +198,7 @@ void main() {
     expect(find.text('Buka Jarak'), findsOneWidget);
   });
 
-  testWidgets('share copies journey text and shows a snackbar', (
-    tester,
-  ) async {
+  testWidgets('share copies journey text and shows a snackbar', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,

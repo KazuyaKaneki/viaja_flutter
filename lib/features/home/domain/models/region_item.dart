@@ -42,10 +42,5 @@ class RegionItem {
   }
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        name,
-        shortName,
-        missionCount,
-      );
+  int get hashCode => Object.hash(id, name, shortName, missionCount);
 }

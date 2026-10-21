@@ -15,8 +15,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('tapping a follower opens the full explorer profile',
-      (tester) async {
+  testWidgets('tapping a follower opens the full explorer profile', (
+    tester,
+  ) async {
     useTallView(tester);
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -44,8 +45,9 @@ void main() {
     expect(find.text('NS'), findsOneWidget);
   });
 
-  testWidgets('following from the explorer profile syncs with profile state',
-      (tester) async {
+  testWidgets('following from the explorer profile syncs with profile state', (
+    tester,
+  ) async {
     useTallView(tester);
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -75,8 +77,9 @@ void main() {
     );
   });
 
-  testWidgets('feeds explorer profile uses the main profile stats card',
-      (tester) async {
+  testWidgets('feeds explorer profile uses the main profile stats card', (
+    tester,
+  ) async {
     useTallView(tester);
     await tester.pumpWidget(
       const ProviderScope(

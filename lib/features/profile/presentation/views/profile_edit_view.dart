@@ -42,17 +42,14 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
       return Image.asset(
         path,
         fit: BoxFit.cover,
-        errorBuilder: (ctx, err, stack) => Container(
-          color: AppColors.brandBlue,
-        ),
+        errorBuilder: (ctx, err, stack) =>
+            Container(color: AppColors.brandBlue),
       );
     }
     return Image.file(
       File(path),
       fit: BoxFit.cover,
-      errorBuilder: (ctx, err, stack) => Container(
-        color: AppColors.brandBlue,
-      ),
+      errorBuilder: (ctx, err, stack) => Container(color: AppColors.brandBlue),
     );
   }
 
@@ -61,21 +58,15 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
       return Image.asset(
         path,
         fit: BoxFit.cover,
-        errorBuilder: (ctx, err, stack) => const Icon(
-          Icons.person,
-          size: 50,
-          color: AppColors.brandBlue,
-        ),
+        errorBuilder: (ctx, err, stack) =>
+            const Icon(Icons.person, size: 50, color: AppColors.brandBlue),
       );
     }
     return Image.file(
       File(path),
       fit: BoxFit.cover,
-      errorBuilder: (ctx, err, stack) => const Icon(
-        Icons.person,
-        size: 50,
-        color: AppColors.brandBlue,
-      ),
+      errorBuilder: (ctx, err, stack) =>
+          const Icon(Icons.person, size: 50, color: AppColors.brandBlue),
     );
   }
 
@@ -176,7 +167,8 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     color: AppColors.slateTextMuted,
                   ),
                 ),
-                onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(ImageSource.gallery),
               ),
             ],
           ),
@@ -428,7 +420,9 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                         _buildFieldLabel(label: 'Username'),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: AppColors.successGreenPastel,
                             borderRadius: BorderRadius.circular(999),
@@ -623,7 +617,8 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                   phone: _phoneController.text.trim(),
                                   domicile: _selectedDomicile,
                                   isContributor: _isContributor,
-                                  avatarPath: _newAvatarPath ?? profile.avatarPath,
+                                  avatarPath:
+                                      _newAvatarPath ?? profile.avatarPath,
                                   coverPath: _newCoverPath ?? profile.coverPath,
                                 );
                                 final success = await ref

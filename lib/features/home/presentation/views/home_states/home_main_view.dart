@@ -19,8 +19,8 @@ class HomeMainView extends StatelessWidget {
 
   static final List<DestinationItem> _destinations =
       HomeRecommendationsWidget.catalogItems(
-    DestinationCatalog.nearbyRecommendationIds,
-  );
+        DestinationCatalog.nearbyRecommendationIds,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -28,9 +28,7 @@ class HomeMainView extends StatelessWidget {
       child: Column(
         children: [
           const HomeHeaderWidget(),
-          HomeEventBannerWidget(
-            onAction: () => openEventView(context),
-          ),
+          HomeEventBannerWidget(onAction: () => openEventView(context)),
           const HomeCheckInCard(),
           const HomeQuickMenuWidget(),
           const HomeStreakWidget(),

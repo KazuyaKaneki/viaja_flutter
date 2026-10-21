@@ -24,5 +24,5 @@ class HomeArrivalViewModel extends Notifier<HomeArrival> {
 
 final homeArrivalViewModelProvider =
     NotifierProvider<HomeArrivalViewModel, HomeArrival>(
-  HomeArrivalViewModel.new,
-);
+      HomeArrivalViewModel.new,
+    );

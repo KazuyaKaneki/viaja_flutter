@@ -49,8 +49,7 @@ class ContributorRepository {
       elevationMdpl: 2100,
       poiCount: 3,
       submissionTime: 'Diajukan 2 jam yang lalu',
-      curationNotice:
-          'Review Tim Viaja! maks. 1x24 jam. Kami memverifikasi koordinat GPS dan kepatuhan konservasi.',
+      curationNotice: 'Review Tim Viaja! maks. 1x24 jam. Kami memverifikasi koordinat GPS dan kepatuhan konservasi.',
       imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
     ),
   ];
@@ -84,8 +83,10 @@ class ContributorRepository {
           region: 'Banyuwangi, Jawa Timur',
           imagePath: 'assets/images/search/kawah_ijen_hd.jpg',
           secretCode: 'IJEN01',
-          clueLandmark: 'Plang kayu tua elevasi 2.386 mdpl di bibir barat kaldera.',
-          clueQrPosition: 'Tersembunyi di balik tiang penyangga batu belerang sisi utara.',
+          clueLandmark:
+              'Plang kayu tua elevasi 2.386 mdpl di bibir barat kaldera.',
+          clueQrPosition:
+              'Tersembunyi di balik tiang penyangga batu belerang sisi utara.',
           clueBestTime: 'Pukul 03.00 - 05.00 WIB sebelum asap belerang tebal menutup jalur.',
         ),
         ContributorEventDestination(
@@ -95,8 +96,10 @@ class ContributorRepository {
           imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
           secretCode: 'RANU02',
           clueLandmark: 'Dermaga kayu kecil di tepi danau dekat pos savanna.',
-          clueQrPosition: 'Di balik tiang plang informasi batas konservasi air danau.',
-          clueBestTime: 'Pukul 05.30 - 06.30 WIB saat matahari muncul di celah bukit.',
+          clueQrPosition:
+              'Di balik tiang plang informasi batas konservasi air danau.',
+          clueBestTime:
+              'Pukul 05.30 - 06.30 WIB saat matahari muncul di celah bukit.',
         ),
         ContributorEventDestination(
           id: 'candi_borobudur',
@@ -106,7 +109,8 @@ class ContributorRepository {
           secretCode: 'BORO03',
           clueLandmark: 'Plat relief Karmawibhangga di lorong lantai dasar sisi tenggara.',
           clueQrPosition: 'Tersembunyi di dekat batu penanda zona inti candi.',
-          clueBestTime: 'Pukul 06.00 - 08.00 WIB saat gerbang sunrise tour dibuka.',
+          clueBestTime:
+              'Pukul 06.00 - 08.00 WIB saat gerbang sunrise tour dibuka.',
         ),
       ],
     ),
@@ -174,8 +178,7 @@ class ContributorRepository {
       id: 'm-2',
       missionNumber: 'Misi #02',
       title: 'Aksi Bersih Sampah Ranu Kumbolo',
-      requirement:
-          'Syarat: Foto bukti pengumpulan minimal 1 kantong sampah di area camp.',
+      requirement: 'Syarat: Foto bukti pengumpulan minimal 1 kantong sampah di area camp.',
       rewardXp: 300,
       badgeReward: 'Eco Pin',
       explorerName: 'Pandji Petualang',
@@ -188,8 +191,7 @@ class ContributorRepository {
       id: 'm-3',
       missionNumber: 'Misi #04',
       title: 'Sunset Point King Kong Hill Bromo',
-      requirement:
-          'Syarat: Foto matahari terbenam dengan latar belakang Lautan Pasir Bromo.',
+      requirement: 'Syarat: Foto matahari terbenam dengan latar belakang Lautan Pasir Bromo.',
       rewardXp: 200,
       badgeReward: 'Stamp Bromo',
       explorerName: 'Pebri Trekker',
@@ -393,7 +395,14 @@ class ContributorRepository {
     }
   }
 
-  void updateEventSchedule(String eventId, String startDate, String endDate, {String? briefingTime, String? meetingPoint, String? region}) {
+  void updateEventSchedule(
+    String eventId,
+    String startDate,
+    String endDate, {
+    String? briefingTime,
+    String? meetingPoint,
+    String? region,
+  }) {
     final index = _events.indexWhere((e) => e.id == eventId);
     if (index != -1) {
       _events[index] = _events[index].copyWith(

@@ -72,7 +72,9 @@ class JourneyView extends ConsumerWidget {
       return;
     }
     if (destinationId != null) {
-      ref.read(explorationFocusDestinationProvider.notifier).focus(destinationId);
+      ref
+          .read(explorationFocusDestinationProvider.notifier)
+          .focus(destinationId);
     }
     _goToExploration(context, ref);
   }

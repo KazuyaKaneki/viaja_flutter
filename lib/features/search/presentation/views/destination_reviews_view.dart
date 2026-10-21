@@ -19,12 +19,18 @@ class DestinationReviewsView extends ConsumerWidget {
     if (destination == null) return const _ReviewsNotFoundView();
     final reviews = viewModel.reviewsFor(destinationId);
     final rating = viewModel.averageRatingFor(destinationId);
-    final total = destination.reviewCount +
+    final total =
+        destination.reviewCount +
         reviews.where((review) => review.isCurrentUser).length;
     final distribution = List.generate(5, (index) {
       final star = 5 - index;
-      final matching = reviews.where((review) => review.rating.round() == star).length;
-      return (matching + (star == destination.rating.round() ? total - reviews.length : 0)) /
+      final matching = reviews
+          .where((review) => review.rating.round() == star)
+          .length;
+      return (matching +
+              (star == destination.rating.round()
+                  ? total - reviews.length
+                  : 0)) /
           total;
     });
 

@@ -4,6 +4,195 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 01:30:00
+
+## Current Task
+Penyatuan alur search bar Home & Eksplorasi
+
+## Completed
+- SearchEntryView: bagian "Kategori" dihapus (kategori sudah ada di filter). Layar ini kini satu-satunya layar pencarian untuk search bar Home dan Eksplorasi.
+- Hasil pencarian (submit, ketuk riwayat, filter) selalu menuju daftar Eksplorasi (mode list) dengan judul 'Hasil "<kata kunci>"', tab Terdekat/Populer, sub-filter, dan wilayah yang sama. "Lihat Semua" Destinasi Populer -> daftar Eksplorasi tab Populer; "Lihat Semua" Rekomendasi Wisata di Home -> daftar Eksplorasi tab Terdekat.
+- Search bar header Eksplorasi menjadi pemicu layar pencarian bersama, menampilkan kata kunci aktif dan tombol hapus.
+- Filter tunggal: ExplorationFilterModal dipakai di Home, layar pencarian, dan Eksplorasi (modal mengembalikan true saat Terapkan). FilterSearchModal dihapus.
+- Dihapus: search_main_view.dart, filter_search_modal.dart, search_not_found_view.dart, search_destination_card.dart, SearchCategoryPill, serta logika hasil/filter/kategori di SearchViewModel (SearchFilters, DestinationSort, TicketPriceBand, query, kategori).
+- Pencarian Eksplorasi mencocokkan setiap kata ke nama, alamat, kategori, dan hashtag (riwayat seperti "Candi Borobudur, Magelang" kini cocok).
+- Bagian "Di wilayah lain" (sheet penghubung, tidak ada di Figma) di daftar Eksplorasi: destinasi katalog yang cocok tapi tidak ada di data peta (Kawah Ijen, Pantai Pink, dll.) -> membuka DestinationDetailView.
+- Verifikasi: flutter analyze 0 issues; flutter test 657/657; dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+- Data peta Eksplorasi masih hanya wilayah Magelang; destinasi lain hanya muncul lewat "Di wilayah lain".
+- DestinationDetailView (halaman penuh) dan ExplorationDetailSheet masih dua tampilan detail terpisah.
+
+## Decisions
+- Ketuk item Sedang Tren/Destinasi Populer tetap membuka DestinationDetailView (mencakup semua destinasi katalog, punya tombol Mulai Eksplorasi).
+
+## Issues / Blockers
+- dart format sempat dijalankan ke seluruh lib/ dan test/ sehingga file lain ikut diformat ulang (hanya spasi/baris); 2 file profil diberi kurung kurawal agar lint bersih.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 23:40:00
+
+## Current Task
+Pin zoom, kartu navigasi Home, lencana misi, Riwayat Misi
+
+## Completed
+- Pin peta Eksplorasi (destinasi, trending, waypoint, kunci event) mengecil mengikuti zoom out (skala 1.0 di zoom >= 13 hingga 0.45 di zoom <= 7); label "Kode ..." pada pin event disembunyikan di bawah zoom 11 (exploration_pin_zoom.dart).
+- HomeCheckInCard menampilkan HomeNavigatingCard saat pengguna belum tiba di tujuan (sebelumnya kosong); HomeArrival menambah distanceLabel, travelLabel, openUntilLabel.
+- Lencana misi: core/data/mission_badge_catalog.dart + MissionBadgeMedallion; ExplorationMissionCard menampilkan strip "Lencana yang diperoleh"/"Lencana diraih" di detail penuh dan medalion stiker di sheet ringkas (compact: true).
+- Hub Misi: judul "Riwayat Misi" di atas kartu Jejak Kota Lama; kartu kini membaca data riwayat dan membuka menu baru.
+- Fitur baru features/mission_history (tidak ada di Figma): konsep paspor jelajah — header statistik (XP, lencana, km), Dinding Cap (cap paspor per misi), filter kategori, linimasa per bulan, detail sheet (lencana, statistik, jejak waypoint dengan jam, tombol Lihat di Peta yang memfokuskan destinasi di Eksplorasi). Data contoh 6 misi (MockMissionHistoryRepository).
+- Test: test/features/mission_history/mission_history_test.dart (9 test); test check-in Home diperbarui. Verifikasi: flutter analyze 0 issues; flutter test 659/659; dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+- Riwayat misi masih data contoh; belum tersambung ke penyelesaian misi aktif maupun API.
+
+## Decisions
+- Lencana misi dipetakan per missionId di sisi Flutter; misi tanpa entri mendapat lencana turunan dari judul & XP.
+- Di sheet ringkas lencana ditampilkan sebagai medalion pojok agar tinggi kartu tidak berubah.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 22:15:17
+
+## Current Task
+Pemecahan file test per fitur
+
+## Completed
+- Semua test dipindah ke test/features/<fitur>/ (app, auth, event, exploration, feeds, home, journey, league, profile, search, streak); tidak ada lagi file test di root test/.
+- exploration_main_view_test.dart (7.010 baris) dipecah menjadi exploration_main_view_part01..10_test.dart; helper & launcher palsu dipindah ke exploration_test_harness.dart.
+- event_view_model_test.dart dipecah per group (foundation, view ui, scanner, leaderboard/prize, demo scenario, completion timing, shared xp, flow actions); feeds_test.dart -> feeds_module_part1..4; profile_test.dart -> profile_repository, profile_view_model, profile_ui_part1..3; widget_test.dart -> app/app_widget_part1..2; *_api_test dipindah ke folder fiturnya.
+- test/README.md berisi peta folder & perintah per fitur.
+- Verifikasi: flutter analyze 0 issues; flutter test 650/650 (jumlah sama dengan sebelum dipecah).
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- Pemecahan berdasarkan group bila ada; file satu-group dipecah per ~500 baris dengan nama group yang sama.
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 22:15:17
+- File test dipecah per fitur; 650 test tetap lulus.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 22:05:39
+
+## Current Task
+Klasemen lengkap event varian Ekspedisi (waktu tercepat)
+
+## Completed
+- EventSpeedLeaderboardView: header navy (tanpa teks Babak), info penjelajah, podium top 3 (avatar inisial, waktu/kunci), catatan aturan urutan (jumlah kode lalu waktu tercepat + jumlah yang sudah selesai), filter Semua/Sudah selesai/Dalam perjalanan, kartu daftar dengan progres kode per penjelajah dan pemisah "Belum menemukan kode", bar posisimu tetap di bawah + tombol kembali ke Rute.
+- eventLeaderboardPage(context): klasemen mengikuti varian halaman event (Ekspedisi -> klasemen baru; carousel lama -> klasemen lama). Dipakai di Ekspedisi, Scan event, Hadiah, kontributor.
+- Bug diperbaiki: Column baris klasemen kini mainAxisSize.min (sebelumnya bar bawah memenuhi layar).
+- Tidak ada di Figma: EventSpeedLeaderboardView.
+- Verifikasi: flutter analyze 0 issues; flutter test semua lulus.
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- Layar carousel lama (EventView/EventScannerView) tetap membuka klasemen lama.
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 22:05:39
+- Klasemen waktu tercepat untuk varian Ekspedisi selesai.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-21 21:29:02
+
+## Current Task
+Hero card event tiket (Home & Hub Misi) + variasi UI Event "Ekspedisi" (1-3 destinasi, geofence, scan QR event, pin event di peta)
+
+## Completed
+- Hero card tiket: default Home & Hub Misi = tiket navy (warna Hub Misi), teks "Babak" dihapus (subjudul jadi seri "Jejak Nusantara"), peringkat dipindah ke stub foto, chip lencana ringkas ("Epic", tooltip nama lengkap) sejajar chip XP; tinggi kartu sama di kedua halaman.
+- Domain event: EventLocation + latitude/longitude/radiusMeters/spotLabel/claimedAt; jumlah destinasi 1-3 (EventRepository.setDestinationCount, totals/progress/ranking dihitung dari jumlah destinasi); ranking tetap: jumlah kode lalu waktu tercepat.
+- Geofence: eventStopsProximityProvider (jarak haversine ke lokasi pengguna), validasi kode ditolak (outOfRange) bila di luar radius.
+- EventExpeditionView (default openEventView; tampilan carousel lama tetap via eventPageVariantProvider/menu demo): hero foto, tiket Lokasi/Berlaku/Hadiah, progres kode, rute kode rahasia (1-3 pos, status geofence, Navigasi/Pindai/Petunjuk), Cara Menang, Hadiah, cuplikan klasemen waktu tercepat, CTA kontekstual, panel demo (jumlah destinasi & simulasi posisi).
+- EventScanView: layout sama dengan Scan QR Home (mobile_scanner, flash, ganti kamera, galeri, kode manual 6 karakter), kartu pos target + status radius, sheet "Kunci Ditemukan".
+- Eksplorasi: pin event (gaya tiket navy + ikon kunci) dan lingkaran radius di peta; fokus 'event:<id>' dari tombol Navigasi memindahkan peta & membuka kartu pos event (Buka Event / Pindai Kode).
+- ScanQrDialogs.showManualCode kini menerima teks kustom.
+- Tidak ada di Figma: EventExpeditionView, EventScanView, sheet Kunci Ditemukan, pin & kartu pos event di peta, panel demo event.
+- Verifikasi: flutter analyze 0 issues; flutter test 645/645 passed; dicek visual di web 375x812.
+
+## In Progress
+None.
+
+## Remaining
+- Header wilayah Eksplorasi tetap "Magelang" saat difokuskan ke pin event di luar Magelang.
+- Lokasi pengguna masih simulasi (belum GPS).
+
+## Decisions
+- Koordinat pos event: Kawah Ijen & Ranu Kumbolo radius 300 m, Candi Borobudur 150 m (titik plakat digeser ~100 m dari pusat candi agar tidak menumpuk pin destinasi).
+
+## Issues / Blockers
+None.
+
+## Next Step
+Konfirmasi pengguna.
+
+## Progress History
+
+### 2026-10-21 21:29:02
+- Hero tiket diseragamkan & modul Event varian Ekspedisi selesai; 645 test lulus.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-21 18:06:21
 
 ## Current Task

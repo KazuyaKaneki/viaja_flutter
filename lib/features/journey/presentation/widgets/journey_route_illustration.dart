@@ -58,14 +58,10 @@ class JourneyRoutePainter extends CustomPainter {
     canvas.drawPath(
       nearHills,
       Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(0, h * 0.6),
-          Offset(0, h),
-          [
-            AppColors.white.withValues(alpha: 0.3),
-            AppColors.white.withValues(alpha: 0.12),
-          ],
-        ),
+        ..shader = ui.Gradient.linear(Offset(0, h * 0.6), Offset(0, h), [
+          AppColors.white.withValues(alpha: 0.3),
+          AppColors.white.withValues(alpha: 0.12),
+        ]),
     );
 
     final start = Offset(w * 0.06, h * 0.82);
@@ -136,10 +132,7 @@ class JourneyRoutePainter extends CustomPainter {
         center.dx - radius,
         center.dy,
       )
-      ..arcToPoint(
-        center.translate(radius, 0),
-        radius: Radius.circular(radius),
-      )
+      ..arcToPoint(center.translate(radius, 0), radius: Radius.circular(radius))
       ..cubicTo(
         center.dx + radius,
         center.dy + radius * 0.4,

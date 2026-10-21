@@ -21,6 +21,8 @@ class EventHeroStop {
 class EventHeroData {
   final String title;
   final String roundLabel;
+  final String seriesLabel;
+  final String rewardBadgeRarity;
   final String roundCaption;
   final String roundNumber;
   final String tagline;
@@ -44,6 +46,8 @@ class EventHeroData {
   const EventHeroData({
     required this.title,
     required this.roundLabel,
+    required this.seriesLabel,
+    required this.rewardBadgeRarity,
     required this.roundCaption,
     required this.roundNumber,
     required this.tagline,
@@ -92,6 +96,8 @@ class EventHeroData {
     return EventHeroData(
       title: babak.title,
       roundLabel: _titleCase(babak.roundTitle),
+      seriesLabel: _titleCase(babak.roundTitle.split('·').first.trim()),
+      rewardBadgeRarity: _rarityOf(babak.badgeRewardLabel),
       roundCaption: roundParts.$1,
       roundNumber: roundParts.$2,
       tagline: babak.tagline,
@@ -115,6 +121,12 @@ class EventHeroData {
           : Icons.play_arrow_rounded,
       stops: stops,
     );
+  }
+
+  static String _rarityOf(String label) {
+    final parts = label.split('·');
+    final rarity = parts.length > 1 ? parts.last.trim() : '';
+    return rarity.isEmpty ? 'Lencana' : rarity;
   }
 
   static String _titleCase(String value) {

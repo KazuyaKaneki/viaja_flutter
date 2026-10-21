@@ -131,7 +131,9 @@ class _EventCarouselSectionState extends State<EventCarouselSection> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: canScan ? () => widget.onScan(activeLocation) : null,
+                  onPressed: canScan
+                      ? () => widget.onScan(activeLocation)
+                      : null,
                   icon: Icon(
                     Icons.filter_center_focus_rounded,
                     size: 18,
@@ -178,10 +180,7 @@ class _CarouselCard extends StatelessWidget {
   final EventLocation location;
   final VoidCallback onTapClue;
 
-  const _CarouselCard({
-    required this.location,
-    required this.onTapClue,
-  });
+  const _CarouselCard({required this.location, required this.onTapClue});
 
   @override
   Widget build(BuildContext context) {
@@ -241,8 +240,10 @@ class _CarouselCard extends StatelessWidget {
               top: 14,
               left: 14,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.black.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(12),
@@ -280,8 +281,10 @@ class _CarouselCard extends StatelessWidget {
               child: GestureDetector(
                 onTap: onTapClue,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.eventSurfaceDark.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(12),
@@ -366,7 +369,9 @@ class _CarouselCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.black.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(8),

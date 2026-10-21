@@ -52,9 +52,7 @@ class FeedAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = ClipOval(
-      child: _buildImage(),
-    );
+    final image = ClipOval(child: _buildImage());
 
     if (!showStoryRing) return image;
 

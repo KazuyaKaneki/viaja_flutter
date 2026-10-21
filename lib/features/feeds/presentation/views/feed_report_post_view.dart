@@ -11,10 +11,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_
 class FeedReportPostView extends StatefulWidget {
   final FeedPost post;
 
-  const FeedReportPostView({
-    super.key,
-    required this.post,
-  });
+  const FeedReportPostView({super.key, required this.post});
 
   @override
   State<FeedReportPostView> createState() => _FeedReportPostViewState();
@@ -23,7 +20,9 @@ class FeedReportPostView extends StatefulWidget {
 class _FeedReportPostViewState extends State<FeedReportPostView> {
   int _selectedReasonIndex = 0;
   final TextEditingController _descController = TextEditingController();
-  final List<String> _attachedEvidence = ['assets/images/laporan_bukti_tangkapan.png'];
+  final List<String> _attachedEvidence = [
+    'assets/images/laporan_bukti_tangkapan.png',
+  ];
 
   final List<String> _reasons = const [
     'Konten / Foto Tidak Pantas',
@@ -44,7 +43,8 @@ class _FeedReportPostViewState extends State<FeedReportPostView> {
     FeedDialogs.showSuccess(
       context: context,
       title: 'Sukses',
-      message: 'Laporan untuk "$selectedReason" berhasil dikirim. Terima kasih telah menjaga kenyamanan komunitas.',
+      message:
+          'Laporan untuk "$selectedReason" berhasil dikirim. Terima kasih telah menjaga kenyamanan komunitas.',
       buttonText: 'Selesai',
       onContinue: () {
         Navigator.of(context).pop();
@@ -184,10 +184,7 @@ class _FeedReportPostViewState extends State<FeedReportPostView> {
               children: [
                 Row(
                   children: [
-                    FeedAvatar(
-                      imagePath: widget.post.avatarPath,
-                      size: 20,
-                    ),
+                    FeedAvatar(imagePath: widget.post.avatarPath, size: 20),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -382,9 +379,7 @@ class _FeedReportPostViewState extends State<FeedReportPostView> {
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.brandBlue,
-                    ),
+                    border: Border.all(color: AppColors.brandBlue),
                   ),
                   child: Center(
                     child: Column(

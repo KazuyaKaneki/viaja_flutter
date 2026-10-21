@@ -95,7 +95,9 @@ class _JourneyStatCard extends StatelessWidget {
         color: highlighted ? AppColors.statMintPastel : AppColors.cardWhite,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: highlighted ? AppColors.journeyMintLight : AppColors.slateBorder,
+          color: highlighted
+              ? AppColors.journeyMintLight
+              : AppColors.slateBorder,
         ),
         boxShadow: highlighted
             ? null

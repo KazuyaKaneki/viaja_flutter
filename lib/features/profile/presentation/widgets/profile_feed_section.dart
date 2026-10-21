@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,8 +16,9 @@ class ProfileFeedSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feedsState = ref.watch(feedsViewModelProvider);
-    final myPosts =
-        feedsState.posts.where((p) => p.authorId == 'kamu').toList();
+    final myPosts = feedsState.posts
+        .where((p) => p.authorId == 'kamu')
+        .toList();
     final likedCount = feedsState.likedPostIds.length;
     final savedCount = feedsState.savedPostIds.length;
 
@@ -68,10 +69,7 @@ class ProfileFeedSection extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(6),
@@ -225,11 +223,7 @@ class ProfileFeedSection extends ConsumerWidget {
                   color: iconBgColor,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: iconColor,
-                  size: 16,
-                ),
+                child: Icon(icon, color: iconColor, size: 16),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -416,7 +410,10 @@ class ProfileFeedSection extends ConsumerWidget {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(999),
-                              child: _buildAvatarImage(post.avatarPath, size: 14),
+                              child: _buildAvatarImage(
+                                post.avatarPath,
+                                size: 14,
+                              ),
                             ),
                             const SizedBox(width: 5),
                             Flexible(
@@ -588,5 +585,4 @@ class ProfileFeedSection extends ConsumerWidget {
       },
     );
   }
-
 }

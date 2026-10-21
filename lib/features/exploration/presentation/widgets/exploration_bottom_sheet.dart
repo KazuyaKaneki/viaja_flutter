@@ -53,7 +53,11 @@ class _ExplorationBottomSheetState
     _effectiveMaxSize = widget.maxChildSize.clamp(0.50, 0.92);
     _snapSizes = widget.minChildSize <= 0.05
         ? List<double>.unmodifiable([0.0, 0.20, 0.45, _effectiveMaxSize])
-        : List<double>.unmodifiable([widget.minChildSize, 0.45, _effectiveMaxSize]);
+        : List<double>.unmodifiable([
+            widget.minChildSize,
+            0.45,
+            _effectiveMaxSize,
+          ]);
     widget.controller?.addListener(_handleControllerChanged);
   }
 
@@ -69,7 +73,11 @@ class _ExplorationBottomSheetState
       _effectiveMaxSize = nextMaxSize;
       _snapSizes = widget.minChildSize <= 0.05
           ? List<double>.unmodifiable([0.0, 0.20, 0.45, _effectiveMaxSize])
-          : List<double>.unmodifiable([widget.minChildSize, 0.45, _effectiveMaxSize]);
+          : List<double>.unmodifiable([
+              widget.minChildSize,
+              0.45,
+              _effectiveMaxSize,
+            ]);
     }
   }
 
@@ -100,7 +108,10 @@ class _ExplorationBottomSheetState
 
     return DraggableScrollableSheet(
       controller: widget.controller,
-      initialChildSize: widget.initialChildSize.clamp(widget.minChildSize, _effectiveMaxSize),
+      initialChildSize: widget.initialChildSize.clamp(
+        widget.minChildSize,
+        _effectiveMaxSize,
+      ),
       minChildSize: widget.minChildSize,
       maxChildSize: _effectiveMaxSize,
       snap: true,
@@ -109,9 +120,7 @@ class _ExplorationBottomSheetState
         return Container(
           decoration: BoxDecoration(
             color: AppColors.cardWhite,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(24),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
                 color: AppColors.shadowMedium,
@@ -317,28 +326,34 @@ class _ExplorationBottomSheetState
                             _buildSubFilterChip(
                               label: 'Favorit',
                               icon: Icons.favorite_rounded,
-                              isActive: state.subFilters
-                                  .contains(ExplorationSubFilter.favorite),
+                              isActive: state.subFilters.contains(
+                                ExplorationSubFilter.favorite,
+                              ),
                               onTap: () => viewModel.toggleSubFilter(
-                                  ExplorationSubFilter.favorite),
+                                ExplorationSubFilter.favorite,
+                              ),
                             ),
                             const SizedBox(width: 8),
                             _buildSubFilterChip(
                               label: 'Sudah Dikunjungi',
                               icon: Icons.check_circle_rounded,
-                              isActive: state.subFilters
-                                  .contains(ExplorationSubFilter.visited),
+                              isActive: state.subFilters.contains(
+                                ExplorationSubFilter.visited,
+                              ),
                               onTap: () => viewModel.toggleSubFilter(
-                                  ExplorationSubFilter.visited),
+                                ExplorationSubFilter.visited,
+                              ),
                             ),
                             const SizedBox(width: 8),
                             _buildSubFilterChip(
                               label: 'Hidden Gems',
                               icon: Icons.auto_awesome_rounded,
-                              isActive: state.subFilters
-                                  .contains(ExplorationSubFilter.hiddenGems),
+                              isActive: state.subFilters.contains(
+                                ExplorationSubFilter.hiddenGems,
+                              ),
                               onTap: () => viewModel.toggleSubFilter(
-                                  ExplorationSubFilter.hiddenGems),
+                                ExplorationSubFilter.hiddenGems,
+                              ),
                             ),
                           ],
                         ),
@@ -379,9 +394,8 @@ class _ExplorationBottomSheetState
                     AppDimensions.bottomNavbarHeight +
                         ExplorationBottomSheet.sheetCardListBottomBuffer,
                   ),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
                       final destination = widget.destinations[index];
                       if (state.tab == ExplorationTab.nearest) {
                         return ExplorationSheetCardNear(
@@ -409,11 +423,9 @@ class _ExplorationBottomSheetState
                           },
                         );
                       }
-                    },
-                    childCount: widget.destinations.length,
+                    }, childCount: widget.destinations.length),
                   ),
                 ),
-              ),
             ],
           ),
         );

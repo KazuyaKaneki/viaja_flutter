@@ -23,11 +23,12 @@ class ExplorationSelectedRegionNotifier extends Notifier<RegionItem> {
   void select(RegionItem region) => state = region;
 
   RegionItem? selectById(String id) {
-    final regions = ref.read(explorationRegionsProvider).value ??
-        const <RegionItem>[];
-    final region = [...regions, explorationDefaultRegion]
-        .where((r) => r.id == id)
-        .firstOrNull;
+    final regions =
+        ref.read(explorationRegionsProvider).value ?? const <RegionItem>[];
+    final region = [
+      ...regions,
+      explorationDefaultRegion,
+    ].where((r) => r.id == id).firstOrNull;
     if (region != null) state = region;
     return region;
   }
@@ -37,8 +38,8 @@ class ExplorationSelectedRegionNotifier extends Notifier<RegionItem> {
 
 final explorationSelectedRegionProvider =
     NotifierProvider<ExplorationSelectedRegionNotifier, RegionItem>(
-  ExplorationSelectedRegionNotifier.new,
-);
+      ExplorationSelectedRegionNotifier.new,
+    );
 
 final isExplorationRegionCoveredProvider = Provider<bool>((ref) {
   return ref.watch(explorationSelectedRegionProvider).id ==
@@ -47,17 +48,19 @@ final isExplorationRegionCoveredProvider = Provider<bool>((ref) {
 
 final explorationRegionOptionsProvider =
     Provider.family<List<RegionDropdownItem>, int>((ref, coveredCount) {
-  final regions = ref.watch(explorationRegionsProvider).maybeWhen(
-        data: (items) => items.isEmpty ? [explorationDefaultRegion] : items,
-        orElse: () => const [explorationDefaultRegion],
-      );
-  return List.unmodifiable([
-    for (final region in regions)
-      RegionDropdownItem(
-        id: region.id,
-        name: region.name,
-        subtitle: region.province,
-        count: region.id == explorationCoveredRegionId ? coveredCount : 0,
-      ),
-  ]);
-});
+      final regions = ref
+          .watch(explorationRegionsProvider)
+          .maybeWhen(
+            data: (items) => items.isEmpty ? [explorationDefaultRegion] : items,
+            orElse: () => const [explorationDefaultRegion],
+          );
+      return List.unmodifiable([
+        for (final region in regions)
+          RegionDropdownItem(
+            id: region.id,
+            name: region.name,
+            subtitle: region.province,
+            count: region.id == explorationCoveredRegionId ? coveredCount : 0,
+          ),
+      ]);
+    });

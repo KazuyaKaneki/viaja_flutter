@@ -258,9 +258,7 @@ class _PolaroidPrint extends StatelessWidget {
             height: _photoSize,
             child: Stack(
               children: [
-                Positioned.fill(
-                  child: EventHeroPhoto(asset: stop.photoAsset),
-                ),
+                Positioned.fill(child: EventHeroPhoto(asset: stop.photoAsset)),
                 if (veiled)
                   const Positioned.fill(
                     child: ColoredBox(color: AppColors.eventPrintVeil),
@@ -274,11 +272,7 @@ class _PolaroidPrint extends StatelessWidget {
                     ),
                   ),
                 if (stop.isClaimed)
-                  const Positioned(
-                    right: 2,
-                    top: 2,
-                    child: _KeyStamp(),
-                  ),
+                  const Positioned(right: 2, top: 2, child: _KeyStamp()),
               ],
             ),
           ),

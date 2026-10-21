@@ -18,30 +18,30 @@ class NotificationVisualStyle {
   factory NotificationVisualStyle.of(NotificationItem item) {
     return switch (item.kind) {
       NotificationKind.destination => const NotificationVisualStyle(
-          icon: Icons.near_me_rounded,
-          color: AppColors.buttonBlue,
-          background: AppColors.skyBlueBadge,
-        ),
+        icon: Icons.near_me_rounded,
+        color: AppColors.buttonBlue,
+        background: AppColors.skyBlueBadge,
+      ),
       NotificationKind.event => const NotificationVisualStyle(
-          icon: Icons.emoji_events_rounded,
-          color: AppColors.buttonBlue,
-          background: AppColors.skyBlueBadge,
-        ),
+        icon: Icons.emoji_events_rounded,
+        color: AppColors.buttonBlue,
+        background: AppColors.skyBlueBadge,
+      ),
       NotificationKind.follower => const NotificationVisualStyle(
-          icon: Icons.person_add_rounded,
-          color: AppColors.missionPurple,
-          background: AppColors.missionPurplePastel,
-        ),
+        icon: Icons.person_add_rounded,
+        color: AppColors.missionPurple,
+        background: AppColors.missionPurplePastel,
+      ),
       NotificationKind.mission => const NotificationVisualStyle(
-          icon: Icons.stars_rounded,
-          color: AppColors.rewardAmber,
-          background: AppColors.rewardAmberPastel,
-        ),
+        icon: Icons.stars_rounded,
+        color: AppColors.rewardAmber,
+        background: AppColors.rewardAmberPastel,
+      ),
       NotificationKind.general => const NotificationVisualStyle(
-          icon: Icons.notifications_rounded,
-          color: AppColors.buttonBlue,
-          background: AppColors.skyBlueBadge,
-        ),
+        icon: Icons.notifications_rounded,
+        color: AppColors.buttonBlue,
+        background: AppColors.skyBlueBadge,
+      ),
     };
   }
 }
@@ -324,8 +324,9 @@ class NotificationMessageText extends StatelessWidget {
   Widget build(BuildContext context) {
     final message = item.message;
     final highlight = item.highlight;
-    final start =
-        highlight == null || highlight.isEmpty ? -1 : message.indexOf(highlight);
+    final start = highlight == null || highlight.isEmpty
+        ? -1
+        : message.indexOf(highlight);
     if (start < 0) {
       return Text(
         message,
@@ -360,11 +361,7 @@ class NotificationTile extends StatelessWidget {
   final NotificationItem item;
   final VoidCallback onTap;
 
-  const NotificationTile({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const NotificationTile({super.key, required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

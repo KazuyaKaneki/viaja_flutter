@@ -24,20 +24,16 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
         path,
         fit: BoxFit.cover,
         filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) => const Icon(
-          Icons.person,
-          color: AppColors.brandBlue,
-        ),
+        errorBuilder: (ctx, err, stack) =>
+            const Icon(Icons.person, color: AppColors.brandBlue),
       );
     }
     return Image.file(
       File(path),
       fit: BoxFit.cover,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) => const Icon(
-        Icons.person,
-        color: AppColors.brandBlue,
-      ),
+      errorBuilder: (ctx, err, stack) =>
+          const Icon(Icons.person, color: AppColors.brandBlue),
     );
   }
 
@@ -155,7 +151,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                   const SizedBox(height: 2),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 6, vertical: 2),
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: AppColors.brandBluePastel,
                                       borderRadius: BorderRadius.circular(999),
@@ -190,7 +188,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                           foregroundColor: AppColors.cardWhite,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -220,7 +220,8 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       Expanded(
                         child: _buildStatsMetricBox(
                           icon: Icons.groups_outlined,
-                          value: '${profile.followersCount ~/ 1000}.${(profile.followersCount % 1000) ~/ 100}k',
+                          value:
+                              '${profile.followersCount ~/ 1000}.${(profile.followersCount % 1000) ~/ 100}k',
                           label: 'Pengikut',
                         ),
                       ),
@@ -260,7 +261,10 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                     ),
                   ],
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.cardWhite,
                       borderRadius: BorderRadius.circular(8),
@@ -301,7 +305,8 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                           InkWell(
                             onTap: () {
                               viewModel.setGalleryLayoutMode(
-                                  GalleryLayoutMode.twoColumn);
+                                GalleryLayoutMode.twoColumn,
+                              );
                             },
                             child: Container(
                               padding: const EdgeInsets.all(6),
@@ -323,7 +328,8 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                           InkWell(
                             onTap: () {
                               viewModel.setGalleryLayoutMode(
-                                  GalleryLayoutMode.masonry);
+                                GalleryLayoutMode.masonry,
+                              );
                             },
                             child: Container(
                               padding: const EdgeInsets.all(6),
@@ -607,7 +613,10 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                   onTap: onLikeTap,
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.black.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(999),
@@ -616,7 +625,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          photo.isLikedByUser ? Icons.favorite : Icons.favorite_border_rounded,
+                          photo.isLikedByUser
+                              ? Icons.favorite
+                              : Icons.favorite_border_rounded,
                           size: 11,
                           color: AppColors.badgeRed,
                         ),

@@ -176,20 +176,21 @@ class ExplorationDestination {
       photosCount: (json['photosCount'] as num?)?.toInt() ?? 0,
       address: json['address'] as String? ?? '',
       description: json['description'] as String? ?? '',
-      safetyRules: (json['safetyRules'] as List<dynamic>?)
+      safetyRules:
+          (json['safetyRules'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
       weatherText: json['weatherText'] as String? ?? '',
       uvIndexText: json['uvIndexText'] as String? ?? '',
       bestTimeText: json['bestTimeText'] as String? ?? '',
-      hashtags: (json['hashtags'] as List<dynamic>?)
+      hashtags:
+          (json['hashtags'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
       mission: json['mission'] != null
-          ? ExplorationMission.fromJson(
-              json['mission'] as Map<String, dynamic>)
+          ? ExplorationMission.fromJson(json['mission'] as Map<String, dynamic>)
           : null,
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble(),
       assetPath: json['assetPath'] as String?,
@@ -226,23 +227,23 @@ class ExplorationDestination {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        name,
-        category,
-        latitude,
-        longitude,
-        rating,
-        reviewCount,
-        xpReward,
-        isOpen,
-        openingHours,
-        ticketPrice,
-        isVerified,
-        trendingRank,
-        isVisited,
-        isHiddenGem,
-        photosCount,
-        address,
-        mission,
-      );
+    id,
+    name,
+    category,
+    latitude,
+    longitude,
+    rating,
+    reviewCount,
+    xpReward,
+    isOpen,
+    openingHours,
+    ticketPrice,
+    isVerified,
+    trendingRank,
+    isVisited,
+    isHiddenGem,
+    photosCount,
+    address,
+    mission,
+  );
 }

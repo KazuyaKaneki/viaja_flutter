@@ -1,3 +1,6 @@
+import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 
 import 'dart:math' as math;
@@ -14,6 +17,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_zoom.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_popup.dart';
 
 const LatLng simulatedUserLocation = LatLng(
@@ -97,6 +101,25 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
     final destinations = state.destinations;
 
     final markers = <Marker>[];
+    final eventStops = ref.watch(eventStopsProximityProvider);
+    final selectedEventId = ref.watch(explorationSelectedEventPinProvider);
+    final eventMarkers = ExplorationEventPins.markers(
+      stops: eventStops,
+      selectedId: selectedEventId,
+      onTap: (stop) {
+        if (state.selectedDestination != null || state.isCompactSheetOpen) {
+          viewModel.clearSelectedDestination();
+        }
+        if (state.isListSheetOpen) viewModel.setListSheetOpen(false);
+        ref
+            .read(explorationSelectedEventPinProvider.notifier)
+            .select(stop.location.id);
+        _mapController.move(
+          ExplorationEventPins.pointOf(stop),
+          _mapController.camera.zoom < 15 ? 15 : _mapController.camera.zoom,
+        );
+      },
+    );
 
     for (final destination in destinations) {
       if (destination.mission != null) {
@@ -107,8 +130,10 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              child: ExplorationMissionWaypointMarker(
-                onTap: () => _handlePinTap(viewModel, destination),
+              child: ExplorationZoomScaledPin(
+                child: ExplorationMissionWaypointMarker(
+                  onTap: () => _handlePinTap(viewModel, destination),
+                ),
               ),
             ),
           );
@@ -155,11 +180,13 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             width: 52,
             height: 52,
             alignment: Alignment.center,
-            child: ExplorationTrendingMarker(
-              destination: destination,
-              rank: i + 1,
-              isSelected: isSelected,
-              onTap: () => _handlePinTap(viewModel, destination),
+            child: ExplorationZoomScaledPin(
+              child: ExplorationTrendingMarker(
+                destination: destination,
+                rank: i + 1,
+                isSelected: isSelected,
+                onTap: () => _handlePinTap(viewModel, destination),
+              ),
             ),
           ),
         );
@@ -170,10 +197,12 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             width: 50,
             height: 50,
             alignment: Alignment.center,
-            child: ExplorationCategoryMarker(
-              destination: destination,
-              isSelected: isSelected,
-              onTap: () => _handlePinTap(viewModel, destination),
+            child: ExplorationZoomScaledPin(
+              child: ExplorationCategoryMarker(
+                destination: destination,
+                isSelected: isSelected,
+                onTap: () => _handlePinTap(viewModel, destination),
+              ),
             ),
           ),
         );
@@ -215,6 +244,12 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
               initialZoom: ExplorationMapView.initialMapZoom,
               maxZoom: 18.0,
               onTap: (tapPosition, point) {
+                if (selectedEventId != null) {
+                  ref
+                      .read(explorationSelectedEventPinProvider.notifier)
+                      .clear();
+                  return;
+                }
                 if (state.selectedDestination != null ||
                     state.isCompactSheetOpen) {
                   viewModel.clearSelectedDestination();
@@ -233,6 +268,9 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
                 ExplorationCheckInRadius.circleLayer(checkInCenter),
               if (checkInCenter != null)
                 ExplorationCheckInRadiusLabelLayer(center: checkInCenter),
+              if (eventStops.isNotEmpty)
+                ExplorationEventPins.radiusLayer(eventStops),
+              if (eventMarkers.isNotEmpty) MarkerLayer(markers: eventMarkers),
               MarkerLayer(markers: markers),
               if (popupMarker != null) MarkerLayer(markers: [popupMarker]),
             ],

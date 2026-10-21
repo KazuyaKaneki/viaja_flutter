@@ -6,10 +6,7 @@ import 'package:viaja_app/features/event/domain/models/event_location.dart';
 class EventClueSheet extends StatelessWidget {
   final EventLocation location;
 
-  const EventClueSheet({
-    super.key,
-    required this.location,
-  });
+  const EventClueSheet({super.key, required this.location});
 
   static Future<void> show(BuildContext context, EventLocation location) {
     return showModalBottomSheet(
@@ -68,8 +65,10 @@ class EventClueSheet extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.infoCyanDark.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(12),
@@ -104,9 +103,7 @@ class EventClueSheet extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppColors.eventCardDark,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.eventCardBorder,
-                  ),
+                  border: Border.all(color: AppColors.eventCardBorder),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

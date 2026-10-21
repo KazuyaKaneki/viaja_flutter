@@ -66,9 +66,11 @@ class ExplorationMission {
       durationMinutes: (json['durationMinutes'] as num).toInt(),
       difficulty: json['difficulty'] as String,
       unlockedOnlyAtLocation: json['unlockedOnlyAtLocation'] as bool? ?? true,
-      waypoints: (json['waypoints'] as List<dynamic>?)
-              ?.map((e) =>
-                  ExplorationGeoPoint.fromJson(e as Map<String, dynamic>))
+      waypoints:
+          (json['waypoints'] as List<dynamic>?)
+              ?.map(
+                (e) => ExplorationGeoPoint.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           const [],
     );
@@ -89,12 +91,12 @@ class ExplorationMission {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        title,
-        xpReward,
-        waypointCount,
-        durationMinutes,
-        difficulty,
-        unlockedOnlyAtLocation,
-      );
+    id,
+    title,
+    xpReward,
+    waypointCount,
+    durationMinutes,
+    difficulty,
+    unlockedOnlyAtLocation,
+  );
 }

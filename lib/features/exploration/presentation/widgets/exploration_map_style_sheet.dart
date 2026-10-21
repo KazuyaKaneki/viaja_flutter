@@ -104,8 +104,9 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
               child: Icon(
                 _iconFor(style),
                 size: 20,
-                color:
-                    isSelected ? AppColors.brandBlue : AppColors.slateTextMuted,
+                color: isSelected
+                    ? AppColors.brandBlue
+                    : AppColors.slateTextMuted,
               ),
             ),
             const SizedBox(width: 12),
@@ -118,8 +119,9 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
                     style.label,
                     style: GoogleFonts.poppins(
                       fontSize: 13,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
                       color: isSelected
                           ? AppColors.brandBlue
                           : AppColors.slateTextDark,

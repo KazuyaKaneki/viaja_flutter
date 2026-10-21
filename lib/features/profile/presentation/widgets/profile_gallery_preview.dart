@@ -55,10 +55,7 @@ class ProfileGalleryPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filterList = [
-      'Semua Foto (${photos.length})',
-      ...categories,
-    ];
+    final filterList = ['Semua Foto (${photos.length})', ...categories];
     final isAllSelected =
         selectedFilter.startsWith('Semua') || selectedFilter == 'Semua';
     final displayedPhotos = isAllSelected
@@ -131,7 +128,10 @@ class ProfileGalleryPreview extends StatelessWidget {
                 onTap: onViewAllTap,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -182,8 +182,9 @@ class ProfileGalleryPreview extends StatelessWidget {
                         filter,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: isSelected
                               ? AppColors.cardWhite
                               : AppColors.slateTextMedium,

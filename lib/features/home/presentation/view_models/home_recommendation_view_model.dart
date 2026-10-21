@@ -54,8 +54,9 @@ class HomeRecommendationState {
     Set<HomeRecommendationSubFilter>? subFilters,
   }) {
     return HomeRecommendationState(
-      selectedRegion:
-          clearRegion ? null : (selectedRegion ?? this.selectedRegion),
+      selectedRegion: clearRegion
+          ? null
+          : (selectedRegion ?? this.selectedRegion),
       tab: tab ?? this.tab,
       sortBy: sortBy ?? this.sortBy,
       subFilters: subFilters ?? this.subFilters,
@@ -78,7 +79,8 @@ class HomeRecommendationViewModel extends Notifier<HomeRecommendationState> {
       selectRegion(null);
       return;
     }
-    final regions = ref.read(homeRecommendationRegionsProvider).value ??
+    final regions =
+        ref.read(homeRecommendationRegionsProvider).value ??
         const <RegionItem>[];
     final region = regions.where((r) => r.id == id).firstOrNull;
     if (region != null) selectRegion(region);
@@ -102,32 +104,35 @@ class HomeRecommendationViewModel extends Notifier<HomeRecommendationState> {
 
 final homeRecommendationViewModelProvider =
     NotifierProvider<HomeRecommendationViewModel, HomeRecommendationState>(
-  HomeRecommendationViewModel.new,
-);
+      HomeRecommendationViewModel.new,
+    );
 
-final homeRecommendationRegionsProvider =
-    FutureProvider<List<RegionItem>>((ref) {
+final homeRecommendationRegionsProvider = FutureProvider<List<RegionItem>>((
+  ref,
+) {
   return ref.watch(missionRepositoryProvider).getRegions();
 });
 
 final homeRecommendationRegionOptionsProvider =
     Provider.family<List<RegionDropdownItem>, int>((ref, allRegionCount) {
-  final regions = ref.watch(homeRecommendationRegionsProvider).maybeWhen(
-        data: (items) => items,
-        orElse: () => const <RegionItem>[],
-      );
-  final repository = ref.watch(homeRecommendationRepositoryProvider);
-  return List.unmodifiable([
-    RegionDropdownItem.all(count: allRegionCount),
-    for (final region in regions)
-      RegionDropdownItem(
-        id: region.id,
-        name: region.name,
-        subtitle: region.province,
-        count: repository.destinationsInRegion(region).length,
-      ),
-  ]);
-});
+      final regions = ref
+          .watch(homeRecommendationRegionsProvider)
+          .maybeWhen(
+            data: (items) => items,
+            orElse: () => const <RegionItem>[],
+          );
+      final repository = ref.watch(homeRecommendationRepositoryProvider);
+      return List.unmodifiable([
+        RegionDropdownItem.all(count: allRegionCount),
+        for (final region in regions)
+          RegionDropdownItem(
+            id: region.id,
+            name: region.name,
+            subtitle: region.province,
+            count: repository.destinationsInRegion(region).length,
+          ),
+      ]);
+    });
 
 final homeVisitedDestinationNamesProvider = Provider<Set<String>>((ref) {
   return ref.watch(
@@ -154,82 +159,87 @@ class HomeRecommendationQuery {
 }
 
 final homeRecommendationResultsProvider =
-    Provider.family<List<DestinationItem>, HomeRecommendationQuery>(
-  (ref, query) {
-    final filters = ref.watch(homeRecommendationViewModelProvider);
-    final repository = ref.watch(homeRecommendationRepositoryProvider);
-    final favorites = ref.watch(explorationFavoritesProvider);
-    final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
+    Provider.family<List<DestinationItem>, HomeRecommendationQuery>((
+      ref,
+      query,
+    ) {
+      final filters = ref.watch(homeRecommendationViewModelProvider);
+      final repository = ref.watch(homeRecommendationRepositoryProvider);
+      final favorites = ref.watch(explorationFavoritesProvider);
+      final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
 
-    final region = filters.selectedRegion;
-    final pool = region == null
-        ? query.items
-        : repository.destinationsInRegion(region);
+      final region = filters.selectedRegion;
+      final pool = region == null
+          ? query.items
+          : repository.destinationsInRegion(region);
 
-    final filtered = pool.where((item) {
-      final subFilters = filters.subFilters;
-      if (subFilters.contains(HomeRecommendationSubFilter.favorite) &&
-          !favorites.contains(item.id)) {
-        return false;
-      }
-      if (subFilters.contains(HomeRecommendationSubFilter.visited) &&
-          !visitedNames.contains(item.title.toLowerCase())) {
-        return false;
-      }
-      if (subFilters.contains(HomeRecommendationSubFilter.hiddenGems) &&
-          !repository.isHiddenGem(item)) {
-        return false;
-      }
-      return true;
-    }).toList();
+      final filtered = pool.where((item) {
+        final subFilters = filters.subFilters;
+        if (subFilters.contains(HomeRecommendationSubFilter.favorite) &&
+            !favorites.contains(item.id)) {
+          return false;
+        }
+        if (subFilters.contains(HomeRecommendationSubFilter.visited) &&
+            !visitedNames.contains(item.title.toLowerCase())) {
+          return false;
+        }
+        if (subFilters.contains(HomeRecommendationSubFilter.hiddenGems) &&
+            !repository.isHiddenGem(item)) {
+          return false;
+        }
+        return true;
+      }).toList();
 
-    if (filters.tab == HomeRecommendationTab.popular) {
-      filtered.sort((a, b) {
-        final byReviews =
-            repository.reviewCountOf(b.id).compareTo(repository.reviewCountOf(a.id));
-        return byReviews != 0 ? byReviews : b.rating.compareTo(a.rating);
-      });
+      if (filters.tab == HomeRecommendationTab.popular) {
+        filtered.sort((a, b) {
+          final byReviews = repository
+              .reviewCountOf(b.id)
+              .compareTo(repository.reviewCountOf(a.id));
+          return byReviews != 0 ? byReviews : b.rating.compareTo(a.rating);
+        });
+        return List.unmodifiable(filtered);
+      }
+
+      switch (filters.sortBy) {
+        case HomeRecommendationSort.distance:
+          filtered.sort(
+            (a, b) => repository
+                .distanceKmOf(a.id)
+                .compareTo(repository.distanceKmOf(b.id)),
+          );
+        case HomeRecommendationSort.rating:
+          filtered.sort((a, b) => b.rating.compareTo(a.rating));
+        case HomeRecommendationSort.xp:
+          filtered.sort((a, b) => b.xpReward.compareTo(a.xpReward));
+      }
       return List.unmodifiable(filtered);
-    }
-
-    switch (filters.sortBy) {
-      case HomeRecommendationSort.distance:
-        filtered.sort(
-          (a, b) => repository
-              .distanceKmOf(a.id)
-              .compareTo(repository.distanceKmOf(b.id)),
-        );
-      case HomeRecommendationSort.rating:
-        filtered.sort((a, b) => b.rating.compareTo(a.rating));
-      case HomeRecommendationSort.xp:
-        filtered.sort((a, b) => b.xpReward.compareTo(a.xpReward));
-    }
-    return List.unmodifiable(filtered);
-  },
-);
+    });
 
 final homeRecommendationCardsProvider =
-    Provider.family<List<HomeRecommendationCard>, HomeRecommendationQuery>(
-  (ref, query) {
-    final results = ref.watch(homeRecommendationResultsProvider(query));
-    final isPopular = ref.watch(
-      homeRecommendationViewModelProvider
-          .select((s) => s.tab == HomeRecommendationTab.popular),
-    );
-    final repository = ref.watch(homeRecommendationRepositoryProvider);
-    final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
-    final now = ref.watch(homeClockProvider)();
-
-    return List.unmodifiable([
-      for (var index = 0; index < results.length; index++)
-        HomeRecommendationCard(
-          item: results[index],
-          isOpen: repository.isOpenAt(results[index].id, now),
-          isHiddenGem: repository.isHiddenGem(results[index]),
-          isVisited:
-              visitedNames.contains(results[index].title.toLowerCase()),
-          trendingRank: isPopular ? index + 1 : null,
+    Provider.family<List<HomeRecommendationCard>, HomeRecommendationQuery>((
+      ref,
+      query,
+    ) {
+      final results = ref.watch(homeRecommendationResultsProvider(query));
+      final isPopular = ref.watch(
+        homeRecommendationViewModelProvider.select(
+          (s) => s.tab == HomeRecommendationTab.popular,
         ),
-    ]);
-  },
-);
+      );
+      final repository = ref.watch(homeRecommendationRepositoryProvider);
+      final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
+      final now = ref.watch(homeClockProvider)();
+
+      return List.unmodifiable([
+        for (var index = 0; index < results.length; index++)
+          HomeRecommendationCard(
+            item: results[index],
+            isOpen: repository.isOpenAt(results[index].id, now),
+            isHiddenGem: repository.isHiddenGem(results[index]),
+            isVisited: visitedNames.contains(
+              results[index].title.toLowerCase(),
+            ),
+            trendingRank: isPopular ? index + 1 : null,
+          ),
+      ]);
+    });

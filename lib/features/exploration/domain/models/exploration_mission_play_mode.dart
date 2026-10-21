@@ -1,4 +1,1 @@
-enum ExplorationMissionPlayMode {
-  relaxed,
-  challenge,
-}
+enum ExplorationMissionPlayMode { relaxed, challenge }

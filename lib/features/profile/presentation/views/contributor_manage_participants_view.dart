@@ -10,10 +10,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.
 class ContributorManageParticipantsView extends ConsumerStatefulWidget {
   final ContributorEvent? event;
 
-  const ContributorManageParticipantsView({
-    super.key,
-    this.event,
-  });
+  const ContributorManageParticipantsView({super.key, this.event});
 
   @override
   ConsumerState<ContributorManageParticipantsView> createState() =>
@@ -37,9 +34,9 @@ class _ContributorManageParticipantsViewState
 
     final filteredParticipants = state.participants.where((p) {
       if (state.participantSearchQuery.isEmpty) return true;
-      return p.name
-          .toLowerCase()
-          .contains(state.participantSearchQuery.toLowerCase());
+      return p.name.toLowerCase().contains(
+        state.participantSearchQuery.toLowerCase(),
+      );
     }).toList();
 
     final activeEvent = widget.event ?? state.events.first;
@@ -451,9 +448,7 @@ class _ContributorManageParticipantsViewState
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Keluarkan Peserta?',
           style: GoogleFonts.poppins(

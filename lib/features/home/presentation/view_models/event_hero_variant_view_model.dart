@@ -7,7 +7,7 @@ class EventHeroVariantState {
 
   const EventHeroVariantState({
     this.home = EventHeroVariant.ticket,
-    this.hubMisi = EventHeroVariant.poster,
+    this.hubMisi = EventHeroVariant.ticket,
   });
 
   EventHeroVariant variantFor(EventHeroPlacement placement) {
@@ -50,5 +50,5 @@ class EventHeroVariantViewModel extends Notifier<EventHeroVariantState> {
 
 final eventHeroVariantProvider =
     NotifierProvider<EventHeroVariantViewModel, EventHeroVariantState>(
-  EventHeroVariantViewModel.new,
-);
+      EventHeroVariantViewModel.new,
+    );

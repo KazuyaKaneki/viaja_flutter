@@ -1,14 +1,6 @@
-enum EventStatus {
-  active,
-  completed,
-}
+enum EventStatus { active, completed }
 
-enum EventParticipantRole {
-  winner,
-  keyHolder,
-  participant,
-  nonParticipant,
-}
+enum EventParticipantRole { winner, keyHolder, participant, nonParticipant }
 
 class EventBonusClaimResult {
   final bool isSuccess;

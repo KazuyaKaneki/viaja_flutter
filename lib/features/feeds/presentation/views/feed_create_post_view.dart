@@ -211,10 +211,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       'loc': 'Candi Borobudur, Magelang',
       'spot': 'Spot: Pintu Gerbang Utama & Stupa',
     },
-    {
-      'loc': 'Kawah Ijen, Banyuwangi',
-      'spot': 'Spot: Blue Fire & Kawah Asam',
-    },
+    {'loc': 'Kawah Ijen, Banyuwangi', 'spot': 'Spot: Blue Fire & Kawah Asam'},
     {
       'loc': 'Curug Lawe, Semarang',
       'spot': 'Spot: Jembatan Romantis Air Terjun',
@@ -223,10 +220,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       'loc': 'Candi Gedong Songo, Bandungan',
       'spot': 'Spot: Candi III Lereng Gunung Ungaran',
     },
-    {
-      'loc': 'Lawang Sewu, Semarang',
-      'spot': 'Spot: Lorong Utama Pintu Seribu',
-    },
+    {'loc': 'Lawang Sewu, Semarang', 'spot': 'Spot: Lorong Utama Pintu Seribu'},
     {
       'loc': 'Kota Lama, Semarang',
       'spot': 'Spot: Gereja Blenduk & Titik Nol KM',
@@ -235,14 +229,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       'loc': 'Gunung Rinjani, Lombok',
       'spot': 'Spot: Plawangan Sembalun & Segara Anak',
     },
-    {
-      'loc': 'Labuan Bajo, NTT',
-      'spot': 'Spot: Puncak Pulau Padar',
-    },
-    {
-      'loc': 'Raja Ampat, Papua Barat',
-      'spot': 'Spot: Pianemo Lookout',
-    },
+    {'loc': 'Labuan Bajo, NTT', 'spot': 'Spot: Puncak Pulau Padar'},
+    {'loc': 'Raja Ampat, Papua Barat', 'spot': 'Spot: Pianemo Lookout'},
     {
       'loc': 'Gunung Bromo, Jawa Timur',
       'spot': 'Spot: Penanjakan 1 Sunrise View',
@@ -252,12 +240,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   @override
   void initState() {
     super.initState();
-    _captionController =
-        TextEditingController(text: widget.initialCaption ?? '');
+    _captionController = TextEditingController(
+      text: widget.initialCaption ?? '',
+    );
     _isMissionBonusEnabled = true;
     _selectedAudience = 'Publik';
-    _selectedLocation =
-        widget.initialLocation ?? 'Danau Toba, Sumatera Utara';
+    _selectedLocation = widget.initialLocation ?? 'Danau Toba, Sumatera Utara';
     _selectedSpot = widget.initialSpot ?? 'Spot: Bukit Holbung Samosir';
     _selectedBadge = widget.initialBadge;
 
@@ -265,13 +253,15 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final badgeDestination = badgeLocation.isEmpty
         ? ''
         : _extractDestinationName(badgeLocation);
-    final badgeMatched = widget.initialDestinationName == null &&
+    final badgeMatched =
+        widget.initialDestinationName == null &&
             widget.initialLocation == null &&
             badgeDestination.isNotEmpty
         ? _findMatchingMission(badgeDestination, badgeLocation)
         : null;
 
-    final matched = badgeMatched ??
+    final matched =
+        badgeMatched ??
         _findMatchingMission(
           widget.initialDestinationName ??
               _extractDestinationName(_selectedLocation),
@@ -290,7 +280,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         _selectedSpot = matched['spot'] as String;
       }
     } else {
-      _destinationName = widget.initialDestinationName ??
+      _destinationName =
+          widget.initialDestinationName ??
           _extractDestinationName(_selectedLocation);
       _missionTitle =
           widget.initialMissionName ?? 'Misi Selesai: $_destinationName';
@@ -308,10 +299,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     _updateHashtags();
   }
 
-  Map<String, dynamic>? _findMatchingMission(
-    String destName,
-    String location,
-  ) {
+  Map<String, dynamic>? _findMatchingMission(String destName, String location) {
     final cleanDest = destName.toLowerCase();
     final cleanLoc = location.toLowerCase();
 
@@ -340,11 +328,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
   void _updateHashtags() {
     final cleanTag = _destinationName.replaceAll(RegExp(r'[\s\-]+'), '');
-    _suggestedHashtags = [
-      '#ViajaQuest',
-      '#$cleanTag',
-      '#PetualangNusantara',
-    ];
+    _suggestedHashtags = ['#ViajaQuest', '#$cleanTag', '#PetualangNusantara'];
   }
 
   void _showMissionSelectionSheet() {
@@ -414,10 +398,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: _availableMissions.length,
-                    separatorBuilder: (context, index) => const Divider(
-                      height: 1,
-                      color: AppColors.slateBorder,
-                    ),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, color: AppColors.slateBorder),
                     itemBuilder: (context, index) {
                       final item = _availableMissions[index];
                       final isSelected = item['mission'] == _missionTitle;
@@ -545,8 +527,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     opt == 'Publik'
                         ? Icons.public_rounded
                         : opt == 'Teman Saja'
-                            ? Icons.people_rounded
-                            : Icons.lock_rounded,
+                        ? Icons.people_rounded
+                        : Icons.lock_rounded,
                     color: opt == _selectedAudience
                         ? AppColors.brandBlue
                         : AppColors.slateTextMuted,
@@ -597,12 +579,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final filteredSpots = _allSpots.where((s) {
-              final locMatches = s['loc']!
-                  .toLowerCase()
-                  .contains(searchQuery.toLowerCase());
-              final spotMatches = s['spot']!
-                  .toLowerCase()
-                  .contains(searchQuery.toLowerCase());
+              final locMatches = s['loc']!.toLowerCase().contains(
+                searchQuery.toLowerCase(),
+              );
+              final spotMatches = s['spot']!.toLowerCase().contains(
+                searchQuery.toLowerCase(),
+              );
               return locMatches || spotMatches;
             }).toList();
 
@@ -728,8 +710,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           )
                         : ListView.separated(
                             itemCount: filteredSpots.length,
-                            separatorBuilder: (context, index) =>
-                                const Divider(
+                            separatorBuilder: (context, index) => const Divider(
                               height: 1,
                               color: AppColors.slateBorder,
                             ),
@@ -737,7 +718,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               final spot = filteredSpots[index];
                               final isSelected =
                                   spot['loc'] == _selectedLocation &&
-                                      spot['spot'] == _selectedSpot;
+                                  spot['spot'] == _selectedSpot;
 
                               return ListTile(
                                 contentPadding: const EdgeInsets.symmetric(
@@ -792,7 +773,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                     _selectedLocation = spot['loc']!;
                                     _selectedSpot = spot['spot']!;
                                     final matched = _findMatchingMission(
-                                      _extractDestinationName(_selectedLocation),
+                                      _extractDestinationName(
+                                        _selectedLocation,
+                                      ),
                                       _selectedLocation,
                                     );
                                     if (matched != null) {
@@ -803,7 +786,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                       _missionXp = matched['xp'] as int;
                                     } else {
                                       _destinationName =
-                                          _extractDestinationName(_selectedLocation);
+                                          _extractDestinationName(
+                                            _selectedLocation,
+                                          );
                                       _missionTitle =
                                           'Misi Selesai: $_destinationName';
                                       _missionXp = 150;
@@ -898,7 +883,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel.withValues(alpha: 0.35),
+                          color: AppColors.brandBluePastel.withValues(
+                            alpha: 0.35,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: AppColors.brandBlue.withValues(alpha: 0.4),
@@ -931,9 +918,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     child: InkWell(
                       onTap: () async {
                         Navigator.of(sheetContext).pop();
-                        final path = await FeedMediaPickerHelper.pickFromGallery(
-                          context: context,
-                        );
+                        final path =
+                            await FeedMediaPickerHelper.pickFromGallery(
+                              context: context,
+                            );
                         if (path != null && mounted) {
                           setState(() {
                             _photos.add(path);
@@ -946,10 +934,14 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.successGreenPastel.withValues(alpha: 0.35),
+                          color: AppColors.successGreenPastel.withValues(
+                            alpha: 0.35,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: AppColors.successGreen.withValues(alpha: 0.4),
+                            color: AppColors.successGreen.withValues(
+                              alpha: 0.4,
+                            ),
                           ),
                         ),
                         child: Row(
@@ -1031,8 +1023,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                     Container(
                                       width: 120,
                                       height: 80,
-                                      color: AppColors.navyDarkText
-                                          .withValues(alpha: 0.45),
+                                      color: AppColors.navyDarkText.withValues(
+                                        alpha: 0.45,
+                                      ),
                                       alignment: Alignment.center,
                                       child: const Icon(
                                         Icons.check_circle_rounded,
@@ -1221,8 +1214,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             badge.displayName,
                             style: GoogleFonts.poppins(
                               fontSize: 13,
-                              fontWeight:
-                                  isSelected ? FontWeight.w700 : FontWeight.w600,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
                               color: isSelected
                                   ? AppColors.brandBlue
                                   : AppColors.navyDarkText,
@@ -1275,7 +1269,6 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     );
   }
 
-
   void _showInfoDialog(
     String title,
     String message,
@@ -1286,9 +1279,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -1301,11 +1292,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   color: iconColor.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: iconColor,
-                  size: 26,
-                ),
+                child: Icon(icon, color: iconColor, size: 26),
               ),
               const SizedBox(height: 14),
               Text(
@@ -1369,23 +1356,22 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final defaultCaption = badge != null
         ? 'Baru saja meraih lencana ${badge.displayName} bersama Viaja!'
         : 'Menikmati keindahan alam dan menyelesaikan waypoint petualangan bersama Viaja!';
-    ref.read(feedsViewModelProvider.notifier).addPost(
-      caption: _captionController.text.trim().isEmpty
-          ? defaultCaption
-          : _captionController.text.trim(),
-      location: '$_selectedLocation • $_selectedSpot',
-      imagePath: _photos.isNotEmpty ? _photos[_activePhotoIndex] : '',
-      images: _photos.isNotEmpty ? List<String>.from(_photos) : const [],
-      hashtags: _suggestedHashtags,
-      badge: badge,
-      awardXp: widget.awardPostXp,
-      completedMission: _isMissionBonusEnabled
-          ? CompletedMission(
-              name: _missionTitle,
-              xp: _missionXp,
-            )
-          : null,
-    );
+    ref
+        .read(feedsViewModelProvider.notifier)
+        .addPost(
+          caption: _captionController.text.trim().isEmpty
+              ? defaultCaption
+              : _captionController.text.trim(),
+          location: '$_selectedLocation • $_selectedSpot',
+          imagePath: _photos.isNotEmpty ? _photos[_activePhotoIndex] : '',
+          images: _photos.isNotEmpty ? List<String>.from(_photos) : const [],
+          hashtags: _suggestedHashtags,
+          badge: badge,
+          awardXp: widget.awardPostXp,
+          completedMission: _isMissionBonusEnabled
+              ? CompletedMission(name: _missionTitle, xp: _missionXp)
+              : null,
+        );
 
     FeedDialogs.showSuccess(
       context: context,
@@ -1499,10 +1485,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    FeedAvatar(
-                      imagePath: profile.avatarPath,
-                      size: 44,
-                    ),
+                    FeedAvatar(imagePath: profile.avatarPath, size: 44),
                     Positioned(
                       bottom: -2,
                       right: -2,
@@ -1584,7 +1567,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel.withValues(alpha: 0.4),
+                          color: AppColors.brandBluePastel.withValues(
+                            alpha: 0.4,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: AppColors.brandBlue.withValues(alpha: 0.2),
@@ -1717,7 +1702,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel.withValues(alpha: 0.45),
+                        color: AppColors.brandBluePastel.withValues(
+                          alpha: 0.45,
+                        ),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: AppColors.brandBlue.withValues(alpha: 0.2),
@@ -1877,7 +1864,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.navyDarkText.withValues(alpha: 0.12),
+                            color: AppColors.navyDarkText.withValues(
+                              alpha: 0.12,
+                            ),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),

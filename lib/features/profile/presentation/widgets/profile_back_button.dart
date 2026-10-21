@@ -4,10 +4,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class ProfileBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
-  const ProfileBackButton({
-    super.key,
-    this.onPressed,
-  });
+  const ProfileBackButton({super.key, this.onPressed});
 
   @override
   Widget build(BuildContext context) {

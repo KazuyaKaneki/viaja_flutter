@@ -21,19 +21,16 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final favorites = ref.read(explorationFavoritesProvider);
     final homeState = ref.read(homeViewModelProvider);
 
-    ref.listen<Set<String>>(
-      explorationFavoritesProvider,
-      (previous, next) {
-        _refresh(favoriteIds: next);
-      },
-    );
+    ref.listen<Set<String>>(explorationFavoritesProvider, (previous, next) {
+      _refresh(favoriteIds: next);
+    });
 
-    ref.listen<bool>(
-      homeViewModelProvider.select((s) => s.isGpsEnabled),
-      (previous, next) {
-        state = state.copyWith(isGpsEnabled: next);
-      },
-    );
+    ref.listen<bool>(homeViewModelProvider.select((s) => s.isGpsEnabled), (
+      previous,
+      next,
+    ) {
+      state = state.copyWith(isGpsEnabled: next);
+    });
 
     ref.listen<HomeVariation>(
       homeViewModelProvider.select((s) => s.variation),
@@ -42,19 +39,16 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       },
     );
 
-    ref.listen<Map<String, String>>(
-      checkedInDestinationsProvider,
-      (previous, next) {
-        _refresh();
-      },
-    );
+    ref.listen<Map<String, String>>(checkedInDestinationsProvider, (
+      previous,
+      next,
+    ) {
+      _refresh();
+    });
 
-    ref.listen<DateTime Function()>(
-      currentTimeProvider,
-      (previous, next) {
-        _refresh();
-      },
-    );
+    ref.listen<DateTime Function()>(currentTimeProvider, (previous, next) {
+      _refresh();
+    });
 
     const initialFilters = ExplorationFilters();
     const initialTab = ExplorationTab.nearest;
@@ -121,12 +115,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
           .read(homeViewModelProvider.notifier)
           .setVariation(HomeVariation.secondaryV2);
     } else {
-      state = state.copyWith(
-        activeArrivedDestinationId: () => destinationId,
-      );
-      ref
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.main);
+      state = state.copyWith(activeArrivedDestinationId: () => destinationId);
+      ref.read(homeViewModelProvider.notifier).setVariation(HomeVariation.main);
     }
     _refresh();
   }
@@ -161,6 +151,17 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     _refresh(searchQuery: query);
   }
 
+  void showSearchResults({required String query, ExplorationTab? tab}) {
+    _refresh(
+      searchQuery: query.trim(),
+      tab: tab,
+      viewMode: ExplorationViewMode.list,
+      selectedDestination: () => null,
+      isCompactSheetOpen: false,
+    );
+    state = state.copyWith(isListSheetOpen: false);
+  }
+
   void toggleSubFilter(ExplorationSubFilter subFilter) {
     final updated = Set<ExplorationSubFilter>.from(state.subFilters);
     if (updated.contains(subFilter)) {
@@ -173,15 +174,16 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
   void applyFilters(ExplorationFilters filters) {
     final canExpand = filters.maxRadiusKm < 20.0;
-    _refresh(
-      filters: filters,
-      canExpandRadius: canExpand,
-    );
+    _refresh(filters: filters, canExpandRadius: canExpand);
   }
 
   void removeCategoryFilter(ExplorationCategory category) {
-    final updated = Set<ExplorationCategory>.from(state.filters.selectedCategories)..remove(category);
-    applyFilters(state.filters.copyWith(selectedCategories: Set.unmodifiable(updated)));
+    final updated = Set<ExplorationCategory>.from(
+      state.filters.selectedCategories,
+    )..remove(category);
+    applyFilters(
+      state.filters.copyWith(selectedCategories: Set.unmodifiable(updated)),
+    );
   }
 
   void resetFilters() {
@@ -194,10 +196,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
   void expandRadius() {
     final updated = state.filters.copyWith(maxRadiusKm: 20.0);
-    _refresh(
-      filters: updated,
-      canExpandRadius: false,
-    );
+    _refresh(filters: updated, canExpandRadius: false);
   }
 
   void enableGps() {
@@ -293,9 +292,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
         : state.selectedDestination;
     final ExplorationDestination? matchedSelected = currentSelected == null
         ? null
-        : newDestinations
-            .where((d) => d.id == currentSelected.id)
-            .firstOrNull;
+        : newDestinations.where((d) => d.id == currentSelected.id).firstOrNull;
 
     state = state.copyWith(
       destinations: newDestinations,
@@ -317,5 +314,5 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
 final explorationViewModelProvider =
     NotifierProvider<ExplorationViewModel, ExplorationState>(
-  ExplorationViewModel.new,
-);
+      ExplorationViewModel.new,
+    );

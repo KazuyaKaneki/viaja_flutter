@@ -65,16 +65,12 @@ class ScanQrFrameOverlay extends StatelessWidget {
                     size: size * 0.28,
                   )
                 : status == ScanQrStatus.invalid
-                    ? Icon(
-                        Icons.error_rounded,
-                        color: accent,
-                        size: size * 0.28,
-                      )
-                    : Container(
-                        height: 2,
-                        width: size - 30,
-                        color: accent.withValues(alpha: 0.85),
-                      ),
+                ? Icon(Icons.error_rounded, color: accent, size: size * 0.28)
+                : Container(
+                    height: 2,
+                    width: size - 30,
+                    color: accent.withValues(alpha: 0.85),
+                  ),
           ),
         ],
       ),

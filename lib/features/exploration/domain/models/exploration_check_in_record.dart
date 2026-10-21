@@ -90,14 +90,14 @@ class ExplorationCheckInRecord {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        destinationId,
-        destinationName,
-        checkedInAt,
-        xpEarned,
-        latitude,
-        longitude,
-        hasMission,
-        isMissionCompleted,
-      );
+    id,
+    destinationId,
+    destinationName,
+    checkedInAt,
+    xpEarned,
+    latitude,
+    longitude,
+    hasMission,
+    isMissionCompleted,
+  );
 }

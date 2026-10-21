@@ -67,8 +67,10 @@ class ProfileBadgesShowcase extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(9),
@@ -87,8 +89,10 @@ class ProfileBadgesShowcase extends StatelessWidget {
                 onTap: onViewAllTap,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -120,8 +124,8 @@ class ProfileBadgesShowcase extends StatelessWidget {
                   child: i < badges.length
                       ? _buildBadgeItem(badge: badges[i])
                       : (i == badges.length
-                          ? _buildAddSlot()
-                          : const SizedBox()),
+                            ? _buildAddSlot()
+                            : const SizedBox()),
                 ),
               ],
             ],
@@ -134,8 +138,10 @@ class ProfileBadgesShowcase extends StatelessWidget {
                 onTap: onAddTap,
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 2,
+                    horizontal: 4,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -173,9 +179,7 @@ class ProfileBadgesShowcase extends StatelessWidget {
         decoration: BoxDecoration(
           color: _getBadgeBg(badge),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: _getBadgeBorder(badge),
-          ),
+          border: Border.all(color: _getBadgeBorder(badge)),
         ),
         child: Column(
           children: [
@@ -193,7 +197,11 @@ class ProfileBadgesShowcase extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(_getBadgeIcon(badge.iconKey), size: 20, color: AppColors.cardWhite),
+              child: Icon(
+                _getBadgeIcon(badge.iconKey),
+                size: 20,
+                color: AppColors.cardWhite,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
@@ -221,9 +229,7 @@ class ProfileBadgesShowcase extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.pageBackgroundAlt,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.slateBorder,
-          ),
+          border: Border.all(color: AppColors.slateBorder),
         ),
         child: Column(
           children: [

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -35,12 +36,8 @@ void main() {
         return http.Response(
           jsonEncode({
             'data': [
-              {
-                'id': 1,
-                'caption': 'Sunset di Bromo',
-                'likes_count': 5,
-              }
-            ]
+              {'id': 1, 'caption': 'Sunset di Bromo', 'likes_count': 5},
+            ],
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -77,7 +74,7 @@ void main() {
         capturedMethod = request.method;
         return http.Response(
           jsonEncode({
-            'data': {'id': 99, 'caption': 'Detail Post'}
+            'data': {'id': 99, 'caption': 'Detail Post'},
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -94,46 +91,48 @@ void main() {
       expect(result['data']['id'], 99);
     });
 
-    test('createPost sends multipart POST request with fields and files',
-        () async {
-      late http.BaseRequest capturedRequest;
+    test(
+      'createPost sends multipart POST request with fields and files',
+      () async {
+        late http.BaseRequest capturedRequest;
 
-      final mockClient = MockHttpClient((request) async {
-        capturedRequest = request;
-        return http.Response(
-          jsonEncode({
-            'message': 'Post created',
-            'data': {'id': 101, 'caption': 'Post Baru'}
-          }),
-          201,
-          headers: {'content-type': 'application/json'},
+        final mockClient = MockHttpClient((request) async {
+          capturedRequest = request;
+          return http.Response(
+            jsonEncode({
+              'message': 'Post created',
+              'data': {'id': 101, 'caption': 'Post Baru'},
+            }),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        final apiClient = ApiClient(client: mockClient);
+        final service = FeedsApiService(apiClient);
+
+        final result = await service.createPost(
+          userId: '1',
+          destinationId: '2',
+          caption: 'Post Baru #Test',
+          imageBytes: [1, 2, 3, 4],
+          imageFileName: 'test.jpg',
         );
-      });
 
-      final apiClient = ApiClient(client: mockClient);
-      final service = FeedsApiService(apiClient);
+        expect(capturedRequest.method, 'POST');
+        expect(capturedRequest.url.path, '/api/posts');
+        expect(capturedRequest, isA<http.MultipartRequest>());
 
-      final result = await service.createPost(
-        userId: '1',
-        destinationId: '2',
-        caption: 'Post Baru #Test',
-        imageBytes: [1, 2, 3, 4],
-        imageFileName: 'test.jpg',
-      );
-
-      expect(capturedRequest.method, 'POST');
-      expect(capturedRequest.url.path, '/api/posts');
-      expect(capturedRequest, isA<http.MultipartRequest>());
-
-      final multipart = capturedRequest as http.MultipartRequest;
-      expect(multipart.fields['user_id'], '1');
-      expect(multipart.fields['destination_id'], '2');
-      expect(multipart.fields['caption'], 'Post Baru #Test');
-      expect(multipart.files.length, 1);
-      expect(multipart.files.first.field, 'image');
-      expect(multipart.files.first.filename, 'test.jpg');
-      expect(result['message'], 'Post created');
-    });
+        final multipart = capturedRequest as http.MultipartRequest;
+        expect(multipart.fields['user_id'], '1');
+        expect(multipart.fields['destination_id'], '2');
+        expect(multipart.fields['caption'], 'Post Baru #Test');
+        expect(multipart.files.length, 1);
+        expect(multipart.files.first.field, 'image');
+        expect(multipart.files.first.filename, 'test.jpg');
+        expect(result['message'], 'Post created');
+      },
+    );
 
     test('likePost sends POST and unlikePost sends DELETE', () async {
       final paths = <String>[];
@@ -194,8 +193,8 @@ void main() {
           return http.Response(
             jsonEncode({
               'data': [
-                {'id': 1, 'comment': 'Keren'}
-              ]
+                {'id': 1, 'comment': 'Keren'},
+              ],
             }),
             200,
             headers: {'content-type': 'application/json'},
@@ -206,7 +205,7 @@ void main() {
           postBody = req.body;
           return http.Response(
             jsonEncode({
-              'data': {'id': 2, 'comment': 'Mantap'}
+              'data': {'id': 2, 'comment': 'Mantap'},
             }),
             201,
             headers: {'content-type': 'application/json'},
@@ -242,7 +241,7 @@ void main() {
         paths.add(request.url.path);
         return http.Response(
           jsonEncode([
-            {'id': 1, 'caption': 'Post'}
+            {'id': 1, 'caption': 'Post'},
           ]),
           200,
           headers: {'content-type': 'application/json'},
@@ -305,16 +304,10 @@ void main() {
                   'level': 'Lvl 12',
                   'avatar_url': 'https://example.com/avatar.jpg',
                 },
-                'destination': {
-                  'id': 4,
-                  'name': 'Ranu Kumbolo',
-                },
-                'completed_mission': {
-                  'name': 'Misi Ranu Kumbolo',
-                  'xp': 200,
-                }
-              }
-            ]
+                'destination': {'id': 4, 'name': 'Ranu Kumbolo'},
+                'completed_mission': {'name': 'Misi Ranu Kumbolo', 'xp': 200},
+              },
+            ],
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -354,14 +347,9 @@ void main() {
             'data': {
               'id': 50,
               'caption': 'Kawah Ijen Blue Fire',
-              'user': {
-                'id': 1,
-                'name': 'Kamu',
-              },
-              'destination': {
-                'name': 'Kawah Ijen',
-              }
-            }
+              'user': {'id': 1, 'name': 'Kamu'},
+              'destination': {'name': 'Kawah Ijen'},
+            },
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -388,7 +376,7 @@ void main() {
               'caption': 'Post baru diunggah',
               'image_url': 'https://example.com/new.jpg',
               'user': {'id': 1, 'name': 'Kamu'},
-            }
+            },
           }),
           201,
           headers: {'content-type': 'application/json'},
@@ -420,7 +408,7 @@ void main() {
               'post_id': 1,
               'liked': isLike,
               'likes_count': isLike ? 2401 : 2400,
-            }
+            },
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -448,10 +436,7 @@ void main() {
         final isSave = request.method == 'POST';
         return http.Response(
           jsonEncode({
-            'data': {
-              'post_id': 1,
-              'saved': isSave,
-            }
+            'data': {'post_id': 1, 'saved': isSave},
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -480,12 +465,9 @@ void main() {
                   'user_id': 2,
                   'comment': 'Pemandangan luar biasa!',
                   'created_at': DateTime.now().toIso8601String(),
-                  'user': {
-                    'name': 'Bahrul',
-                    'level': 'Lvl 12',
-                  }
-                }
-              ]
+                  'user': {'name': 'Bahrul', 'level': 'Lvl 12'},
+                },
+              ],
             }),
             200,
             headers: {'content-type': 'application/json'},
@@ -498,11 +480,8 @@ void main() {
                 'user_id': 1,
                 'comment': 'Terima kasih teman-teman!',
                 'created_at': DateTime.now().toIso8601String(),
-                'user': {
-                  'name': 'Kamu',
-                  'level': 'Lvl 14',
-                }
-              }
+                'user': {'name': 'Kamu', 'level': 'Lvl 14'},
+              },
             }),
             201,
             headers: {'content-type': 'application/json'},
@@ -515,8 +494,7 @@ void main() {
       final repository = FeedsRemoteRepository(service);
 
       final targetPostId = repository.getPosts().first.id;
-      final initialCommentsCount =
-          repository.getPosts().first.commentsCount;
+      final initialCommentsCount = repository.getPosts().first.commentsCount;
 
       final comments = await repository.fetchComments(targetPostId);
       expect(comments.length, 1);
@@ -533,12 +511,13 @@ void main() {
 
       final cachedList = repository.getInitialComments()[targetPostId];
       expect(cachedList?.length, 2);
-      expect(repository.getPosts().first.commentsCount,
-          initialCommentsCount + 1);
+      expect(
+        repository.getPosts().first.commentsCount,
+        initialCommentsCount + 1,
+      );
     });
 
-    test('fetchLikedPosts and fetchSavedPosts parse items correctly',
-        () async {
+    test('fetchLikedPosts and fetchSavedPosts parse items correctly', () async {
       final mockClient = MockHttpClient((request) async {
         return http.Response(
           jsonEncode([
@@ -547,7 +526,7 @@ void main() {
               'caption': 'Post Tersimpan',
               'likes_count': 8,
               'saved_posts_count': 2,
-            }
+            },
           ]),
           200,
           headers: {'content-type': 'application/json'},
@@ -589,9 +568,11 @@ void main() {
     });
 
     test('fallback methods return default values', () {
-      final apiClient = ApiClient(client: MockHttpClient((_) async {
-        return http.Response('{}', 200);
-      }));
+      final apiClient = ApiClient(
+        client: MockHttpClient((_) async {
+          return http.Response('{}', 200);
+        }),
+      );
       final service = FeedsApiService(apiClient);
       final repository = FeedsRemoteRepository(service);
 

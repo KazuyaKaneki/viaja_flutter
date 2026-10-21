@@ -125,7 +125,9 @@ class FeedPostCard extends StatelessWidget {
                         minHeight: 40,
                       ),
                       icon: Icon(
-                        isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                        isSaved
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
                         color: isSaved
                             ? AppColors.brandBlue
                             : AppColors.slateTextMuted,
@@ -397,9 +399,7 @@ class _PostAuthor extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Hapus Postingan?',
           style: GoogleFonts.poppins(
@@ -452,10 +452,7 @@ class _PostPhoto extends StatefulWidget {
   final FeedPost post;
   final VoidCallback? onDoubleTap;
 
-  const _PostPhoto({
-    required this.post,
-    this.onDoubleTap,
-  });
+  const _PostPhoto({required this.post, this.onDoubleTap});
 
   @override
   State<_PostPhoto> createState() => _PostPhotoState();
@@ -486,140 +483,141 @@ class _PostPhotoState extends State<_PostPhoto> {
       onDoubleTap: widget.onDoubleTap,
       child: AspectRatio(
         aspectRatio: 1.66,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (!hasMultipleImages)
-            FeedMediaPickerHelper.buildImageWidget(
-              images.isNotEmpty ? images.first : widget.post.imagePath,
-              fit: BoxFit.cover,
-              errorPlaceholder: Container(
-                color: AppColors.brandBluePastel,
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.landscape_rounded,
-                  color: AppColors.brandBlue,
-                  size: 48,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (!hasMultipleImages)
+              FeedMediaPickerHelper.buildImageWidget(
+                images.isNotEmpty ? images.first : widget.post.imagePath,
+                fit: BoxFit.cover,
+                errorPlaceholder: Container(
+                  color: AppColors.brandBluePastel,
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.landscape_rounded,
+                    color: AppColors.brandBlue,
+                    size: 48,
+                  ),
                 ),
+              )
+            else
+              PageView.builder(
+                controller: _pageController,
+                itemCount: images.length,
+                onPageChanged: (index) {
+                  setState(() {
+                    _currentPhotoIndex = index;
+                  });
+                },
+                itemBuilder: (context, index) {
+                  return FeedMediaPickerHelper.buildImageWidget(
+                    images[index],
+                    fit: BoxFit.cover,
+                    errorPlaceholder: Container(
+                      color: AppColors.brandBluePastel,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.landscape_rounded,
+                        color: AppColors.brandBlue,
+                        size: 48,
+                      ),
+                    ),
+                  );
+                },
               ),
-            )
-          else
-            PageView.builder(
-              controller: _pageController,
-              itemCount: images.length,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentPhotoIndex = index;
-                });
-              },
-              itemBuilder: (context, index) {
-                return FeedMediaPickerHelper.buildImageWidget(
-                  images[index],
-                  fit: BoxFit.cover,
-                  errorPlaceholder: Container(
-                    color: AppColors.brandBluePastel,
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.landscape_rounded,
-                      color: AppColors.brandBlue,
-                      size: 48,
+            if (hasMultipleImages)
+              Positioned(
+                top: 10,
+                right: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.photoOverlayDark,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '${_currentPhotoIndex + 1}/${images.length}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.cardWhite,
                     ),
                   ),
-                );
-              },
-            ),
-          if (hasMultipleImages)
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
                 ),
-                decoration: BoxDecoration(
-                  color: AppColors.photoOverlayDark,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${_currentPhotoIndex + 1}/${images.length}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.cardWhite,
+              ),
+            if (hasMultipleImages)
+              Positioned(
+                bottom: widget.post.completedMission != null ? 40 : 10,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(images.length, (index) {
+                      final isActive = index == _currentPhotoIndex;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                        width: isActive ? 14 : 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? AppColors.cardWhite
+                              : AppColors.cardWhite.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      );
+                    }),
                   ),
                 ),
               ),
-            ),
-          if (hasMultipleImages)
-            Positioned(
-              bottom: widget.post.completedMission != null ? 40 : 10,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(images.length, (index) {
-                    final isActive = index == _currentPhotoIndex;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                      width: isActive ? 14 : 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? AppColors.cardWhite
-                            : AppColors.cardWhite.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(3),
+            if (widget.post.completedMission != null)
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: IgnorePointer(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: ViajaChip(
+                          icon: Icons.flag_rounded,
+                          iconColor: AppColors.infoCyan,
+                          label:
+                              'Misi Selesai · ${widget.post.completedMission!.name}',
+                          backgroundColor: AppColors.photoOverlayDark,
+                          textColor: AppColors.cardWhite,
+                          fontSize: 10,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                        ),
                       ),
-                    );
-                  }),
-                ),
-              ),
-            ),
-          if (widget.post.completedMission != null)
-            Positioned(
-              left: 10,
-              right: 10,
-              bottom: 10,
-              child: IgnorePointer(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: ViajaChip(
-                        icon: Icons.flag_rounded,
-                        iconColor: AppColors.infoCyan,
-                        label: 'Misi Selesai · ${widget.post.completedMission!.name}',
-                        backgroundColor: AppColors.photoOverlayDark,
-                        textColor: AppColors.cardWhite,
+                      const SizedBox(width: 6),
+                      ViajaChip(
+                        label: '+${widget.post.completedMission!.xp} XP',
+                        backgroundColor: AppColors.rewardAmberPastel,
+                        textColor: AppColors.rewardAmberText,
                         fontSize: 10,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 4,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    ViajaChip(
-                      label: '+${widget.post.completedMission!.xp} XP',
-                      backgroundColor: AppColors.rewardAmberPastel,
-                      textColor: AppColors.rewardAmberText,
-                      fontSize: 10,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class _InteractionButton extends StatelessWidget {
@@ -643,10 +641,7 @@ class _InteractionButton extends StatelessWidget {
       button: true,
       label: semanticsLabel,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: 48,
-          minHeight: 48,
-        ),
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(24),

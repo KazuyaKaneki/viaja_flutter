@@ -141,7 +141,10 @@ class BadgesListView extends ConsumerWidget {
                     ),
                   ],
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.cardWhite,
                       borderRadius: BorderRadius.circular(8),
@@ -218,7 +221,9 @@ class BadgesListView extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.brandBluePastel,
                           borderRadius: BorderRadius.circular(999),
@@ -242,7 +247,8 @@ class BadgesListView extends ConsumerWidget {
                       minHeight: 8,
                       backgroundColor: AppColors.slateDivider,
                       valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.brandBlue),
+                        AppColors.brandBlue,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -254,8 +260,9 @@ class BadgesListView extends ConsumerWidget {
                           label: 'Semua (${collection.total})',
                           category: BadgeCategory.all,
                           current: state.selectedBadgeCategory,
-                          onTap: () => viewModel
-                              .setSelectedBadgeCategory(BadgeCategory.all),
+                          onTap: () => viewModel.setSelectedBadgeCategory(
+                            BadgeCategory.all,
+                          ),
                         ),
                         for (final config in _categories) ...[
                           const SizedBox(width: 8),
@@ -264,8 +271,9 @@ class BadgesListView extends ConsumerWidget {
                                 '${config.filterLabel} (${state.badgeCollectionStats(config.category).total})',
                             category: config.category,
                             current: state.selectedBadgeCategory,
-                            onTap: () => viewModel
-                                .setSelectedBadgeCategory(config.category),
+                            onTap: () => viewModel.setSelectedBadgeCategory(
+                              config.category,
+                            ),
                           ),
                         ],
                       ],
@@ -281,7 +289,9 @@ class BadgesListView extends ConsumerWidget {
                 _buildCategorySection(
                   context,
                   title: config.sectionTitle,
-                  statusTag: _statusTag(state.listedBadgeStats(config.category)),
+                  statusTag: _statusTag(
+                    state.listedBadgeStats(config.category),
+                  ),
                   statusFilter: state.selectedBadgeStatusFilter,
                   badges: state.badgesInCategory(config.category),
                 ),
@@ -411,8 +421,8 @@ class BadgesListView extends ConsumerWidget {
             color: badge.isNew
                 ? AppColors.rewardAmberBorder
                 : badge.isUnlocked
-                    ? AppColors.brandBluePastel
-                    : AppColors.slateDivider,
+                ? AppColors.brandBluePastel
+                : AppColors.slateDivider,
           ),
           boxShadow: const [
             BoxShadow(
@@ -430,7 +440,9 @@ class BadgesListView extends ConsumerWidget {
                 if (badge.isNew)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 5, vertical: 1),
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.streakOrange,
                       borderRadius: BorderRadius.circular(4),
@@ -550,8 +562,8 @@ class BadgesListView extends ConsumerWidget {
                 badge.isUnlocked
                     ? 'Buka Detail'
                     : badge.hasProgress
-                        ? '🔒 ${badge.progressLabel}'
-                        : '🔒 Terkunci',
+                    ? '🔒 ${badge.progressLabel}'
+                    : '🔒 Terkunci',
                 style: GoogleFonts.poppins(
                   fontSize: 9,
                   fontWeight: FontWeight.w600,

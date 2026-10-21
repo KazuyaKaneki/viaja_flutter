@@ -55,8 +55,10 @@ class DailyMissionSection extends ConsumerWidget {
                   backgroundColor: AppColors.brandBluePastel,
                   textColor: AppColors.brandBlue,
                   fontSize: 11,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                 ),
               ],
             ),
@@ -104,8 +106,9 @@ class DailyMissionSection extends ConsumerWidget {
                     value: state.progressRatio,
                     minHeight: 4,
                     backgroundColor: AppColors.slateDivider,
-                    valueColor:
-                        const AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppColors.brandBlue,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -126,8 +129,10 @@ class DailyMissionSection extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Container(
                   key: const Key('daily_mission_bonus_row'),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(10),
@@ -171,7 +176,10 @@ class DailyMissionSection extends ConsumerWidget {
   }
 
   Widget _buildMissionRow(
-      BuildContext context, WidgetRef ref, DailyMission item) {
+    BuildContext context,
+    WidgetRef ref,
+    DailyMission item,
+  ) {
     final tileConfig = _getTileConfig(item.type);
 
     return Row(
@@ -198,7 +206,9 @@ class DailyMissionSection extends ConsumerWidget {
                   color: item.isCompleted
                       ? AppColors.slateTextMuted
                       : AppColors.slateTextDark,
-                  decoration: item.isCompleted ? TextDecoration.lineThrough : null,
+                  decoration: item.isCompleted
+                      ? TextDecoration.lineThrough
+                      : null,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -267,21 +277,28 @@ class DailyMissionSection extends ConsumerWidget {
   }
 
   Future<void> _onMissionAction(
-      BuildContext context, WidgetRef ref, DailyMission item) async {
+    BuildContext context,
+    WidgetRef ref,
+    DailyMission item,
+  ) async {
     final missionNotifier = ref.read(dailyMissionProvider.notifier);
     if (item.type != DailyMissionType.share) {
       await missionNotifier.toggleMission(item.id);
       return;
     }
-    final postIdsBefore =
-        ref.read(feedsViewModelProvider).posts.map((p) => p.id).toSet();
+    final postIdsBefore = ref
+        .read(feedsViewModelProvider)
+        .posts
+        .map((p) => p.id)
+        .toSet();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const FeedCreatePostView(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const FeedCreatePostView()),
     );
     if (!context.mounted) return;
-    final postIdsAfter = ref.read(feedsViewModelProvider).posts.map((p) => p.id);
+    final postIdsAfter = ref
+        .read(feedsViewModelProvider)
+        .posts
+        .map((p) => p.id);
     await missionNotifier.completeShareMissionIfPosted(
       missionId: item.id,
       postIdsBefore: postIdsBefore,

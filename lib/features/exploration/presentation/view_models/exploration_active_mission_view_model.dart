@@ -112,9 +112,11 @@ class ExplorationActiveMissionViewModel
     final missionWaypoints = ref
         .read(explorationRepositoryProvider)
         .getMissionWaypoints(
-            destination.mission?.id ?? 'mgl-borobudur-challenge');
-    final waypoints =
-        missionWaypoints.isNotEmpty ? missionWaypoints : borobudurWaypointTasks;
+          destination.mission?.id ?? 'mgl-borobudur-challenge',
+        );
+    final waypoints = missionWaypoints.isNotEmpty
+        ? missionWaypoints
+        : borobudurWaypointTasks;
 
     final wasAlreadyCompleted =
         state.isMissionCompleted && state.destination?.id == destination.id;
@@ -128,8 +130,9 @@ class ExplorationActiveMissionViewModel
       completedWaypointIds: const {},
       earnedWaypointXp: 0,
       isPaused: false,
-      remainingTimerText:
-          playMode == ExplorationMissionPlayMode.challenge ? '14:59' : '',
+      remainingTimerText: playMode == ExplorationMissionPlayMode.challenge
+          ? '14:59'
+          : '',
       hasTimer: playMode == ExplorationMissionPlayMode.challenge,
       isFinalRewardClaimed: false,
       isMissionCompleted: wasAlreadyCompleted,
@@ -143,9 +146,11 @@ class ExplorationActiveMissionViewModel
     final missionWaypoints = ref
         .read(explorationRepositoryProvider)
         .getMissionWaypoints(
-            destination.mission?.id ?? 'mgl-borobudur-challenge');
-    final waypoints =
-        missionWaypoints.isNotEmpty ? missionWaypoints : borobudurWaypointTasks;
+          destination.mission?.id ?? 'mgl-borobudur-challenge',
+        );
+    final waypoints = missionWaypoints.isNotEmpty
+        ? missionWaypoints
+        : borobudurWaypointTasks;
 
     state = ExplorationActiveMissionState(
       destination: destination,
@@ -156,8 +161,9 @@ class ExplorationActiveMissionViewModel
       completedWaypointIds: const {},
       earnedWaypointXp: 0,
       isPaused: false,
-      remainingTimerText:
-          playMode == ExplorationMissionPlayMode.challenge ? '14:59' : '',
+      remainingTimerText: playMode == ExplorationMissionPlayMode.challenge
+          ? '14:59'
+          : '',
       hasTimer: playMode == ExplorationMissionPlayMode.challenge,
       isFinalRewardClaimed: false,
       isMissionCompleted: true,
@@ -174,8 +180,9 @@ class ExplorationActiveMissionViewModel
 
   void markCurrentWaypointVerified() {
     final currentWp = state.currentWaypoint;
-    final isAlreadyCompletedInRun =
-        state.completedWaypointIds.contains(currentWp.id);
+    final isAlreadyCompletedInRun = state.completedWaypointIds.contains(
+      currentWp.id,
+    );
     final isAlreadyCreditedEver = _creditedWaypointIds.contains(currentWp.id);
 
     final updatedCompleted = Set<String>.from(state.completedWaypointIds)

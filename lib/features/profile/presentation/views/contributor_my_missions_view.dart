@@ -44,7 +44,8 @@ class _ContributorMyMissionsViewState
       if (state.missionSearchQuery.isNotEmpty) {
         final query = state.missionSearchQuery.toLowerCase();
         final matchesTitle = m.title.toLowerCase().contains(query);
-        final matchesUser = m.explorerUsername.toLowerCase().contains(query) ||
+        final matchesUser =
+            m.explorerUsername.toLowerCase().contains(query) ||
             m.explorerName.toLowerCase().contains(query);
         if (!matchesTitle && !matchesUser) return false;
       }
@@ -87,10 +88,7 @@ class _ContributorMyMissionsViewState
         icon: const Icon(Icons.add_rounded),
         label: Text(
           'Tambah Misi',
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
       body: SingleChildScrollView(
@@ -125,8 +123,9 @@ class _ContributorMyMissionsViewState
   }
 
   Widget _buildStatsCards(ContributorState state) {
-    final pendingCount =
-        state.missions.where((m) => !m.isApproved && !m.isRejected).length;
+    final pendingCount = state.missions
+        .where((m) => !m.isApproved && !m.isRejected)
+        .length;
 
     return Row(
       children: [
@@ -756,14 +755,8 @@ class _ContributorMyMissionsViewState
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: path.startsWith('assets/')
-                  ? Image.asset(
-                      path,
-                      fit: BoxFit.contain,
-                    )
-                  : Image.file(
-                      File(path),
-                      fit: BoxFit.contain,
-                    ),
+                  ? Image.asset(path, fit: BoxFit.contain)
+                  : Image.file(File(path), fit: BoxFit.contain),
             ),
           ],
         ),

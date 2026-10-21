@@ -38,26 +38,27 @@ class NotificationDetailSheet extends ConsumerWidget {
   }
 
   static String primaryLabelFor(NotificationKind kind) => switch (kind) {
-        NotificationKind.destination => 'Lihat di Eksplorasi',
-        NotificationKind.event => 'Buka Event',
-        NotificationKind.follower => 'Lihat Pengikut',
-        NotificationKind.mission => 'Buka Hub Misi',
-        NotificationKind.general => 'Tutup',
-      };
+    NotificationKind.destination => 'Lihat di Eksplorasi',
+    NotificationKind.event => 'Buka Event',
+    NotificationKind.follower => 'Lihat Pengikut',
+    NotificationKind.mission => 'Buka Hub Misi',
+    NotificationKind.general => 'Tutup',
+  };
 
   static IconData _primaryIconFor(NotificationKind kind) => switch (kind) {
-        NotificationKind.destination => Icons.navigation_rounded,
-        NotificationKind.event => Icons.emoji_events_rounded,
-        NotificationKind.follower => Icons.people_alt_rounded,
-        NotificationKind.mission => Icons.flag_rounded,
-        NotificationKind.general => Icons.check_rounded,
-      };
+    NotificationKind.destination => Icons.navigation_rounded,
+    NotificationKind.event => Icons.emoji_events_rounded,
+    NotificationKind.follower => Icons.people_alt_rounded,
+    NotificationKind.mission => Icons.flag_rounded,
+    NotificationKind.general => Icons.check_rounded,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final item = ref.watch(
-      notificationViewModelProvider
-          .select((state) => state.itemById(notificationId)),
+      notificationViewModelProvider.select(
+        (state) => state.itemById(notificationId),
+      ),
     );
     if (item == null) return const SizedBox.shrink();
 
@@ -495,8 +496,9 @@ class _FollowerSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isFollowedBack = ref.watch(
-      notificationViewModelProvider
-          .select((state) => state.isFollowedBack(item.actorId)),
+      notificationViewModelProvider.select(
+        (state) => state.isFollowedBack(item.actorId),
+      ),
     );
 
     return _SummaryCard(

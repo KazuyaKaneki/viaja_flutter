@@ -77,7 +77,8 @@ class MainNavigationScaffold extends ConsumerWidget {
       child: Scaffold(
         extendBody: true,
         backgroundColor: AppColors.pageBackground,
-        body: (DemoConfig.isDemoMenuVisible &&
+        body:
+            (DemoConfig.isDemoMenuVisible &&
                 (homeState.selectedNavIndex == 0 ||
                     homeState.selectedNavIndex == 2))
             ? Stack(

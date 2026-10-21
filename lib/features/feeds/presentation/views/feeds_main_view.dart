@@ -38,7 +38,9 @@ class FeedsMainView extends ConsumerWidget {
           slivers: [
             SliverToBoxAdapter(
               child: _FeedsHeader(
-                unreadCount: state.notifications.where((item) => item.isUnread).length,
+                unreadCount: state.notifications
+                    .where((item) => item.isUnread)
+                    .length,
                 onCreatePost: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (context) => const FeedCreatePostView(),
@@ -67,7 +69,9 @@ class FeedsMainView extends ConsumerWidget {
                   viewedStoryUserIds: state.viewedStoryUserIds,
                   onStoryTap: (index) {
                     if (index == 0) {
-                      final myStory = state.sortedStories.isNotEmpty ? state.sortedStories[0] : null;
+                      final myStory = state.sortedStories.isNotEmpty
+                          ? state.sortedStories[0]
+                          : null;
                       if (myStory == null || myStory.items.isEmpty) {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -79,11 +83,16 @@ class FeedsMainView extends ConsumerWidget {
                           context: context,
                           backgroundColor: AppColors.cardWhite,
                           shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20),
+                            ),
                           ),
                           builder: (sheetContext) => SafeArea(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 16,
+                                horizontal: 20,
+                              ),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -129,8 +138,7 @@ class FeedsMainView extends ConsumerWidget {
                                       Navigator.of(sheetContext).pop();
                                       Navigator.of(context).push(
                                         MaterialPageRoute<void>(
-                                          builder: (context) =>
-                                              FeedStoryView(
+                                          builder: (context) => FeedStoryView(
                                             initialIndex: 0,
                                             stories: state.sortedStories,
                                           ),
@@ -201,8 +209,7 @@ class FeedsMainView extends ConsumerWidget {
             if (posts.isEmpty)
               SliverToBoxAdapter(
                 child: _FollowingEmptyState(
-                  onExploreForYou: () =>
-                      viewModel.setTab(followingOnly: false),
+                  onExploreForYou: () => viewModel.setTab(followingOnly: false),
                 ),
               )
             else
@@ -210,7 +217,8 @@ class FeedsMainView extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 sliver: SliverList.separated(
                   itemCount: posts.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 16),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 16),
                   itemBuilder: (context, index) {
                     final post = posts[index];
                     return FeedPostCard(
@@ -239,7 +247,8 @@ class FeedsMainView extends ConsumerWidget {
               ),
             SliverToBoxAdapter(
               child: SizedBox(
-                height: AppDimensions.bottomNavbarHeight +
+                height:
+                    AppDimensions.bottomNavbarHeight +
                     25.0 +
                     MediaQuery.paddingOf(context).bottom,
               ),
@@ -254,9 +263,7 @@ class FeedsMainView extends ConsumerWidget {
     if (authorId == 'kamu') {
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => const ProfileMainView(),
-        ),
+        MaterialPageRoute(builder: (_) => const ProfileMainView()),
       );
     } else {
       Navigator.push(
@@ -327,10 +334,7 @@ class _FeedsHeader extends StatelessWidget {
                   onTap: onCreatePost,
                 ),
                 const SizedBox(width: 8),
-                _HeaderAction(
-                  icon: Icons.search_rounded,
-                  onTap: onSearch,
-                ),
+                _HeaderAction(icon: Icons.search_rounded, onTap: onSearch),
                 const SizedBox(width: 8),
                 _HeaderAction(
                   icon: Icons.notifications_none_rounded,
@@ -377,11 +381,7 @@ class _HeaderAction extends StatelessWidget {
               child: SizedBox(
                 width: 38,
                 height: 38,
-                child: Icon(
-                  icon,
-                  color: AppColors.cardWhite,
-                  size: 20,
-                ),
+                child: Icon(icon, color: AppColors.cardWhite, size: 20),
               ),
             ),
           ),
@@ -453,10 +453,7 @@ class _FeedModeChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.cardWhite : AppColors.transparent,
-          border: Border.all(
-            color: AppColors.cardWhite,
-            width: 1.5,
-          ),
+          border: Border.all(color: AppColors.cardWhite, width: 1.5),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
@@ -493,15 +490,20 @@ class _FeedStories extends StatelessWidget {
     final itemWidth = visibleStoryCount == 0
         ? 0.0
         : (MediaQuery.sizeOf(context).width -
-                horizontalInset * 2 -
-                storyGap * gapCount) /
-            visibleStoryCount;
+                  horizontalInset * 2 -
+                  storyGap * gapCount) /
+              visibleStoryCount;
     final avatarSize = (itemWidth - 10).clamp(44.0, 56.0).toDouble();
 
     return SizedBox(
       height: 106,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(horizontalInset, 12, horizontalInset, 8),
+        padding: const EdgeInsets.fromLTRB(
+          horizontalInset,
+          12,
+          horizontalInset,
+          8,
+        ),
         scrollDirection: Axis.horizontal,
         itemCount: stories.length,
         separatorBuilder: (context, index) => const SizedBox(width: storyGap),
@@ -559,7 +561,9 @@ class _FeedStories extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      fontWeight: index == 0 ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: index == 0
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                       color: AppColors.slateTextDark,
                     ),
                   ),
@@ -632,8 +636,10 @@ class _FollowingEmptyState extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
                 elevation: 0,
               ),
               child: Text(
@@ -651,4 +657,3 @@ class _FollowingEmptyState extends StatelessWidget {
     );
   }
 }
-

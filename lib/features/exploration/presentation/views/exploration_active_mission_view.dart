@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -65,9 +66,11 @@ class _ExplorationActiveMissionViewState
       _preparingRouteTimer?.cancel();
       _preparingRouteTimer = Timer(const Duration(milliseconds: 1000), () {
         if (!mounted) return;
-        final currentState =
-            ref.read(explorationActiveMissionViewModelProvider);
-        if (currentState.stage == ExplorationActiveMissionStage.preparingRoute) {
+        final currentState = ref.read(
+          explorationActiveMissionViewModelProvider,
+        );
+        if (currentState.stage ==
+            ExplorationActiveMissionStage.preparingRoute) {
           ref
               .read(explorationActiveMissionViewModelProvider.notifier)
               .skipPreparingRoute();
@@ -83,30 +86,28 @@ class _ExplorationActiveMissionViewState
     _preparingRouteTimer?.cancel();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
-    ref.listen(
-      explorationActiveMissionViewModelProvider,
-      (previous, next) {
-        if (previous?.stage != next.stage ||
-            previous?.currentWaypointIndex != next.currentWaypointIndex) {
-          if (!_isMissionSheetOpen) {
-            setState(() {
-              _isMissionSheetOpen = true;
-            });
-          }
-          final targetSnap = next.stage ==
-                  ExplorationActiveMissionStage.waypointVerified
-              ? 0.72
-              : 0.50;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (_sheetController.isAttached) {
-              _sheetController.jumpTo(targetSnap);
-            }
+    ref.listen(explorationActiveMissionViewModelProvider, (previous, next) {
+      if (previous?.stage != next.stage ||
+          previous?.currentWaypointIndex != next.currentWaypointIndex) {
+        if (!_isMissionSheetOpen) {
+          setState(() {
+            _isMissionSheetOpen = true;
           });
         }
-      },
-    );
+        final targetSnap =
+            next.stage == ExplorationActiveMissionStage.waypointVerified
+            ? 0.72
+            : 0.50;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_sheetController.isAttached) {
+            _sheetController.jumpTo(targetSnap);
+          }
+        });
+      }
+    });
 
     final state = ref.watch(explorationActiveMissionViewModelProvider);
     final destinationName =
@@ -229,9 +230,7 @@ class _ExplorationActiveMissionViewState
                     child: _buildPreparingRouteSheet(state),
                   )
                 else if (_isMissionSheetOpen)
-                  Positioned.fill(
-                    child: _buildDraggableMissionSheet(state),
-                  )
+                  Positioned.fill(child: _buildDraggableMissionSheet(state))
                 else
                   _buildReopenSheetPill(state),
               ],
@@ -260,8 +259,7 @@ class _ExplorationActiveMissionViewState
     final completionPercentage = state.completionPercentage;
     final hasTimer = state.hasTimer;
     final remainingTimer = _getDisplayTimerText(state);
-    final isChallenge =
-        state.playMode == ExplorationMissionPlayMode.challenge;
+    final isChallenge = state.playMode == ExplorationMissionPlayMode.challenge;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -284,10 +282,7 @@ class _ExplorationActiveMissionViewState
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
                   color: isChallenge
                       ? AppColors.errorRedPastel
@@ -412,8 +407,8 @@ class _ExplorationActiveMissionViewState
               final segColor = isDone
                   ? AppColors.brandBlue
                   : isCurrent
-                      ? AppColors.brandBlue.withValues(alpha: 0.45)
-                      : AppColors.slateDivider;
+                  ? AppColors.brandBlue.withValues(alpha: 0.45)
+                  : AppColors.slateDivider;
 
               return Expanded(
                 child: Container(
@@ -435,8 +430,8 @@ class _ExplorationActiveMissionViewState
   Widget _buildDraggableMissionSheet(ExplorationActiveMissionState state) {
     final double initialSize =
         state.stage == ExplorationActiveMissionStage.waypointVerified
-            ? 0.72
-            : 0.50;
+        ? 0.72
+        : 0.50;
 
     return DraggableScrollableSheet(
       key: const ValueKey('active-mission-draggable-sheet'),
@@ -464,7 +459,8 @@ class _ExplorationActiveMissionViewState
             child: AnimatedBuilder(
               animation: _sheetController,
               builder: (context, _) {
-                final isMinimized = _sheetController.isAttached &&
+                final isMinimized =
+                    _sheetController.isAttached &&
                     _sheetController.size <= 0.22 &&
                     _sheetController.size > 0.05;
 
@@ -474,8 +470,8 @@ class _ExplorationActiveMissionViewState
                       child: ClipRect(
                         child: LayoutBuilder(
                           builder: (context, constraints) {
-                            final bodyHeight = constraints.maxHeight <
-                                    _minSheetBodyHeight
+                            final bodyHeight =
+                                constraints.maxHeight < _minSheetBodyHeight
                                 ? _minSheetBodyHeight
                                 : constraints.maxHeight;
                             return OverflowBox(
@@ -607,8 +603,8 @@ class _ExplorationActiveMissionViewState
                       isVerified
                           ? Icons.check_rounded
                           : isNear
-                              ? Icons.qr_code_scanner_rounded
-                              : Icons.turn_left_rounded,
+                          ? Icons.qr_code_scanner_rounded
+                          : Icons.turn_left_rounded,
                       color: isVerified
                           ? AppColors.successGreen
                           : AppColors.brandBlue,
@@ -635,16 +631,16 @@ class _ExplorationActiveMissionViewState
                           isNear
                               ? '● Dalam jangkauan scan (10 m)'
                               : isVerified
-                                  ? 'Terverifikasi (+${currentWp.xpReward} XP)'
-                                  : '${currentWp.distanceText} · ${currentWp.durationText}',
+                              ? 'Terverifikasi (+${currentWp.xpReward} XP)'
+                              : '${currentWp.distanceText} · ${currentWp.durationText}',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                             color: isVerified
                                 ? AppColors.successGreenDark
                                 : isNear
-                                    ? AppColors.successGreenDark
-                                    : AppColors.slateTextMuted,
+                                ? AppColors.successGreenDark
+                                : AppColors.slateTextMuted,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -804,9 +800,7 @@ class _ExplorationActiveMissionViewState
               key: const ValueKey('skip-preparing-route-button'),
               onPressed: () {
                 ref
-                    .read(
-                      explorationActiveMissionViewModelProvider.notifier,
-                    )
+                    .read(explorationActiveMissionViewModelProvider.notifier)
                     .skipPreparingRoute();
               },
               style: ElevatedButton.styleFrom(
@@ -852,277 +846,268 @@ class _ExplorationActiveMissionViewState
           _buildDragHandle(),
           Row(
             children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(
-                      color: AppColors.brandBluePastel,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.turn_left_rounded,
-                      color: AppColors.brandBlue,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          currentWp.instructionTitle,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
-                          ),
-                        ),
-                        Text(
-                          currentWp.instructionSubtitle,
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        currentWp.distanceText,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
-                        ),
-                      ),
-                      Text(
-                        currentWp.durationText,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Divider(height: 1, color: AppColors.slateBorder),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.missionPurplePastel,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'WAYPOINT #${currentWp.number}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.missionPurpleText,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Radius scan 10 m',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlueDark,
-                      ),
-                    ),
-                  ),
-                  if (currentWp.isLastWaypoint) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.errorRedPastel,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'TITIK TERAKHIR',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.badgeRed,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                currentWp.title,
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                currentWp.subtitle,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
-                ),
-              ),
-              const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: AppColors.brandBluePastel,
+                  shape: BoxShape.circle,
                 ),
-                decoration: BoxDecoration(
-                  color: AppColors.pageBackground,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.slateBorder),
+                child: const Icon(
+                  Icons.turn_left_rounded,
+                  color: AppColors.brandBlue,
+                  size: 20,
                 ),
-                child: Row(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 16,
-                      color: AppColors.brandBlue,
+                    Text(
+                      currentWp.instructionTitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slateTextDark,
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        currentWp.autoOpenHint,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMedium,
-                        ),
+                    Text(
+                      currentWp.instructionSubtitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.slateTextMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _openWaypointListSheet,
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.slateBorder),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.format_list_bulleted_rounded,
-                            size: 16,
-                            color: AppColors.slateTextDark,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Daftar Waypoint',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.slateTextDark,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
+                  Text(
+                    currentWp.distanceText,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Ikuti arah panah di peta menuju ${currentWp.title}',
-                              style: GoogleFonts.poppins(fontSize: 12),
-                            ),
-                          ),
-                        );
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.slateBorder),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.lightbulb_outline_rounded,
-                            size: 16,
-                            color: AppColors.rewardAmberDark,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'Petunjuk',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.slateTextDark,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
+                  Text(
+                    currentWp.durationText,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.slateTextMuted,
                     ),
                   ),
                 ],
               ),
             ],
           ),
-        );
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.slateBorder),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.missionPurplePastel,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'WAYPOINT #${currentWp.number}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.missionPurpleText,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.brandBluePastel,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'Radius scan 10 m',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brandBlueDark,
+                  ),
+                ),
+              ),
+              if (currentWp.isLastWaypoint) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorRedPastel,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'TITIK TERAKHIR',
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.badgeRed,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            currentWp.title,
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            currentWp.subtitle,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.pageBackground,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  size: 16,
+                  color: AppColors.brandBlue,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    currentWp.autoOpenHint,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.slateTextMedium,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _openWaypointListSheet,
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.slateBorder),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.format_list_bulleted_rounded,
+                        size: 16,
+                        color: AppColors.slateTextDark,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Daftar Waypoint',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Ikuti arah panah di peta menuju ${currentWp.title}',
+                          style: GoogleFonts.poppins(fontSize: 12),
+                        ),
+                      ),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.slateBorder),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.lightbulb_outline_rounded,
+                        size: 16,
+                        color: AppColors.rewardAmberDark,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Petunjuk',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildNearWaypointSheet(
@@ -1147,323 +1132,210 @@ class _ExplorationActiveMissionViewState
                 _buildDragHandle(),
                 Row(
                   children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.missionPurplePastel,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'WAYPOINT #${currentWp.number}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.missionPurpleText,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.successGreenPastel,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '● ${currentWp.nearDistanceMeters} Meter',
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.successGreenText,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.successGreenPastel,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                'Dalam jangkauan scan (radius 10 m)',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.successGreenText,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          _buildMiniIndicatorItem(
-                            icon: Icons.timer_outlined,
-                            label: '~1 Menit',
-                            color: AppColors.brandBlueDark,
-                            bgColor: AppColors.brandBluePastel,
-                          ),
-                          const SizedBox(width: 6),
-                          _buildMiniIndicatorItem(
-                            icon: Icons.speed_rounded,
-                            label: 'Mudah',
+                      decoration: BoxDecoration(
+                        color: AppColors.missionPurplePastel,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'WAYPOINT #${currentWp.number}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.missionPurpleText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.successGreenPastel,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '● ${currentWp.nearDistanceMeters} Meter',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.successGreenText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.successGreenPastel,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'Dalam jangkauan scan (radius 10 m)',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.successGreenText,
-                            bgColor: AppColors.successGreenPastel,
                           ),
-                          const SizedBox(width: 6),
-                          _buildMiniIndicatorItem(
-                            icon: Icons.group_outlined,
-                            label: '2,1k+',
-                            color: AppColors.missionPurpleText,
-                            bgColor: AppColors.missionPurplePastel,
-                          ),
-                        ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      Container(
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _buildMiniIndicatorItem(
+                      icon: Icons.timer_outlined,
+                      label: '~1 Menit',
+                      color: AppColors.brandBlueDark,
+                      bgColor: AppColors.brandBluePastel,
+                    ),
+                    const SizedBox(width: 6),
+                    _buildMiniIndicatorItem(
+                      icon: Icons.speed_rounded,
+                      label: 'Mudah',
+                      color: AppColors.successGreenText,
+                      bgColor: AppColors.successGreenPastel,
+                    ),
+                    const SizedBox(width: 6),
+                    _buildMiniIndicatorItem(
+                      icon: Icons.group_outlined,
+                      label: '2,1k+',
+                      color: AppColors.missionPurpleText,
+                      bgColor: AppColors.missionPurplePastel,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.rewardAmberPastel,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.rewardAmberBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: AppColors.rewardAmberDark,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pastikan plakat terbaca jelas di dalam bingkai.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.rewardAmberText,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.pageBackground,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.slateBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TARGET IDENTIFIKASI',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextMuted,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        currentWp.targetTitle,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
+                      ),
+                      Text(
+                        currentWp.targetSubtitle,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.rewardAmberPastel,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.rewardAmberBorder),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.info_outline_rounded,
-                              size: 16,
-                              color: AppColors.rewardAmberDark,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Pastikan plakat terbaca jelas di dalam bingkai.',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.rewardAmberText,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
                           color: AppColors.pageBackground,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: AppColors.slateBorder),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'TARGET IDENTIFIKASI',
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextMuted,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              currentWp.targetTitle,
-                              style: GoogleFonts.poppins(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
-                              ),
-                            ),
-                            Text(
-                              currentWp.targetSubtitle,
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.slateTextMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.pageBackground,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.slateBorder),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.verified_rounded,
-                                    size: 16,
-                                    color: AppColors.socialPink,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'STEMPEL PASPOR',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.slateTextMuted,
-                                          ),
-                                        ),
-                                        Text(
-                                          '${completedCount + 1}/5 stempel',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.slateTextDark,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.pageBackground,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.slateBorder),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.speed_rounded,
-                                    size: 16,
-                                    color: AppColors.successGreen,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'AKURASI GPS',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.slateTextMuted,
-                                          ),
-                                        ),
-                                        Text(
-                                          'Tinggi (±3 m)',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.slateTextDark,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-                decoration: const BoxDecoration(
-                  color: AppColors.cardWhite,
-                  border: Border(
-                    top: BorderSide(color: AppColors.slateBorderLight),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: ElevatedButton(
-                        key: const ValueKey('scan-qr-plakat-button'),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ExplorationWaypointVerificationView(
-                                waypoint: currentWp,
-                              ),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.brandBlue,
-                          foregroundColor: AppColors.cardWhite,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
-                              Icons.qr_code_scanner_rounded,
-                              size: 18,
-                              color: AppColors.cardWhite,
+                              Icons.verified_rounded,
+                              size: 16,
+                              color: AppColors.socialPink,
                             ),
                             const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'Scan QR Plakat',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'STEMPEL PASPOR',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.slateTextMuted,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${completedCount + 1}/5 stempel',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.slateTextDark,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -1472,48 +1344,45 @@ class _ExplorationActiveMissionViewState
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      flex: 2,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Arahkan kamera ke plakat batu di sekitar ${currentWp.title}',
-                                style: GoogleFonts.poppins(fontSize: 12),
-                              ),
-                            ),
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.slateBorder),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.pageBackground,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.slateBorder),
                         ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
-                              Icons.lightbulb_outline_rounded,
+                              Icons.speed_rounded,
                               size: 16,
-                              color: AppColors.rewardAmberDark,
+                              color: AppColors.successGreen,
                             ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                'Petunjuk',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.slateTextDark,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'AKURASI GPS',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.slateTextMuted,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Tinggi (±3 m)',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.slateTextDark,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -1522,9 +1391,123 @@ class _ExplorationActiveMissionViewState
                     ),
                   ],
                 ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+          decoration: const BoxDecoration(
+            color: AppColors.cardWhite,
+            border: Border(top: BorderSide(color: AppColors.slateBorderLight)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: ElevatedButton(
+                  key: const ValueKey('scan-qr-plakat-button'),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ExplorationWaypointVerificationView(
+                          waypoint: currentWp,
+                        ),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.qr_code_scanner_rounded,
+                        size: 18,
+                        color: AppColors.cardWhite,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Scan QR Plakat',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton(
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Arahkan kamera ke plakat batu di sekitar ${currentWp.title}',
+                          style: GoogleFonts.poppins(fontSize: 12),
+                        ),
+                      ),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.slateBorder),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.lightbulb_outline_rounded,
+                        size: 16,
+                        color: AppColors.rewardAmberDark,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Petunjuk',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
-          );
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildMiniIndicatorItem({
@@ -1664,9 +1647,7 @@ class _ExplorationActiveMissionViewState
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
           decoration: const BoxDecoration(
             color: AppColors.cardWhite,
-            border: Border(
-              top: BorderSide(color: AppColors.slateBorderLight),
-            ),
+            border: Border(top: BorderSide(color: AppColors.slateBorderLight)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1677,7 +1658,9 @@ class _ExplorationActiveMissionViewState
                   key: const ValueKey('next-waypoint-button'),
                   onPressed: () {
                     ref
-                        .read(explorationActiveMissionViewModelProvider.notifier)
+                        .read(
+                          explorationActiveMissionViewModelProvider.notifier,
+                        )
                         .advanceToNextWaypoint();
                   },
                   style: ElevatedButton.styleFrom(
@@ -1985,9 +1968,7 @@ class _ExplorationActiveMissionViewState
   }
 
   void _handlePause() {
-    ref
-        .read(explorationActiveMissionViewModelProvider.notifier)
-        .pauseMission();
+    ref.read(explorationActiveMissionViewModelProvider.notifier).pauseMission();
 
     showExplorationPauseMissionDialog(
       context,

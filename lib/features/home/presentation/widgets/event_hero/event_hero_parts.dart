@@ -104,10 +104,8 @@ class EventHeroPhoto extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
-      errorBuilder: (context, error, stackTrace) => EventHeroPhotoFallback(
-        width: width,
-        height: height,
-      ),
+      errorBuilder: (context, error, stackTrace) =>
+          EventHeroPhotoFallback(width: width, height: height),
     );
   }
 }
@@ -150,8 +148,9 @@ class EventHeroStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor =
-        data.isCompleted ? AppColors.slateTextLight : AppColors.streakOrange;
+    final borderColor = data.isCompleted
+        ? AppColors.slateTextLight
+        : AppColors.streakOrange;
     final textColor = data.isCompleted
         ? (onDark ? AppColors.slateTextLight : AppColors.slateTextMuted)
         : (onDark ? AppColors.streakOrange : AppColors.streakOrangeText);
@@ -162,7 +161,9 @@ class EventHeroStatusBadge extends StatelessWidget {
           : Icons.local_fire_department_rounded,
       backgroundColor: background,
       textColor: textColor,
-      iconColor: onDark || data.isCompleted ? textColor : AppColors.streakOrange,
+      iconColor: onDark || data.isCompleted
+          ? textColor
+          : AppColors.streakOrange,
       fontSize: 10,
       border: Border.all(color: borderColor, width: 1),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -190,18 +191,28 @@ class EventHeroXpChip extends StatelessWidget {
 
 class EventHeroRewardBadgeChip extends StatelessWidget {
   final String label;
+  final String? compactLabel;
 
-  const EventHeroRewardBadgeChip({super.key, required this.label});
+  const EventHeroRewardBadgeChip({
+    super.key,
+    required this.label,
+    this.compactLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ViajaChip(
-      label: label,
+    final chip = ViajaChip(
+      label: compactLabel ?? label,
       icon: Icons.military_tech_rounded,
       backgroundColor: AppColors.missionPurplePastel,
       textColor: AppColors.missionPurpleText,
       fontSize: 10,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    );
+    if (compactLabel == null) return chip;
+    return Tooltip(
+      message: label,
+      child: Semantics(label: label, excludeSemantics: true, child: chip),
     );
   }
 }
@@ -381,11 +392,7 @@ class EventKeyTrail extends StatelessWidget {
   final List<EventHeroStop> stops;
   final double nodeSize;
 
-  const EventKeyTrail({
-    super.key,
-    required this.stops,
-    this.nodeSize = 26,
-  });
+  const EventKeyTrail({super.key, required this.stops, this.nodeSize = 26});
 
   @override
   Widget build(BuildContext context) {
@@ -424,8 +431,9 @@ class EventKeyTrail extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: GoogleFonts.poppins(
                             fontSize: 9,
-                            fontWeight:
-                                stop.isNext ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: stop.isNext
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                             color: stop.isClaimed || stop.isNext
                                 ? AppColors.cardWhite
                                 : AppColors.eventMutedOnDark,
@@ -645,10 +653,7 @@ class EventTicketShapeBorder extends ShapeBorder {
         clockwise: false,
       )
       ..lineTo(rect.right - r, rect.top)
-      ..arcToPoint(
-        Offset(rect.right, rect.top + r),
-        radius: Radius.circular(r),
-      )
+      ..arcToPoint(Offset(rect.right, rect.top + r), radius: Radius.circular(r))
       ..lineTo(rect.right, rect.bottom - r)
       ..arcToPoint(
         Offset(rect.right - r, rect.bottom),
@@ -666,10 +671,7 @@ class EventTicketShapeBorder extends ShapeBorder {
         radius: Radius.circular(r),
       )
       ..lineTo(rect.left, rect.top + r)
-      ..arcToPoint(
-        Offset(rect.left + r, rect.top),
-        radius: Radius.circular(r),
-      )
+      ..arcToPoint(Offset(rect.left + r, rect.top), radius: Radius.circular(r))
       ..close();
   }
 

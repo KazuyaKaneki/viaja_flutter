@@ -4,7 +4,10 @@ class OpeningHoursParser {
   static final RegExp _rangePattern = RegExp(
     r'(\d{1,2})[.:](\d{2})\s*[–—-]\s*(\d{1,2})[.:](\d{2})',
   );
-  static final RegExp _allDayPattern = RegExp(r'24\s*jam', caseSensitive: false);
+  static final RegExp _allDayPattern = RegExp(
+    r'24\s*jam',
+    caseSensitive: false,
+  );
 
   static bool? isOpenAt(String raw, DateTime time) {
     if (_allDayPattern.hasMatch(raw)) return true;

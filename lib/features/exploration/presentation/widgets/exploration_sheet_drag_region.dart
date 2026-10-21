@@ -34,8 +34,7 @@ class ExplorationSheetDragRegion extends StatefulWidget {
     double nearest(Iterable<double> candidates, double fallback) {
       if (candidates.isEmpty) return fallback;
       return candidates.reduce(
-        (a, b) =>
-            (a - currentSize).abs() <= (b - currentSize).abs() ? a : b,
+        (a, b) => (a - currentSize).abs() <= (b - currentSize).abs() ? a : b,
       );
     }
 
@@ -78,8 +77,10 @@ class _ExplorationSheetDragRegionState
     final controller = widget.controller;
     if (!controller.isAttached) return;
     final delta = controller.pixelsToSize(details.primaryDelta ?? 0);
-    final next =
-        (controller.size - delta).clamp(widget.minSize, widget.maxSize);
+    final next = (controller.size - delta).clamp(
+      widget.minSize,
+      widget.maxSize,
+    );
     controller.jumpTo(next);
   }
 

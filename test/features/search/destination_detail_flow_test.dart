@@ -7,73 +7,79 @@ import 'package:viaja_app/features/search/presentation/views/destination_detail_
 import 'package:viaja_app/features/search/presentation/views/write_review_view.dart';
 
 void main() {
-  testWidgets('DestinationDetailView renders Mulai Eksplorasi bottom bar and share button',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    'DestinationDetailView renders Mulai Eksplorasi bottom bar and share button',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-          home: DestinationDetailView(destinationId: 'candi-borobudur'),
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: DestinationDetailView(destinationId: 'candi-borobudur'),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Mulai Eksplorasi'), findsOneWidget);
-    expect(
-      find.widgetWithIcon(ElevatedButton, Icons.navigation_rounded),
-      findsOneWidget,
-    );
-    expect(find.byIcon(Icons.share_rounded), findsOneWidget);
+      expect(find.text('Mulai Eksplorasi'), findsOneWidget);
+      expect(
+        find.widgetWithIcon(ElevatedButton, Icons.navigation_rounded),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.share_rounded), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.share_rounded));
-    await tester.pump();
+      await tester.tap(find.byIcon(Icons.share_rounded));
+      await tester.pump();
 
-    expect(find.text('Tautan destinasi berhasil disalin!'), findsOneWidget);
+      expect(find.text('Tautan destinasi berhasil disalin!'), findsOneWidget);
 
-    await tester.tap(find.text('Mulai Eksplorasi'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Mulai Eksplorasi'));
+      await tester.pumpAndSettle();
 
-    expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
-  });
+      expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
+    },
+  );
 
-  testWidgets('WriteReviewView renders camera and gallery options in photo sheet',
-      (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
+  testWidgets(
+    'WriteReviewView renders camera and gallery options in photo sheet',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-    container.read(searchViewModelProvider.notifier).beginReview('candi-borobudur');
+      container
+          .read(searchViewModelProvider.notifier)
+          .beginReview('candi-borobudur');
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(
-          home: WriteReviewView(destinationId: 'candi-borobudur'),
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: WriteReviewView(destinationId: 'candi-borobudur'),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final addPhotoFinder = find.byIcon(Icons.add_photo_alternate_outlined);
-    expect(addPhotoFinder, findsOneWidget);
+      final addPhotoFinder = find.byIcon(Icons.add_photo_alternate_outlined);
+      expect(addPhotoFinder, findsOneWidget);
 
-    await tester.tap(addPhotoFinder);
-    await tester.pumpAndSettle();
+      await tester.tap(addPhotoFinder);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Kamera'), findsOneWidget);
-    expect(find.text('Galeri'), findsOneWidget);
-    expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
-  });
+      expect(find.text('Kamera'), findsOneWidget);
+      expect(find.text('Galeri'), findsOneWidget);
+      expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
+    },
+  );
 }

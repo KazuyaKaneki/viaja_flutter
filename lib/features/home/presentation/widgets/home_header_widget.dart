@@ -8,7 +8,8 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
-import 'package:viaja_app/features/search/presentation/views/search_entry_view.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 
 class HomeHeaderWidget extends ConsumerWidget {
   const HomeHeaderWidget({super.key});
@@ -258,18 +259,14 @@ class HomeHeaderWidget extends ConsumerWidget {
           const SizedBox(height: 18),
           AppSearchBar(
             readOnly: true,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SearchEntryView(isFromHome: true),
-                ),
-              );
-            },
-            onFilterTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SearchEntryView(isFromHome: true),
-                ),
+            onTap: () => openSearchEntry(context),
+            onFilterTap: () async {
+              final applied = await showExplorationFilter(context);
+              if (!applied || !context.mounted) return;
+              openExplorationResults(
+                context,
+                ref,
+                query: ref.read(explorationViewModelProvider).searchQuery,
               );
             },
           ),

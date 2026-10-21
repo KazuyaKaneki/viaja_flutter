@@ -122,7 +122,9 @@ class _EventListCard extends StatelessWidget {
                     Flexible(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: isClaimed
                               ? AppColors.cardWhite.withValues(alpha: 0.1)
@@ -206,7 +208,9 @@ class _EventListCard extends StatelessWidget {
                       onTap: onTapClue,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 3),
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.infoCyanDark.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(8),
@@ -246,13 +250,16 @@ class _EventListCard extends StatelessWidget {
                           disabledBackgroundColor: AppColors.eventSurfaceDark,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 0),
+                            horizontal: 10,
+                            vertical: 0,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                             side: canScan
                                 ? BorderSide.none
                                 : const BorderSide(
-                                    color: AppColors.eventCardBorder),
+                                    color: AppColors.eventCardBorder,
+                                  ),
                           ),
                         ),
                         child: Text(
@@ -334,8 +341,10 @@ class EventUserRankBar extends StatelessWidget {
                 right: -4,
                 bottom: -2,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.rewardAmber,
                     borderRadius: BorderRadius.circular(6),
@@ -373,7 +382,9 @@ class EventUserRankBar extends StatelessWidget {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.rewardAmberPastel,
                         borderRadius: BorderRadius.circular(6),

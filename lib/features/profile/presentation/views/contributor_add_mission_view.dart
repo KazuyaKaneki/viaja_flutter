@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,10 +14,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.
 class ContributorAddMissionView extends ConsumerStatefulWidget {
   final String? initialDestinationId;
 
-  const ContributorAddMissionView({
-    super.key,
-    this.initialDestinationId,
-  });
+  const ContributorAddMissionView({super.key, this.initialDestinationId});
 
   @override
   ConsumerState<ContributorAddMissionView> createState() =>
@@ -233,8 +231,10 @@ class _ContributorAddMissionViewState
       orElse: () => destinations.first,
     );
 
-    final missionsCount =
-        ref.read(contributorViewModelProvider).missions.length;
+    final missionsCount = ref
+        .read(contributorViewModelProvider)
+        .missions
+        .length;
     final missionNumberStr =
         'Misi #${(missionsCount + 1).toString().padLeft(2, '0')}';
 
@@ -281,7 +281,8 @@ class _ContributorAddMissionViewState
       _selectedDestinationId = destinations.first.id;
     }
 
-    final selectedDest = destinations.where((d) => d.id == _selectedDestinationId).isNotEmpty
+    final selectedDest =
+        destinations.where((d) => d.id == _selectedDestinationId).isNotEmpty
         ? destinations.firstWhere((d) => d.id == _selectedDestinationId)
         : null;
 
@@ -332,7 +333,8 @@ class _ContributorAddMissionViewState
   }
 
   Widget _buildDestinationPickerSection(
-      List<ContributorDestination> destinations) {
+    List<ContributorDestination> destinations,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -535,24 +537,24 @@ class _ContributorAddMissionViewState
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(
-                            color: AppColors.brandBluePastel,
-                            child: const Icon(
-                              Icons.landscape_rounded,
-                              color: AppColors.brandBlue,
-                            ),
-                          ),
+                                color: AppColors.brandBluePastel,
+                                child: const Icon(
+                                  Icons.landscape_rounded,
+                                  color: AppColors.brandBlue,
+                                ),
+                              ),
                         )
                       : Image.file(
                           File(dest.imagePath),
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(
-                            color: AppColors.brandBluePastel,
-                            child: const Icon(
-                              Icons.landscape_rounded,
-                              color: AppColors.brandBlue,
-                            ),
-                          ),
+                                color: AppColors.brandBluePastel,
+                                child: const Icon(
+                                  Icons.landscape_rounded,
+                                  color: AppColors.brandBlue,
+                                ),
+                              ),
                         ),
                 ),
               ),
@@ -621,7 +623,8 @@ class _ContributorAddMissionViewState
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: dest.status ==
+                            color:
+                                dest.status ==
                                     ContributorDestinationStatus.active
                                 ? AppColors.successGreenPastel
                                 : AppColors.rewardAmberPastel,
@@ -634,7 +637,8 @@ class _ContributorAddMissionViewState
                             style: GoogleFonts.poppins(
                               fontSize: 9,
                               fontWeight: FontWeight.w600,
-                              color: dest.status ==
+                              color:
+                                  dest.status ==
                                       ContributorDestinationStatus.active
                                   ? AppColors.successGreenText
                                   : AppColors.rewardAmberText,
@@ -652,8 +656,9 @@ class _ContributorAddMissionViewState
                 height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color:
-                      isSelected ? AppColors.brandBlue : AppColors.transparent,
+                  color: isSelected
+                      ? AppColors.brandBlue
+                      : AppColors.transparent,
                   border: Border.all(
                     color: isSelected
                         ? AppColors.brandBlue
@@ -820,8 +825,7 @@ class _ContributorAddMissionViewState
               color: AppColors.slateTextDark,
             ),
             decoration: InputDecoration(
-              hintText:
-                  'Contoh: Explorer wajib berfoto selfie memegang plang titik puncak dengan latar belakang kawah belerang.',
+              hintText: 'Contoh: Explorer wajib berfoto selfie memegang plang titik puncak dengan latar belakang kawah belerang.',
               hintStyle: GoogleFonts.poppins(
                 fontSize: 12,
                 color: AppColors.slateTextLight,
@@ -1301,7 +1305,9 @@ class _ContributorAddMissionViewState
   }
 
   Widget _buildLivePreviewCard(
-      ContributorDestination? selectedDest, String missionNumber) {
+    ContributorDestination? selectedDest,
+    String missionNumber,
+  ) {
     final titleText = _titleController.text.trim().isEmpty
         ? 'Pratinjau Judul Misi'
         : _titleController.text.trim();
@@ -1438,7 +1444,8 @@ class _ContributorAddMissionViewState
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (_isCustomBadge && _customBadgePhotoPath != null) ...[
+                          if (_isCustomBadge &&
+                              _customBadgePhotoPath != null) ...[
                             ClipOval(
                               child: Image.file(
                                 File(_customBadgePhotoPath!),
@@ -1451,9 +1458,11 @@ class _ContributorAddMissionViewState
                           ],
                           Text(
                             _isCustomBadge
-                                ? (_customBadgeNameController.text.trim().isEmpty
-                                    ? 'Badge Kustom'
-                                    : _customBadgeNameController.text.trim())
+                                ? (_customBadgeNameController.text
+                                          .trim()
+                                          .isEmpty
+                                      ? 'Badge Kustom'
+                                      : _customBadgeNameController.text.trim())
                                 : _selectedBadge,
                             style: GoogleFonts.poppins(
                               fontSize: 10,

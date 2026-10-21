@@ -6,10 +6,7 @@ import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.d
 class EventLeaderboardPodiumWidget extends StatelessWidget {
   final List<EventLeaderboardEntry> topThree;
 
-  const EventLeaderboardPodiumWidget({
-    super.key,
-    required this.topThree,
-  });
+  const EventLeaderboardPodiumWidget({super.key, required this.topThree});
 
   @override
   Widget build(BuildContext context) {

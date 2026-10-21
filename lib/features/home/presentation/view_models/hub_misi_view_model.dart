@@ -22,14 +22,14 @@ class HubMisiState {
   });
 
   List<RegionDropdownItem> get regionOptions => List.unmodifiable([
-        for (final region in regions)
-          RegionDropdownItem(
-            id: region.id,
-            name: region.name,
-            subtitle: region.province,
-            count: region.missionCount,
-          ),
-      ]);
+    for (final region in regions)
+      RegionDropdownItem(
+        id: region.id,
+        name: region.name,
+        subtitle: region.province,
+        count: region.missionCount,
+      ),
+  ]);
 
   HubMisiState copyWith({
     int? userLevel,
@@ -75,7 +75,9 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
 
   Future<void> _initData() async {
     final regions = await _repository.getRegions();
-    final defaultRegion = regions.isNotEmpty ? regions.first : state.selectedRegion;
+    final defaultRegion = regions.isNotEmpty
+        ? regions.first
+        : state.selectedRegion;
     final quests = await _repository.getQuestsByRegion(defaultRegion.id);
     final sorted = _sortQuests(quests, state.selectedSort);
     state = state.copyWith(
@@ -88,10 +90,7 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
   Future<void> selectRegion(RegionItem region) async {
     final quests = await _repository.getQuestsByRegion(region.id);
     final sorted = _sortQuests(quests, state.selectedSort);
-    state = state.copyWith(
-      selectedRegion: region,
-      regionalQuests: sorted,
-    );
+    state = state.copyWith(selectedRegion: region, regionalQuests: sorted);
   }
 
   Future<void> selectRegionById(String id) async {
@@ -102,13 +101,13 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
 
   void setSortOption(MissionSortOption sortOption) {
     final sorted = _sortQuests(List.of(state.regionalQuests), sortOption);
-    state = state.copyWith(
-      selectedSort: sortOption,
-      regionalQuests: sorted,
-    );
+    state = state.copyWith(selectedSort: sortOption, regionalQuests: sorted);
   }
 
-  List<QuestItem> _sortQuests(List<QuestItem> list, MissionSortOption sortOption) {
+  List<QuestItem> _sortQuests(
+    List<QuestItem> list,
+    MissionSortOption sortOption,
+  ) {
     final sorted = List<QuestItem>.from(list);
     switch (sortOption) {
       case MissionSortOption.nearest:
@@ -175,4 +174,3 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
 final hubMisiViewModelProvider =
     NotifierProvider<HubMisiViewModel, HubMisiState>(HubMisiViewModel.new);
 final hubMisiProvider = hubMisiViewModelProvider;
-

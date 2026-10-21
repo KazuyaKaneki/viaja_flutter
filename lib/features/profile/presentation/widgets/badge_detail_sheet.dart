@@ -9,10 +9,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_hel
 class BadgeDetailSheet extends StatelessWidget {
   final ProfileBadge badge;
 
-  const BadgeDetailSheet({
-    super.key,
-    required this.badge,
-  });
+  const BadgeDetailSheet({super.key, required this.badge});
 
   static Future<void> show(BuildContext context, ProfileBadge badge) {
     return showModalBottomSheet<void>(
@@ -54,7 +51,10 @@ class BadgeDetailSheet extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: _getCategoryBg(badge.category),
                         borderRadius: BorderRadius.circular(999),
@@ -65,7 +65,10 @@ class BadgeDetailSheet extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(_getCategoryEmoji(badge.category), style: const TextStyle(fontSize: 12)),
+                          Text(
+                            _getCategoryEmoji(badge.category),
+                            style: const TextStyle(fontSize: 12),
+                          ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -122,13 +125,16 @@ class BadgeDetailSheet extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: badge.isNew
                           ? AppColors.streakOrange
                           : badge.isUnlocked
-                              ? AppColors.successGreen
-                              : AppColors.slateTextMuted,
+                          ? AppColors.successGreen
+                          : AppColors.slateTextMuted,
                       borderRadius: BorderRadius.circular(999),
                       boxShadow: const [
                         BoxShadow(
@@ -142,8 +148,8 @@ class BadgeDetailSheet extends StatelessWidget {
                       badge.isNew
                           ? '✨ Baru Selesai!'
                           : badge.isUnlocked
-                              ? '✔ Terbuka'
-                              : '🔒 Terkunci',
+                          ? '✔ Terbuka'
+                          : '🔒 Terkunci',
                       style: GoogleFonts.poppins(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -200,20 +206,31 @@ class BadgeDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
-                  color: badge.isUnlocked ? AppColors.rewardAmberPastel : AppColors.pageBackgroundAlt,
+                  color: badge.isUnlocked
+                      ? AppColors.rewardAmberPastel
+                      : AppColors.pageBackgroundAlt,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: badge.isUnlocked ? AppColors.rewardAmberBorder : AppColors.slateBorder,
+                    color: badge.isUnlocked
+                        ? AppColors.rewardAmberBorder
+                        : AppColors.slateBorder,
                   ),
                 ),
                 child: Text(
-                  badge.isUnlocked ? '⚡ +${badge.xpReward} XP Diklaim' : '⚡ +${badge.xpReward} XP Tersedia',
+                  badge.isUnlocked
+                      ? '⚡ +${badge.xpReward} XP Diklaim'
+                      : '⚡ +${badge.xpReward} XP Tersedia',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: badge.isUnlocked ? AppColors.rewardAmberText : AppColors.slateTextMuted,
+                    color: badge.isUnlocked
+                        ? AppColors.rewardAmberText
+                        : AppColors.slateTextMuted,
                   ),
                 ),
               ),
@@ -245,12 +262,16 @@ class BadgeDetailSheet extends StatelessWidget {
                   Expanded(
                     child: _buildStatBox(
                       title: 'Tanggal Selesai 📅',
-                      value: badge.completionDate == '-' ? 'Belum Selesai' : badge.completionDate,
+                      value: badge.completionDate == '-'
+                          ? 'Belum Selesai'
+                          : badge.completionDate,
                       subtitleWidget: Text(
                         badge.isUnlocked ? 'Terverifikasi' : 'Terkunci',
                         style: GoogleFonts.poppins(
                           fontSize: 10,
-                          color: badge.isUnlocked ? AppColors.successGreenText : AppColors.slateTextLight,
+                          color: badge.isUnlocked
+                              ? AppColors.successGreenText
+                              : AppColors.slateTextLight,
                         ),
                       ),
                     ),
@@ -285,8 +306,12 @@ class BadgeDetailSheet extends StatelessWidget {
                   Expanded(
                     child: _buildStatBox(
                       title: 'Validasi Sistem ✔',
-                      value: badge.isUnlocked ? 'Terverifikasi' : 'Menunggu Validasi',
-                      valueColor: badge.isUnlocked ? AppColors.successGreenText : AppColors.slateTextMuted,
+                      value: badge.isUnlocked
+                          ? 'Terverifikasi'
+                          : 'Menunggu Validasi',
+                      valueColor: badge.isUnlocked
+                          ? AppColors.successGreenText
+                          : AppColors.slateTextMuted,
                       subtitleWidget: Text(
                         badge.verificationMethod,
                         maxLines: 1,
@@ -329,9 +354,14 @@ class BadgeDetailSheet extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: badge.isUnlocked ? AppColors.successGreenPastel : AppColors.slateDivider,
+                            color: badge.isUnlocked
+                                ? AppColors.successGreenPastel
+                                : AppColors.slateDivider,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -339,7 +369,9 @@ class BadgeDetailSheet extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: badge.isUnlocked ? AppColors.successGreenText : AppColors.slateTextMuted,
+                              color: badge.isUnlocked
+                                  ? AppColors.successGreenText
+                                  : AppColors.slateTextMuted,
                             ),
                           ),
                         ),
@@ -357,7 +389,9 @@ class BadgeDetailSheet extends StatelessWidget {
                                   ? Icons.check_circle_rounded
                                   : Icons.radio_button_unchecked_rounded,
                               size: 14,
-                              color: req.isCompleted ? AppColors.successGreen : AppColors.slateTextLight,
+                              color: req.isCompleted
+                                  ? AppColors.successGreen
+                                  : AppColors.slateTextLight,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -365,7 +399,9 @@ class BadgeDetailSheet extends StatelessWidget {
                                 req.title,
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
-                                  color: req.isCompleted ? AppColors.slateTextMedium : AppColors.slateTextLight,
+                                  color: req.isCompleted
+                                      ? AppColors.slateTextMedium
+                                      : AppColors.slateTextLight,
                                   height: 1.3,
                                 ),
                               ),
@@ -480,7 +516,10 @@ class BadgeDetailSheet extends StatelessWidget {
               ),
               if (badgeText != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.brandBluePastel,
                     borderRadius: BorderRadius.circular(6),

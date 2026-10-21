@@ -5,7 +5,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -29,29 +29,6 @@ class ExplorationHeaderWidget extends ConsumerStatefulWidget {
 
 class _ExplorationHeaderWidgetState
     extends ConsumerState<ExplorationHeaderWidget> {
-  late final TextEditingController _searchController;
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _openDefaultFilterModal(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.transparent,
-      builder: (context) => const ExplorationFilterModal(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final userProgress = ref.watch(userProgressProvider);
@@ -68,9 +45,7 @@ class _ExplorationHeaderWidgetState
     return Container(
       decoration: BoxDecoration(
         color: AppColors.brandBlue,
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(28),
-        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
             color: AppColors.brandBlue.withValues(alpha: 0.15),
@@ -101,8 +76,10 @@ class _ExplorationHeaderWidgetState
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.cardWhite,
                   borderRadius: BorderRadius.circular(16),
@@ -160,51 +137,17 @@ class _ExplorationHeaderWidgetState
           Row(
             children: [
               Expanded(
-                child: Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: viewModel.setSearchQuery,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: AppColors.slateTextDark,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Cari destinasi, waypoint, atau event...',
-                      hintStyle: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.slateTextMuted,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 20,
-                        color: AppColors.slateTextMuted,
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                    ),
-                  ),
+                child: _HeaderSearchField(
+                  query: explorationState.searchQuery,
+                  onTap: () => openSearchEntry(context),
+                  onClear: () => viewModel.setSearchQuery(''),
                 ),
               ),
               const SizedBox(width: 10),
               GestureDetector(
                 key: const ValueKey('exploration-header-filter'),
-                onTap: widget.onFilterTap ??
-                    () => _openDefaultFilterModal(context),
+                onTap:
+                    widget.onFilterTap ?? () => showExplorationFilter(context),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -277,6 +220,83 @@ class _ExplorationHeaderWidgetState
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _HeaderSearchField extends StatelessWidget {
+  final String query;
+  final VoidCallback onTap;
+  final VoidCallback onClear;
+
+  const _HeaderSearchField({
+    required this.query,
+    required this.onTap,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasQuery = query.isNotEmpty;
+    return Material(
+      color: AppColors.cardWhite,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        key: const ValueKey('exploration-header-search'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.only(left: 12, right: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.shadowLight,
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.slateTextMuted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  hasQuery ? query : 'Cari destinasi, waypoint, atau event...',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: hasQuery ? FontWeight.w600 : FontWeight.w400,
+                    color: hasQuery
+                        ? AppColors.slateTextDark
+                        : AppColors.slateTextMuted,
+                  ),
+                ),
+              ),
+              if (hasQuery)
+                IconButton(
+                  key: const ValueKey('exploration-header-search-clear'),
+                  onPressed: onClear,
+                  tooltip: 'Hapus pencarian',
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppColors.slateTextMuted,
+                  ),
+                )
+              else
+                const SizedBox(width: 8),
+            ],
+          ),
+        ),
       ),
     );
   }

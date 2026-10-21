@@ -4,13 +4,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/home/data/repositories/home_recommendation_repository.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_recommendation_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_recommendation_card_widget.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
-import 'package:viaja_app/features/search/presentation/views/search_entry_view.dart';
 
 class HomeRecommendationsWidget extends ConsumerWidget {
   final String title;
@@ -63,17 +64,18 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                   ),
                 ),
                 InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const SearchEntryView(isFromHome: true),
-                      ),
-                    );
-                  },
+                  onTap: () => openExplorationResults(
+                    context,
+                    ref,
+                    query: '',
+                    tab: ExplorationTab.nearest,
+                  ),
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
                     child: Text(
                       'Lihat Semua →',
                       style: GoogleFonts.poppins(
@@ -134,10 +136,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                         onSelected: viewModel.setSortBy,
                         itemBuilder: (context) => [
                           for (final sort in HomeRecommendationSort.values)
-                            PopupMenuItem(
-                              value: sort,
-                              child: Text(sort.label),
-                            ),
+                            PopupMenuItem(value: sort, child: Text(sort.label)),
                         ],
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -187,30 +186,36 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                   key: const ValueKey('home-reco-chip-favorite'),
                   label: 'Favorit',
                   icon: Icons.favorite_rounded,
-                  isActive: filters.subFilters
-                      .contains(HomeRecommendationSubFilter.favorite),
-                  onTap: () => viewModel
-                      .toggleSubFilter(HomeRecommendationSubFilter.favorite),
+                  isActive: filters.subFilters.contains(
+                    HomeRecommendationSubFilter.favorite,
+                  ),
+                  onTap: () => viewModel.toggleSubFilter(
+                    HomeRecommendationSubFilter.favorite,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 _buildSubFilterChip(
                   key: const ValueKey('home-reco-chip-visited'),
                   label: 'Sudah Dikunjungi',
                   icon: Icons.check_circle_rounded,
-                  isActive: filters.subFilters
-                      .contains(HomeRecommendationSubFilter.visited),
-                  onTap: () => viewModel
-                      .toggleSubFilter(HomeRecommendationSubFilter.visited),
+                  isActive: filters.subFilters.contains(
+                    HomeRecommendationSubFilter.visited,
+                  ),
+                  onTap: () => viewModel.toggleSubFilter(
+                    HomeRecommendationSubFilter.visited,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 _buildSubFilterChip(
                   key: const ValueKey('home-reco-chip-hidden-gems'),
                   label: 'Hidden Gems',
                   icon: Icons.auto_awesome_rounded,
-                  isActive: filters.subFilters
-                      .contains(HomeRecommendationSubFilter.hiddenGems),
-                  onTap: () => viewModel
-                      .toggleSubFilter(HomeRecommendationSubFilter.hiddenGems),
+                  isActive: filters.subFilters.contains(
+                    HomeRecommendationSubFilter.hiddenGems,
+                  ),
+                  onTap: () => viewModel.toggleSubFilter(
+                    HomeRecommendationSubFilter.hiddenGems,
+                  ),
                 ),
               ],
             ),
@@ -315,8 +320,9 @@ class HomeRecommendationsWidget extends ConsumerWidget {
             Icon(
               icon,
               size: 13,
-              color:
-                  isActive ? AppColors.brandBlueDark : AppColors.slateTextMuted,
+              color: isActive
+                  ? AppColors.brandBlueDark
+                  : AppColors.slateTextMuted,
             ),
             const SizedBox(width: 4),
             Text(

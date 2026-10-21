@@ -12,10 +12,7 @@ import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 class FeedReportUserView extends StatefulWidget {
   final FeedOtherUserProfile profile;
 
-  const FeedReportUserView({
-    super.key,
-    required this.profile,
-  });
+  const FeedReportUserView({super.key, required this.profile});
 
   @override
   State<FeedReportUserView> createState() => _FeedReportUserViewState();
@@ -24,7 +21,9 @@ class FeedReportUserView extends StatefulWidget {
 class _FeedReportUserViewState extends State<FeedReportUserView> {
   int _selectedReasonIndex = 0;
   final TextEditingController _descController = TextEditingController();
-  final List<String> _attachedEvidence = ['assets/images/laporan_bukti_tangkapan.png'];
+  final List<String> _attachedEvidence = [
+    'assets/images/laporan_bukti_tangkapan.png',
+  ];
 
   final List<String> _reasons = const [
     'Akun Palsu / Peniruan Identitas',
@@ -160,10 +159,7 @@ class _FeedReportUserViewState extends State<FeedReportUserView> {
       ),
       child: Row(
         children: [
-          FeedAvatar(
-            imagePath: widget.profile.avatarPath,
-            size: 52,
-          ),
+          FeedAvatar(imagePath: widget.profile.avatarPath, size: 52),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -387,9 +383,7 @@ class _FeedReportUserViewState extends State<FeedReportUserView> {
                   decoration: BoxDecoration(
                     color: AppColors.cardWhite,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.brandBlue,
-                    ),
+                    border: Border.all(color: AppColors.brandBlue),
                   ),
                   child: Center(
                     child: Column(

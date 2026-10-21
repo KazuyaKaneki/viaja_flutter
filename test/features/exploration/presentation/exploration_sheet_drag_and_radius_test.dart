@@ -31,8 +31,9 @@ Future<ProviderContainer> _pumpVerifiedMission(WidgetTester tester) async {
       .read(explorationViewModelProvider)
       .destinations
       .firstWhere((d) => d.id == 'candi-borobudur');
-  final notifier =
-      container.read(explorationActiveMissionViewModelProvider.notifier);
+  final notifier = container.read(
+    explorationActiveMissionViewModelProvider.notifier,
+  );
   notifier.startMission(borobudur);
   notifier.skipPreparingRoute();
   notifier.arriveAtCurrentWaypoint();
@@ -87,35 +88,38 @@ Future<void> _dragHandle(
 void main() {
   group('Waypoint terverifikasi sheet handle drag', () {
     for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
-      testWidgets('drag handle collapses and expands the sheet (${kind.name})',
-          (tester) async {
-        await _pumpVerifiedMission(tester);
-        final height = _sheetHeight(tester);
+      testWidgets(
+        'drag handle collapses and expands the sheet (${kind.name})',
+        (tester) async {
+          await _pumpVerifiedMission(tester);
+          final height = _sheetHeight(tester);
 
-        final expandedTop = _handleTop(tester);
-        expect(find.text('Terverifikasi (+150 XP)'), findsNothing);
+          final expandedTop = _handleTop(tester);
+          expect(find.text('Terverifikasi (+150 XP)'), findsNothing);
 
-        await _dragHandle(tester, height * 0.52, kind: kind);
+          await _dragHandle(tester, height * 0.52, kind: kind);
 
-        expect(find.text('WP #1 · Gerbang Utama'), findsOneWidget);
-        expect(find.text('Terverifikasi (+150 XP)'), findsOneWidget);
-        final minimizedTop = _handleTop(tester);
-        expect(minimizedTop, greaterThan(expandedTop + height * 0.4));
-        expect(
-          find.byKey(const ValueKey('active-mission-draggable-sheet')),
-          findsOneWidget,
-        );
+          expect(find.text('WP #1 · Gerbang Utama'), findsOneWidget);
+          expect(find.text('Terverifikasi (+150 XP)'), findsOneWidget);
+          final minimizedTop = _handleTop(tester);
+          expect(minimizedTop, greaterThan(expandedTop + height * 0.4));
+          expect(
+            find.byKey(const ValueKey('active-mission-draggable-sheet')),
+            findsOneWidget,
+          );
 
-        await _dragHandle(tester, -height * 0.5, kind: kind);
+          await _dragHandle(tester, -height * 0.5, kind: kind);
 
-        expect(find.text('Terverifikasi (+150 XP)'), findsNothing);
-        final reExpandedTop = _handleTop(tester);
-        expect(reExpandedTop, lessThan(minimizedTop - height * 0.3));
-      });
+          expect(find.text('Terverifikasi (+150 XP)'), findsNothing);
+          final reExpandedTop = _handleTop(tester);
+          expect(reExpandedTop, lessThan(minimizedTop - height * 0.3));
+        },
+      );
     }
 
-    testWidgets('chevron row tap still expands the minimized sheet',
-        (tester) async {
+    testWidgets('chevron row tap still expands the minimized sheet', (
+      tester,
+    ) async {
       await _pumpVerifiedMission(tester);
       final height = _sheetHeight(tester);
       await _dragHandle(tester, height * 0.52);
@@ -207,48 +211,47 @@ void main() {
     });
 
     testWidgets(
-        'navigation map draws the radius with CircleLayer and hides the label when zoomed out',
-        (tester) async {
-      final container = _createContainer();
-      addTearDown(container.dispose);
-      final borobudur = container
-          .read(explorationViewModelProvider)
-          .destinations
-          .firstWhere((d) => d.id == 'candi-borobudur');
+      'navigation map draws the radius with CircleLayer and hides the label when zoomed out',
+      (tester) async {
+        final container = _createContainer();
+        addTearDown(container.dispose);
+        final borobudur = container
+            .read(explorationViewModelProvider)
+            .destinations
+            .firstWhere((d) => d.id == 'candi-borobudur');
 
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            home: ExplorationNavigationView(destination: borobudur),
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              home: ExplorationNavigationView(destination: borobudur),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final layer = tester.widget<CircleLayer>(find.byType(CircleLayer));
-      expect(layer.circles, hasLength(1));
-      final circle = layer.circles.single;
-      expect(circle.radius, 100);
-      expect(circle.useRadiusInMeter, isTrue);
-      expect(
-        circle.point,
-        LatLng(borobudur.latitude, borobudur.longitude),
-      );
-      expect(find.text('Radius check-in 100 m'), findsOneWidget);
+        final layer = tester.widget<CircleLayer>(find.byType(CircleLayer));
+        expect(layer.circles, hasLength(1));
+        final circle = layer.circles.single;
+        expect(circle.radius, 100);
+        expect(circle.useRadiusInMeter, isTrue);
+        expect(circle.point, LatLng(borobudur.latitude, borobudur.longitude));
+        expect(find.text('Radius check-in 100 m'), findsOneWidget);
 
-      final controller =
-          MapController.of(tester.element(find.byType(CircleLayer)));
-      controller.move(controller.camera.center, 12);
-      await tester.pumpAndSettle();
+        final controller = MapController.of(
+          tester.element(find.byType(CircleLayer)),
+        );
+        controller.move(controller.camera.center, 12);
+        await tester.pumpAndSettle();
 
-      expect(find.byType(CircleLayer), findsOneWidget);
-      expect(find.text('Radius check-in 100 m'), findsNothing);
+        expect(find.byType(CircleLayer), findsOneWidget);
+        expect(find.text('Radius check-in 100 m'), findsNothing);
 
-      controller.move(controller.camera.center, 17);
-      await tester.pumpAndSettle();
+        controller.move(controller.camera.center, 17);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Radius check-in 100 m'), findsOneWidget);
-    });
+        expect(find.text('Radius check-in 100 m'), findsOneWidget);
+      },
+    );
   });
 }

@@ -6,15 +6,9 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class EventManualCodeDialog extends StatefulWidget {
   final String? locationName;
 
-  const EventManualCodeDialog({
-    super.key,
-    this.locationName,
-  });
+  const EventManualCodeDialog({super.key, this.locationName});
 
-  static Future<String?> show(
-    BuildContext context, {
-    String? locationName,
-  }) {
+  static Future<String?> show(BuildContext context, {String? locationName}) {
     return showDialog<String>(
       context: context,
       barrierColor: AppColors.black.withValues(alpha: 0.75),
@@ -53,15 +47,18 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
     if (text != null && text.isNotEmpty) {
-      final sanitized =
-          text.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '').toUpperCase();
-      final truncated =
-          sanitized.length > 6 ? sanitized.substring(0, 6) : sanitized;
+      final sanitized = text
+          .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
+          .toUpperCase();
+      final truncated = sanitized.length > 6
+          ? sanitized.substring(0, 6)
+          : sanitized;
       if (truncated.isNotEmpty) {
         setState(() {
           _controller.text = truncated;
-          _controller.selection =
-              TextSelection.collapsed(offset: truncated.length);
+          _controller.selection = TextSelection.collapsed(
+            offset: truncated.length,
+          );
         });
       }
     }
@@ -91,10 +88,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
             decoration: BoxDecoration(
               color: AppColors.eventSurfaceDark,
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: AppColors.eventCardBorder,
-                width: 1.2,
-              ),
+              border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
               boxShadow: const [
                 BoxShadow(
                   color: AppColors.shadowMedium,
@@ -211,19 +205,23 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                                 height: cellSize,
                                 decoration: BoxDecoration(
                                   color: hasChar
-                                      ? AppColors.cardWhite
-                                          .withValues(alpha: 0.15)
+                                      ? AppColors.cardWhite.withValues(
+                                          alpha: 0.15,
+                                        )
                                       : (isCurrent
-                                          ? AppColors.cardWhite
-                                              .withValues(alpha: 0.08)
-                                          : AppColors.cardWhite
-                                              .withValues(alpha: 0.04)),
+                                            ? AppColors.cardWhite.withValues(
+                                                alpha: 0.08,
+                                              )
+                                            : AppColors.cardWhite.withValues(
+                                                alpha: 0.04,
+                                              )),
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: hasChar || isCurrent
                                         ? AppColors.infoCyan
-                                        : AppColors.cardWhite
-                                            .withValues(alpha: 0.15),
+                                        : AppColors.cardWhite.withValues(
+                                            alpha: 0.15,
+                                          ),
                                     width: isCurrent ? 2 : 1.2,
                                   ),
                                 ),
@@ -269,7 +267,8 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                           textCapitalization: TextCapitalization.characters,
                           inputFormatters: [
                             FilteringTextInputFormatter.allow(
-                                RegExp(r'[a-zA-Z0-9]')),
+                              RegExp(r'[a-zA-Z0-9]'),
+                            ),
                           ],
                           onChanged: (_) => setState(() {}),
                           onSubmitted: (_) => _handleSubmit(),
@@ -297,7 +296,9 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                           borderRadius: BorderRadius.circular(6),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 2),
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -329,11 +330,11 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                         onPressed: isComplete ? _handleSubmit : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.brandBlue,
-                          disabledBackgroundColor:
-                              AppColors.brandBlue.withValues(alpha: 0.35),
+                          disabledBackgroundColor: AppColors.brandBlue
+                              .withValues(alpha: 0.35),
                           foregroundColor: AppColors.cardWhite,
-                          disabledForegroundColor:
-                              AppColors.cardWhite.withValues(alpha: 0.5),
+                          disabledForegroundColor: AppColors.cardWhite
+                              .withValues(alpha: 0.5),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),

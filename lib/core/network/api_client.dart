@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_constants.dart';
@@ -23,12 +24,9 @@ class ApiClient {
   String? authToken;
   String baseUrl;
 
-  ApiClient({
-    http.Client? client,
-    this.authToken,
-    String? baseUrl,
-  })  : _client = client ?? http.Client(),
-        baseUrl = baseUrl ?? ApiConstants.baseUrl;
+  ApiClient({http.Client? client, this.authToken, String? baseUrl})
+    : _client = client ?? http.Client(),
+      baseUrl = baseUrl ?? ApiConstants.baseUrl;
 
   void setAuthToken(String? token) {
     authToken = token;
@@ -81,8 +79,7 @@ class ApiClient {
     if (bodyData is Map<String, dynamic>) {
       if (bodyData.containsKey('message') && bodyData['message'] is String) {
         message = bodyData['message'];
-      } else if (bodyData.containsKey('error') &&
-          bodyData['error'] is String) {
+      } else if (bodyData.containsKey('error') && bodyData['error'] is String) {
         message = bodyData['error'];
       }
       if (bodyData.containsKey('errors')) {
@@ -103,10 +100,7 @@ class ApiClient {
     Map<String, String>? headers,
   }) async {
     final uri = _buildUri(path, queryParameters);
-    final response = await _client.get(
-      uri,
-      headers: _buildHeaders(headers),
-    );
+    final response = await _client.get(uri, headers: _buildHeaders(headers));
     return _processResponse(response);
   }
 
@@ -148,10 +142,7 @@ class ApiClient {
     Map<String, String>? headers,
   }) async {
     final uri = _buildUri(path, queryParameters);
-    final response = await _client.delete(
-      uri,
-      headers: _buildHeaders(headers),
-    );
+    final response = await _client.delete(uri, headers: _buildHeaders(headers));
     return _processResponse(response);
   }
 

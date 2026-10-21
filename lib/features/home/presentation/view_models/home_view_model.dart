@@ -45,12 +45,10 @@ class HomeViewModel extends Notifier<HomeState> {
   }
 
   void enableGps() {
-    state = state.copyWith(
-      variation: HomeVariation.main,
-      isGpsEnabled: true,
-    );
+    state = state.copyWith(variation: HomeVariation.main, isGpsEnabled: true);
   }
 }
 
-final homeViewModelProvider =
-    NotifierProvider<HomeViewModel, HomeState>(HomeViewModel.new);
+final homeViewModelProvider = NotifierProvider<HomeViewModel, HomeState>(
+  HomeViewModel.new,
+);

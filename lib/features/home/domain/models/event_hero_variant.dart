@@ -8,7 +8,4 @@ enum EventHeroVariant {
   const EventHeroVariant(this.displayName);
 }
 
-enum EventHeroPlacement {
-  home,
-  hubMisi,
-}
+enum EventHeroPlacement { home, hubMisi }

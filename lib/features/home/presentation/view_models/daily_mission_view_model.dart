@@ -6,20 +6,14 @@ class DailyMissionState {
   final List<DailyMission> missions;
   final bool isLoading;
 
-  const DailyMissionState({
-    required this.missions,
-    this.isLoading = false,
-  });
+  const DailyMissionState({required this.missions, this.isLoading = false});
 
   int get completedCount => missions.where((m) => m.isCompleted).length;
   int get totalCount => missions.length;
   double get progressRatio =>
       totalCount > 0 ? completedCount / totalCount : 0.0;
 
-  DailyMissionState copyWith({
-    List<DailyMission>? missions,
-    bool? isLoading,
-  }) {
+  DailyMissionState copyWith({List<DailyMission>? missions, bool? isLoading}) {
     return DailyMissionState(
       missions: missions ?? this.missions,
       isLoading: isLoading ?? this.isLoading,
@@ -64,5 +58,5 @@ class DailyMissionViewModel extends Notifier<DailyMissionState> {
 
 final dailyMissionProvider =
     NotifierProvider<DailyMissionViewModel, DailyMissionState>(() {
-  return DailyMissionViewModel();
-});
+      return DailyMissionViewModel();
+    });

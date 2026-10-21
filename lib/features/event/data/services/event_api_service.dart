@@ -176,8 +176,9 @@ class EventApiService {
         status: EventValidationStatus.success,
         message: 'Berhasil mengklaim checkpoint event!',
         keysAwarded: 1,
-        locationName:
-            result.destinationName.isNotEmpty ? result.destinationName : null,
+        locationName: result.destinationName.isNotEmpty
+            ? result.destinationName
+            : null,
       );
     } on ApiException catch (e) {
       final msg = e.message.toLowerCase();
@@ -274,15 +275,17 @@ class EventApiService {
   }) {
     final name = json['name']?.toString() ?? 'Penjelajah';
     final rank = (json['rank'] as num?)?.toInt() ?? 0;
-    final keysCount = (json['collected_count'] as num?)?.toInt() ??
+    final keysCount =
+        (json['collected_count'] as num?)?.toInt() ??
         (json['keys_count'] as num?)?.toInt() ??
         0;
     final lastCollectedStr = json['last_collected_at']?.toString();
     final lastCollected = lastCollectedStr != null
         ? DateTime.tryParse(lastCollectedStr)
         : null;
-    final claimedTimes =
-        lastCollected != null ? [lastCollected] : const <DateTime>[];
+    final claimedTimes = lastCollected != null
+        ? [lastCollected]
+        : const <DateTime>[];
 
     return EventLeaderboardEntry(
       rank: rank,
@@ -311,9 +314,10 @@ class EventApiService {
     final startTime = json['start_time']?.toString() ?? '';
     final endTime = json['end_time']?.toString() ?? '';
     final periodText = _formatPeriod(startTime, endTime);
-    final prizeName = json['grand_prize_name']?.toString() ??
-        'Tiket Liburan Eksklusif';
-    final isActive = json['is_active'] == true ||
+    final prizeName =
+        json['grand_prize_name']?.toString() ?? 'Tiket Liburan Eksklusif';
+    final isActive =
+        json['is_active'] == true ||
         (json['is_active'] == null && json['status'] != 'completed');
 
     return EventBabak(

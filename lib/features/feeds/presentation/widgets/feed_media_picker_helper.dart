@@ -151,7 +151,8 @@ class FeedMediaPickerHelper {
                     color: AppColors.slateTextMuted,
                   ),
                 ),
-                onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(ImageSource.gallery),
               ),
             ],
           ),

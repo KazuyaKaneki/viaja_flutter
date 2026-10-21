@@ -45,7 +45,11 @@ class FeedBadgeRarityStyle {
     }
   }
 
-  static ViajaChip chip(FeedBadgeRarity rarity, String label, {double fontSize = 10}) {
+  static ViajaChip chip(
+    FeedBadgeRarity rarity,
+    String label, {
+    double fontSize = 10,
+  }) {
     return ViajaChip(
       label: label,
       backgroundColor: background(rarity),
@@ -61,11 +65,7 @@ class FeedBadgeEmblem extends StatelessWidget {
   final FeedBadgeAttachment badge;
   final double size;
 
-  const FeedBadgeEmblem({
-    super.key,
-    required this.badge,
-    this.size = 46,
-  });
+  const FeedBadgeEmblem({super.key, required this.badge, this.size = 46});
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +116,9 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: BadgeVisualHelper.getBadgeBg(badge.iconKey),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: BadgeVisualHelper.getBadgeBorder(badge.iconKey)),
+        border: Border.all(
+          color: BadgeVisualHelper.getBadgeBorder(badge.iconKey),
+        ),
       ),
       child: Row(
         children: [
@@ -191,7 +193,9 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: BadgeVisualHelper.getBadgeBg(badge.iconKey),
         border: Border.symmetric(
-          horizontal: BorderSide(color: BadgeVisualHelper.getBadgeBorder(badge.iconKey)),
+          horizontal: BorderSide(
+            color: BadgeVisualHelper.getBadgeBorder(badge.iconKey),
+          ),
         ),
       ),
       child: Column(
@@ -247,7 +251,10 @@ class FeedBadgeAttachmentCard extends StatelessWidget {
                   label: 'Progres ${badge.progressLabel}',
                   backgroundColor: AppColors.cardWhite,
                   textColor: AppColors.slateTextDark,
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
                   border: Border.all(color: AppColors.slateBorder, width: 0.8),
                 ),
             ],

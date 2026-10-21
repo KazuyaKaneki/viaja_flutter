@@ -15,10 +15,7 @@ class FeedsApiService {
     String? userId,
     String? destinationId,
   }) async {
-    final params = <String, dynamic>{
-      'page': page,
-      'per_page': perPage,
-    };
+    final params = <String, dynamic>{'page': page, 'per_page': perPage};
     if (search != null && search.isNotEmpty) {
       params['search'] = search;
     }
@@ -92,10 +89,7 @@ class FeedsApiService {
     int perPage = 15,
     String? search,
   }) async {
-    final params = <String, dynamic>{
-      'page': page,
-      'per_page': perPage,
-    };
+    final params = <String, dynamic>{'page': page, 'per_page': perPage};
     if (search != null && search.isNotEmpty) {
       params['search'] = search;
     }
@@ -112,36 +106,21 @@ class FeedsApiService {
   }) async {
     return _client.post(
       ApiConstants.postCommentsList(postId),
-      body: {
-        'user_id': userId,
-        'comment': comment,
-      },
+      body: {'user_id': userId, 'comment': comment},
     );
   }
 
-  Future<dynamic> getLikedPosts({
-    int page = 1,
-    int perPage = 15,
-  }) async {
+  Future<dynamic> getLikedPosts({int page = 1, int perPage = 15}) async {
     return _client.get(
       ApiConstants.likedPosts,
-      queryParameters: {
-        'page': page,
-        'per_page': perPage,
-      },
+      queryParameters: {'page': page, 'per_page': perPage},
     );
   }
 
-  Future<dynamic> getSavedPosts({
-    int page = 1,
-    int perPage = 15,
-  }) async {
+  Future<dynamic> getSavedPosts({int page = 1, int perPage = 15}) async {
     return _client.get(
       ApiConstants.savedPosts,
-      queryParameters: {
-        'page': page,
-        'per_page': perPage,
-      },
+      queryParameters: {'page': page, 'per_page': perPage},
     );
   }
 

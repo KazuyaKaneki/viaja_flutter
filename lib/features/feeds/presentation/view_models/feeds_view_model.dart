@@ -5,8 +5,9 @@ import 'package:viaja_app/features/home/presentation/view_models/user_progress_v
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
-final feedsRepositoryProvider =
-    Provider<FeedsRepository>((ref) => const MockFeedsRepository());
+final feedsRepositoryProvider = Provider<FeedsRepository>(
+  (ref) => const MockFeedsRepository(),
+);
 
 class FeedsState {
   final List<FeedUser> users;
@@ -75,8 +76,7 @@ class FeedsState {
       stories: stories ?? this.stories,
       searchHistory: searchHistory ?? this.searchHistory,
       popularHashtags: popularHashtags ?? this.popularHashtags,
-      recommendedTravelers:
-          recommendedTravelers ?? this.recommendedTravelers,
+      recommendedTravelers: recommendedTravelers ?? this.recommendedTravelers,
       popularDestinations: popularDestinations ?? this.popularDestinations,
       notifications: notifications ?? this.notifications,
       commentsByPost: commentsByPost ?? this.commentsByPost,
@@ -119,9 +119,11 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   List<FeedPost> get visiblePosts => state.followingOnly
       ? state.posts
-            .where((post) =>
-                state.followedTravelerIds.contains(post.authorId) &&
-                !state.blockedUserIds.contains(post.authorId))
+            .where(
+              (post) =>
+                  state.followedTravelerIds.contains(post.authorId) &&
+                  !state.blockedUserIds.contains(post.authorId),
+            )
             .toList()
       : state.posts
             .where((post) => !state.blockedUserIds.contains(post.authorId))
@@ -299,8 +301,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
   void deleteStoryItem(String storyId, String itemId) {
     final updatedStories = state.stories.map((story) {
       if (story.id == storyId || story.userId == storyId) {
-        final updatedItems =
-            story.items.where((it) => it.id != itemId).toList();
+        final updatedItems = story.items
+            .where((it) => it.id != itemId)
+            .toList();
         return FeedStory(
           id: story.id,
           userId: story.userId,
@@ -353,8 +356,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
     final updatedPosts = state.posts.where((p) => p.id != postId).toList();
     final updatedLiked = {...state.likedPostIds}..remove(postId);
     final updatedSaved = {...state.savedPostIds}..remove(postId);
-    final updatedComments =
-        Map<String, List<FeedComment>>.from(state.commentsByPost)..remove(postId);
+    final updatedComments = Map<String, List<FeedComment>>.from(
+      state.commentsByPost,
+    )..remove(postId);
     state = state.copyWith(
       posts: updatedPosts,
       likedPostIds: updatedLiked,
@@ -386,8 +390,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   void removeSearchHistory(String value) {
     state = state.copyWith(
-      searchHistory:
-          state.searchHistory.where((item) => item != value).toList(),
+      searchHistory: state.searchHistory
+          .where((item) => item != value)
+          .toList(),
     );
   }
 
@@ -407,16 +412,15 @@ class FeedsViewModel extends Notifier<FeedsState> {
     final updatedPosts = state.posts.map((post) {
       if (post.id == postId) {
         return post.copyWith(
-          likesCount: isCurrentlyLiked ? post.likesCount - 1 : post.likesCount + 1,
+          likesCount: isCurrentlyLiked
+              ? post.likesCount - 1
+              : post.likesCount + 1,
         );
       }
       return post;
     }).toList();
 
-    state = state.copyWith(
-      likedPostIds: liked,
-      posts: updatedPosts,
-    );
+    state = state.copyWith(likedPostIds: liked, posts: updatedPosts);
   }
 
   void toggleSaved(String postId) {
@@ -459,10 +463,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return post;
     }).toList();
 
-    state = state.copyWith(
-      commentsByPost: comments,
-      posts: updatedPosts,
-    );
+    state = state.copyWith(commentsByPost: comments, posts: updatedPosts);
   }
 
   void toggleShareTarget(String targetId) {
@@ -498,11 +499,15 @@ class FeedsViewModel extends Notifier<FeedsState> {
   List<FeedPost> searchPosts(String query) {
     final normalized = query.trim().toLowerCase();
     if (normalized.isEmpty) return const [];
-    final cleanTag = normalized.startsWith('#') ? normalized.substring(1) : normalized;
+    final cleanTag = normalized.startsWith('#')
+        ? normalized.substring(1)
+        : normalized;
     return state.posts.where((post) {
-      final matchCaption = post.caption.toLowerCase().contains(normalized) ||
+      final matchCaption =
+          post.caption.toLowerCase().contains(normalized) ||
           post.caption.toLowerCase().contains(cleanTag);
-      final matchLocation = post.location.toLowerCase().contains(normalized) ||
+      final matchLocation =
+          post.location.toLowerCase().contains(normalized) ||
           post.location.toLowerCase().contains(cleanTag);
       final matchAuthor = post.author.toLowerCase().contains(normalized);
       final matchHandle = post.handle.toLowerCase().contains(normalized);
@@ -512,7 +517,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
         final raw = lower.startsWith('#') ? lower.substring(1) : lower;
         return lower.contains(normalized) || raw.contains(cleanTag);
       });
-      return matchCaption || matchLocation || matchAuthor || matchHandle || matchTitle || matchHashtag;
+      return matchCaption ||
+          matchLocation ||
+          matchAuthor ||
+          matchHandle ||
+          matchTitle ||
+          matchHashtag;
     }).toList();
   }
 
@@ -528,15 +538,13 @@ class FeedsViewModel extends Notifier<FeedsState> {
       }
       return post;
     }).toList();
-    state = state.copyWith(
-      commentsByPost: comments,
-      posts: updatedPosts,
-    );
+    state = state.copyWith(commentsByPost: comments, posts: updatedPosts);
   }
 
   void markAllNotificationsAsRead() {
-    final updated =
-        state.notifications.map((n) => n.copyWith(isUnread: false)).toList();
+    final updated = state.notifications
+        .map((n) => n.copyWith(isUnread: false))
+        .toList();
     state = state.copyWith(notifications: updated);
   }
 
@@ -569,5 +577,6 @@ class FeedsViewModel extends Notifier<FeedsState> {
   }
 }
 
-final feedsViewModelProvider =
-    NotifierProvider<FeedsViewModel, FeedsState>(FeedsViewModel.new);
+final feedsViewModelProvider = NotifierProvider<FeedsViewModel, FeedsState>(
+  FeedsViewModel.new,
+);

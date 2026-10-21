@@ -106,12 +106,15 @@ class ExplorationGpsStatusChip extends StatelessWidget {
       );
     }
 
-    final backgroundColor =
-        isAtLocation ? AppColors.successGreenPastel : AppColors.cardWhite;
-    final textColor =
-        isAtLocation ? AppColors.successGreenDark : AppColors.slateTextDark;
-    final textLabel =
-        isAtLocation ? 'Di lokasi · akurasi 5 m' : 'GPS aktif · akurasi 5 m';
+    final backgroundColor = isAtLocation
+        ? AppColors.successGreenPastel
+        : AppColors.cardWhite;
+    final textColor = isAtLocation
+        ? AppColors.successGreenDark
+        : AppColors.slateTextDark;
+    final textLabel = isAtLocation
+        ? 'Di lokasi · akurasi 5 m'
+        : 'GPS aktif · akurasi 5 m';
 
     return Container(
       key: const ValueKey('exploration-gps-active-chip'),

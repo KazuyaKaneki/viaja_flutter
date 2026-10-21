@@ -21,8 +21,9 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feedsState = ref.watch(feedsViewModelProvider);
-    final userPosts =
-        feedsState.posts.where((p) => p.authorId == userId).toList();
+    final userPosts = feedsState.posts
+        .where((p) => p.authorId == userId)
+        .toList();
 
     return Container(
       width: double.infinity,
@@ -71,10 +72,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(6),

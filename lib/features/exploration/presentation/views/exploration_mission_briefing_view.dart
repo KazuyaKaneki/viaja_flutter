@@ -137,8 +137,7 @@ class _ExplorationMissionBriefingViewState
                       ? Image.asset(
                           widget.destination.assetPath!,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) =>
-                              _buildHeroPlaceholder(),
+                          errorBuilder: (_, _, _) => _buildHeroPlaceholder(),
                         )
                       : _buildHeroPlaceholder(),
                 ),
@@ -428,10 +427,7 @@ class _ExplorationMissionBriefingViewState
     );
   }
 
-  Widget _buildNumberedStep({
-    required String number,
-    required String text,
-  }) {
+  Widget _buildNumberedStep({required String number, required String text}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -538,17 +534,11 @@ class _ExplorationMissionBriefingViewState
   Widget _buildReadinessPillsRow() {
     return Row(
       children: [
-        Expanded(
-          child: _buildReadinessPill('✓ Check-in'),
-        ),
+        Expanded(child: _buildReadinessPill('✓ Check-in')),
         const SizedBox(width: 8),
-        Expanded(
-          child: _buildReadinessPill('✓ GPS siap'),
-        ),
+        Expanded(child: _buildReadinessPill('✓ GPS siap')),
         const SizedBox(width: 8),
-        Expanded(
-          child: _buildReadinessPill('✓ Kamera siap'),
-        ),
+        Expanded(child: _buildReadinessPill('✓ Kamera siap')),
       ],
     );
   }
@@ -577,14 +567,17 @@ class _ExplorationMissionBriefingViewState
   }
 
   Widget _buildStickyBottomBar() {
-    final activeMissionState =
-        ref.watch(explorationActiveMissionViewModelProvider);
-    final isResuming = activeMissionState.isPaused &&
+    final activeMissionState = ref.watch(
+      explorationActiveMissionViewModelProvider,
+    );
+    final isResuming =
+        activeMissionState.isPaused &&
         activeMissionState.completedWaypointIds.isNotEmpty &&
         !activeMissionState.isMissionCompleted &&
         activeMissionState.destination?.id == widget.destination.id;
 
-    final isMissionCompleted = activeMissionState.isMissionCompleted &&
+    final isMissionCompleted =
+        activeMissionState.isMissionCompleted &&
         activeMissionState.destination?.id == widget.destination.id;
 
     final buttonLabel = isResuming
@@ -599,9 +592,7 @@ class _ExplorationMissionBriefingViewState
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: const BoxDecoration(
         color: AppColors.cardWhite,
-        border: Border(
-          top: BorderSide(color: AppColors.slateBorder),
-        ),
+        border: Border(top: BorderSide(color: AppColors.slateBorder)),
       ),
       child: SafeArea(
         top: false,
@@ -617,7 +608,8 @@ class _ExplorationMissionBriefingViewState
                   if (isMissionCompleted) {
                     ref
                         .read(
-                            explorationActiveMissionViewModelProvider.notifier)
+                          explorationActiveMissionViewModelProvider.notifier,
+                        )
                         .restartMissionForReplay(
                           widget.destination,
                           playMode: _selectedMode,

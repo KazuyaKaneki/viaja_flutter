@@ -105,9 +105,13 @@ class ExplorationListCard extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (trendingGradient != null && rank != null && rank! <= 3) ...[
+                          if (trendingGradient != null &&
+                              rank != null &&
+                              rank! <= 3) ...[
                             Container(
-                              key: ValueKey('list-card-trending-badge-${destination.id}'),
+                              key: ValueKey(
+                                'list-card-trending-badge-${destination.id}',
+                              ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
                                 vertical: 4,
@@ -166,7 +170,9 @@ class ExplorationListCard extends StatelessWidget {
                         ],
                       ),
                       GestureDetector(
-                        key: ValueKey('list-card-favorite-button-${destination.id}'),
+                        key: ValueKey(
+                          'list-card-favorite-button-${destination.id}',
+                        ),
                         behavior: HitTestBehavior.opaque,
                         onTap: onFavoriteToggle,
                         child: Container(

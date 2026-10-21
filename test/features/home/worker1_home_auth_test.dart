@@ -13,7 +13,9 @@ import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_nearby_map_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_quick_menu_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_recommendations_widget.dart';
-import 'package:viaja_app/features/search/presentation/views/search_entry_view.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 
 import 'fakes/fake_scan_qr_scanner.dart';
 
@@ -22,8 +24,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('RegisterView displays Daftar button and Masuk link',
-      (WidgetTester tester) async {
+  testWidgets('RegisterView displays Daftar button and Masuk link', (
+    WidgetTester tester,
+  ) async {
     final originalOnError = FlutterError.onError;
     FlutterError.onError = (FlutterErrorDetails details) {
       if (details.exceptionAsString().contains('overflowed')) return;
@@ -37,11 +40,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: RegisterView(),
-        ),
-      ),
+      const ProviderScope(child: MaterialApp(home: RegisterView())),
     );
     await tester.pump();
 
@@ -49,8 +48,9 @@ void main() {
     expect(find.text('Masuk'), findsOneWidget);
   });
 
-  testWidgets('VerifyEmailView continue navigates to LocationPermissionView',
-      (WidgetTester tester) async {
+  testWidgets('VerifyEmailView continue navigates to LocationPermissionView', (
+    WidgetTester tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -58,9 +58,7 @@ void main() {
 
     await tester.pumpWidget(
       const ProviderScope(
-        child: MaterialApp(
-          home: VerifyEmailView(email: 'penjelajah@viaja.id'),
-        ),
+        child: MaterialApp(home: VerifyEmailView(email: 'penjelajah@viaja.id')),
       ),
     );
     await tester.pump();
@@ -87,8 +85,9 @@ void main() {
     expect(find.byType(LocationPermissionView), findsOneWidget);
   });
 
-  testWidgets('ScanQrView toggles flash and allows manual code input',
-      (WidgetTester tester) async {
+  testWidgets('ScanQrView toggles flash and allows manual code input', (
+    WidgetTester tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -97,9 +96,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: scanQrTestOverrides(FakeScanQrScanner()),
-        child: const MaterialApp(
-          home: ScanQrView(),
-        ),
+        child: const MaterialApp(home: ScanQrView()),
       ),
     );
     await tester.pump();
@@ -124,19 +121,16 @@ void main() {
     expect(find.text('+150 XP'), findsWidgets);
   });
 
-  testWidgets('HomeQuickMenuWidget opens HubMisiView when Hadiah is tapped',
-      (WidgetTester tester) async {
+  testWidgets('HomeQuickMenuWidget opens HubMisiView when Hadiah is tapped', (
+    WidgetTester tester,
+  ) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(
-            body: HomeQuickMenuWidget(),
-          ),
-        ),
+        child: const MaterialApp(home: Scaffold(body: HomeQuickMenuWidget())),
       ),
     );
     await tester.pump();
@@ -149,24 +143,23 @@ void main() {
     expect(container.read(homeViewModelProvider).selectedNavIndex, 2);
   });
 
-  testWidgets('HomeSecondaryView navigasi ke lokasi switches nav index to 1',
-      (WidgetTester tester) async {
+  testWidgets('HomeSecondaryView navigasi ke lokasi switches nav index to 1', (
+    WidgetTester tester,
+  ) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(
-            body: HomeSecondaryView(),
-          ),
-        ),
+        child: const MaterialApp(home: Scaffold(body: HomeSecondaryView())),
       ),
     );
     await tester.pump();
 
-    final navButton = find.text('Navigasi ke Lokasi');
+    expect(find.byKey(const ValueKey('home-navigating-card')), findsOneWidget);
+    expect(find.text('Lawang Sewu hanya 1,2 km darimu'), findsOneWidget);
+    final navButton = find.byKey(const ValueKey('home-navigating-button'));
     expect(navButton, findsOneWidget);
     await tester.tap(navButton);
     await tester.pump();
@@ -174,19 +167,16 @@ void main() {
     expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
   });
 
-  testWidgets('HomeNearbyMapWidget opens map exploration',
-      (WidgetTester tester) async {
+  testWidgets('HomeNearbyMapWidget opens map exploration', (
+    WidgetTester tester,
+  ) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          home: Scaffold(
-            body: HomeNearbyMapWidget(),
-          ),
-        ),
+        child: const MaterialApp(home: Scaffold(body: HomeNearbyMapWidget())),
       ),
     );
     await tester.pump();
@@ -199,40 +189,51 @@ void main() {
     expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
   });
 
-  testWidgets('HomeRecommendationsWidget navigates to SearchEntryView and detail',
-      (WidgetTester tester) async {
-    const items = [
-      DestinationItem(
-        id: 'dest_test_1',
-        title: 'Candi Prambanan',
-        location: 'Klaten, Jawa Tengah',
-        rating: 4.8,
-        xpReward: 150,
-        imagePath: 'assets/images/destination_lawang_sewu.png',
-        category: 'Budaya',
-      ),
-    ];
+  testWidgets(
+    'HomeRecommendationsWidget Lihat Semua opens the exploration list',
+    (WidgetTester tester) async {
+      const items = [
+        DestinationItem(
+          id: 'dest_test_1',
+          title: 'Candi Prambanan',
+          location: 'Klaten, Jawa Tengah',
+          rating: 4.8,
+          xpReward: 150,
+          imagePath: 'assets/images/destination_lawang_sewu.png',
+          category: 'Budaya',
+        ),
+      ];
 
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(
-            body: HomeRecommendationsWidget(items: items),
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container
+          .read(explorationViewModelProvider.notifier)
+          .setSearchQuery('Candi');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: HomeRecommendationsWidget(items: items)),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    final seeAll = find.text('Lihat Semua →');
-    expect(seeAll, findsOneWidget);
-    await tester.tap(seeAll);
-    await tester.pumpAndSettle();
-    expect(find.byType(SearchEntryView), findsOneWidget);
-  });
+      final seeAll = find.text('Lihat Semua →');
+      expect(seeAll, findsOneWidget);
+      await tester.tap(seeAll);
+      await tester.pumpAndSettle();
+      final exploration = container.read(explorationViewModelProvider);
+      expect(exploration.viewMode, ExplorationViewMode.list);
+      expect(exploration.tab, ExplorationTab.nearest);
+      expect(exploration.searchQuery, isEmpty);
+      expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
+    },
+  );
 
-  testWidgets('HubMisiView switches to tab 1 on Lanjutkan Misi tap',
-      (WidgetTester tester) async {
+  testWidgets('HubMisiView switches to tab 1 on Lanjutkan Misi tap', (
+    WidgetTester tester,
+  ) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -245,9 +246,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: const MaterialApp(
-          home: Scaffold(
-            body: HubMisiView(showBackButton: false),
-          ),
+          home: Scaffold(body: HubMisiView(showBackButton: false)),
         ),
       ),
     );

@@ -30,9 +30,7 @@ class DefaultExplorationActiveMissionLauncher
     } catch (_) {}
 
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const ExplorationActiveMissionView(),
-      ),
+      MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
     );
   }
 }

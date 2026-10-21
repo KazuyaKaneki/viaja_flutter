@@ -17,10 +17,8 @@ class EventRemoteRepository implements EventRepository {
   late List<EventLeaderboardEntry> _cachedLeaderboard;
   late EventLeaderboardEntry _cachedCurrentUserEntry;
 
-  EventRemoteRepository(
-    this._apiService, {
-    EventRepository? fallback,
-  }) : _fallback = fallback ?? MockEventRepository() {
+  EventRemoteRepository(this._apiService, {EventRepository? fallback})
+    : _fallback = fallback ?? MockEventRepository() {
     _cachedActiveEvent = _fallback.getActiveEvent();
     _cachedLocations = List.of(_fallback.getLocations());
     _cachedLeaderboard = List.of(_fallback.getLeaderboard());
@@ -114,6 +112,14 @@ class EventRemoteRepository implements EventRepository {
     _fallback.setDemoNow(date);
   }
 
+  @override
+  int get destinationCount => _fallback.destinationCount;
+
+  @override
+  void setDestinationCount(int count) {
+    _fallback.setDestinationCount(count);
+  }
+
   Future<EventBabak> fetchActiveEvent() async {
     try {
       final event = await _apiService.getActiveEvent();
@@ -172,8 +178,9 @@ class EventRemoteRepository implements EventRepository {
         status: EventValidationStatus.success,
         message: 'Berhasil mengklaim checkpoint event!',
         keysAwarded: 1,
-        locationName:
-            res.destinationName.isNotEmpty ? res.destinationName : null,
+        locationName: res.destinationName.isNotEmpty
+            ? res.destinationName
+            : null,
       );
     } on ApiException catch (e) {
       final msg = e.message.toLowerCase();
@@ -221,19 +228,21 @@ class EventRemoteRepository implements EventRepository {
       );
     }
     if (targetIndex == -1) {
-      targetIndex = _cachedLocations
-          .indexWhere((l) => l.status == EventKeyStatus.available);
+      targetIndex = _cachedLocations.indexWhere(
+        (l) => l.status == EventKeyStatus.available,
+      );
     }
 
     if (targetIndex != -1) {
       final loc = _cachedLocations[targetIndex];
-      _cachedLocations[targetIndex] =
-          loc.copyWith(status: EventKeyStatus.claimed);
+      _cachedLocations[targetIndex] = loc.copyWith(
+        status: EventKeyStatus.claimed,
+      );
     }
 
-    final currentTimes =
-        List<DateTime>.from(_cachedCurrentUserEntry.claimedKeyTimes)
-          ..add(DateTime.now());
+    final currentTimes = List<DateTime>.from(
+      _cachedCurrentUserEntry.claimedKeyTimes,
+    )..add(DateTime.now());
     final newKeys = currentTimes.length;
     _cachedCurrentUserEntry = _cachedCurrentUserEntry.copyWith(
       keysCount: newKeys,

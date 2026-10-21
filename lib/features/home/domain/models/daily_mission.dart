@@ -64,14 +64,14 @@ class DailyMission {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        title,
-        subtitle,
-        xpReward,
-        isCompleted,
-        currentProgress,
-        targetProgress,
-        actionText,
-        type,
-      );
+    id,
+    title,
+    subtitle,
+    xpReward,
+    isCompleted,
+    currentProgress,
+    targetProgress,
+    actionText,
+    type,
+  );
 }
