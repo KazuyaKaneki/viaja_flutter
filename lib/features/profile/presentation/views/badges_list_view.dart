@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_trail_section.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
@@ -12,12 +16,26 @@ class _BadgeCategoryConfig {
   final BadgeCategory category;
   final String filterLabel;
   final String sectionTitle;
+  final IconData icon;
 
   const _BadgeCategoryConfig({
     required this.category,
     required this.filterLabel,
     required this.sectionTitle,
+    required this.icon,
   });
+}
+
+List<ProfileBadge> filterBadgesByStatus(
+  List<ProfileBadge> badges,
+  String statusFilter,
+) {
+  return badges.where((b) {
+    if (statusFilter == 'Terbuka') return b.isUnlocked;
+    if (statusFilter == 'Terkunci') return !b.isUnlocked;
+    if (statusFilter == 'Baru') return b.isNew;
+    return true;
+  }).toList();
 }
 
 class BadgesListView extends ConsumerWidget {
@@ -25,39 +43,52 @@ class BadgesListView extends ConsumerWidget {
 
   static const List<_BadgeCategoryConfig> _categories = [
     _BadgeCategoryConfig(
+      category: BadgeCategory.mission,
+      filterLabel: 'Misi',
+      sectionTitle: 'Lencana Misi',
+      icon: Icons.flag_rounded,
+    ),
+    _BadgeCategoryConfig(
       category: BadgeCategory.rareAndEvent,
       filterLabel: 'Langka & Event',
-      sectionTitle: '⭐ Lencana Langka & Event',
+      sectionTitle: 'Lencana Langka & Event',
+      icon: Icons.star_rounded,
     ),
     _BadgeCategoryConfig(
       category: BadgeCategory.unesco,
       filterLabel: 'UNESCO',
-      sectionTitle: '🌐 Situs Warisan Dunia (UNESCO)',
+      sectionTitle: 'Situs Warisan Dunia (UNESCO)',
+      icon: Icons.public_rounded,
     ),
     _BadgeCategoryConfig(
       category: BadgeCategory.volcanic,
       filterLabel: 'Vulkanik',
-      sectionTitle: '🌋 Penakluk Puncak & Vulkanik',
+      sectionTitle: 'Penakluk Puncak & Vulkanik',
+      icon: Icons.volcano_rounded,
     ),
     _BadgeCategoryConfig(
       category: BadgeCategory.marine,
       filterLabel: 'Bahari',
-      sectionTitle: '🌊 Jelajah Bahari Nusantara',
+      sectionTitle: 'Jelajah Bahari Nusantara',
+      icon: Icons.waves_rounded,
     ),
     _BadgeCategoryConfig(
       category: BadgeCategory.regional,
       filterLabel: 'Wilayah',
-      sectionTitle: '🧭 Penjelajah Wilayah',
+      sectionTitle: 'Penjelajah Wilayah',
+      icon: Icons.explore_rounded,
     ),
     _BadgeCategoryConfig(
       category: BadgeCategory.streak,
       filterLabel: 'Streak',
-      sectionTitle: '🔥 Penjaga Api Streak',
+      sectionTitle: 'Penjaga Api Streak',
+      icon: Icons.local_fire_department_rounded,
     ),
     _BadgeCategoryConfig(
       category: BadgeCategory.distance,
       filterLabel: 'Jarak Tempuh',
-      sectionTitle: '🥾 Jarak Tempuh',
+      sectionTitle: 'Jarak Tempuh',
+      icon: Icons.hiking_rounded,
     ),
   ];
 
@@ -73,6 +104,10 @@ class BadgesListView extends ConsumerWidget {
     final state = ref.watch(profileViewModelProvider);
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final collection = state.badgeCollectionStats(BadgeCategory.all);
+    final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
+    void openHistory() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const MissionHistoryView()));
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -186,109 +221,28 @@ class BadgesListView extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.slateDivider),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.shadowLight,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Koleksi Terbuka',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
-                              ),
-                            ),
-                            Text(
-                              '${collection.unlocked} / ${collection.total} Total Lencana Terbuka',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                color: AppColors.slateTextLight,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '${collection.percent}%',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandBlueDark,
-                          ),
-                        ),
-                      ),
-                    ],
+                  _buildFilterPill(
+                    label: 'Semua (${collection.total})',
+                    category: BadgeCategory.all,
+                    current: state.selectedBadgeCategory,
+                    onTap: () =>
+                        viewModel.setSelectedBadgeCategory(BadgeCategory.all),
                   ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: collection.ratio,
-                      minHeight: 8,
-                      backgroundColor: AppColors.slateDivider,
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.brandBlue,
-                      ),
+                  for (final config in _categories) ...[
+                    const SizedBox(width: 8),
+                    _buildFilterPill(
+                      label:
+                          '${config.filterLabel} (${state.badgeCollectionStats(config.category).total})',
+                      category: config.category,
+                      current: state.selectedBadgeCategory,
+                      onTap: () =>
+                          viewModel.setSelectedBadgeCategory(config.category),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFilterPill(
-                          label: 'Semua (${collection.total})',
-                          category: BadgeCategory.all,
-                          current: state.selectedBadgeCategory,
-                          onTap: () => viewModel.setSelectedBadgeCategory(
-                            BadgeCategory.all,
-                          ),
-                        ),
-                        for (final config in _categories) ...[
-                          const SizedBox(width: 8),
-                          _buildFilterPill(
-                            label:
-                                '${config.filterLabel} (${state.badgeCollectionStats(config.category).total})',
-                            category: config.category,
-                            current: state.selectedBadgeCategory,
-                            onTap: () => viewModel.setSelectedBadgeCategory(
-                              config.category,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -296,15 +250,38 @@ class BadgesListView extends ConsumerWidget {
             for (final config in _categories)
               if (state.selectedBadgeCategory == BadgeCategory.all ||
                   state.selectedBadgeCategory == config.category)
-                _buildCategorySection(
-                  context,
-                  title: config.sectionTitle,
-                  statusTag: _statusTag(
-                    state.listedBadgeStats(config.category),
-                  ),
-                  statusFilter: state.selectedBadgeStatusFilter,
-                  badges: state.badgesInCategory(config.category),
-                ),
+                isExplorer
+                    ? BadgeTrailSection(
+                        key: ValueKey('badge-trail-${config.category.name}'),
+                        title: config.sectionTitle,
+                        icon: config.icon,
+                        statusTag: _statusTag(
+                          state.listedBadgeStats(config.category),
+                        ),
+                        badges: filterBadgesByStatus(
+                          state.badgesInCategory(config.category),
+                          state.selectedBadgeStatusFilter,
+                        ),
+                        onBadgeTap: (badge) =>
+                            BadgeDetailSheet.show(context, badge),
+                        linkLabel: config.category == BadgeCategory.mission
+                            ? 'Riwayat Misi →'
+                            : null,
+                        onLink: openHistory,
+                      )
+                    : _buildCategorySection(
+                        context,
+                        title: config.sectionTitle,
+                        icon: config.icon,
+                        statusTag: _statusTag(
+                          state.listedBadgeStats(config.category),
+                        ),
+                        statusFilter: state.selectedBadgeStatusFilter,
+                        badges: state.badgesInCategory(config.category),
+                        onLink: config.category == BadgeCategory.mission
+                            ? openHistory
+                            : null,
+                      ),
             const SizedBox(height: 40),
           ],
         ),
@@ -343,16 +320,13 @@ class BadgesListView extends ConsumerWidget {
   Widget _buildCategorySection(
     BuildContext context, {
     required String title,
+    required IconData icon,
     required String statusTag,
     required String statusFilter,
     required List<ProfileBadge> badges,
+    VoidCallback? onLink,
   }) {
-    final filtered = badges.where((b) {
-      if (statusFilter == 'Terbuka') return b.isUnlocked;
-      if (statusFilter == 'Terkunci') return !b.isUnlocked;
-      if (statusFilter == 'Baru') return b.isNew;
-      return true;
-    }).toList();
+    final filtered = filterBadgesByStatus(badges, statusFilter);
 
     if (filtered.isEmpty) return const SizedBox.shrink();
 
@@ -364,7 +338,9 @@ class BadgesListView extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
+              Icon(icon, size: 16, color: AppColors.brandBlue),
+              const SizedBox(width: 6),
+              Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
@@ -394,6 +370,22 @@ class BadgesListView extends ConsumerWidget {
               ),
             ],
           ),
+          if (onLink != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const ValueKey('badge-mission-history-link'),
+                onPressed: onLink,
+                child: Text(
+                  'Lihat Riwayat Misi →',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brandBlue,
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: 12),
           GridView.builder(
             shrinkWrap: true,
@@ -572,8 +564,8 @@ class BadgesListView extends ConsumerWidget {
                 badge.isUnlocked
                     ? 'Buka Detail'
                     : badge.hasProgress
-                    ? '🔒 ${badge.progressLabel}'
-                    : '🔒 Terkunci',
+                    ? badge.progressLabel
+                    : 'Terkunci',
                 style: GoogleFonts.poppins(
                   fontSize: 9,
                   fontWeight: FontWeight.w600,

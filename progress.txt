@@ -4,6 +4,101 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 16:30:00
+
+## Current Task
+Edit Profil & profil pengguna lain mengikuti Paspor Penjelajah; hapus emoji di Badge
+
+## Completed
+- ProfileExplorerIdCard kini menerima data mentah (fromProfile untuk profil sendiri), mendukung tombol kamera sampul/foto, footer, dan inisial bila foto kosong. ProfileTravelOdometer kini menerima angka mentah (fromProfile).
+- Edit Profil (gaya Jurnal): header diganti kartu paspor dengan tombol ganti sampul & foto; nama, username, dan bio tampil langsung di kartu saat diketik.
+- Profil pengguna lain (FeedOtherUserProfileView): kartu paspor dengan tombol Ikuti/Mengikuti di dalam kartu + odometer perjalanan.
+- Emoji dihapus dari menu Badge dan BadgeDetailSheet; diganti ikon Material (judul kategori, chip kategori, status Terbuka/Terkunci/Baru, XP, Tingkat Kesulitan, Tanggal Selesai, Penakluk, Validasi Sistem, Syarat Perolehan).
+- Verifikasi: flutter analyze 0 issues; flutter test 678/678; Edit Profil dan detail lencana dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+- Komponen lama di profil pengguna lain (baris lencana, bagian postingan) masih overflow di layar 360 px dengan font test.
+
+## Decisions
+- Panah teks pada tautan tidak dianggap emoji dan tetap dipakai.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-22 15:00:00
+
+## Current Task
+Variasi Profil & Badge bertema petualangan, lencana misi, Riwayat Misi biru
+
+## Completed
+- ProfileStyle (Jurnal Penjelajah/Klasik) + profileStyleProvider (default Jurnal Penjelajah); bisa diganti dari menu demo di tab Profil. Tidak ada di Figma.
+- Profil Jurnal Penjelajah: ProfileExplorerIdCard (sampul + "Paspor Penjelajah Viaja", foto paspor miring, kolom Nama/ID/Domisili, chip level, kutipan bio, baris MRZ ala paspor) dan ProfileTravelOdometer (odometer digit jarak, perbandingan Jakarta-Surabaya, 3 label koper Destinasi/Pengikut/Foto). Aksi tap sama dengan versi Klasik.
+- Badge: kartu "Koleksi Terbuka" dihapus (pil filter kategori tetap). Varian Jurnal: BadgeTrailSection (jalur putus-putus per kategori, emblem jahit dengan cincin progres, pita nama, label Baru).
+- Lencana misi: kategori baru BadgeCategory.mission; ProgressBadges.mission membuat lencana terbuka dari riwayat misi (MissionBadgeCatalog, tanggal tuntas, waypoint sebagai syarat). Bagian Lencana Misi punya tautan Riwayat Misi; kartu lencana di detail riwayat misi membuka BadgeDetailSheet yang sama.
+- Riwayat Misi memakai warna biru brand (header homeSecondaryHeroGradient, filter terpilih brandBlue, tinta cap kategori biru).
+- Test: test/features/profile/profile_explorer_test.dart; total koleksi kini 64 (30 terbuka). Verifikasi: flutter analyze 0 issues; flutter test 675/675; dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+- Emoji pada judul kategori Klasik tampil sebagai kotak di build web (font emoji tidak termuat); varian Jurnal menyembunyikannya.
+
+## Decisions
+- Lencana misi yang id-nya sudah ada di repository profil (mis. Borobudur) tidak digandakan.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-10-22 13:00:00
+
+## Current Task
+Variasi desain bagian bawah Home (Dari Teman, Hampir Terbuka, Cuaca, Peta Terdekat)
+
+## Completed
+- HomeSectionStyle (Ceria/Klasik) + homeSectionStyleProvider (default Ceria); bisa diganti dari menu demo ikon kartu (bagian BAGIAN BAWAH HOME). Tidak ada di Figma.
+- Ceria: HomeFriendsPostcard (avatar cincin gradien miring, postingan teman sebagai kartu pos dengan cap pos XP), HomeUnlockRingCard (cincin progres di sekeliling lencana, Tinggal N lagi, titik progres per destinasi), HomeWeatherSkyCard (kartu langit, suhu besar, meteran UV, chip persiapan), HomeNearbyMapWidget(playful: true) (chip Kamu di sini, pin bernomor, daftar destinasi bernomor di bawah peta).
+- Widget Klasik tidak diubah. Test: test/features/home/home_playful_sections_test.dart. Verifikasi: flutter analyze 0 issues; flutter test 669/669; dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+- Data cuaca masih statis seperti versi Klasik.
+
+## Decisions
+- Varian dipilih di HomeMainView; navigasi (Buka Feeds, Buka Peta, detail lencana) sama dengan versi Klasik.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 11:30:00
 
 ## Current Task

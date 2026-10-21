@@ -7,6 +7,7 @@ enum BadgeCategory {
   regional,
   streak,
   distance,
+  mission,
 }
 
 enum BadgeDifficulty { easy, medium, hard }

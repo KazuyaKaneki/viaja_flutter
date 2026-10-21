@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
+import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_section_style_view_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -80,7 +84,8 @@ class MainNavigationScaffold extends ConsumerWidget {
         body:
             (DemoConfig.isDemoMenuVisible &&
                 (homeState.selectedNavIndex == 0 ||
-                    homeState.selectedNavIndex == 2))
+                    homeState.selectedNavIndex == 2 ||
+                    homeState.selectedNavIndex == 4))
             ? Stack(
                 children: [
                   Positioned.fill(child: currentBody),
@@ -99,12 +104,15 @@ class MainNavigationScaffold extends ConsumerWidget {
                             homeViewModel,
                           ),
                         const SizedBox(height: 6),
-                        _buildHeroSwitcher(
-                          ref,
-                          homeState.selectedNavIndex == 2
-                              ? EventHeroPlacement.hubMisi
-                              : EventHeroPlacement.home,
-                        ),
+                        if (homeState.selectedNavIndex == 4)
+                          _buildProfileStyleSwitcher(ref)
+                        else
+                          _buildHeroSwitcher(
+                            ref,
+                            homeState.selectedNavIndex == 2
+                                ? EventHeroPlacement.hubMisi
+                                : EventHeroPlacement.home,
+                          ),
                       ],
                     ),
                   ),
@@ -282,6 +290,7 @@ class MainNavigationScaffold extends ConsumerWidget {
       eventHeroVariantProvider.select((s) => s.variantFor(placement)),
     );
     final arrival = ref.watch(homeArrivalViewModelProvider);
+    final sectionStyle = ref.watch(homeSectionStyleProvider);
     final isHome = placement == EventHeroPlacement.home;
 
     return PopupMenuButton<Object>(
@@ -298,6 +307,8 @@ class MainNavigationScaffold extends ConsumerWidget {
               .setAtDestination(!arrival.isAtDestination);
         } else if (action == 'ARRIVAL_RESET') {
           ref.read(homeArrivalViewModelProvider.notifier).reset();
+        } else if (action is HomeSectionStyle) {
+          ref.read(homeSectionStyleProvider.notifier).setStyle(action);
         }
       },
       itemBuilder: (context) => [
@@ -333,7 +344,99 @@ class MainNavigationScaffold extends ConsumerWidget {
             value: 'ARRIVAL_RESET',
             child: Text('↺ Reset Check-in'),
           ),
+          const PopupMenuDivider(),
+          PopupMenuItem<Object>(
+            enabled: false,
+            height: 28,
+            child: Text(
+              'BAGIAN BAWAH HOME',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: AppColors.streakOrange,
+              ),
+            ),
+          ),
+          for (final style in HomeSectionStyle.values)
+            PopupMenuItem<Object>(
+              key: ValueKey('home-section-style-${style.name}'),
+              value: style,
+              child: Row(
+                children: [
+                  Icon(
+                    style == sectionStyle
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 16,
+                    color: style == sectionStyle
+                        ? AppColors.streakOrange
+                        : AppColors.slateTextLight,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(style.displayName),
+                ],
+              ),
+            ),
         ],
+      ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 8, 4, 8),
+        decoration: BoxDecoration(
+          color: AppColors.slateTextDark.withValues(alpha: 0.55),
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(12),
+          ),
+        ),
+        child: const Icon(
+          Icons.style_rounded,
+          color: AppColors.cardWhite,
+          size: 14,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileStyleSwitcher(WidgetRef ref) {
+    final active = ref.watch(profileStyleProvider);
+    return PopupMenuButton<ProfileStyle>(
+      key: const ValueKey('demo-profile-style-switcher'),
+      tooltip: 'Demo: Tampilan Profil & Badge',
+      onSelected: ref.read(profileStyleProvider.notifier).setStyle,
+      itemBuilder: (context) => [
+        PopupMenuItem<ProfileStyle>(
+          enabled: false,
+          height: 28,
+          child: Text(
+            'PROFIL & BADGE',
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: AppColors.brandBlue,
+            ),
+          ),
+        ),
+        for (final style in ProfileStyle.values)
+          PopupMenuItem<ProfileStyle>(
+            key: ValueKey('profile-style-${style.name}'),
+            value: style,
+            child: Row(
+              children: [
+                Icon(
+                  style == active
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 16,
+                  color: style == active
+                      ? AppColors.brandBlue
+                      : AppColors.slateTextLight,
+                ),
+                const SizedBox(width: 8),
+                Text(style.displayName),
+              ],
+            ),
+          ),
       ],
       child: Container(
         padding: const EdgeInsets.fromLTRB(6, 8, 4, 8),

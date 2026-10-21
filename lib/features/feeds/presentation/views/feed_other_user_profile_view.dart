@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_travel_odometer.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -100,6 +104,29 @@ class FeedOtherUserProfileView extends ConsumerWidget {
       );
     }
 
+    final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
+    final followersCount =
+        profile.followersCount + (sourceFollower == null && isFollowed ? 1 : 0);
+    void onFollowToggle() {
+      HapticFeedback.mediumImpact();
+      if (sourceFollower != null) {
+        ref
+            .read(profileViewModelProvider.notifier)
+            .toggleFollow(sourceFollower.id);
+      } else {
+        viewModel.toggleFollow(userId);
+      }
+      final newStatus = !isFollowed;
+      FeedDialogs.showSuccess(
+        context: context,
+        title: 'Sukses',
+        message: newStatus
+            ? 'Kamu sekarang mengikuti ${profile.name}'
+            : 'Berhenti mengikuti ${profile.name}',
+        buttonText: 'Selesai',
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
       appBar: AppBar(
@@ -186,42 +213,44 @@ class FeedOtherUserProfileView extends ConsumerWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _OtherUserHeader(
-              profile: profile,
-              isFollowed: isFollowed,
-              onFollowToggle: () {
-                HapticFeedback.mediumImpact();
-                if (sourceFollower != null) {
-                  ref
-                      .read(profileViewModelProvider.notifier)
-                      .toggleFollow(sourceFollower.id);
-                } else {
-                  viewModel.toggleFollow(userId);
-                }
-                final newStatus = !isFollowed;
-                FeedDialogs.showSuccess(
-                  context: context,
-                  title: 'Sukses',
-                  message: newStatus
-                      ? 'Kamu sekarang mengikuti ${profile.name}'
-                      : 'Berhenti mengikuti ${profile.name}',
-                  buttonText: 'Selesai',
-                );
-              },
-            ),
+            if (isExplorer)
+              ProfileExplorerIdCard(
+                name: profile.name,
+                username: profile.handle,
+                levelTitle: profile.levelTitle,
+                bio: profile.bio,
+                avatarPath: profile.avatarPath,
+                coverPath: profile.coverPath,
+                footer: _FollowButton(
+                  isFollowed: isFollowed,
+                  onTap: onFollowToggle,
+                ),
+              )
+            else
+              _OtherUserHeader(
+                profile: profile,
+                isFollowed: isFollowed,
+                onFollowToggle: onFollowToggle,
+              ),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  ProfileStatsCard.values(
-                    destinationsCount: profile.destinationsCount,
-                    followersCount:
-                        profile.followersCount +
-                        (sourceFollower == null && isFollowed ? 1 : 0),
-                    distanceKm: profile.distanceKm,
-                    photosCount: profile.photos.length,
-                  ),
+                  if (isExplorer)
+                    ProfileTravelOdometer(
+                      distanceKm: profile.distanceKm,
+                      destinationsCount: profile.destinationsCount,
+                      followersCount: followersCount,
+                      photosCount: profile.photos.length,
+                    )
+                  else
+                    ProfileStatsCard.values(
+                      destinationsCount: profile.destinationsCount,
+                      followersCount: followersCount,
+                      distanceKm: profile.distanceKm,
+                      photosCount: profile.photos.length,
+                    ),
                   const SizedBox(height: 16),
                   _OtherUserBadgesShowcase(profile: profile),
                   const SizedBox(height: 16),
@@ -445,43 +474,52 @@ class _OtherUserHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: ElevatedButton.icon(
-                  onPressed: onFollowToggle,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isFollowed
-                        ? AppColors.cardWhite
-                        : AppColors.brandBlue,
-                    foregroundColor: isFollowed
-                        ? AppColors.slateTextDark
-                        : AppColors.cardWhite,
-                    elevation: isFollowed ? 0 : 2,
-                    side: isFollowed
-                        ? const BorderSide(color: AppColors.slateBorder)
-                        : BorderSide.none,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                  ),
-                  icon: Icon(
-                    isFollowed ? Icons.check_rounded : Icons.person_add_rounded,
-                    size: 18,
-                  ),
-                  label: Text(
-                    isFollowed ? 'Mengikuti' : 'Ikuti',
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
+              _FollowButton(isFollowed: isFollowed, onTap: onFollowToggle),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FollowButton extends StatelessWidget {
+  final bool isFollowed;
+  final VoidCallback onTap;
+
+  const _FollowButton({required this.isFollowed, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 44,
+      child: ElevatedButton.icon(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isFollowed
+              ? AppColors.cardWhite
+              : AppColors.brandBlue,
+          foregroundColor: isFollowed
+              ? AppColors.slateTextDark
+              : AppColors.cardWhite,
+          elevation: isFollowed ? 0 : 2,
+          side: isFollowed
+              ? const BorderSide(color: AppColors.slateBorder)
+              : BorderSide.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+        ),
+        icon: Icon(
+          isFollowed ? Icons.check_rounded : Icons.person_add_rounded,
+          size: 18,
+        ),
+        label: Text(
+          isFollowed ? 'Mengikuti' : 'Ikuti',
+          style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ),
     );
   }
 }

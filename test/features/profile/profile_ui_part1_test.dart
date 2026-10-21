@@ -35,7 +35,15 @@ void main() {
         expect(find.text('@arkangaming123'), findsOneWidget);
         expect(find.text('Level 14 Wanderer'), findsOneWidget);
         expect(find.text('Penjelajah Sejati'), findsNothing);
-        expect(find.text('DESTINASI'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('profile-explorer-id-card')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('profile-travel-odometer')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
         expect(find.text('Lencana Terpilih'), findsOneWidget);
         expect(find.text('Galeri Foto Petualangan'), findsOneWidget);
         expect(find.text('AKUN'), findsOneWidget);
@@ -106,14 +114,14 @@ void main() {
 
         expect(find.text('Badge'), findsOneWidget);
         expect(find.text('Koleksi Lencana'), findsOneWidget);
-        expect(find.text('Koleksi Terbuka'), findsOneWidget);
+        expect(find.text('Koleksi Terbuka'), findsNothing);
         expect(find.text('Borobudur'), findsWidgets);
 
         await tester.tap(find.text('Borobudur').first);
         await tester.pumpAndSettle();
 
         expect(find.text('Borobudur Master Kuil'), findsOneWidget);
-        expect(find.text('⚡ +1200 XP Diklaim'), findsOneWidget);
+        expect(find.text('+1200 XP Diklaim'), findsOneWidget);
       },
     );
 

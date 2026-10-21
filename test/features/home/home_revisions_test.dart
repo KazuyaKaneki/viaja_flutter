@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/widgets/daily_mission_section.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -149,8 +151,9 @@ void main() {
         expect(badge.remainingProgress, 2);
 
         final all = state.badgeCollectionStats(BadgeCategory.all);
-        expect(all.total, 58);
-        expect(all.unlocked, 24);
+        expect(all.total, 64);
+        expect(all.unlocked, 30);
+        expect(state.badgeCollectionStats(BadgeCategory.mission).total, 6);
         expect(state.badgeCollectionStats(BadgeCategory.rareAndEvent).total, 8);
         expect(state.badgeCollectionStats(BadgeCategory.unesco).total, 6);
         expect(state.badgeCollectionStats(BadgeCategory.regional).total, 1);
@@ -161,11 +164,16 @@ void main() {
     testWidgets('badges list shows computed totals and locked progress', (
       tester,
     ) async {
-      await pump(tester, const BadgesListView());
+      final container = await pump(tester, const BadgesListView());
+      container
+          .read(profileStyleProvider.notifier)
+          .setStyle(ProfileStyle.classic);
+      await tester.pumpAndSettle();
 
-      expect(find.text('Semua (58)'), findsOneWidget);
-      expect(find.text('24 / 58 Total Lencana Terbuka'), findsOneWidget);
-      expect(find.text('41%'), findsOneWidget);
+      expect(find.text('Semua (64)'), findsOneWidget);
+      expect(find.text('Misi (6)'), findsOneWidget);
+      expect(find.text('Koleksi Terbuka'), findsNothing);
+      expect(find.textContaining('Total Lencana Terbuka'), findsNothing);
       expect(find.text('Langka & Event (8)'), findsOneWidget);
       expect(find.text('UNESCO (6)'), findsOneWidget);
 
@@ -178,9 +186,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('🧭 Penjelajah Wilayah'), findsOneWidget);
+      expect(find.text('Penjelajah Wilayah'), findsOneWidget);
       expect(find.text('0/1 Terbuka'), findsOneWidget);
-      expect(find.text('🔒 10/12'), findsOneWidget);
+      expect(find.text('10/12'), findsWidgets);
       expect(find.text('Wilayah (1)'), findsOneWidget);
     });
   });

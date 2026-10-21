@@ -1,4 +1,6 @@
+import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
@@ -83,6 +85,61 @@ class ProgressBadges {
           progressTarget: milestone.km,
           progressUnit: 'km',
         ),
+    ];
+  }
+
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  static BadgeDifficulty _difficultyOf(MissionBadgeRarity rarity) {
+    switch (rarity) {
+      case MissionBadgeRarity.common:
+        return BadgeDifficulty.easy;
+      case MissionBadgeRarity.rare:
+        return BadgeDifficulty.medium;
+      case MissionBadgeRarity.epic:
+      case MissionBadgeRarity.legendary:
+        return BadgeDifficulty.hard;
+    }
+  }
+
+  static List<ProfileBadge> mission(List<CompletedMission> missions) {
+    final seen = <String>{};
+    return [
+      for (final mission in missions)
+        if (seen.add(mission.badge.id))
+          ProfileBadge(
+            id: mission.badge.id,
+            name: mission.badge.name,
+            subtitle: mission.badge.subtitle,
+            location: '${mission.destinationName} • ${mission.regionLabel}',
+            description:
+                'Diraih setelah menuntaskan misi "${mission.title}" di ${mission.destinationName}.',
+            category: BadgeCategory.mission,
+            xpReward: mission.xpEarned,
+            isUnlocked: true,
+            difficulty: _difficultyOf(mission.badge.rarity),
+            completionDate:
+                '${mission.completedAt.day} ${_months[mission.completedAt.month - 1]} ${mission.completedAt.year}',
+            verificationMethod: 'Waypoint misi terverifikasi',
+            requirements: [
+              for (final waypoint in mission.waypoints)
+                BadgeRequirementItem(title: 'Capai ${waypoint.name}'),
+            ],
+            iconKey: mission.badge.iconKey,
+          ),
     ];
   }
 }

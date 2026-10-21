@@ -11,6 +11,7 @@ Future<void> showMissionHistoryDetail(
   BuildContext context, {
   required CompletedMission mission,
   required VoidCallback onShowOnMap,
+  VoidCallback? onOpenBadge,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -22,6 +23,7 @@ Future<void> showMissionHistoryDetail(
         Navigator.of(sheetContext).pop();
         onShowOnMap();
       },
+      onOpenBadge: onOpenBadge,
     ),
   );
 }
@@ -29,11 +31,13 @@ Future<void> showMissionHistoryDetail(
 class MissionHistoryDetailSheet extends StatelessWidget {
   final CompletedMission mission;
   final VoidCallback onShowOnMap;
+  final VoidCallback? onOpenBadge;
 
   const MissionHistoryDetailSheet({
     super.key,
     required this.mission,
     required this.onShowOnMap,
+    this.onOpenBadge,
   });
 
   @override
@@ -60,7 +64,10 @@ class MissionHistoryDetailSheet extends StatelessWidget {
                     _DetailHero(mission: mission),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                      child: _BadgeEarnedCard(mission: mission),
+                      child: _BadgeEarnedCard(
+                        mission: mission,
+                        onTap: onOpenBadge,
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -141,7 +148,7 @@ class _DetailHero extends StatelessWidget {
             mission.imagePath,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stack) =>
-                Container(color: AppColors.eventNavyEnd),
+                Container(color: AppColors.brandBlueDark),
           ),
           const DecoratedBox(
             decoration: BoxDecoration(
@@ -250,11 +257,23 @@ class _DetailHero extends StatelessWidget {
 
 class _BadgeEarnedCard extends StatelessWidget {
   final CompletedMission mission;
+  final VoidCallback? onTap;
 
-  const _BadgeEarnedCard({required this.mission});
+  const _BadgeEarnedCard({required this.mission, this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final card = _buildCard();
+    if (onTap == null) return card;
+    return GestureDetector(
+      key: const ValueKey('mission-history-badge-link'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: card,
+    );
+  }
+
+  Widget _buildCard() {
     final badge = mission.badge;
     return Container(
       padding: const EdgeInsets.all(12),
@@ -294,6 +313,15 @@ class _BadgeEarnedCard extends StatelessWidget {
                     color: AppColors.slateTextDark,
                   ),
                 ),
+                if (onTap != null)
+                  Text(
+                    'Lihat di koleksi lencana',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -301,6 +329,11 @@ class _BadgeEarnedCard extends StatelessWidget {
             rarity: badge.rarity,
             label: badge.rarityLabel,
           ),
+          if (onTap != null)
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.slateTextLight,
+            ),
         ],
       ),
     );

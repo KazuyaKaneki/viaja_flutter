@@ -12,11 +12,11 @@ import 'package:viaja_app/features/mission_history/presentation/view_models/miss
 Color missionHistoryCategoryColor(MissionHistoryCategory category) {
   switch (category) {
     case MissionHistoryCategory.budaya:
-      return AppColors.rewardAmberDark;
+      return AppColors.brandBlue;
     case MissionHistoryCategory.alam:
-      return AppColors.successGreen;
-    case MissionHistoryCategory.bahari:
       return AppColors.infoCyanDark;
+    case MissionHistoryCategory.bahari:
+      return AppColors.brandBlueDark;
   }
 }
 
@@ -48,7 +48,7 @@ class MissionHistoryHeader extends StatelessWidget {
     final top = MediaQuery.of(context).padding.top;
     return Container(
       decoration: const BoxDecoration(
-        gradient: AppColors.eventHeroNavyGradient,
+        gradient: AppColors.homeSecondaryHeroGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Stack(
@@ -117,7 +117,7 @@ class MissionHistoryHeader extends StatelessWidget {
                           fontSize: 10,
                           letterSpacing: 1.6,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.infoCyan,
+                          color: AppColors.rewardAmber,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -135,7 +135,7 @@ class MissionHistoryHeader extends StatelessWidget {
                         'Setiap misi tuntas tercetak sebagai cap di paspormu.',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color: AppColors.eventMutedOnDark,
+                          color: AppColors.cardWhite.withValues(alpha: 0.85),
                         ),
                       ),
                     ],
@@ -159,7 +159,7 @@ class MissionHistoryHeader extends StatelessWidget {
                         icon: Icons.military_tech_rounded,
                         value: '${state.badgeCount}',
                         label: 'Lencana',
-                        accent: AppColors.infoCyan,
+                        accent: AppColors.cardWhite,
                       ),
                       const SizedBox(width: 8),
                       _HeaderStat(
@@ -168,7 +168,7 @@ class MissionHistoryHeader extends StatelessWidget {
                           state.totalKm,
                         ),
                         label: 'Ditempuh',
-                        accent: AppColors.successGreen,
+                        accent: AppColors.cardWhite,
                       ),
                     ],
                   ),
@@ -201,9 +201,9 @@ class _HeaderStat extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
         decoration: BoxDecoration(
-          color: AppColors.eventGlassFill,
+          color: AppColors.cardWhite.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.eventGlassBorder),
+          border: Border.all(color: AppColors.cardWhite.withValues(alpha: 0.3)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,7 +226,7 @@ class _HeaderStat extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
                 fontSize: 10.5,
-                color: AppColors.eventMutedOnDark,
+                color: AppColors.cardWhite.withValues(alpha: 0.85),
               ),
             ),
           ],
@@ -433,7 +433,7 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.eventNavyEnd : AppColors.cardWhite,
+      color: selected ? AppColors.brandBlue : AppColors.cardWhite,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -444,7 +444,7 @@ class _FilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? AppColors.eventNavyEnd : AppColors.slateBorder,
+              color: selected ? AppColors.brandBlue : AppColors.slateBorder,
             ),
           ),
           child: Row(
@@ -467,7 +467,7 @@ class _FilterChip extends StatelessWidget {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: selected
-                      ? AppColors.infoCyan
+                      ? AppColors.cardWhite.withValues(alpha: 0.8)
                       : AppColors.slateTextLight,
                 ),
               ),

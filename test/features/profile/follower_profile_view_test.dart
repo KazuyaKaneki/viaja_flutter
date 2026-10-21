@@ -5,7 +5,7 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_prof
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
-import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_travel_odometer.dart';
 
 void main() {
   void useTallView(WidgetTester tester) {
@@ -37,11 +37,11 @@ void main() {
 
     expect(find.byType(FeedOtherUserProfileView), findsOneWidget);
     expect(find.text('Profil Penjelajah'), findsOneWidget);
-    expect(find.byType(ProfileStatsCard), findsOneWidget);
-    expect(find.text('DESTINASI'), findsOneWidget);
-    expect(find.text('PENGIKUT'), findsOneWidget);
-    expect(find.text('JARAK'), findsOneWidget);
-    expect(find.text('FOTO'), findsOneWidget);
+    expect(find.byType(ProfileTravelOdometer), findsOneWidget);
+    expect(find.text('Destinasi'), findsOneWidget);
+    expect(find.text('Pengikut'), findsOneWidget);
+    expect(find.text('ODOMETER PERJALANAN'), findsOneWidget);
+    expect(find.text('Foto'), findsOneWidget);
     expect(find.text('NS'), findsOneWidget);
   });
 
@@ -88,7 +88,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(ProfileStatsCard), findsOneWidget);
-    expect(find.text('FOTO'), findsOneWidget);
+    expect(find.byType(ProfileTravelOdometer), findsOneWidget);
+    expect(find.text('Foto'), findsOneWidget);
   });
 }

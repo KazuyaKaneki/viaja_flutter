@@ -122,8 +122,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('🔥 Penjaga Api Streak'), findsOneWidget);
-      expect(find.text('🥾 Jarak Tempuh'), findsOneWidget);
+      expect(find.text('Penjaga Api Streak'), findsOneWidget);
+      expect(find.text('Jarak Tempuh'), findsOneWidget);
       expect(find.text('Api Kecil'), findsWidgets);
       expect(find.text('Lintas Pulau'), findsWidgets);
       expect(tester.takeException(), isNull);

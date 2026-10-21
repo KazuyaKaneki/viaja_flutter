@@ -65,9 +65,10 @@ class BadgeDetailSheet extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            _getCategoryEmoji(badge.category),
-                            style: const TextStyle(fontSize: 12),
+                          Icon(
+                            _getCategoryIcon(badge.category),
+                            size: 13,
+                            color: _getCategoryText(badge.category),
                           ),
                           const SizedBox(width: 4),
                           Flexible(
@@ -144,17 +145,32 @@ class BadgeDetailSheet extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Text(
-                      badge.isNew
-                          ? '✨ Baru Selesai!'
-                          : badge.isUnlocked
-                          ? '✔ Terbuka'
-                          : '🔒 Terkunci',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.cardWhite,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          badge.isNew
+                              ? Icons.auto_awesome_rounded
+                              : badge.isUnlocked
+                              ? Icons.check_circle_rounded
+                              : Icons.lock_rounded,
+                          size: 12,
+                          color: AppColors.cardWhite,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          badge.isNew
+                              ? 'Baru Selesai!'
+                              : badge.isUnlocked
+                              ? 'Terbuka'
+                              : 'Terkunci',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -221,17 +237,30 @@ class BadgeDetailSheet extends StatelessWidget {
                         : AppColors.slateBorder,
                   ),
                 ),
-                child: Text(
-                  badge.isUnlocked
-                      ? '⚡ +${badge.xpReward} XP Diklaim'
-                      : '⚡ +${badge.xpReward} XP Tersedia',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: badge.isUnlocked
-                        ? AppColors.rewardAmberText
-                        : AppColors.slateTextMuted,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.bolt_rounded,
+                      size: 15,
+                      color: badge.isUnlocked
+                          ? AppColors.rewardAmberText
+                          : AppColors.slateTextMuted,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      badge.isUnlocked
+                          ? '+${badge.xpReward} XP Diklaim'
+                          : '+${badge.xpReward} XP Tersedia',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: badge.isUnlocked
+                            ? AppColors.rewardAmberText
+                            : AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 20),
@@ -239,7 +268,8 @@ class BadgeDetailSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildStatBox(
-                      title: 'Tingkat Kesulitan 🔥',
+                      title: 'Tingkat Kesulitan',
+                      icon: Icons.local_fire_department_rounded,
                       value: _getDifficultyLabel(badge.difficulty),
                       subtitleWidget: Row(
                         children: [
@@ -261,7 +291,8 @@ class BadgeDetailSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildStatBox(
-                      title: 'Tanggal Selesai 📅',
+                      title: 'Tanggal Selesai',
+                      icon: Icons.event_rounded,
                       value: badge.completionDate == '-'
                           ? 'Belum Selesai'
                           : badge.completionDate,
@@ -284,6 +315,7 @@ class BadgeDetailSheet extends StatelessWidget {
                   Expanded(
                     child: _buildStatBox(
                       title: 'Penakluk Lencana',
+                      icon: Icons.groups_rounded,
                       value: '${badge.collectorsCount} Penjelajah',
                       badgeText: '${badge.collectorsRatio}%',
                       subtitleWidget: Row(
@@ -305,7 +337,8 @@ class BadgeDetailSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildStatBox(
-                      title: 'Validasi Sistem ✔',
+                      title: 'Validasi Sistem',
+                      icon: Icons.verified_rounded,
                       value: badge.isUnlocked
                           ? 'Terverifikasi'
                           : 'Menunggu Validasi',
@@ -340,9 +373,15 @@ class BadgeDetailSheet extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
+                        const Icon(
+                          Icons.checklist_rounded,
+                          size: 16,
+                          color: AppColors.brandBlue,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
                           child: Text(
-                            '🎯 Syarat Perolehan Lencana',
+                            'Syarat Perolehan Lencana',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
@@ -484,6 +523,7 @@ class BadgeDetailSheet extends StatelessWidget {
 
   Widget _buildStatBox({
     required String title,
+    required IconData icon,
     required String value,
     Color? valueColor,
     String? badgeText,
@@ -502,7 +542,9 @@ class BadgeDetailSheet extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
+              Icon(icon, size: 13, color: AppColors.slateTextLight),
+              const SizedBox(width: 4),
+              Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
@@ -625,29 +667,33 @@ class BadgeDetailSheet extends StatelessWidget {
         return 'Penjaga Api Streak';
       case BadgeCategory.distance:
         return 'Jarak Tempuh';
+      case BadgeCategory.mission:
+        return 'Lencana Misi';
       case BadgeCategory.all:
         return 'Koleksi Lencana';
     }
   }
 
-  String _getCategoryEmoji(BadgeCategory cat) {
+  IconData _getCategoryIcon(BadgeCategory cat) {
     switch (cat) {
       case BadgeCategory.rareAndEvent:
-        return '⭐';
+        return Icons.star_rounded;
       case BadgeCategory.unesco:
-        return '🌐';
+        return Icons.public_rounded;
       case BadgeCategory.volcanic:
-        return '🌋';
+        return Icons.volcano_rounded;
       case BadgeCategory.marine:
-        return '🌊';
+        return Icons.waves_rounded;
       case BadgeCategory.regional:
-        return '🧭';
+        return Icons.explore_rounded;
       case BadgeCategory.streak:
-        return '🔥';
+        return Icons.local_fire_department_rounded;
       case BadgeCategory.distance:
-        return '🥾';
+        return Icons.hiking_rounded;
+      case BadgeCategory.mission:
+        return Icons.flag_rounded;
       case BadgeCategory.all:
-        return '🏆';
+        return Icons.emoji_events_rounded;
     }
   }
 
@@ -667,6 +713,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.streakPeach;
       case BadgeCategory.distance:
         return AppColors.successGreenPastel;
+      case BadgeCategory.mission:
+        return AppColors.brandBluePastel;
       case BadgeCategory.all:
         return AppColors.brandBluePastel;
     }
@@ -688,6 +736,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.streakPeach;
       case BadgeCategory.distance:
         return AppColors.successGreenPastel;
+      case BadgeCategory.mission:
+        return AppColors.brandBluePastel;
       case BadgeCategory.all:
         return AppColors.brandBluePastel;
     }
@@ -709,6 +759,8 @@ class BadgeDetailSheet extends StatelessWidget {
         return AppColors.streakPeachText;
       case BadgeCategory.distance:
         return AppColors.successGreenText;
+      case BadgeCategory.mission:
+        return AppColors.brandBlueDark;
       case BadgeCategory.all:
         return AppColors.brandBlueDark;
     }

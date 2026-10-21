@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 import 'package:viaja_app/features/mission_history/presentation/view_models/mission_history_view_model.dart';
 import 'package:viaja_app/features/mission_history/presentation/widgets/mission_history_detail_sheet.dart';
@@ -32,6 +34,12 @@ class MissionHistoryView extends ConsumerWidget {
             .focus(mission.destinationId);
         ref.read(homeViewModelProvider.notifier).setNavIndex(1);
         Navigator.of(context).popUntil((route) => route.isFirst);
+      },
+      onOpenBadge: () {
+        final badge = ref
+            .read(profileViewModelProvider)
+            .badgeById(mission.badge.id);
+        if (badge != null) BadgeDetailSheet.show(context, badge);
       },
     );
   }
