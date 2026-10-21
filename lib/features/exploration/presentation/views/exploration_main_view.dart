@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
-import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
@@ -134,12 +132,6 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final focusNotifier = ref.read(
       explorationFocusDestinationProvider.notifier,
     );
-    final missionDestinationId = missionDestinationIdFromFocus(destinationId);
-    if (missionDestinationId != null) {
-      _focusMissionPin(missionDestinationId);
-      focusNotifier.clear();
-      return;
-    }
     final eventLocationId = eventLocationIdFromFocus(destinationId);
     if (eventLocationId != null) {
       _focusEventStop(eventLocationId);
@@ -147,7 +139,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       return;
     }
     final repository = ref.read(explorationRepositoryProvider);
-    final destination = repository.getDestinationById(destinationId);
+    final destination =
+        repository.getDestinationById(destinationId) ??
+        ref
+            .read(explorationMissionPinDestinationsProvider)
+            .where((d) => d.id == destinationId)
+            .firstOrNull;
     if (destination == null) {
       focusNotifier.clear();
       return;
@@ -178,7 +175,42 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       headerHeight: headerHeight,
       openDetailSheet: true,
     );
+    if (current.viewMode != ExplorationViewMode.map) {
+      _centerWhenMapReady(
+        destination: resolved,
+        screenHeight: screenHeight,
+        headerHeight: headerHeight,
+      );
+    }
     focusNotifier.clear();
+  }
+
+  void _centerWhenMapReady({
+    required ExplorationDestination destination,
+    required double screenHeight,
+    required double headerHeight,
+    int attemptsLeft = 20,
+  }) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || attemptsLeft <= 0) return;
+      try {
+        _mapController.camera;
+      } catch (_) {
+        _centerWhenMapReady(
+          destination: destination,
+          screenHeight: screenHeight,
+          headerHeight: headerHeight,
+          attemptsLeft: attemptsLeft - 1,
+        );
+        WidgetsBinding.instance.scheduleFrame();
+        return;
+      }
+      _centerPinInVisibleMapArea(
+        destination: destination,
+        screenHeight: screenHeight,
+        headerHeight: headerHeight,
+      );
+    });
   }
 
   void _focusEventStop(String locationId) {
@@ -201,43 +233,6 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
         _mapController.move(ExplorationEventPins.pointOf(stop), 15.5);
       } catch (_) {}
     });
-  }
-
-  void _focusMissionPin(String destinationId) {
-    final destination = ref
-        .read(explorationMissionPinDestinationsProvider)
-        .where((d) => d.id == destinationId)
-        .firstOrNull;
-    if (destination == null) return;
-    final viewModel = ref.read(explorationViewModelProvider.notifier);
-    final current = ref.read(explorationViewModelProvider);
-    if (current.viewMode != ExplorationViewMode.map) {
-      viewModel.setViewMode(ExplorationViewMode.map);
-    }
-    if (current.isListSheetOpen) viewModel.setListSheetOpen(false);
-    viewModel.clearSelectedDestination();
-    ref.read(explorationSelectedEventPinProvider.notifier).clear();
-    ref
-        .read(explorationSelectedMissionPinProvider.notifier)
-        .select(destinationId);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      try {
-        _mapController.move(ExplorationMissionPins.pointOf(destination), 13);
-      } catch (_) {}
-    });
-  }
-
-  Widget _buildMissionPinCard(CatalogDestination destination) {
-    return ExplorationMissionPinCard(
-      destination: destination,
-      onClose: ref.read(explorationSelectedMissionPinProvider.notifier).clear,
-      onOpenDetail: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => DestinationDetailView(destinationId: destination.id),
-        ),
-      ),
-    );
   }
 
   Widget _buildEventPinCard(EventStopProximity stop) {
@@ -313,10 +308,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       );
       _mapController.move(targetCenter, currentZoom);
     } catch (_) {
-      _mapController.move(
-        LatLng(destination.latitude, destination.longitude),
-        ExplorationMapView.initialMapZoom,
-      );
+      try {
+        _mapController.move(
+          LatLng(destination.latitude, destination.longitude),
+          ExplorationMapView.initialMapZoom,
+        );
+      } catch (_) {}
     }
   }
 
@@ -387,13 +384,6 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       ref.watch(explorationMapStyleProvider),
     );
 
-    final selectedMissionId = ref.watch(explorationSelectedMissionPinProvider);
-    final selectedMissionPin = selectedMissionId == null
-        ? null
-        : ref
-              .watch(explorationMissionPinDestinationsProvider)
-              .where((d) => d.id == selectedMissionId)
-              .firstOrNull;
     final selectedEventId = ref.watch(explorationSelectedEventPinProvider);
     final selectedEventStop = selectedEventId == null
         ? null
@@ -691,13 +681,6 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           ),
                         ),
                       ),
-                    ),
-                  ] else if (selectedMissionPin != null) ...[
-                    Positioned(
-                      bottom: 104,
-                      left: 16,
-                      right: 16,
-                      child: _buildMissionPinCard(selectedMissionPin),
                     ),
                   ] else if (selectedEventStop != null) ...[
                     Positioned(

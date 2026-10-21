@@ -4,6 +4,37 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 11:30:00
+
+## Current Task
+Destinasi bermisi di luar Magelang memakai tampilan detail standar
+
+## Completed
+- Kartu pin misi buatan sebelumnya (ExplorationMissionPinCard, pin medali, prefix fokus 'mission:') dihapus. Ranu Kumbolo, Kawah Ijen, dan Lawang Sewu kini diubah menjadi ExplorationDestination (data katalog + detail pencarian) dan tampil dengan pin kategori, popup, serta ExplorationDetailSheet yang sama seperti Candi Borobudur (kartu misi + lencana, Rute, Mulai Misi, Lihat detail selengkapnya).
+- "Mulai Eksplorasi" di detail destinasi memfokuskan destinasi tersebut seperti destinasi lain; pemusatan peta menunggu peta siap saat beralih dari mode daftar.
+- Pilihan destinasi di luar data peta tidak hilang saat tab/filter berubah.
+- Verifikasi: flutter analyze 0 issues; flutter test 665/665; dicek visual di build web.
+
+## In Progress
+None.
+
+## Remaining
+- Chip "Jalan kaki ±... mnt" pada sheet menampilkan menit jalan kaki walau jaraknya ratusan km (perilaku sheet yang sudah ada).
+
+## Decisions
+- Tidak membuat desain baru; memakai komponen Eksplorasi yang sudah ada.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 10:00:00
 
 ## Current Task

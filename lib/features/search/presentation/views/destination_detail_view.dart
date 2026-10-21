@@ -11,8 +11,6 @@ import 'package:viaja_app/features/exploration/presentation/widgets/mission_badg
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
-import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
@@ -108,20 +106,9 @@ class DestinationDetailView extends ConsumerWidget {
             height: 48,
             child: ElevatedButton.icon(
               onPressed: () {
-                final onMap =
-                    ref
-                        .read(explorationRepositoryProvider)
-                        .getDestinationById(destination.id) !=
-                    null;
-                final hasMission =
-                    DestinationCatalog.byId(destination.id)?.mission != null;
                 ref
                     .read(explorationFocusDestinationProvider.notifier)
-                    .focus(
-                      !onMap && hasMission
-                          ? missionFocusId(destination.id)
-                          : destination.id,
-                    );
+                    .focus(destination.id);
                 ref.read(homeViewModelProvider.notifier).setNavIndex(1);
                 Navigator.of(context).popUntil((route) => route.isFirst);
               },

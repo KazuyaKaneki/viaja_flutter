@@ -112,7 +112,6 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
           viewModel.clearSelectedDestination();
         }
         if (state.isListSheetOpen) viewModel.setListSheetOpen(false);
-        ref.read(explorationSelectedMissionPinProvider.notifier).clear();
         ref
             .read(explorationSelectedEventPinProvider.notifier)
             .select(stop.location.id);
@@ -123,23 +122,12 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
       },
     );
 
-    final selectedMissionId = ref.watch(explorationSelectedMissionPinProvider);
     final missionMarkers = ExplorationMissionPins.markers(
       destinations: ref.watch(explorationMissionPinDestinationsProvider),
-      selectedId: selectedMissionId,
+      selectedId: selected?.id,
       onTap: (destination) {
-        if (state.selectedDestination != null || state.isCompactSheetOpen) {
-          viewModel.clearSelectedDestination();
-        }
-        if (state.isListSheetOpen) viewModel.setListSheetOpen(false);
         ref.read(explorationSelectedEventPinProvider.notifier).clear();
-        ref
-            .read(explorationSelectedMissionPinProvider.notifier)
-            .select(destination.id);
-        _mapController.move(
-          ExplorationMissionPins.pointOf(destination),
-          _mapController.camera.zoom < 13 ? 13 : _mapController.camera.zoom,
-        );
+        _handlePinTap(viewModel, destination);
       },
     );
 
@@ -266,12 +254,6 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
               initialZoom: ExplorationMapView.initialMapZoom,
               maxZoom: 18.0,
               onTap: (tapPosition, point) {
-                if (selectedMissionId != null) {
-                  ref
-                      .read(explorationSelectedMissionPinProvider.notifier)
-                      .clear();
-                  return;
-                }
                 if (selectedEventId != null) {
                   ref
                       .read(explorationSelectedEventPinProvider.notifier)

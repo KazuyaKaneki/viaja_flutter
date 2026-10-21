@@ -292,7 +292,12 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
         : state.selectedDestination;
     final ExplorationDestination? matchedSelected = currentSelected == null
         ? null
-        : newDestinations.where((d) => d.id == currentSelected.id).firstOrNull;
+        : newDestinations
+                  .where((d) => d.id == currentSelected.id)
+                  .firstOrNull ??
+              (repository.getDestinationById(currentSelected.id) == null
+                  ? currentSelected
+                  : null);
 
     state = state.copyWith(
       destinations: newDestinations,

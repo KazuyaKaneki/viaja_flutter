@@ -6,6 +6,11 @@ import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -136,8 +141,12 @@ void main() {
         DestinationCatalog.kawahIjenId,
         DestinationCatalog.lawangSewuId,
       });
-      expect(missionDestinationIdFromFocus(missionFocusId('ijen')), 'ijen');
-      expect(missionDestinationIdFromFocus('ijen'), isNull);
+      final ranu = createContainer()
+          .read(explorationMissionPinDestinationsProvider)
+          .firstWhere((d) => d.id == DestinationCatalog.ranuKumboloId);
+      expect(ranu.mission?.title, 'Matahari Terbit Tanjakan Cinta');
+      expect(ranu.category, ExplorationCategory.gunungAlam);
+      expect(ranu.distanceMeters, greaterThan(100000));
     });
 
     testWidgets('destination detail mission card shows its badge', (
@@ -159,58 +168,69 @@ void main() {
       expect(find.text('Ranu Kumbolo · Fajar Tanjakan'), findsOneWidget);
     });
 
-    testWidgets('Mulai Eksplorasi focuses the mission pin on the map', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      useViewport(tester, const Size(390, 844));
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
+    testWidgets(
+      'Mulai Eksplorasi opens the standard detail sheet for a mission destination',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        useViewport(tester, const Size(390, 844));
+        final container = ProviderContainer(
+          overrides: [
+            tileLayerBuilderProvider.overrideWithValue(
+              (context) => const SizedBox.shrink(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: MainNavigationScaffold()),
           ),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const MaterialApp(home: MainNavigationScaffold()),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const DestinationDetailView(
-            destinationId: DestinationCatalog.ranuKumboloId,
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const DestinationDetailView(
+              destinationId: DestinationCatalog.ranuKumboloId,
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mulai Eksplorasi'));
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mulai Eksplorasi'));
+        await tester.pumpAndSettle();
 
-      expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
-      expect(
-        container.read(explorationSelectedMissionPinProvider),
-        DestinationCatalog.ranuKumboloId,
-      );
-      expect(
-        find.byKey(const ValueKey('exploration-mission-pin-card')),
-        findsOneWidget,
-      );
-      expect(find.text('Matahari Terbit Tanjakan Cinta'), findsOneWidget);
+        expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
+        final selected = container.read(explorationViewModelProvider);
+        expect(
+          selected.selectedDestination?.id,
+          DestinationCatalog.ranuKumboloId,
+        );
+        expect(selected.isCompactSheetOpen, isTrue);
+        expect(find.byType(ExplorationDetailSheet), findsOneWidget);
+        expect(find.byType(ExplorationMissionCard), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('mission-card-badge-compact')),
+          findsOneWidget,
+        );
+        expect(find.text('Matahari Terbit Tanjakan Cinta'), findsOneWidget);
+        expect(
+          find.byKey(
+            const ValueKey('mission-pin-${DestinationCatalog.ranuKumboloId}'),
+          ),
+          findsOneWidget,
+        );
 
-      await tester.tap(
-        find.byKey(const ValueKey('exploration-mission-pin-close')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('exploration-mission-pin-card')),
-        findsNothing,
-      );
-    });
+        container
+            .read(explorationViewModelProvider.notifier)
+            .setTab(ExplorationTab.popular);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(explorationViewModelProvider).selectedDestination?.id,
+          DestinationCatalog.ranuKumboloId,
+        );
+      },
+    );
   });
 }
