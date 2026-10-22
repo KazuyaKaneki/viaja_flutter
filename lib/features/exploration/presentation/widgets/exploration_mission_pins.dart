@@ -18,6 +18,7 @@ final explorationMissionPinDestinationsProvider =
     Provider<List<ExplorationDestination>>((ref) {
       final repository = ref.watch(explorationRepositoryProvider);
       final details = ref.watch(searchRepositoryProvider);
+      final user = ref.watch(explorationUserLocationProvider);
       return List.unmodifiable([
         for (final catalog in DestinationCatalog.all)
           if (catalog.mission != null &&
@@ -25,6 +26,7 @@ final explorationMissionPinDestinationsProvider =
             ExplorationMissionPins.toExploration(
               catalog,
               details.findDestination(catalog.id),
+              userLocation: user,
             ),
       ]);
     });
@@ -54,8 +56,12 @@ class ExplorationMissionPins {
 
   static ExplorationDestination toExploration(
     CatalogDestination catalog,
-    Destination? detail,
-  ) {
+    Destination? detail, {
+    LatLng userLocation = const LatLng(
+      ExplorationRepositoryImpl.defaultUserLatitude,
+      ExplorationRepositoryImpl.defaultUserLongitude,
+    ),
+  }) {
     final mission = catalog.mission!;
     return ExplorationDestination(
       id: catalog.id,
@@ -80,8 +86,8 @@ class ExplorationMissionPins {
       hashtags: [for (final tag in detail?.tags ?? const <String>[]) '#$tag'],
       assetPath: catalog.imagePath,
       distanceMeters: HaversineDistanceCalculator.calculateDistanceMeters(
-        ExplorationRepositoryImpl.defaultUserLatitude,
-        ExplorationRepositoryImpl.defaultUserLongitude,
+        userLocation.latitude,
+        userLocation.longitude,
         catalog.latitude,
         catalog.longitude,
       ),

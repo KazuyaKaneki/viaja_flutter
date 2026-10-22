@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_gps_status_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,7 +113,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('GPS aktif · akurasi 5 m'), findsOneWidget);
+      // No GPS in tests: the chip says the position is still estimated.
+      expect(
+        find.text(ExplorationGpsStatusChip.estimatedLabel),
+        findsOneWidget,
+      );
       expect(find.text('Di lokasi · akurasi 5 m'), findsNothing);
 
       container

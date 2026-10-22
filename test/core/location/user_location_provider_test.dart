@@ -236,6 +236,18 @@ void main() {
       expect(container.read(homeViewModelProvider).isGpsEnabled, isFalse);
     });
 
+    test('Home built after a refusal starts in the warning state', () async {
+      final service = FakeLocationService(access: LocationAccess.denied);
+      final container = _container(service);
+
+      container.read(userLocationProvider);
+      await _settle();
+      final home = container.read(homeViewModelProvider);
+
+      expect(home.variation, HomeVariation.missingPermission);
+      expect(home.isGpsEnabled, isFalse);
+    });
+
     test('unsupported platforms keep the current GPS flag', () async {
       final service = FakeLocationService(access: LocationAccess.unsupported);
       final container = _container(service);

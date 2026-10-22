@@ -3,8 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 
 class ExplorationRoadNode {
   final String id;
@@ -273,29 +277,77 @@ class ExplorationRoadGraph {
     _addEdge('rhema-approach', 'bukit-rhema');
   }
 
+  static const String userStartId = 'user-start';
+  static const String userStartStreet = 'Jl. Medang Kamulan';
+  static const String userPositionLabel = 'Lokasimu';
+  static const double localGraphRadiusMeters = 300;
+  static const Duration osrmTimeout = Duration(seconds: 5);
+
+  /// Default origin: the demo start node next to Borobudur.
+  static const LatLng demoOrigin = LatLng(-7.609500, 110.206500);
+
+  /// True when [origin] is close enough to the demo start node to reuse the
+  /// hand-made road graph around Borobudur.
+  bool isNearLocalGraph(LatLng origin) {
+    final start = _nodes[userStartId];
+    if (start == null) return false;
+    return HaversineDistanceCalculator.calculateDistanceMeters(
+          origin.latitude,
+          origin.longitude,
+          start.latitude,
+          start.longitude,
+        ) <=
+        localGraphRadiusMeters;
+  }
+
+  /// Offline path: the local graph near Borobudur, otherwise a straight line
+  /// from [origin] to the destination.
+  List<ExplorationRoadNode> localPath(
+    ExplorationDestination destination, {
+    LatLng origin = demoOrigin,
+  }) {
+    if (isNearLocalGraph(origin)) {
+      final path = findPathBfs(userStartId, destination.id);
+      if (path.isNotEmpty) return path;
+    }
+    return [
+      ExplorationRoadNode(
+        id: userStartId,
+        latitude: origin.latitude,
+        longitude: origin.longitude,
+        streetName: isNearLocalGraph(origin)
+            ? userStartStreet
+            : userPositionLabel,
+      ),
+      ExplorationRoadNode(
+        id: destination.id,
+        latitude: destination.latitude,
+        longitude: destination.longitude,
+        streetName: destination.name,
+      ),
+    ];
+  }
+
   Future<List<ExplorationRoadNode>> fetchOsrmOrBfsPath(
-    ExplorationDestination destination,
-  ) async {
-    final localBfs = findPathBfs('user-start', destination.id);
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
-      return localBfs;
+    ExplorationDestination destination, {
+    LatLng origin = demoOrigin,
+    http.Client? client,
+  }) async {
+    final fallback = localPath(destination, origin: origin);
+    if (client == null &&
+        !kIsWeb &&
+        Platform.environment.containsKey('FLUTTER_TEST')) {
+      return fallback;
     }
 
+    final httpClient = client ?? http.Client();
     try {
-      final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 3);
       final uri = Uri.parse(
-        'https://router.project-osrm.org/route/v1/foot/110.206500,-7.609500;${destination.longitude},${destination.latitude}?overview=full&geometries=geojson&steps=true',
+        'https://router.project-osrm.org/route/v1/foot/${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}?overview=full&geometries=geojson&steps=true',
       );
-      final request = await client
-          .getUrl(uri)
-          .timeout(const Duration(seconds: 3));
-      final response = await request.close().timeout(
-        const Duration(seconds: 3),
-      );
+      final response = await httpClient.get(uri).timeout(osrmTimeout);
       if (response.statusCode == 200) {
-        final body = await response.transform(utf8.decoder).join();
-        final json = jsonDecode(body) as Map<String, dynamic>;
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
         final routes = json['routes'] as List<dynamic>?;
         if (routes != null && routes.isNotEmpty) {
           final firstRoute = routes[0] as Map<String, dynamic>;
@@ -312,25 +364,27 @@ class ExplorationRoadGraph {
               osrmNodes.add(
                 ExplorationRoadNode(
                   id: isFirst
-                      ? 'user-start'
+                      ? userStartId
                       : (isLast ? destination.id : 'osrm-node-$i'),
                   latitude: lat,
                   longitude: lon,
                   streetName: isFirst
-                      ? 'Jl. Medang Kamulan'
+                      ? fallback.first.streetName
                       : (isLast ? destination.name : 'Koridor Rute'),
                 ),
               );
             }
-            client.close();
             return osrmNodes;
           }
         }
       }
-      client.close();
-    } catch (_) {}
+    } catch (_) {
+      // Offline or OSRM unavailable: use the local path below.
+    } finally {
+      if (client == null) httpClient.close();
+    }
 
-    return localBfs;
+    return fallback;
   }
 
   List<ExplorationRoadNode> findPathBfs(

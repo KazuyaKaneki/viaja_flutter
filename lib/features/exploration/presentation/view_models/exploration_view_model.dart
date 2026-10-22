@@ -1,9 +1,9 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -35,11 +35,20 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       state = state.copyWith(isGpsEnabled: next);
     });
 
+    // Listen to the sources of explorationUserLocationProvider (not the
+    // derived provider itself) so updates never land during a widget build.
     ref.listen<bool>(
-      homeArrivalViewModelProvider.select(_isAtBorobudurArrival),
-      (previous, next) {
-        _refresh();
-      },
+      homeArrivalViewModelProvider.select(
+        (a) =>
+            a.isAtDestination &&
+            a.destinationId == DestinationCatalog.candiBorobudurId,
+      ),
+      (previous, next) => _refresh(),
+    );
+
+    ref.listen<LatLng>(
+      userLocationProvider.select((s) => s.effectiveFix.latLng),
+      (previous, next) => _refresh(),
     );
 
     ref.listen<Map<String, String>>(checkedInDestinationsProvider, (
@@ -64,13 +73,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     const initialTab = ExplorationTab.nearest;
     const initialSortBy = ExplorationSortBy.distance;
 
-    final isAtLocation = _isAtBorobudur();
-    final userLat = isAtLocation
-        ? ExplorationRepositoryImpl.atLocationUserLatitude
-        : ExplorationRepositoryImpl.defaultUserLatitude;
-    final userLon = isAtLocation
-        ? ExplorationRepositoryImpl.atLocationUserLongitude
-        : ExplorationRepositoryImpl.defaultUserLongitude;
+    final user = ref.read(explorationUserLocationProvider);
     final checkedInMap = ref.read(checkedInDestinationsProvider);
 
     final destinations = repository.queryDestinations(
@@ -81,8 +84,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       favoriteIds: favorites,
       subFilters: const {},
       checkedInIds: checkedInMap.keys.toSet(),
-      userLatitude: userLat,
-      userLongitude: userLon,
+      userLatitude: user.latitude,
+      userLongitude: user.longitude,
       currentTime: clock(),
     );
 
@@ -101,13 +104,6 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       isListSheetOpen: false,
     );
   }
-
-  static bool _isAtBorobudurArrival(HomeArrival arrival) =>
-      arrival.isAtDestination &&
-      arrival.destinationId == DestinationCatalog.candiBorobudurId;
-
-  bool _isAtBorobudur() =>
-      _isAtBorobudurArrival(ref.read(homeArrivalViewModelProvider));
 
   void setListSheetOpen(bool isOpen) {
     state = state.copyWith(isListSheetOpen: isOpen);
@@ -221,19 +217,13 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
   void selectBorobudurRecommendation() {
     final repo = ref.read(explorationRepositoryProvider);
     final clock = ref.read(currentTimeProvider);
-    final isAtLocation = _isAtBorobudur();
-    final userLat = isAtLocation
-        ? ExplorationRepositoryImpl.atLocationUserLatitude
-        : ExplorationRepositoryImpl.defaultUserLatitude;
-    final userLon = isAtLocation
-        ? ExplorationRepositoryImpl.atLocationUserLongitude
-        : ExplorationRepositoryImpl.defaultUserLongitude;
+    final user = ref.read(explorationUserLocationProvider);
     final checkedInMap = ref.read(checkedInDestinationsProvider);
     final borobudur = repo.getDestinationById(
       'candi-borobudur',
       currentTime: clock(),
-      userLatitude: userLat,
-      userLongitude: userLon,
+      userLatitude: user.latitude,
+      userLongitude: user.longitude,
       checkedInIds: checkedInMap.keys.toSet(),
     );
     if (borobudur != null) {
@@ -275,13 +265,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final clock = ref.read(currentTimeProvider);
     final homeState = ref.read(homeViewModelProvider);
     final isGpsEnabled = homeState.isGpsEnabled;
-    final isAtLocation = _isAtBorobudur();
-    final userLat = isAtLocation
-        ? ExplorationRepositoryImpl.atLocationUserLatitude
-        : ExplorationRepositoryImpl.defaultUserLatitude;
-    final userLon = isAtLocation
-        ? ExplorationRepositoryImpl.atLocationUserLongitude
-        : ExplorationRepositoryImpl.defaultUserLongitude;
+    final user = ref.read(explorationUserLocationProvider);
     final effectiveCheckedInIds =
         checkedInIds ?? ref.read(checkedInDestinationsProvider).keys.toSet();
 
@@ -293,8 +277,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       favoriteIds: effectiveFavorites,
       subFilters: effectiveSubFilters,
       checkedInIds: effectiveCheckedInIds,
-      userLatitude: userLat,
-      userLongitude: userLon,
+      userLatitude: user.latitude,
+      userLongitude: user.longitude,
       currentTime: clock(),
     );
 

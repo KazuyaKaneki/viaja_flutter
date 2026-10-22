@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -375,6 +376,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final state = ref.watch(explorationViewModelProvider);
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final isAtLocation = ref.watch(isAtLocationProvider);
+    final userLocation = ref.watch(userLocationProvider);
+    final isDemoPosition = userLocation.isDemo || isAtLocation;
     final selected = state.selectedDestination;
 
     final isDetailOpen = state.isCompactSheetOpen && selected != null;
@@ -519,6 +522,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             isGpsEnabled: state.isGpsEnabled,
                             isAtLocation: isAtLocation,
                             radiusKm: state.filters.maxRadiusKm,
+                            accuracyMeters: isDemoPosition
+                                ? UserLocationState.demoAccuracyMeters
+                                : userLocation.effectiveFix.accuracyMeters,
+                            isEstimatedPosition:
+                                !isDemoPosition &&
+                                !userLocation.effectiveFix.isLive,
                           ),
                         ),
                         const SizedBox(width: 8),

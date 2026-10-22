@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -41,6 +40,7 @@ class _ExplorationNavigationViewState
   double _expandedSnap = 0.48;
   List<double> _routeSheetSnapSizes = const [0.095, 0.48];
   late List<ExplorationRoadNode> _bfsPath;
+  late final LatLng _origin;
   int _currentPathIndex = 0;
 
   @override
@@ -50,33 +50,20 @@ class _ExplorationNavigationViewState
     _sheetController = DraggableScrollableController();
     final hasMission = widget.destination.mission != null;
     _hasArrivedInRoute = hasMission && ref.read(isAtLocationProvider);
-    _bfsPath = ExplorationRoadGraph.instance.findPathBfs(
-      'user-start',
-      widget.destination.id,
-    );
-    if (_bfsPath.isEmpty) {
-      _bfsPath = [
-        const ExplorationRoadNode(
-          id: 'user-start',
-          latitude: ExplorationRepositoryImpl.defaultUserLatitude,
-          longitude: ExplorationRepositoryImpl.defaultUserLongitude,
-          streetName: 'Jl. Medang Kamulan',
-        ),
-        ExplorationRoadNode(
-          id: widget.destination.id,
-          latitude: widget.destination.latitude,
-          longitude: widget.destination.longitude,
-          streetName: widget.destination.name,
-        ),
-      ];
-    }
+    _origin = ref.read(explorationUserLocationProvider);
+    _bfsPath = ref
+        .read(explorationRoadGraphProvider)
+        .localPath(widget.destination, origin: _origin);
     _currentPathIndex = _hasArrivedInRoute ? _bfsPath.length - 1 : 0;
     _loadOsrmPath();
   }
 
   Future<void> _loadOsrmPath() async {
     final graph = ref.read(explorationRoadGraphProvider);
-    final osrmPath = await graph.fetchOsrmOrBfsPath(widget.destination);
+    final osrmPath = await graph.fetchOsrmOrBfsPath(
+      widget.destination,
+      origin: _origin,
+    );
     if (mounted &&
         osrmPath.isNotEmpty &&
         !_hasArrivedInRoute &&

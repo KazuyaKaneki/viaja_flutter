@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
@@ -48,6 +49,7 @@ class ExplorationMapView extends ConsumerStatefulWidget {
 
 class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
   late final MapController _mapController;
+  bool _userMovedMap = false;
 
   @override
   void initState() {
@@ -97,6 +99,16 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
     final state = ref.watch(explorationViewModelProvider);
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
+
+    // Follow the first live GPS fix once, unless the user already panned.
+    ref.listen<bool>(
+      userLocationProvider.select((s) => s.fix?.isLive ?? false),
+      (previous, next) {
+        if (next && previous != true && !_userMovedMap) {
+          _centerOnUser(ref.read(explorationUserLocationProvider));
+        }
+      },
+    );
 
     final selected = state.selectedDestination;
     final destinations = state.destinations;
@@ -250,9 +262,12 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             mapController: _mapController,
             options: MapOptions(
               backgroundColor: AppColors.pageBackground,
-              initialCenter: simulatedUserLocation,
+              initialCenter: ref.read(explorationUserLocationProvider),
               initialZoom: ExplorationMapView.initialMapZoom,
               maxZoom: 18.0,
+              onPositionChanged: (camera, hasGesture) {
+                if (hasGesture) _userMovedMap = true;
+              },
               onTap: (tapPosition, point) {
                 if (selectedEventId != null) {
                   ref

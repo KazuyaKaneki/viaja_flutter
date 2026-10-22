@@ -38,6 +38,13 @@ class HomeViewModel extends Notifier<HomeState> {
       userLocationProvider.select((s) => s.access),
       (previous, next) => _syncWithLocationAccess(next),
     );
+    // Access may already be refused (onboarding asks before Home exists).
+    if (ref.read(userLocationProvider).isBlocked) {
+      return const HomeState(
+        variation: HomeVariation.missingPermission,
+        isGpsEnabled: false,
+      );
+    }
     return const HomeState();
   }
 

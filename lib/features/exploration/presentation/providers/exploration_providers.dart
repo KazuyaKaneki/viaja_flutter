@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -128,17 +129,17 @@ final isDestinationCheckedInProvider = Provider.family<bool, String>((ref, id) {
   return checkedIn.containsKey(id);
 });
 
+/// Position used by Exploration: the debug demo position, then the demo
+/// arrival at Borobudur, then GPS / last known / simulated default.
 final explorationUserLocationProvider = Provider<LatLng>((ref) {
-  final isAtLocation = ref.watch(isAtLocationProvider);
-  return isAtLocation
-      ? const LatLng(
-          ExplorationRepositoryImpl.atLocationUserLatitude,
-          ExplorationRepositoryImpl.atLocationUserLongitude,
-        )
-      : const LatLng(
-          ExplorationRepositoryImpl.defaultUserLatitude,
-          ExplorationRepositoryImpl.defaultUserLongitude,
-        );
+  final location = ref.watch(userLocationProvider);
+  if (!location.isDemo && ref.watch(isAtLocationProvider)) {
+    return const LatLng(
+      ExplorationRepositoryImpl.atLocationUserLatitude,
+      ExplorationRepositoryImpl.atLocationUserLongitude,
+    );
+  }
+  return location.effectiveFix.latLng;
 });
 
 final explorationRoadGraphProvider = Provider<ExplorationRoadGraph>((ref) {
