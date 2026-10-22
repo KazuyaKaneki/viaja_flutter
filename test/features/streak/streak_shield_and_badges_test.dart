@@ -225,9 +225,10 @@ void main() {
         // Opening it switches Exploration to its region, so it is listed
         // (and pinned) like any destination there.
         expect(
-          container.read(explorationViewModelProvider).destinations.map(
-            (d) => d.id,
-          ),
+          container
+              .read(explorationViewModelProvider)
+              .destinations
+              .map((d) => d.id),
           contains(DestinationCatalog.ranuKumboloId),
         );
 

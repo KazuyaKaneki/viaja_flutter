@@ -68,22 +68,25 @@ void main() {
       expect(state.formattedXpSummary, '200/4.500 XP');
     });
 
-    test('demo event key claim gives no local XP (XP comes from the server)', () {
-      final vm = container.read(eventViewModelProvider.notifier);
-      final xpNotifier = container.read(userProgressProvider.notifier);
-      xpNotifier.reset();
+    test(
+      'demo event key claim gives no local XP (XP comes from the server)',
+      () {
+        final vm = container.read(eventViewModelProvider.notifier);
+        final xpNotifier = container.read(userProgressProvider.notifier);
+        xpNotifier.reset();
 
-      expect(container.read(userProgressProvider).currentXp, 1200);
+        expect(container.read(userProgressProvider).currentXp, 1200);
 
-      final res1 = vm.simulateQrScan('kawah_ijen');
-      expect(res1.status, EventValidationStatus.success);
-      expect(res1.xpAwarded, 0);
-      expect(container.read(userProgressProvider).currentXp, 1200);
+        final res1 = vm.simulateQrScan('kawah_ijen');
+        expect(res1.status, EventValidationStatus.success);
+        expect(res1.xpAwarded, 0);
+        expect(container.read(userProgressProvider).currentXp, 1200);
 
-      final res2 = vm.simulateQrScan('kawah_ijen');
-      expect(res2.status, EventValidationStatus.alreadyClaimed);
-      expect(container.read(userProgressProvider).currentXp, 1200);
-    });
+        final res2 = vm.simulateQrScan('kawah_ijen');
+        expect(res2.status, EventValidationStatus.alreadyClaimed);
+        expect(container.read(userProgressProvider).currentXp, 1200);
+      },
+    );
 
     test('demo event bonus reports the role bonus without adding local XP', () {
       final vm = container.read(eventViewModelProvider.notifier);

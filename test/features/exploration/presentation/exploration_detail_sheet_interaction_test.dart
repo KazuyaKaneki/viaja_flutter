@@ -300,7 +300,7 @@ void main() {
     expect(semarang.first.distanceMeters, greaterThan(30000));
 
     container
-        .read(explorationSelectedRegionProvider.notifier)
+        .read(explorationPickedRegionProvider.notifier)
         .selectById('magelang');
     await tester.pumpAndSettle();
     expect(find.text('Magelang, Jawa Tengah'), findsOneWidget);

@@ -204,10 +204,7 @@ void main() {
 
       expect(find.byType(ExplorationWaypointVerificationView), findsNothing);
       expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
-      expect(
-        container.read(userProgressProvider).currentXp,
-        equals(prevXp),
-      );
+      expect(container.read(userProgressProvider).currentXp, equals(prevXp));
 
       await tester.tap(find.byKey(const ValueKey('next-waypoint-button')));
       await tester.pumpAndSettle();

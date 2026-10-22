@@ -35,14 +35,31 @@ ExplorationRegion? explorationRegionById(Ref ref, String id) => ref
     .where((region) => region.id == id)
     .firstOrNull;
 
-/// Region the user picked in the dropdown; null until they pick one.
+/// Region the user picked (dropdown, or a destination opened from
+/// elsewhere); null while the region follows GPS. All region actions live
+/// here so nothing reads the derived region's own state while it builds.
 class ExplorationPickedRegionNotifier extends Notifier<String?> {
   @override
   String? build() => null;
 
-  void pick(String id) => state = id;
+  /// Picks the region [id]; returns it, or null when no destination is in
+  /// such a region.
+  RegionItem? selectById(String id) {
+    final region = ref
+        .read(explorationRegionsProvider)
+        .where((r) => r.id == id)
+        .firstOrNull;
+    if (region != null) state = region.id;
+    return region;
+  }
 
-  void clear() => state = null;
+  /// Switches to the region of [destination] (e.g. opened from search).
+  void selectRegionOf(ExplorationDestination destination) {
+    selectById(ExplorationRegions.regionIdOf(destination));
+  }
+
+  /// Back to the automatic region (GPS or Magelang).
+  void reset() => state = null;
 }
 
 final explorationPickedRegionProvider =
@@ -51,56 +68,28 @@ final explorationPickedRegionProvider =
     );
 
 /// The shown region: the user's pick, else the region of the live GPS
-/// position, else Magelang. Derived, so it never lags behind the position.
-class ExplorationSelectedRegionNotifier extends Notifier<RegionItem> {
-  @override
-  RegionItem build() {
-    final regions = ref.watch(explorationRegionListProvider);
-    final picked = ref.watch(explorationPickedRegionProvider);
-    final live = ref.watch(
-      userLocationProvider.select(
-        (s) => s.fix != null && s.fix!.isLive ? s.fix!.latLng : null,
-      ),
-    );
-    final pickedRegion = regions.where((r) => r.id == picked).firstOrNull;
-    if (pickedRegion != null) return pickedRegion.toItem();
-    final gpsRegion = live == null
-        ? null
-        : ExplorationRegions.nearest(regions, live);
-    if (gpsRegion != null) return gpsRegion.toItem();
-    return regions
-            .where((r) => r.id == explorationCoveredRegionId)
-            .firstOrNull
-            ?.toItem() ??
-        explorationDefaultRegion;
-  }
-
-  void select(RegionItem region) =>
-      ref.read(explorationPickedRegionProvider.notifier).pick(region.id);
-
-  RegionItem? selectById(String id) {
-    final region = ref
-        .read(explorationRegionsProvider)
-        .where((r) => r.id == id)
-        .firstOrNull;
-    if (region != null) select(region);
-    return region;
-  }
-
-  /// Switches to the region of [destination] (e.g. opened from search).
-  void selectRegionOf(ExplorationDestination destination) {
-    final id = ExplorationRegions.regionIdOf(destination);
-    if (id != state.id) selectById(id);
-  }
-
-  /// Back to the automatic region (GPS or Magelang).
-  void reset() => ref.read(explorationPickedRegionProvider.notifier).clear();
-}
-
-final explorationSelectedRegionProvider =
-    NotifierProvider<ExplorationSelectedRegionNotifier, RegionItem>(
-      ExplorationSelectedRegionNotifier.new,
-    );
+/// position, else Magelang. A plain derived value, so it never lags behind
+/// the position and has no state to read before it is built.
+final explorationSelectedRegionProvider = Provider<RegionItem>((ref) {
+  final regions = ref.watch(explorationRegionListProvider);
+  final picked = ref.watch(explorationPickedRegionProvider);
+  final live = ref.watch(
+    userLocationProvider.select(
+      (s) => s.fix != null && s.fix!.isLive ? s.fix!.latLng : null,
+    ),
+  );
+  final pickedRegion = regions.where((r) => r.id == picked).firstOrNull;
+  if (pickedRegion != null) return pickedRegion.toItem();
+  final gpsRegion = live == null
+      ? null
+      : ExplorationRegions.nearest(regions, live);
+  if (gpsRegion != null) return gpsRegion.toItem();
+  return regions
+          .where((r) => r.id == explorationCoveredRegionId)
+          .firstOrNull
+          ?.toItem() ??
+      explorationDefaultRegion;
+});
 
 /// Every listed region has destinations; the default one too unless the
 /// catalog is empty.

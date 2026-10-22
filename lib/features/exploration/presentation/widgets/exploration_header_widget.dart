@@ -123,7 +123,7 @@ class _ExplorationHeaderWidgetState
             selectedLabel: selectedRegion.name,
             onSelected: (item) {
               final region = ref
-                  .read(explorationSelectedRegionProvider.notifier)
+                  .read(explorationPickedRegionProvider.notifier)
                   .selectById(item.id);
               if (region != null) widget.onRegionSelected?.call(region);
             },

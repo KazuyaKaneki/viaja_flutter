@@ -155,9 +155,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final resolved =
         current.destinations.where((d) => d.id == destinationId).firstOrNull ??
         destination;
-    ref
-        .read(explorationSelectedRegionProvider.notifier)
-        .selectRegionOf(resolved);
+    ref.read(explorationPickedRegionProvider.notifier).selectRegionOf(resolved);
     if (current.viewMode != ExplorationViewMode.map) {
       viewModel.setViewMode(ExplorationViewMode.map);
     }
@@ -574,9 +572,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           child: ExplorationRegionEmptyCard(
                             regionName: selectedRegion.shortName,
                             onBackToCoveredRegion: () => ref
-                                .read(
-                                  explorationSelectedRegionProvider.notifier,
-                                )
+                                .read(explorationPickedRegionProvider.notifier)
                                 .reset(),
                             onChangeRegion: _openRegionDropdown,
                           ),

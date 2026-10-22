@@ -540,7 +540,7 @@ void main() {
       // A region that has no destination cannot be picked.
       expect(
         container
-            .read(explorationSelectedRegionProvider.notifier)
+            .read(explorationPickedRegionProvider.notifier)
             .selectById('dieng'),
         isNull,
       );
