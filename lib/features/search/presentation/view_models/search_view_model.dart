@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/search/data/repositories/search_repository.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
@@ -42,7 +43,7 @@ class SearchState {
 }
 
 final searchRepositoryProvider = Provider<SearchRepository>(
-  (ref) => SearchRepository(),
+  (ref) => SearchRepository(overlay: ref.watch(destinationDirectoryProvider)),
 );
 
 class SearchViewModel extends Notifier<SearchState> {
@@ -50,7 +51,7 @@ class SearchViewModel extends Notifier<SearchState> {
 
   @override
   SearchState build() {
-    _repository = ref.read(searchRepositoryProvider);
+    _repository = ref.watch(searchRepositoryProvider);
     return SearchState(
       destinations: _repository.getDestinations(),
       reviews: _repository.getReviews(),

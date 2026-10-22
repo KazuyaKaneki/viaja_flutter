@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -32,6 +33,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
   Future<void> refresh() async {
     state = AccountSyncStatus.syncing;
     final repository = ref.read(accountRemoteRepositoryProvider);
+    ref.read(destinationDirectoryProvider.notifier).refresh();
     try {
       final (profile, progress) = await (
         repository.fetchProfile(),

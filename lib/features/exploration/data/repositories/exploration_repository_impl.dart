@@ -1,3 +1,5 @@
+import 'package:viaja_app/core/data/remote_destination.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -25,10 +27,67 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   @override
   final double userLongitude;
 
+  final DestinationOverlay overlay;
+
   const ExplorationRepositoryImpl({
     this.userLatitude = defaultUserLatitude,
     this.userLongitude = defaultUserLongitude,
+    this.overlay = const DestinationOverlay.empty(),
   });
+
+  List<ExplorationDestination> get _destinations {
+    if (overlay.isEmpty) return _rawDestinations;
+    final merged = _rawDestinations.map((destination) {
+      final remote = overlay.forCatalogId(destination.id);
+      if (remote == null) return destination;
+      return destination.copyWith(
+        latitude: remote.latitude,
+        longitude: remote.longitude,
+        xpReward: remote.xpReward,
+        serverId: remote.id,
+        checkInRadiusMeters: remote.checkInRadiusMeters,
+      );
+    }).toList();
+    return [...merged, ...overlay.extras.map(_fromRemote)];
+  }
+
+  static ExplorationCategory categoryForRemote(String categoryName) {
+    final name = categoryName.toLowerCase();
+    if (name.contains('kuliner')) return ExplorationCategory.kuliner;
+    if (name.contains('bahari') ||
+        name.contains('pulau') ||
+        name.contains('pantai') ||
+        name.contains('mangrove')) {
+      return ExplorationCategory.bahari;
+    }
+    if (name.contains('budaya') ||
+        name.contains('candi') ||
+        name.contains('sejarah') ||
+        name.contains('desa')) {
+      return ExplorationCategory.wisataBudaya;
+    }
+    return ExplorationCategory.gunungAlam;
+  }
+
+  static ExplorationDestination _fromRemote(RemoteDestination remote) {
+    return ExplorationDestination(
+      id: remote.catalogStyleId,
+      name: remote.name,
+      category: categoryForRemote(remote.categoryName),
+      latitude: remote.latitude!,
+      longitude: remote.longitude!,
+      rating: 0,
+      reviewCount: 0,
+      xpReward: remote.xpReward,
+      isOpen: true,
+      openingHours: '',
+      ticketPrice: 'Info di lokasi',
+      address: remote.address ?? remote.locationLabel,
+      description: remote.description ?? '',
+      serverId: remote.id,
+      checkInRadiusMeters: remote.checkInRadiusMeters,
+    );
+  }
 
   static final List<ExplorationDestination> _rawDestinations = [
     ExplorationDestination(
@@ -310,7 +369,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     Set<String> checkedInIds = const {},
   }) {
     return _attachComputedProperties(
-      _rawDestinations,
+      _destinations,
       currentTime,
       userLatitude: userLatitude,
       userLongitude: userLongitude,
@@ -332,7 +391,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     DateTime? currentTime,
   }) {
     var result = _attachComputedProperties(
-      _rawDestinations,
+      _destinations,
       currentTime,
       userLatitude: userLatitude,
       userLongitude: userLongitude,

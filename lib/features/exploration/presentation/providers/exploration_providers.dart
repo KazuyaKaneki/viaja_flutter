@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
@@ -18,7 +19,9 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
-  return const ExplorationRepositoryImpl();
+  return ExplorationRepositoryImpl(
+    overlay: ref.watch(destinationDirectoryProvider),
+  );
 });
 
 class ExplorationFavoritesNotifier extends Notifier<Set<String>> {

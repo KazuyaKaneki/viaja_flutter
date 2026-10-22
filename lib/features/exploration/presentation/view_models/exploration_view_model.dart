@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
@@ -49,6 +50,13 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     });
 
     ref.listen<DateTime Function()>(currentTimeProvider, (previous, next) {
+      _refresh();
+    });
+
+    ref.listen<ExplorationRepository>(explorationRepositoryProvider, (
+      previous,
+      next,
+    ) {
       _refresh();
     });
 

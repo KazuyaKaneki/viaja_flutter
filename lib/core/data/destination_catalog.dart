@@ -44,6 +44,29 @@ class CatalogDestination {
     required this.imagePath,
     this.mission,
   });
+
+  CatalogDestination copyWith({
+    double? latitude,
+    double? longitude,
+    int? xpReward,
+  }) {
+    return CatalogDestination(
+      id: id,
+      name: name,
+      location: location,
+      category: category,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      rating: rating,
+      reviewCount: reviewCount,
+      xpReward: xpReward ?? this.xpReward,
+      openingHours: openingHours,
+      ticketPrice: ticketPrice,
+      ticketPriceValue: ticketPriceValue,
+      imagePath: imagePath,
+      mission: mission,
+    );
+  }
 }
 
 class DestinationCatalog {

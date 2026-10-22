@@ -28,6 +28,8 @@ class ExplorationDestination {
   final ExplorationMission? mission;
   final double? distanceMeters;
   final String? assetPath;
+  final int? serverId;
+  final int checkInRadiusMeters;
 
   const ExplorationDestination({
     required this.id,
@@ -56,6 +58,8 @@ class ExplorationDestination {
     this.mission,
     this.distanceMeters,
     this.assetPath,
+    this.serverId,
+    this.checkInRadiusMeters = 100,
   });
 
   int get walkingMinutes {
@@ -91,6 +95,8 @@ class ExplorationDestination {
     ExplorationMission? mission,
     double? distanceMeters,
     String? assetPath,
+    int? serverId,
+    int? checkInRadiusMeters,
   }) {
     return ExplorationDestination(
       id: id ?? this.id,
@@ -119,6 +125,8 @@ class ExplorationDestination {
       mission: mission ?? this.mission,
       distanceMeters: distanceMeters ?? this.distanceMeters,
       assetPath: assetPath ?? this.assetPath,
+      serverId: serverId ?? this.serverId,
+      checkInRadiusMeters: checkInRadiusMeters ?? this.checkInRadiusMeters,
     );
   }
 
@@ -150,6 +158,8 @@ class ExplorationDestination {
       if (mission != null) 'mission': mission!.toJson(),
       if (distanceMeters != null) 'distanceMeters': distanceMeters,
       if (assetPath != null) 'assetPath': assetPath,
+      if (serverId != null) 'serverId': serverId,
+      'checkInRadiusMeters': checkInRadiusMeters,
     };
   }
 
@@ -194,6 +204,9 @@ class ExplorationDestination {
           : null,
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble(),
       assetPath: json['assetPath'] as String?,
+      serverId: (json['serverId'] as num?)?.toInt(),
+      checkInRadiusMeters:
+          (json['checkInRadiusMeters'] as num?)?.toInt() ?? 100,
     );
   }
 

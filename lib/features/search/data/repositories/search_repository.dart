@@ -1,3 +1,5 @@
+import 'package:viaja_app/core/data/remote_destination.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -446,8 +448,12 @@ class SearchRepository {
     ),
   ];
 
-  static Destination _build(
-    CatalogDestination catalog, {
+  final DestinationOverlay overlay;
+
+  SearchRepository({this.overlay = const DestinationOverlay.empty()});
+
+  Destination _build(
+    CatalogDestination source, {
     required String description,
     required String about,
     required List<String> tags,
@@ -465,6 +471,7 @@ class SearchRepository {
     String facilityStatus = 'Lengkap & Terawat',
     List<DestinationFacilityItem> facilityItems = const [],
   }) {
+    final catalog = overlay.apply(source);
     final mission = catalog.mission;
     return Destination(
       id: catalog.id,
@@ -524,7 +531,44 @@ class SearchRepository {
     return "$degrees°$mm'$ss\"";
   }
 
-  List<Destination> getDestinations() => List.unmodifiable(_destinations);
+  List<Destination> getDestinations() => List.unmodifiable([
+    ..._destinations,
+    ...overlay.extras.map(_buildRemote),
+  ]);
+
+  Destination _buildRemote(RemoteDestination remote) {
+    final latitude = remote.latitude!;
+    final longitude = remote.longitude!;
+    final description = remote.description ?? '';
+    return Destination(
+      id: remote.catalogStyleId,
+      name: remote.name,
+      location: remote.locationLabel,
+      description: description,
+      about: description,
+      rating: 0,
+      reviewCount: 0,
+      distanceKm: HaversineDistanceCalculator.calculateDistanceKm(
+        DestinationCatalog.simulatedUserLatitude,
+        DestinationCatalog.simulatedUserLongitude,
+        latitude,
+        longitude,
+      ),
+      imagePath: remoteImagePlaceholder,
+      category: remote.categoryName.isEmpty ? 'Destinasi' : remote.categoryName,
+      tags: [remote.categoryName].where((tag) => tag.isNotEmpty).toList(),
+      xpReward: remote.xpReward,
+      coordinates: _formatCoordinates(latitude, longitude),
+      ticketPriceValue: 0,
+      openingHours: '',
+      ticketPrice: 'Info di lokasi',
+      facilities: const [],
+      fullAddress: remote.address ?? remote.locationLabel,
+    );
+  }
+
+  static const String remoteImagePlaceholder =
+      'assets/images/foto_gallery_1.png';
 
   List<DestinationReview> getReviews() => List.unmodifiable(_reviews);
 
