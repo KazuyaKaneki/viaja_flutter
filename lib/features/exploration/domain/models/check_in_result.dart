@@ -1,3 +1,7 @@
+/// How the user proved presence: live GPS, or scanning the destination's
+/// QR plakat (the server still checks GPS and radius).
+enum CheckInMethod { gps, qr }
+
 class CheckInResult {
   /// Asia/Jakarta (WIB) is UTC+7 all year, without daylight saving.
   static const Duration wibOffset = Duration(hours: 7);

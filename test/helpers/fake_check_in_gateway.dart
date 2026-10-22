@@ -12,9 +12,18 @@ class FakeCheckInGateway implements CheckInGateway {
 
   FakeCheckInGateway({this.xp = 50, this.failure, this.checkedInAt});
 
+  final List<CheckInMethod> methods = [];
+  final List<String?> codes = [];
+
   @override
-  Future<CheckInResult> submit(ExplorationDestination destination) async {
+  Future<CheckInResult> submit(
+    ExplorationDestination destination, {
+    CheckInMethod method = CheckInMethod.gps,
+    String? code,
+  }) async {
     submitted.add(destination);
+    methods.add(method);
+    codes.add(code);
     final error = failure;
     if (error != null) throw CheckInFailure(error);
     return CheckInResult(

@@ -19,6 +19,8 @@ class CheckInRepository {
   Future<CheckInResult> checkIn({
     required int destinationServerId,
     required LocationFix fix,
+    CheckInMethod method = CheckInMethod.gps,
+    String? code,
   }) async {
     final dynamic response;
     try {
@@ -30,7 +32,8 @@ class CheckInRepository {
           'longitude': fix.longitude,
           'accuracy_m': fix.accuracyMeters ?? 0,
           'is_mocked': fix.isMocked,
-          'method': 'gps',
+          'method': method.name,
+          'code': ?code,
         },
       );
     } on ApiException catch (error) {
