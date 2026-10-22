@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/search/data/repositories/search_repository.dart';
@@ -43,7 +44,10 @@ class SearchState {
 }
 
 final searchRepositoryProvider = Provider<SearchRepository>(
-  (ref) => SearchRepository(overlay: ref.watch(destinationDirectoryProvider)),
+  (ref) => SearchRepository(
+    overlay: ref.watch(destinationDirectoryProvider),
+    origin: ref.watch(coarseUserLocationProvider),
+  ),
 );
 
 class SearchViewModel extends Notifier<SearchState> {

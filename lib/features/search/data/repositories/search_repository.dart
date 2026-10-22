@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:flutter/material.dart';
@@ -450,7 +451,16 @@ class SearchRepository {
 
   final DestinationOverlay overlay;
 
-  SearchRepository({this.overlay = const DestinationOverlay.empty()});
+  /// Position distances are measured from (simulated spot by default).
+  final LatLng origin;
+
+  SearchRepository({
+    this.overlay = const DestinationOverlay.empty(),
+    this.origin = const LatLng(
+      DestinationCatalog.simulatedUserLatitude,
+      DestinationCatalog.simulatedUserLongitude,
+    ),
+  });
 
   Destination _build(
     CatalogDestination source, {
@@ -482,8 +492,8 @@ class SearchRepository {
       rating: catalog.rating,
       reviewCount: catalog.reviewCount,
       distanceKm: HaversineDistanceCalculator.calculateDistanceKm(
-        DestinationCatalog.simulatedUserLatitude,
-        DestinationCatalog.simulatedUserLongitude,
+        origin.latitude,
+        origin.longitude,
         catalog.latitude,
         catalog.longitude,
       ),
@@ -549,8 +559,8 @@ class SearchRepository {
       rating: 0,
       reviewCount: 0,
       distanceKm: HaversineDistanceCalculator.calculateDistanceKm(
-        DestinationCatalog.simulatedUserLatitude,
-        DestinationCatalog.simulatedUserLongitude,
+        origin.latitude,
+        origin.longitude,
         latitude,
         longitude,
       ),

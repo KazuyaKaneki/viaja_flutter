@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/location/location_fix.dart';
 import 'package:viaja_app/core/location/location_service.dart';
@@ -244,3 +245,23 @@ final userLocationProvider =
     NotifierProvider<UserLocationNotifier, UserLocationState>(
       UserLocationNotifier.new,
     );
+
+/// Grid step for [coarseUserLocationProvider]: 0.005 degrees, about 550 m.
+const double coarseLocationStepDegrees = 0.005;
+
+LatLng roundToCoarseGrid(LatLng position) {
+  double snap(double value) =>
+      (value / coarseLocationStepDegrees).round() * coarseLocationStepDegrees;
+  return LatLng(snap(position.latitude), snap(position.longitude));
+}
+
+/// Effective position rounded to about 550 m. Lists that rebuild their
+/// repository (Search, Home recommendations) watch this one so they do not
+/// reset on every GPS update.
+final coarseUserLocationProvider = Provider<LatLng>((ref) {
+  return ref.watch(
+    userLocationProvider.select(
+      (s) => roundToCoarseGrid(s.effectiveFix.latLng),
+    ),
+  );
+});

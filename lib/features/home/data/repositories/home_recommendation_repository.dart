@@ -1,3 +1,6 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:latlong2/latlong.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +10,15 @@ import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
 
 class HomeRecommendationRepository {
-  const HomeRecommendationRepository();
+  /// Position distances are measured from (simulated spot by default).
+  final LatLng origin;
+
+  const HomeRecommendationRepository({
+    this.origin = const LatLng(
+      DestinationCatalog.simulatedUserLatitude,
+      DestinationCatalog.simulatedUserLongitude,
+    ),
+  });
 
   static const int hiddenGemMaxReviews = 500;
   static const double hiddenGemMinRating = 4.6;
@@ -58,8 +69,8 @@ class HomeRecommendationRepository {
     final destination = DestinationCatalog.byId(id);
     if (destination == null) return double.infinity;
     return _haversineKm(
-      DestinationCatalog.simulatedUserLatitude,
-      DestinationCatalog.simulatedUserLongitude,
+      origin.latitude,
+      origin.longitude,
       destination.latitude,
       destination.longitude,
     );
@@ -96,5 +107,7 @@ class HomeRecommendationRepository {
 
 final homeRecommendationRepositoryProvider =
     Provider<HomeRecommendationRepository>(
-      (ref) => const HomeRecommendationRepository(),
+      (ref) => HomeRecommendationRepository(
+        origin: ref.watch(coarseUserLocationProvider),
+      ),
     );

@@ -1,3 +1,5 @@
+import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,14 +20,24 @@ class _NearbySpot {
   const _NearbySpot({required this.title, this.imagePath, required this.point});
 }
 
-const List<_NearbySpot> _nearbySpots = [
-  _NearbySpot(
-    title: 'Candi Borobudur',
-    imagePath: 'assets/images/destination_borobudur.png',
-    point: LatLng(-7.607874, 110.203751),
-  ),
-  _NearbySpot(title: 'Candi Pawon', point: LatLng(-7.603400, 110.219600)),
-];
+/// Number of nearby destinations pinned on the Home mini map.
+const int _nearbySpotCount = 2;
+
+/// Nearest catalog destinations to [userLocation], with server coordinates.
+List<_NearbySpot> _spotsFor(WidgetRef ref, LatLng userLocation) {
+  return [
+    for (final (destination, _) in MockHomeArrivalRepository.nearestCatalog(
+      userLocation,
+      overlay: ref.watch(destinationDirectoryProvider),
+      count: _nearbySpotCount,
+    ))
+      _NearbySpot(
+        title: destination.name,
+        imagePath: destination.imagePath,
+        point: LatLng(destination.latitude, destination.longitude),
+      ),
+  ];
+}
 
 class HomeNearbyMapWidget extends ConsumerWidget {
   final bool isLocationEnabled;
@@ -118,6 +130,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
   }
 
   Widget _buildMap(BuildContext context, WidgetRef ref, LatLng userLocation) {
+    final spots = _spotsFor(ref, userLocation);
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
     const distance = Distance();
 
@@ -125,10 +138,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
       options: MapOptions(
         backgroundColor: AppColors.pageBackground,
         initialCameraFit: CameraFit.coordinates(
-          coordinates: [
-            userLocation,
-            for (final spot in _nearbySpots) spot.point,
-          ],
+          coordinates: [userLocation, for (final spot in spots) spot.point],
           padding: const EdgeInsets.fromLTRB(36, 30, 96, 30),
           maxZoom: 16,
         ),
@@ -160,14 +170,14 @@ class HomeNearbyMapWidget extends ConsumerWidget {
               ),
             ),
             if (isLocationEnabled)
-              for (final spot in _nearbySpots)
+              for (final spot in spots)
                 Marker(
                   point: spot.point,
                   width: 160,
                   height: 44,
                   child: Center(
                     child: playful
-                        ? _NumberedPin(number: _nearbySpots.indexOf(spot) + 1)
+                        ? _NumberedPin(number: spots.indexOf(spot) + 1)
                         : _buildMapPin(
                             title: spot.title,
                             distance: _formatDistance(
@@ -192,6 +202,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
     WidgetRef ref,
     LatLng userLocation,
   ) {
+    final spots = _spotsFor(ref, userLocation);
     const distance = Distance();
     void openMap() => ref.read(homeViewModelProvider.notifier).setNavIndex(1);
     return Padding(
@@ -201,7 +212,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
         children: [
           HomePlayfulSectionHeader(
             title: 'Peta Terdekat',
-            caption: '${_nearbySpots.length} destinasi menunggu di sekitarmu',
+            caption: '${spots.length} destinasi menunggu di sekitarmu',
             actionLabel: 'Buka Peta →',
             onAction: openMap,
           ),
@@ -249,7 +260,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                     ),
                   ),
                   if (isLocationEnabled)
-                    for (var i = 0; i < _nearbySpots.length; i++) ...[
+                    for (var i = 0; i < spots.length; i++) ...[
                       if (i > 0)
                         const Divider(
                           height: 1,
@@ -259,12 +270,12 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                         ),
                       _NearbySpotRow(
                         number: i + 1,
-                        spot: _nearbySpots[i],
+                        spot: spots[i],
                         distanceLabel: _formatDistance(
                           distance.as(
                             LengthUnit.Meter,
                             userLocation,
-                            _nearbySpots[i].point,
+                            spots[i].point,
                           ),
                         ),
                         onTap: openMap,

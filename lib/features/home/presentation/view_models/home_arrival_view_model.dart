@@ -1,3 +1,5 @@
+import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -9,7 +11,33 @@ import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
 class HomeArrivalViewModel extends Notifier<HomeArrival> {
   @override
   HomeArrival build() {
-    return ref.read(homeArrivalRepositoryProvider).getCurrentArrival();
+    // Listen to the sources (not coarseUserLocationProvider) so updates never
+    // land during a widget build.
+    ref.listen<LatLng>(
+      userLocationProvider.select(
+        (s) => roundToCoarseGrid(s.effectiveFix.latLng),
+      ),
+      (previous, next) => _refreshNearest(),
+    );
+    ref.listen(destinationDirectoryProvider, (previous, next) {
+      _refreshNearest();
+    });
+    return _nearest();
+  }
+
+  HomeArrival _nearest() {
+    return ref
+        .read(homeArrivalRepositoryProvider)
+        .nearestTo(
+          ref.read(userLocationProvider).effectiveFix.latLng,
+          overlay: ref.read(destinationDirectoryProvider),
+        );
+  }
+
+  /// Keeps "Terdekat darimu" current while the user is not at a destination.
+  void _refreshNearest() {
+    if (state.isAtDestination) return;
+    state = _nearest();
   }
 
   void markCheckedIn() {
@@ -27,13 +55,13 @@ class HomeArrivalViewModel extends Notifier<HomeArrival> {
   }
 
   void leaveDestination() {
-    state = ref.read(homeArrivalRepositoryProvider).getCurrentArrival();
     _clearSimulatedPosition();
+    state = _nearest();
   }
 
   void reset() {
-    state = ref.read(homeArrivalRepositoryProvider).getCurrentArrival();
     _clearSimulatedPosition();
+    state = _nearest();
   }
 
   /// Demo arrivals (debug menu, simulated navigation) also fake the GPS

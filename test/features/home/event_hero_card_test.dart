@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,9 @@ import 'package:viaja_app/features/home/presentation/widgets/home_event_banner_w
 import 'package:viaja_app/features/home/presentation/widgets/home_header_widget.dart';
 
 import 'fakes/fake_scan_qr_scanner.dart';
+
+/// Without GPS the card shows the destination nearest to the simulated spot.
+final _nearest = const MockHomeArrivalRepository().getCurrentArrival();
 
 void main() {
   setUp(() {
@@ -279,7 +283,10 @@ void main() {
       final checkInFinder = find.byKey(const ValueKey('home-check-in-card'));
       expect(heroFinder, findsOneWidget);
       expect(checkInFinder, findsOneWidget);
-      expect(find.text('Kamu sudah tiba di Lawang Sewu'), findsOneWidget);
+      expect(
+        find.text('Kamu sudah tiba di ${_nearest.destinationName}'),
+        findsOneWidget,
+      );
       expect(find.text('+150 XP'), findsOneWidget);
       expect(find.text('Streak jadi 6 hari'), findsOneWidget);
       expect(
@@ -358,10 +365,18 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Kamu sudah tiba di Lawang Sewu'), findsNothing);
+    expect(
+      find.text('Kamu sudah tiba di ${_nearest.destinationName}'),
+      findsNothing,
+    );
     expect(find.byKey(const ValueKey('event-hero-ticket')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-navigating-card')), findsOneWidget);
-    expect(find.text('Lawang Sewu hanya 1,2 km darimu'), findsOneWidget);
+    expect(
+      find.text(
+        '${_nearest.destinationName} hanya ${_nearest.distanceLabel} darimu',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('home-navigating-button')));
     await tester.pump();
     expect(container.read(homeViewModelProvider).selectedNavIndex, 1);

@@ -4,6 +4,47 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 13:00:00
+
+## Current Task
+Fase 2: GPS asli dan check-in ke server (branch features/gps-checkin)
+
+## Completed
+- Langkah 1 (10cf22e): geolocator 14.1.2, izin lokasi Android/iOS, cleartext http khusus build debug (10.0.2.2:8000).
+- Langkah 2 (10cf22e): core/location (LocationFix, LocationService, userLocationProvider). Status izin, lokasi perkiraan Android 12+, update berkala, fallback posisi terakhir lalu simulasi, posisi demo debug. Tombol Aktifkan GPS/Izinkan Lokasi meminta izin sungguhan; Home menampilkan GPS belum aktif bila izin ditolak.
+- Langkah 3 (89f054f): Eksplorasi (jarak, Terdekat, pin misi, penanda user, pusat peta, asal rute OSRM) memakai posisi asli. OSRM lewat package:http (crash Platform di web hilang). Chip GPS menampilkan akurasi asli atau "Posisi perkiraan".
+- Langkah 4 (c4531d7): check-in ke POST /api/gamification/check-in. Gateway memeriksa login, serverId, GPS baru (akurasi <= 50 m, lokasi palsu, basi) dan radius sebelum kirim. Tombol check-in muncul di semua destinasi dalam radius (posisi GPS/demo saja). XP dan jam WIB dari server; +50 XP lokal dihapus.
+- Langkah 5: Search, rekomendasi Home, kartu Terdekat darimu dan Peta Terdekat Home memakai posisi (dibulatkan ~550 m) dan koordinat server.
+- Verifikasi: flutter analyze 0 issues; flutter test 743/743; uji langsung ke Laravel lokal (ditolak 319 m, diterima +200 XP di Candi Pawon).
+
+## In Progress
+None.
+
+## Remaining
+- Navigasi rute mengikuti GPS dan deteksi tiba otomatis (saat ini tiba masih simulasi; di build debug memalsukan posisi).
+- Titik asal Journey (statistik masih contoh, menunggu fitur jarak tempuh di backend).
+- Data dummy tampil 1-2 detik sebelum sinkron server.
+- Test profile_explorer "completed missions become unlocked mission badges" sesekali gagal di full suite (flaky).
+
+## Decisions
+- Fallback tanpa GPS: posisi terakhir lalu simulasi; check-in dikunci tanpa posisi GPS asli atau demo debug.
+- Menu demo tiba di destinasi dipertahankan khusus debug sebagai lokasi palsu.
+- Check-in ditolak bila belum login, destinasi tidak ada di server, atau server mati (tanpa antrean offline).
+- Daftar Search/Home memakai posisi kasar (~550 m) agar tidak reset di setiap update GPS.
+- Nama branch tanpa "fase-".
+
+## Issues / Blockers
+- Panel browser bawaan menolak izin lokasi; GPS asli perlu diuji di HP/emulator Android atau Chrome biasa.
+- Uji langsung membuat 1 check-in asli untuk user@viaja.com di database lokal.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 19:00:00
 
 ## Current Task
