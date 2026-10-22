@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/league/data/repositories/league_repository.dart';
@@ -17,6 +18,7 @@ class LeagueViewModel extends Notifier<LeagueState> {
       profileViewModelProvider.select((state) => state.userProfile),
     );
     final now = ref.watch(leagueClockProvider)();
+    final server = ref.watch(serverLeagueProvider);
 
     final currentUser = repository.buildCurrentUser(
       name: profile.name,
@@ -24,6 +26,22 @@ class LeagueViewModel extends Notifier<LeagueState> {
       weeklyXp: progress.weeklyXp,
       avatarPath: profile.avatarPath,
     );
+
+    if (server != null && server.tiers.isNotEmpty) {
+      final standings = serverStandings(server, currentUser);
+      final myRank = standings.firstWhere((s) => s.isCurrentUser).rank;
+      return LeagueState(
+        tiers: server.tiers,
+        standings: standings,
+        promotionCutoff: server.promotionCutoff,
+        demotionCount: server.demotionCount,
+        // No result last week yet: show no rank change.
+        previousRank: server.previousRank ?? myRank,
+        promotionTargetXp: repository.promotionTargetXp,
+        leaderboardLimit: repository.leaderboardLimit,
+        timeLeft: LeagueWeekCalculator.timeUntilReset(now),
+      );
+    }
 
     return LeagueState(
       tiers: repository.getTiers(),
@@ -35,6 +53,54 @@ class LeagueViewModel extends Notifier<LeagueState> {
       leaderboardLimit: repository.leaderboardLimit,
       timeLeft: LeagueWeekCalculator.timeUntilReset(now),
     );
+  }
+
+  /// Server ranks as-is. The user's own row keeps the local name and
+  /// avatar; it is appended when the server did not list the user (for
+  /// example an admin account, which does not play in leagues).
+  static List<LeagueStanding> serverStandings(
+    ServerLeague server,
+    LeagueParticipant currentUser,
+  ) {
+    final standings = <LeagueStanding>[
+      for (final row in server.standings)
+        LeagueStanding(
+          rank: row.rank,
+          participant: row.isCurrentUser
+              ? LeagueParticipant(
+                  id: currentUser.id,
+                  name: currentUser.name.isEmpty ? row.name : currentUser.name,
+                  level: row.level,
+                  weeklyXp: row.weeklyXp,
+                  avatarPath: currentUser.avatarPath,
+                  title: currentUser.title,
+                  isCurrentUser: true,
+                )
+              : LeagueParticipant(
+                  id: 'user-${row.userId}',
+                  name: row.name,
+                  level: row.level,
+                  weeklyXp: row.weeklyXp,
+                ),
+        ),
+    ];
+    if (!standings.any((s) => s.isCurrentUser)) {
+      standings.add(
+        LeagueStanding(
+          rank: server.participantsCount + 1,
+          participant: LeagueParticipant(
+            id: currentUser.id,
+            name: currentUser.name,
+            level: currentUser.level,
+            weeklyXp: server.myWeeklyXp,
+            avatarPath: currentUser.avatarPath,
+            title: currentUser.title,
+            isCurrentUser: true,
+          ),
+        ),
+      );
+    }
+    return List.unmodifiable(standings);
   }
 
   static List<LeagueStanding> rankParticipants(

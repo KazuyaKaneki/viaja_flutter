@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 
@@ -14,7 +15,7 @@ class MockStreakRepository implements StreakRepository {
   static const int _shieldEarnEveryDays = 7;
   static const int _dailyXpReward = 20;
 
-  static const List<StreakMilestone> _milestones = [
+  static const List<StreakMilestone> milestones = [
     StreakMilestone(
       day: 7,
       reward: '+100 XP',
@@ -51,7 +52,7 @@ class MockStreakRepository implements StreakRepository {
       activeSince: activeSince,
       lastActiveDate: lastActive,
       activeDays: Set.unmodifiable(activeDays),
-      milestones: _milestones,
+      milestones: milestones,
       shieldsUsed: _shieldsUsed,
       shieldsOwned: _shieldsOwned,
       shieldCapacity: _shieldCapacity,
@@ -73,6 +74,19 @@ class MockStreakRepository implements StreakRepository {
   }
 }
 
+/// Serves the server streak once synced, otherwise the offline sample.
+class ServerStreakRepository implements StreakRepository {
+  final StreakData data;
+
+  const ServerStreakRepository(this.data);
+
+  @override
+  StreakData getStreak({required DateTime today}) => data;
+}
+
 final streakRepositoryProvider = Provider<StreakRepository>((ref) {
-  return MockStreakRepository();
+  final server = ref.watch(serverStreakProvider);
+  return server == null
+      ? MockStreakRepository()
+      : ServerStreakRepository(server);
 });

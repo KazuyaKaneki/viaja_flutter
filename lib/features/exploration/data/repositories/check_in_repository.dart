@@ -52,6 +52,21 @@ class CheckInRepository {
       message: message is String ? message : '',
     );
   }
+
+  /// Check-ins of the signed-in user today (WIB), one entry per destination.
+  /// Throws [ApiException] or a network error; callers treat it as offline.
+  Future<List<CheckInHistoryEntry>> fetchToday() async {
+    final response = await _client.get(ApiConstants.gamificationCheckIns);
+    final data = response is Map<String, dynamic> ? response['data'] : null;
+    final list = data is Map<String, dynamic> ? data['check_ins'] : null;
+    if (list is! List) {
+      throw const FormatException('Respons riwayat check-in tidak dikenali');
+    }
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>())
+        CheckInHistoryEntry.fromJson(item),
+    ];
+  }
 }
 
 final checkInRepositoryProvider = Provider<CheckInRepository>((ref) {

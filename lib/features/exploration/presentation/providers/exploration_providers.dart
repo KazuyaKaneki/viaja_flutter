@@ -1,3 +1,9 @@
+import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
+import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
+import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/check_in_result.dart';
@@ -110,7 +116,34 @@ class CheckInOutcome {
 
 class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
   @override
-  Map<String, String> build() => const {};
+  Map<String, String> build() {
+    // Check-ins belong to the signed-in user: forget them on logout/expiry.
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final wasSignedIn = previous?.value?.isLoggedIn ?? false;
+      final isSignedIn = next.value?.isLoggedIn ?? false;
+      if (wasSignedIn && !isSignedIn) clear();
+    });
+    return const {};
+  }
+
+  /// Replaces local check-ins with the server's list for today (WIB), so the
+  /// state survives an app restart and resets on a new day. Entries whose
+  /// destination is unknown to [overlay] are skipped.
+  void restoreFromServer(
+    List<CheckInHistoryEntry> entries,
+    DestinationOverlay overlay,
+  ) {
+    final times = <String, String>{};
+    final xp = <String, int>{};
+    for (final entry in entries) {
+      final id = overlay.localIdForServerId(entry.destinationServerId);
+      if (id == null) continue;
+      times[id] = entry.wibTimeLabel;
+      xp[id] = entry.xpAwarded;
+    }
+    state = Map.unmodifiable(times);
+    ref.read(checkInXpAwardedProvider.notifier).replaceAll(xp);
+  }
 
   /// Records a check-in locally (time label only). XP comes from [submit].
   void checkIn(String destinationId, {String? time}) {
@@ -142,6 +175,11 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
             awarded: result.xpAwarded,
             newTotalXp: result.newTotalXp,
           );
+      // A check-in can extend the streak, adds travel distance and
+      // weekly XP for the league.
+      ref.read(serverStreakProvider.notifier).refresh();
+      ref.read(serverJourneyProvider.notifier).refresh();
+      ref.read(serverLeagueProvider.notifier).refresh();
       return CheckInOutcome.success(result);
     } on CheckInFailure catch (failure) {
       return CheckInOutcome.failure(failure.message);
@@ -154,7 +192,10 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
 
   String? getCheckInTime(String destinationId) => state[destinationId];
 
-  void clear() => state = const {};
+  void clear() {
+    state = const {};
+    ref.read(checkInXpAwardedProvider.notifier).replaceAll(const {});
+  }
 }
 
 final checkedInDestinationsProvider =
@@ -168,6 +209,10 @@ class CheckInXpAwardedNotifier extends Notifier<Map<String, int>> {
 
   void record(String destinationId, int xp) {
     state = Map.unmodifiable({...state, destinationId: xp});
+  }
+
+  void replaceAll(Map<String, int> xpByDestination) {
+    state = Map.unmodifiable(xpByDestination);
   }
 }
 

@@ -801,6 +801,7 @@ class ProfileRepository {
       followersCount: remote.followersCount,
       followingCount: remote.followingCount,
       isContributor: remote.isContributor,
+      distanceKm: remote.distanceKm,
     );
   }
 

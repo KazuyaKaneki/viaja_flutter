@@ -52,6 +52,41 @@ class CheckInResult {
   }
 }
 
+/// One destination in the server's check-in history for a day.
+class CheckInHistoryEntry {
+  final int destinationServerId;
+  final String destinationName;
+  final DateTime firstCheckedInAt;
+  final int checkInCount;
+  final int xpAwarded;
+
+  const CheckInHistoryEntry({
+    required this.destinationServerId,
+    required this.destinationName,
+    required this.firstCheckedInAt,
+    this.checkInCount = 1,
+    this.xpAwarded = 0,
+  });
+
+  String get wibTimeLabel => CheckInResult(
+    destinationName: destinationName,
+    xpAwarded: xpAwarded,
+    checkedInAt: firstCheckedInAt,
+  ).wibTimeLabel;
+
+  factory CheckInHistoryEntry.fromJson(Map<String, dynamic> json) {
+    final time = json['first_checked_in_at'];
+    return CheckInHistoryEntry(
+      destinationServerId: CheckInResult._readInt(json['destination_id']) ?? 0,
+      destinationName: json['destination_name']?.toString() ?? '',
+      firstCheckedInAt:
+          (time is String ? DateTime.tryParse(time) : null) ?? DateTime.now(),
+      checkInCount: CheckInResult._readInt(json['check_in_count']) ?? 1,
+      xpAwarded: CheckInResult._readInt(json['xp_awarded']) ?? 0,
+    );
+  }
+}
+
 class CheckInFailure implements Exception {
   final String message;
 
