@@ -18,6 +18,18 @@ class DestinationOverlay {
 
   int? serverIdFor(String catalogId) => byCatalogId[catalogId]?.id;
 
+  /// Local destination id for a server id: the catalog id when matched,
+  /// `srv-<id>` for server-only destinations, null when unknown.
+  String? localIdForServerId(int id) {
+    for (final entry in byCatalogId.entries) {
+      if (entry.value.id == id) return entry.key;
+    }
+    for (final remote in extras) {
+      if (remote.id == id) return remote.catalogStyleId;
+    }
+    return null;
+  }
+
   RemoteDestination? byServerId(int id) {
     for (final remote in byCatalogId.values) {
       if (remote.id == id) return remote;

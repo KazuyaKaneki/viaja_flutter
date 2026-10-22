@@ -1,3 +1,5 @@
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/data/repositories/check_in_repository.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -33,7 +35,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
   Future<void> refresh() async {
     state = AccountSyncStatus.syncing;
     final repository = ref.read(accountRemoteRepositoryProvider);
-    ref.read(destinationDirectoryProvider.notifier).refresh();
+    final directory = ref.read(destinationDirectoryProvider.notifier).refresh();
     try {
       final (profile, progress) = await (
         repository.fetchProfile(),
@@ -44,6 +46,21 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       state = AccountSyncStatus.synced;
     } catch (_) {
       state = AccountSyncStatus.offline;
+    }
+    // Server ids map to local ids through the overlay, so wait for it.
+    await directory;
+    if (ref.mounted) await _restoreTodayCheckIns();
+  }
+
+  Future<void> _restoreTodayCheckIns() async {
+    try {
+      final entries = await ref.read(checkInRepositoryProvider).fetchToday();
+      if (!ref.mounted) return;
+      ref
+          .read(checkedInDestinationsProvider.notifier)
+          .restoreFromServer(entries, ref.read(destinationDirectoryProvider));
+    } catch (_) {
+      // Offline: keep whatever was recorded in this session.
     }
   }
 }
