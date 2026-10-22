@@ -23,6 +23,7 @@ class ApiClient {
   final http.Client _client;
   String? authToken;
   String baseUrl;
+  void Function()? onUnauthorized;
 
   ApiClient({http.Client? client, this.authToken, String? baseUrl})
     : _client = client ?? http.Client(),
@@ -72,6 +73,10 @@ class ApiClient {
 
     if (statusCode >= 200 && statusCode < 300) {
       return bodyData;
+    }
+
+    if (statusCode == 401 && (authToken?.isNotEmpty ?? false)) {
+      onUnauthorized?.call();
     }
 
     String message = 'Terjadi kesalahan pada server ($statusCode)';

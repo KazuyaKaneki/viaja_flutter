@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/data/repositories/session_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -15,6 +16,12 @@ import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dar
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
+import '../../helpers/fake_auth_repository.dart';
+
+ProviderContainer _container() => ProviderContainer(
+  overrides: [authRepositoryProvider.overrideWithValue(FakeAuthRepository())],
+);
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -22,13 +29,16 @@ void main() {
 
   group('SessionRepository', () {
     test('persists and reloads session values', () async {
-      final container = ProviderContainer();
+      final container = _container();
       addTearDown(container.dispose);
       await container.read(sessionProvider.future);
 
       await container
           .read(sessionProvider.notifier)
-          .signIn(email: 'budi@viaja.id', name: 'Budi Santoso');
+          .signIn(
+            FakeAuthRepository.resultFor('budi@viaja.id'),
+            name: 'Budi Santoso',
+          );
       await container.read(sessionProvider.notifier).completePermissions();
 
       final reloaded = await SessionRepository().load();
@@ -44,10 +54,11 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'session_has_seen_onboarding': true,
         'session_is_logged_in': true,
+        'session_access_token': 'token-budi',
         'session_user_name': 'Budi',
         'session_user_email': 'budi@viaja.id',
       });
-      final container = ProviderContainer();
+      final container = _container();
       addTearDown(container.dispose);
       await container.read(sessionProvider.future);
       container.read(homeViewModelProvider.notifier).setNavIndex(4);
@@ -66,10 +77,11 @@ void main() {
     test('profile uses session name and email handle', () async {
       SharedPreferences.setMockInitialValues({
         'session_is_logged_in': true,
+        'session_access_token': 'token-siti',
         'session_user_name': 'Siti Rahma',
         'session_user_email': 'siti.rahma@viaja.id',
       });
-      final container = ProviderContainer();
+      final container = _container();
       addTearDown(container.dispose);
       await container.read(sessionProvider.future);
 
@@ -82,7 +94,7 @@ void main() {
 
   group('AuthNotifier validation', () {
     test('register requires all fields and accepted terms', () async {
-      final container = ProviderContainer();
+      final container = _container();
       addTearDown(container.dispose);
       final notifier = container.read(authViewModelProvider.notifier);
 
@@ -125,7 +137,7 @@ void main() {
     test(
       'login requires valid email and password then saves session',
       () async {
-        final container = ProviderContainer();
+        final container = _container();
         addTearDown(container.dispose);
         await container.read(sessionProvider.future);
         final notifier = container.read(authViewModelProvider.notifier);
@@ -144,7 +156,7 @@ void main() {
     );
 
     test('otp must contain all digits', () async {
-      final container = ProviderContainer();
+      final container = _container();
       addTearDown(container.dispose);
       await container.read(sessionProvider.future);
       final notifier = container.read(authViewModelProvider.notifier);
@@ -252,6 +264,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'session_has_seen_onboarding': true,
         'session_is_logged_in': true,
+        'session_access_token': 'token-budi',
         'session_user_name': 'Budi Santoso',
         'session_user_email': 'budi@viaja.id',
       });

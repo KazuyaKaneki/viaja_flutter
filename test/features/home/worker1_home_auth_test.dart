@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
@@ -16,6 +18,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dar
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 
+import '../../helpers/fake_auth_repository.dart';
 import 'fakes/fake_scan_qr_scanner.dart';
 
 void main() {
@@ -55,9 +58,27 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    final container = ProviderContainer(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final authNotifier = container.read(authViewModelProvider.notifier);
+    authNotifier.toggleAgreeTerms();
+    await authNotifier.register(
+      fullName: 'Penjelajah',
+      email: 'penjelajah@viaja.id',
+      password: 'Rahasia123',
+      confirmPassword: 'Rahasia123',
+    );
+
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: VerifyEmailView(email: 'penjelajah@viaja.id')),
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: VerifyEmailView(email: 'penjelajah@viaja.id'),
+        ),
       ),
     );
     await tester.pump();

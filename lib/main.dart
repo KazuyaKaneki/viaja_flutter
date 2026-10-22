@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
 
 void main() async {
@@ -11,15 +13,37 @@ void main() async {
   runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
 }
 
-class MyApp extends StatelessWidget {
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<ScaffoldMessengerState> appMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final wasLoggedIn = previous?.value?.isLoggedIn ?? false;
+      final session = next.value;
+      if (!wasLoggedIn || session == null || !session.wasExpired) return;
+      appNavigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const LoginView()),
+        (route) => false,
+      );
+      appMessengerKey.currentState?.showSnackBar(
+        const SnackBar(
+          content: Text('Sesi kamu berakhir. Silakan masuk kembali.'),
+        ),
+      );
+      ref.read(sessionProvider.notifier).acknowledgeExpiry();
+    });
+
     return MaterialApp(
       title: 'Viaja App',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      navigatorKey: appNavigatorKey,
+      scaffoldMessengerKey: appMessengerKey,
       home: const SplashView(),
     );
   }

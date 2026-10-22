@@ -9,6 +9,9 @@ class SessionRepository {
       'session_has_completed_permissions';
   static const String _userNameKey = 'session_user_name';
   static const String _userEmailKey = 'session_user_email';
+  static const String _userIdKey = 'session_user_id';
+  static const String _userRoleKey = 'session_user_role';
+  static const String _accessTokenKey = 'session_access_token';
 
   Future<SharedPreferences?> _preferences() async {
     try {
@@ -28,6 +31,9 @@ class SessionRepository {
           prefs.getBool(_hasCompletedPermissionsKey) ?? false,
       userName: prefs.getString(_userNameKey),
       userEmail: prefs.getString(_userEmailKey),
+      userId: prefs.getString(_userIdKey),
+      userRole: prefs.getString(_userRoleKey),
+      accessToken: prefs.getString(_accessTokenKey),
     );
   }
 
@@ -43,6 +49,9 @@ class SessionRepository {
       );
       await _writeString(prefs, _userNameKey, session.userName);
       await _writeString(prefs, _userEmailKey, session.userEmail);
+      await _writeString(prefs, _userIdKey, session.userId);
+      await _writeString(prefs, _userRoleKey, session.userRole);
+      await _writeString(prefs, _accessTokenKey, session.accessToken);
     } catch (_) {
       return;
     }

@@ -1,12 +1,33 @@
+import 'package:flutter/foundation.dart';
+
 class ApiConstants {
   static const String defaultBaseUrl = 'http://127.0.0.1:8000';
   static const String emulatorBaseUrl = 'http://10.0.2.2:8000';
+  static const String definedBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-  static String baseUrl = defaultBaseUrl;
+  static String resolveBaseUrl({
+    String defined = definedBaseUrl,
+    bool isWeb = kIsWeb,
+    TargetPlatform? platform,
+  }) {
+    if (defined.isNotEmpty) return defined;
+    if (!isWeb &&
+        (platform ?? defaultTargetPlatform) == TargetPlatform.android) {
+      return emulatorBaseUrl;
+    }
+    return defaultBaseUrl;
+  }
+
+  static String baseUrl = resolveBaseUrl();
 
   static const String dashboard = '/api/dashboard';
   static const String dashboardSummary = '/api/dashboard/summary';
   static const String featuresSummary = '/api/dashboard/features-summary';
+
+  static const String authLogin = '/api/auth/login';
+  static const String authRegister = '/api/auth/register';
+  static const String authVerifyOtp = '/api/auth/verify-otp';
+  static const String authLogout = '/api/auth/logout';
 
   static const String categories = '/api/categories';
   static const String destinations = '/api/destinations';

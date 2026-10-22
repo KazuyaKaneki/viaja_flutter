@@ -4,6 +4,10 @@ class UserSession {
   final bool hasCompletedPermissions;
   final String? userName;
   final String? userEmail;
+  final String? userId;
+  final String? userRole;
+  final String? accessToken;
+  final bool wasExpired;
 
   const UserSession({
     this.hasSeenOnboarding = false,
@@ -11,7 +15,13 @@ class UserSession {
     this.hasCompletedPermissions = false,
     this.userName,
     this.userEmail,
+    this.userId,
+    this.userRole,
+    this.accessToken,
+    this.wasExpired = false,
   });
+
+  bool get hasAccessToken => accessToken != null && accessToken!.isNotEmpty;
 
   String? get handle {
     final email = userEmail;
@@ -26,6 +36,10 @@ class UserSession {
     bool? hasCompletedPermissions,
     String? userName,
     String? userEmail,
+    String? userId,
+    String? userRole,
+    String? accessToken,
+    bool? wasExpired,
   }) {
     return UserSession(
       hasSeenOnboarding: hasSeenOnboarding ?? this.hasSeenOnboarding,
@@ -34,6 +48,21 @@ class UserSession {
           hasCompletedPermissions ?? this.hasCompletedPermissions,
       userName: userName ?? this.userName,
       userEmail: userEmail ?? this.userEmail,
+      userId: userId ?? this.userId,
+      userRole: userRole ?? this.userRole,
+      accessToken: accessToken ?? this.accessToken,
+      wasExpired: wasExpired ?? this.wasExpired,
+    );
+  }
+
+  UserSession signedOut({bool expired = false}) {
+    return UserSession(
+      hasSeenOnboarding: true,
+      isLoggedIn: false,
+      hasCompletedPermissions: hasCompletedPermissions,
+      userName: userName,
+      userEmail: userEmail,
+      wasExpired: expired,
     );
   }
 }

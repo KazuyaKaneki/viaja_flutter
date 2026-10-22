@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:viaja_app/features/auth/domain/models/auth_result.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 
 enum AuthField {
@@ -27,6 +29,7 @@ class AuthState {
   final Map<AuthField, String> fieldErrors;
   final String? pendingFullName;
   final String? pendingEmail;
+  final AuthResult? pendingAuth;
 
   const AuthState({
     this.isLoading = false,
@@ -39,6 +42,7 @@ class AuthState {
     this.fieldErrors = const {},
     this.pendingFullName,
     this.pendingEmail,
+    this.pendingAuth,
   });
 
   String? errorFor(AuthField field) => fieldErrors[field];
@@ -54,6 +58,7 @@ class AuthState {
     Map<AuthField, String>? fieldErrors,
     String? pendingFullName,
     String? pendingEmail,
+    AuthResult? pendingAuth,
   }) {
     return AuthState(
       isLoading: isLoading ?? this.isLoading,
@@ -67,6 +72,7 @@ class AuthState {
       fieldErrors: fieldErrors ?? this.fieldErrors,
       pendingFullName: pendingFullName ?? this.pendingFullName,
       pendingEmail: pendingEmail ?? this.pendingEmail,
+      pendingAuth: pendingAuth ?? this.pendingAuth,
     );
   }
 }
@@ -87,6 +93,7 @@ class AuthNotifier extends Notifier<AuthState> {
     state = AuthState(
       pendingFullName: state.pendingFullName,
       pendingEmail: state.pendingEmail,
+      pendingAuth: state.pendingAuth,
     );
   }
 
@@ -185,10 +192,26 @@ class AuthNotifier extends Notifier<AuthState> {
     if (!isValid) return false;
 
     state = state.copyWith(isLoading: true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    await ref.read(sessionProvider.notifier).signIn(email: email);
-    state = state.copyWith(isLoading: false);
-    return true;
+    try {
+      final auth = await ref
+          .read(authRepositoryProvider)
+          .login(email: email, password: password);
+      await ref.read(sessionProvider.notifier).signIn(auth);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } on AuthFailure catch (failure) {
+      final field =
+          failure.kind == AuthFailureKind.invalidCredentials ||
+              failure.kind == AuthFailureKind.banned
+          ? AuthField.loginPassword
+          : AuthField.loginEmail;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: failure.message,
+        fieldErrors: {field: failure.message},
+      );
+      return false;
+    }
   }
 
   Future<bool> register({
@@ -214,13 +237,36 @@ class AuthNotifier extends Notifier<AuthState> {
     if (!isValid) return false;
 
     state = state.copyWith(isLoading: true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    state = state.copyWith(
-      isLoading: false,
-      pendingFullName: fullName.trim(),
-      pendingEmail: email.trim(),
-    );
-    return true;
+    try {
+      final auth = await ref
+          .read(authRepositoryProvider)
+          .register(
+            name: fullName,
+            email: email,
+            password: password,
+            passwordConfirmation: confirmPassword,
+          );
+      state = state.copyWith(
+        isLoading: false,
+        pendingFullName: fullName.trim(),
+        pendingEmail: email.trim(),
+        pendingAuth: auth,
+      );
+      return true;
+    } on AuthFailure catch (failure) {
+      final field = switch (failure.kind) {
+        AuthFailureKind.emailTaken => AuthField.registerEmail,
+        AuthFailureKind.network ||
+        AuthFailureKind.server => AuthField.registerName,
+        _ => AuthField.registerEmail,
+      };
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: failure.message,
+        fieldErrors: {field: failure.message},
+      );
+      return false;
+    }
   }
 
   Future<bool> verifyEmailOtp(String otp, {required String email}) async {
@@ -229,17 +275,39 @@ class AuthNotifier extends Notifier<AuthState> {
     });
     if (!isValid) return false;
 
+    final pendingAuth = state.pendingAuth;
+    if (pendingAuth == null) {
+      state = state.copyWith(
+        fieldErrors: {
+          AuthField.verifyOtp:
+              'Sesi pendaftaran berakhir. Silakan daftar ulang.',
+        },
+      );
+      return false;
+    }
+
     state = state.copyWith(isLoading: true);
-    await Future.delayed(const Duration(milliseconds: 600));
     final pendingEmail = state.pendingEmail;
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .verifyOtp(
+            email: (pendingEmail != null && pendingEmail.isNotEmpty)
+                ? pendingEmail
+                : email,
+            otp: otp,
+          );
+    } on AuthFailure catch (failure) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: failure.message,
+        fieldErrors: {AuthField.verifyOtp: failure.message},
+      );
+      return false;
+    }
     await ref
         .read(sessionProvider.notifier)
-        .signIn(
-          email: (pendingEmail != null && pendingEmail.isNotEmpty)
-              ? pendingEmail
-              : email,
-          name: state.pendingFullName,
-        );
+        .signIn(pendingAuth, name: state.pendingFullName);
     state = const AuthState();
     return true;
   }
