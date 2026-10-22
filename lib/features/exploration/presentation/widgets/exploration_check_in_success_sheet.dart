@@ -6,6 +6,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 class ExplorationCheckInSuccessSheet extends StatelessWidget {
   final ExplorationDestination destination;
   final String checkInTime;
+  final int xpAwarded;
   final VoidCallback onStartMission;
   final VoidCallback onLater;
 
@@ -13,6 +14,7 @@ class ExplorationCheckInSuccessSheet extends StatelessWidget {
     super.key = const ValueKey('checkin-success-sheet'),
     required this.destination,
     required this.checkInTime,
+    this.xpAwarded = 50,
     required this.onStartMission,
     required this.onLater,
   });
@@ -119,7 +121,7 @@ class ExplorationCheckInSuccessSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildMetricCard(
-                      value: '+50 XP',
+                      value: '+$xpAwarded XP',
                       label: 'Poin Didapat',
                       bgColor: AppColors.rewardAmberPastel,
                       valueColor: AppColors.rewardAmberDark,
@@ -139,7 +141,7 @@ class ExplorationCheckInSuccessSheet extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildMetricCard(
-                      value: '550 XP',
+                      value: '${destination.mission?.xpReward ?? xpAwarded} XP',
                       label: 'Total misi',
                       bgColor: AppColors.difficultyMediumPastel,
                       valueColor: AppColors.difficultyMediumText,

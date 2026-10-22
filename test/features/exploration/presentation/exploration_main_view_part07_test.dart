@@ -17,6 +17,9 @@ import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_c
 import 'package:viaja_app/features/exploration/presentation/views/exploration_navigation_view.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_near.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+
+import '../../../helpers/fake_check_in_gateway.dart';
 
 void main() {
   testWidgets(
@@ -445,6 +448,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          checkInGatewayProvider.overrideWithValue(FakeCheckInGateway()),
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
           ),

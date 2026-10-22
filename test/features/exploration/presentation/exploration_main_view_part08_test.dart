@@ -20,6 +20,10 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 
 import 'exploration_test_harness.dart';
 
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+
+import '../../../helpers/fake_check_in_gateway.dart';
+
 void main() {
   testWidgets(
     'T128: When isAtLocation && !isCheckedIn for Borobudur, compact sheet hides MISI TERSEDIA card and displays arrival check-in buttons',
@@ -71,6 +75,7 @@ void main() {
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
+          checkInGatewayProvider.overrideWithValue(FakeCheckInGateway()),
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
           ),
@@ -121,7 +126,10 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: modalFinder, matching: find.text('550 XP')),
+        find.descendant(
+          of: modalFinder,
+          matching: find.text('${borobudur.mission!.xpReward} XP'),
+        ),
         findsOneWidget,
       );
       expect(
@@ -153,6 +161,7 @@ void main() {
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
+          checkInGatewayProvider.overrideWithValue(FakeCheckInGateway()),
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
           ),
@@ -484,7 +493,7 @@ void main() {
   );
 
   testWidgets(
-    'T136: Tapping Selesai Navigasi closes ExplorationNavigationView and returns to standard detail sheet without check-in',
+    'T136: Tapping Selesai Navigasi closes ExplorationNavigationView and returns to the detail sheet with check-in available',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -493,6 +502,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          checkInGatewayProvider.overrideWithValue(FakeCheckInGateway()),
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
           ),
@@ -535,14 +545,16 @@ void main() {
 
       expect(find.byType(ExplorationNavigationView), findsNothing);
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
-      expect(find.text('Check-in Sekarang'), findsNothing);
+      // Debug arrival fakes the position at Svargabumi, and every destination
+      // within its radius can be checked in (not only mission destinations).
+      expect(find.text('Check-in Sekarang'), findsOneWidget);
       expect(
         find.text('Kamu sudah tiba di Svargabumi Borobudur'),
-        findsNothing,
+        findsOneWidget,
       );
       expect(find.text('Mulai Misi'), findsNothing);
       expect(
-        find.byKey(const ValueKey('detail-sheet-route-button')),
+        find.byKey(const ValueKey('detail-sheet-checkin-now-button')),
         findsOneWidget,
       );
     },

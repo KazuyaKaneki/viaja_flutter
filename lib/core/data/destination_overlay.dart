@@ -18,6 +18,16 @@ class DestinationOverlay {
 
   int? serverIdFor(String catalogId) => byCatalogId[catalogId]?.id;
 
+  RemoteDestination? byServerId(int id) {
+    for (final remote in byCatalogId.values) {
+      if (remote.id == id) return remote;
+    }
+    for (final remote in extras) {
+      if (remote.id == id) return remote;
+    }
+    return null;
+  }
+
   CatalogDestination apply(CatalogDestination catalog) {
     final remote = byCatalogId[catalog.id];
     if (remote == null || !remote.hasCoordinates) return catalog;

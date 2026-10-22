@@ -1,3 +1,6 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -75,6 +78,57 @@ class _ExplorationDetailSheetState
   bool _hasTriggeredClose = false;
   bool _isAboutExpanded = false;
   double? _topBarDragStartSize;
+  bool _isSubmittingCheckIn = false;
+
+  double _checkInDistance(ExplorationDestination destination) {
+    return CheckInTarget.of(
+      destination,
+      ref.watch(destinationDirectoryProvider),
+    ).distanceFrom(ref.watch(explorationUserLocationProvider));
+  }
+
+  /// Only a live GPS fix or a debug demo position may unlock check-in; the
+  /// estimated (last known / simulated) position never does.
+  bool _hasTrustedPosition() {
+    final location = ref.watch(userLocationProvider);
+    return location.isDemo ||
+        location.effectiveFix.isLive ||
+        widget.isAtLocation;
+  }
+
+  bool _isWithinCheckInRadius(ExplorationDestination destination) {
+    return _hasTrustedPosition() &&
+        _checkInDistance(destination) <= destination.checkInRadiusMeters;
+  }
+
+  Future<void> _submitCheckIn(
+    BuildContext context,
+    ExplorationDestination destination,
+  ) async {
+    if (_isSubmittingCheckIn) return;
+    setState(() => _isSubmittingCheckIn = true);
+    final outcome = await ref
+        .read(checkedInDestinationsProvider.notifier)
+        .submit(destination);
+    if (!mounted || !context.mounted) return;
+    setState(() => _isSubmittingCheckIn = false);
+    final result = outcome.result;
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey('checkin-error-snackbar'),
+          content: Text(outcome.error ?? 'Check-in gagal.'),
+        ),
+      );
+      return;
+    }
+    _showCheckInSuccessModal(
+      context,
+      destination,
+      result.wibTimeLabel,
+      xpAwarded: result.xpAwarded,
+    );
+  }
 
   @override
   void initState() {
@@ -364,8 +418,9 @@ class _ExplorationDetailSheetState
   void _showCheckInSuccessModal(
     BuildContext context,
     ExplorationDestination destination,
-    String checkInTime,
-  ) {
+    String checkInTime, {
+    required int xpAwarded,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -374,6 +429,7 @@ class _ExplorationDetailSheetState
         return ExplorationCheckInSuccessSheet(
           destination: destination,
           checkInTime: checkInTime,
+          xpAwarded: xpAwarded,
           onStartMission: () {
             Navigator.of(modalContext).pop();
             _handleStartMissionTap(context);
@@ -535,11 +591,11 @@ class _ExplorationDetailSheetState
     final bool isUserArrivedAtDifferentDestination =
         activeArrivedId != null && activeArrivedId != destination.id;
 
+    final checkInDistance = _checkInDistance(destination);
     final bool isAtThisDestination =
-        widget.isAtLocation &&
         !isUserArrivedAtDifferentDestination &&
-        destination.mission != null &&
-        ((destination.distanceMeters ?? 999.0) <= 100.0);
+        _hasTrustedPosition() &&
+        checkInDistance <= destination.checkInRadiusMeters;
     if (isAtThisDestination) {
       if (!isCheckedIn) {
         return SingleChildScrollView(
@@ -596,7 +652,7 @@ class _ExplorationDetailSheetState
                           ),
                           const SizedBox(height: 1),
                           Text(
-                            'Jarak 40 m · dalam radius check-in (100 m)',
+                            'Jarak ${checkInDistance.round()} m · dalam radius check-in (${destination.checkInRadiusMeters} m)',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -618,17 +674,9 @@ class _ExplorationDetailSheetState
                 height: 44,
                 child: ElevatedButton(
                   key: const ValueKey('detail-sheet-checkin-now-button'),
-                  onPressed: () {
-                    ref
-                        .read(checkedInDestinationsProvider.notifier)
-                        .checkIn(destination.id);
-                    final checkInTime =
-                        ref.read(
-                          checkedInDestinationsProvider,
-                        )[destination.id] ??
-                        '09:12';
-                    _showCheckInSuccessModal(context, destination, checkInTime);
-                  },
+                  onPressed: _isSubmittingCheckIn
+                      ? null
+                      : () => _submitCheckIn(context, destination),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,
@@ -640,15 +688,27 @@ class _ExplorationDetailSheetState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.location_on_outlined,
-                        size: 18,
-                        color: AppColors.cardWhite,
-                      ),
+                      if (_isSubmittingCheckIn)
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.cardWhite,
+                          ),
+                        )
+                      else
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 18,
+                          color: AppColors.cardWhite,
+                        ),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          'Check-in Sekarang',
+                          _isSubmittingCheckIn
+                              ? 'Memverifikasi lokasi...'
+                              : 'Check-in Sekarang',
                           style: GoogleFonts.poppins(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -713,7 +773,7 @@ class _ExplorationDetailSheetState
                     children: [
                       const TextSpan(text: 'Check-in memberi '),
                       TextSpan(
-                        text: '+50 XP',
+                        text: '+${destination.xpReward} XP',
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.w700,
                           color: AppColors.rewardAmberDark,
@@ -788,7 +848,7 @@ class _ExplorationDetailSheetState
                         border: Border.all(color: AppColors.rewardAmberBorder),
                       ),
                       child: Text(
-                        '+50 XP',
+                        '+${ref.watch(checkInXpAwardedProvider)[destination.id] ?? destination.xpReward} XP',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -1505,7 +1565,7 @@ class _ExplorationDetailSheetState
             ExplorationMissionCard(
               mission: mission,
               isAtLocation:
-                  widget.isAtLocation &&
+                  _isWithinCheckInRadius(destination) &&
                   ref.watch(isDestinationCheckedInProvider(destination.id)),
               isCompleted: isMissionCompleted,
             ),
@@ -2106,10 +2166,9 @@ class _ExplorationDetailSheetState
         activeArrivedId != null && activeArrivedId != destination.id;
 
     final bool isAtThisDestination =
-        widget.isAtLocation &&
         !isUserArrivedAtDifferentDestination &&
         mission != null &&
-        ((destination.distanceMeters ?? 999.0) <= 100.0);
+        _isWithinCheckInRadius(destination);
     final isCheckedIn = ref.watch(
       isDestinationCheckedInProvider(destination.id),
     );

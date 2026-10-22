@@ -21,6 +21,10 @@ import 'package:viaja_app/features/home/presentation/views/main_navigation_scaff
 
 import 'exploration_test_harness.dart';
 
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+
+import '../../../helpers/fake_check_in_gateway.dart';
+
 void main() {
   testWidgets(
     'T67: Multi-frame finger drag from card list content area expands sheet to setengah (0.45) and penuh (maxChildSize) via controller.size',
@@ -578,6 +582,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          checkInGatewayProvider.overrideWithValue(FakeCheckInGateway()),
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
           ),

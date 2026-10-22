@@ -1,3 +1,6 @@
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/check_in_result.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,20 +97,55 @@ final explorationActiveMissionLauncherProvider =
       return const DefaultExplorationActiveMissionLauncher();
     });
 
+class CheckInOutcome {
+  final CheckInResult? result;
+  final String? error;
+
+  const CheckInOutcome.success(CheckInResult this.result) : error = null;
+
+  const CheckInOutcome.failure(String this.error) : result = null;
+
+  bool get isSuccess => result != null;
+}
+
 class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
   @override
   Map<String, String> build() => const {};
 
-  void checkIn(String destinationId) {
+  /// Records a check-in locally (time label only). XP comes from [submit].
+  void checkIn(String destinationId, {String? time}) {
     if (state.containsKey(destinationId)) return;
     final clock = ref.read(currentTimeProvider);
     final now = clock();
-    final timeStr = (now.hour == 10 && now.minute == 0)
-        ? '09:12'
-        : '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final timeStr =
+        time ??
+        ((now.hour == 10 && now.minute == 0)
+            ? '09:12'
+            : '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}');
     final updated = Map<String, String>.from(state)..[destinationId] = timeStr;
     state = Map.unmodifiable(updated);
-    ref.read(userProgressProvider.notifier).addXp(50);
+  }
+
+  /// Checks in through the server (location checks first), then records the
+  /// time and the XP the server awarded.
+  Future<CheckInOutcome> submit(ExplorationDestination destination) async {
+    try {
+      final result = await ref.read(checkInGatewayProvider).submit(destination);
+      if (!ref.mounted) return CheckInOutcome.success(result);
+      checkIn(destination.id, time: result.wibTimeLabel);
+      ref
+          .read(checkInXpAwardedProvider.notifier)
+          .record(destination.id, result.xpAwarded);
+      ref
+          .read(userProgressProvider.notifier)
+          .applyCheckInXp(
+            awarded: result.xpAwarded,
+            newTotalXp: result.newTotalXp,
+          );
+      return CheckInOutcome.success(result);
+    } on CheckInFailure catch (failure) {
+      return CheckInOutcome.failure(failure.message);
+    }
   }
 
   void checkInDestination(String destinationId) => checkIn(destinationId);
@@ -122,6 +160,22 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
 final checkedInDestinationsProvider =
     NotifierProvider<CheckedInDestinationsNotifier, Map<String, String>>(
       CheckedInDestinationsNotifier.new,
+    );
+
+class CheckInXpAwardedNotifier extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() => const {};
+
+  void record(String destinationId, int xp) {
+    state = Map.unmodifiable({...state, destinationId: xp});
+  }
+}
+
+/// XP the server awarded per checked-in destination (0 when already
+/// awarded today).
+final checkInXpAwardedProvider =
+    NotifierProvider<CheckInXpAwardedNotifier, Map<String, int>>(
+      CheckInXpAwardedNotifier.new,
     );
 
 final isDestinationCheckedInProvider = Provider.family<bool, String>((ref, id) {

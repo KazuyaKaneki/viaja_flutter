@@ -17,6 +17,19 @@ class UserProgressNotifier extends Notifier<UserProgress> {
     state = next.copyWith(isFromServer: state.isFromServer);
   }
 
+  /// Applies a server check-in: the server total when given, otherwise the
+  /// awarded XP on top of the local total.
+  void applyCheckInXp({required int awarded, int? newTotalXp}) {
+    if (newTotalXp == null) {
+      addXp(awarded);
+      return;
+    }
+    state = UserProgress.fromTotalXp(
+      newTotalXp,
+      weeklyXp: state.weeklyXp + awarded,
+    ).copyWith(isFromServer: true);
+  }
+
   void applyServerProgress(UserProgress progress) {
     state = progress;
   }
