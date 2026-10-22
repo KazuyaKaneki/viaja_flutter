@@ -5,7 +5,10 @@ import 'package:viaja_app/features/event/presentation/view_models/event_view_mod
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 import 'package:viaja_app/features/home/presentation/view_models/scan_qr_view_model.dart';
 
-const int eventCodeLength = 6;
+/// Event codes are 5 (seeded checkpoints) to 12 letters and digits.
+const int eventCodeMinLength = 5;
+const int eventCodeMaxLength = 12;
+const String eventCodeLengthLabel = '$eventCodeMinLength–$eventCodeMaxLength';
 
 class EventScanState {
   final ScanQrStatus status;
@@ -18,6 +21,7 @@ class EventScanState {
   final String? message;
   final EventValidationStatus? outcome;
   final String? claimedLocationName;
+  final bool isSubmitting;
 
   const EventScanState({
     this.status = ScanQrStatus.waiting,
@@ -30,6 +34,7 @@ class EventScanState {
     this.message,
     this.outcome,
     this.claimedLocationName,
+    this.isSubmitting = false,
   });
 
   bool get isScanningPaused => status != ScanQrStatus.waiting;
@@ -66,6 +71,7 @@ class EventScanState {
     String? Function()? message,
     EventValidationStatus? Function()? outcome,
     String? Function()? claimedLocationName,
+    bool? isSubmitting,
   }) {
     return EventScanState(
       status: status ?? this.status,
@@ -80,6 +86,7 @@ class EventScanState {
       claimedLocationName: claimedLocationName != null
           ? claimedLocationName()
           : this.claimedLocationName,
+      isSubmitting: isSubmitting ?? this.isSubmitting,
     );
   }
 }
@@ -153,8 +160,8 @@ class EventScanViewModel extends Notifier<EventScanState> {
 
   String? validateManualCode(String rawValue) {
     final code = rawValue.trim();
-    if (code.length != eventCodeLength) {
-      return 'Kode rahasia terdiri dari $eventCodeLength karakter';
+    if (code.length < eventCodeMinLength || code.length > eventCodeMaxLength) {
+      return 'Kode rahasia terdiri dari $eventCodeLengthLabel karakter';
     }
     if (!RegExp(r'^[A-Za-z0-9]+$').hasMatch(code)) {
       return 'Kode hanya boleh berisi huruf dan angka';
@@ -162,12 +169,12 @@ class EventScanViewModel extends Notifier<EventScanState> {
     return null;
   }
 
-  EventValidationResult? submitManualCode(String rawValue) {
+  Future<EventValidationResult?> submitManualCode(String rawValue) async {
     if (validateManualCode(rawValue) != null) return null;
     return _claim(rawValue.trim().toUpperCase());
   }
 
-  EventValidationResult? verifyDetectedCode() {
+  Future<EventValidationResult?> verifyDetectedCode() async {
     final code = state.detectedCode;
     if (state.status != ScanQrStatus.detected || code == null) return null;
     return _claim(code);
@@ -215,7 +222,8 @@ class EventScanViewModel extends Notifier<EventScanState> {
     );
   }
 
-  EventValidationResult _claim(String code) {
+  Future<EventValidationResult?> _claim(String code) async {
+    if (state.isSubmitting) return null;
     final stop = target;
     if (stop == null) {
       return _fail(
@@ -239,9 +247,12 @@ class EventScanViewModel extends Notifier<EventScanState> {
         ),
       );
     }
-    final result = ref
+    state = state.copyWith(isSubmitting: true);
+    final result = await ref
         .read(eventViewModelProvider.notifier)
-        .validateCode(stop.location.id, code);
+        .claimKey(stop.location.id, code);
+    if (!ref.mounted) return result;
+    state = state.copyWith(isSubmitting: false);
     if (!result.isSuccess) return _fail(code, result);
     state = state.copyWith(
       status: ScanQrStatus.success,

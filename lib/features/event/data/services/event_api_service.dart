@@ -211,6 +211,48 @@ class EventApiService {
     }
   }
 
+  /// GET /api/events/active: the running event with its checkpoints and,
+  /// with a token, `my_progress`. Null when no event is running.
+  Future<Map<String, dynamic>?> getActiveEventJson() async {
+    final response = await getActiveEventRaw();
+    if (response is Map<String, dynamic> &&
+        response['data'] is Map<String, dynamic>) {
+      return response['data'] as Map<String, dynamic>;
+    }
+    return null;
+  }
+
+  /// POST /api/events/validate-code: claims the key of one checkpoint. The
+  /// server checks the code and that [latitude]/[longitude] lie inside the
+  /// checkpoint radius, then awards the checkpoint points as XP.
+  Future<Map<String, dynamic>> validateKey({
+    required String locationId,
+    required String code,
+    required double latitude,
+    required double longitude,
+    required double accuracyMeters,
+    bool isMocked = false,
+  }) async {
+    final response = await _client.post(
+      ApiConstants.eventValidateCode,
+      body: {
+        'location_id': int.tryParse(locationId) ?? locationId,
+        'code': code,
+        'latitude': latitude,
+        'longitude': longitude,
+        'accuracy_m': accuracyMeters,
+        'is_mocked': isMocked,
+      },
+    );
+    return _extractMap(response) ?? const <String, dynamic>{};
+  }
+
+  /// POST /api/events/{id}/claim-bonus: end-of-event bonus by role.
+  Future<Map<String, dynamic>> claimBonus(String eventId) async {
+    final response = await _client.post(ApiConstants.eventClaimBonus(eventId));
+    return _extractMap(response) ?? const <String, dynamic>{};
+  }
+
   List<dynamic> _extractList(dynamic response) {
     if (response is List) {
       return response;

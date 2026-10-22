@@ -5,7 +5,6 @@ import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.d
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_clue_sheet.dart';
-import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 
 class EventValidationResultSheet extends StatelessWidget {
   final EventValidationResult result;
@@ -162,7 +161,7 @@ class EventValidationResultSheet extends StatelessWidget {
             ),
           ),
           child: Text(
-            'Kunci ${currentUserEntry.keysCount} dari 3 diperoleh',
+            'Kunci ${currentUserEntry.keysCount} dari ${currentUserEntry.totalLocations} diperoleh',
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -176,35 +175,39 @@ class EventValidationResultSheet extends StatelessWidget {
           spacing: 8,
           runSpacing: 6,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.rewardAmberPastel,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: AppColors.rewardAmber.withValues(alpha: 0.35),
+            if (result.xpAwarded > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.rewardAmberPastel,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppColors.rewardAmber.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.bolt_rounded,
+                      color: AppColors.rewardAmberText,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '+${result.xpAwarded} XP',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.rewardAmberText,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.bolt_rounded,
-                    color: AppColors.rewardAmberText,
-                    size: 14,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '+$xpPerKey XP',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.rewardAmberText,
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(

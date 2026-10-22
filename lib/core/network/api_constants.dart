@@ -48,6 +48,7 @@ class ApiConstants {
   static const String events = '/api/events';
   static const String activeEvent = '/api/events/active';
   static const String activeEventLeaderboard = '/api/events/leaderboard';
+  static const String eventValidateCode = '/api/events/validate-code';
 
   static const String likedPosts = '/api/me/liked-posts';
   static const String savedPosts = '/api/me/saved-posts';
@@ -57,6 +58,7 @@ class ApiConstants {
   static String eventDestinations(String id) => '/api/events/$id/destinations';
   static String eventCollect(String id) => '/api/events/$id/collect';
   static String eventLeaderboard(String id) => '/api/events/$id/leaderboard';
+  static String eventClaimBonus(String id) => '/api/events/$id/claim-bonus';
 
   static String missionCurrentStep(String missionId) =>
       '/api/missions/$missionId/steps/current';

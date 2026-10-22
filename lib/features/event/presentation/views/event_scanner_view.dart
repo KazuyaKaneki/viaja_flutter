@@ -234,7 +234,7 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
                       locationName: location.name,
                     );
                     if (manualCode != null && manualCode.isNotEmpty) {
-                      final result = viewModel.validateCode(
+                      final result = await viewModel.claimKey(
                         location.id,
                         manualCode,
                       );

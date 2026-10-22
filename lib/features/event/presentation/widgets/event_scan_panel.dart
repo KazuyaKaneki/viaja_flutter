@@ -34,7 +34,7 @@ class EventScanPanel extends StatelessWidget {
           '${stop.location.radiusMeters.round()} m dari ${stop.location.name}.';
     }
     if (state.isCameraBlocked) {
-      return 'Kamera belum aktif. Ketik $eventCodeLength karakter kode rahasia yang tertera di plakat event.';
+      return 'Kamera belum aktif. Ketik $eventCodeLengthLabel karakter kode rahasia yang tertera di plakat event.';
     }
     return 'Arahkan kamera ke QR rahasia di ${stop.location.spotLabel.isEmpty ? stop.location.name : stop.location.spotLabel}.';
   }

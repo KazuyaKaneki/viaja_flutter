@@ -1,12 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/event/data/mappers/event_server_mapper.dart';
 import 'package:viaja_app/features/event/data/repositories/event_repository.dart';
+import 'package:viaja_app/features/event/data/services/event_api_service.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
-import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 
 class EventState {
   final bool isLoading;
@@ -22,6 +30,13 @@ class EventState {
   final EventDemoScenario activeScenario;
   final DateTime referenceDate;
 
+  /// Server event id when the event comes from the server; null for the
+  /// offline demo event.
+  final String? serverEventId;
+  final DateTime? serverStartsAt;
+  final DateTime? serverEndsAt;
+  final EventParticipantRole? serverRole;
+
   const EventState({
     this.isLoading = false,
     this.errorMessage,
@@ -35,7 +50,13 @@ class EventState {
     this.isValidating = false,
     this.activeScenario = EventDemoScenario.awal,
     required this.referenceDate,
+    this.serverEventId,
+    this.serverStartsAt,
+    this.serverEndsAt,
+    this.serverRole,
   });
+
+  bool get isServerBacked => serverEventId != null;
 
   EventLocation get selectedLocation {
     return locations.firstWhere(
@@ -55,8 +76,9 @@ class EventState {
       ((userKeysCount / totalDestinations) * 100).round().clamp(0, 100);
   String get userProgressText => '$userKeysCount/$totalDestinations kunci';
   bool get hasFoundAllCodes => userKeysCount >= totalDestinations;
-  DateTime get eventEndsAt => DateTime(2026, 10, 24, 23, 59, 59);
-  DateTime get eventStartsAt => DateTime(2026, 10, 10);
+  DateTime get eventEndsAt =>
+      serverEndsAt ?? DateTime(2026, 10, 24, 23, 59, 59);
+  DateTime get eventStartsAt => serverStartsAt ?? DateTime(2026, 10, 10);
 
   String get remainingTimeFormatted {
     if (activeBabak.status == EventStatus.completed) {
@@ -93,6 +115,10 @@ class EventState {
     bool? isValidating,
     EventDemoScenario? activeScenario,
     DateTime? referenceDate,
+    String? Function()? serverEventId,
+    DateTime? Function()? serverStartsAt,
+    DateTime? Function()? serverEndsAt,
+    EventParticipantRole? Function()? serverRole,
   }) {
     return EventState(
       isLoading: isLoading ?? this.isLoading,
@@ -109,6 +135,14 @@ class EventState {
       isValidating: isValidating ?? this.isValidating,
       activeScenario: activeScenario ?? this.activeScenario,
       referenceDate: referenceDate ?? this.referenceDate,
+      serverEventId: serverEventId != null
+          ? serverEventId()
+          : this.serverEventId,
+      serverStartsAt: serverStartsAt != null
+          ? serverStartsAt()
+          : this.serverStartsAt,
+      serverEndsAt: serverEndsAt != null ? serverEndsAt() : this.serverEndsAt,
+      serverRole: serverRole != null ? serverRole() : this.serverRole,
     );
   }
 }
@@ -131,27 +165,108 @@ final eventDemoScenarioProvider =
       EventDemoScenarioNotifier.new,
     );
 
+/// The event screens. Signed in, the running event, its checkpoints, the
+/// leaderboard, key claims and the end bonus come from the server, which
+/// also gives the XP. Signed out (or with no running event), the offline
+/// demo event is shown and gives no XP.
 class EventViewModel extends Notifier<EventState> {
   late EventRepository _repository;
+
+  static const String networkErrorMessage =
+      'Tidak dapat terhubung ke server. Coba lagi.';
 
   @override
   EventState build() {
     _repository = ref.read(eventRepositoryProvider);
-    final active = _repository.getActiveEvent();
-    final locations = _repository.getLocations();
-    final leaderboard = _repository.getLeaderboard();
-    final currentUser = _repository.getCurrentUserEntry();
-    final scenario = _repository.currentScenario;
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final wasOnline = previous?.value?.hasAccessToken ?? false;
+      final isOnline = next.value?.hasAccessToken ?? false;
+      if (isOnline && !wasOnline) Future.microtask(refreshFromServer);
+      if (!isOnline && wasOnline) state = _demoState();
+    });
+    if (_isOnline) Future.microtask(refreshFromServer);
+    return _demoState();
+  }
 
+  EventState _demoState() {
+    final locations = _repository.getLocations();
     return EventState(
-      activeBabak: active,
+      activeBabak: _repository.getActiveEvent(),
       locations: locations,
       selectedLocationId: locations.isNotEmpty ? locations.first.id : '',
-      leaderboard: leaderboard,
-      currentUserEntry: currentUser,
-      activeScenario: scenario,
+      leaderboard: _repository.getLeaderboard(),
+      currentUserEntry: _repository.getCurrentUserEntry(),
+      activeScenario: _repository.currentScenario,
       referenceDate: _repository.demoNow,
     );
+  }
+
+  UserSession? get _session => ref.read(sessionProvider).value;
+
+  bool get _isOnline {
+    final session = _session;
+    return session != null && session.isLoggedIn && session.hasAccessToken;
+  }
+
+  EventApiService get _api => ref.read(eventApiServiceProvider);
+
+  String? _photoFor(int? destinationId) {
+    if (destinationId == null) return null;
+    final localId = ref
+        .read(destinationDirectoryProvider)
+        .localIdForServerId(destinationId);
+    return localId == null ? null : DestinationCatalog.byId(localId)?.imagePath;
+  }
+
+  /// Loads the running event and leaderboard from the server. Keeps the
+  /// current event when offline or when no event is running.
+  Future<void> refreshFromServer() async {
+    if (!_isOnline) return;
+    try {
+      final json = await _api.getActiveEventJson();
+      if (!ref.mounted || json == null) return;
+      final snapshot = EventServerMapper.snapshot(json, photoFor: _photoFor);
+      final board = await _api.getEventLeaderboardRaw(snapshot.eventId);
+      if (!ref.mounted) return;
+      final boardJson = board is Map<String, dynamic> && board['data'] is Map
+          ? board['data'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final total = snapshot.locations.length;
+      final myRank = boardJson['my_rank'] is Map<String, dynamic>
+          ? boardJson['my_rank'] as Map<String, dynamic>
+          : null;
+      final current = EventServerMapper.currentUser(myRank, snapshot: snapshot);
+      final leaderboard = [
+        for (final entry in EventServerMapper.leaderboard(
+          boardJson,
+          myUserId: _session?.userId,
+          totalLocations: total,
+        ))
+          entry.isCurrentUser ? current : entry,
+      ];
+      final keepSelection = snapshot.locations.any(
+        (l) => l.id == state.selectedLocationId,
+      );
+      state = state.copyWith(
+        activeBabak: snapshot.babak,
+        locations: snapshot.locations,
+        selectedLocationId: keepSelection
+            ? state.selectedLocationId
+            : (snapshot.locations.isNotEmpty
+                  ? snapshot.locations.first.id
+                  : ''),
+        leaderboard: leaderboard,
+        currentUserEntry: current,
+        referenceDate: DateTime.now(),
+        serverEventId: () => snapshot.eventId,
+        serverStartsAt: () => snapshot.startsAt,
+        serverEndsAt: () => snapshot.endsAt,
+        serverRole: () => snapshot.role,
+        clearError: true,
+      );
+    } catch (_) {
+      // Offline or server error: keep the current event.
+    }
   }
 
   void selectLocation(String locationId) {
@@ -171,20 +286,12 @@ class EventViewModel extends Notifier<EventState> {
     state = state.copyWith(clearValidationResult: true);
   }
 
+  /// Debug demo: switches to the offline demo event in a given stage.
   void applyScenario(EventDemoScenario scenario) {
     _repository.applyScenario(scenario);
     ref.read(eventDemoScenarioProvider.notifier).setScenario(scenario);
     ref.read(userProgressProvider.notifier).applyScenario(scenario);
-    state = state.copyWith(
-      activeBabak: _repository.getActiveEvent(),
-      locations: _repository.getLocations(),
-      leaderboard: _repository.getLeaderboard(),
-      currentUserEntry: _repository.getCurrentUserEntry(),
-      activeScenario: scenario,
-      referenceDate: _repository.demoNow,
-      clearValidationResult: true,
-      isValidating: false,
-    );
+    state = _demoState().copyWith(isListView: state.isListView);
   }
 
   void resetEvent() {
@@ -193,73 +300,51 @@ class EventViewModel extends Notifier<EventState> {
         .read(eventDemoScenarioProvider.notifier)
         .setScenario(EventDemoScenario.awal);
     ref.read(userProgressProvider.notifier).reset();
-    state = state.copyWith(
-      activeBabak: _repository.getActiveEvent(),
-      locations: _repository.getLocations(),
-      leaderboard: _repository.getLeaderboard(),
-      currentUserEntry: _repository.getCurrentUserEntry(),
-      activeScenario: EventDemoScenario.awal,
-      referenceDate: _repository.demoNow,
-      clearValidationResult: true,
-      isValidating: false,
-    );
+    state = _demoState().copyWith(isListView: state.isListView);
   }
 
-  int get destinationCount => _repository.destinationCount;
+  int get destinationCount => state.isServerBacked
+      ? state.locations.length
+      : _repository.destinationCount;
 
   void setDestinationCount(int count) {
     _repository.setDestinationCount(count);
-    final locations = _repository.getLocations();
-    state = state.copyWith(
-      activeBabak: _repository.getActiveEvent(),
-      locations: locations,
-      selectedLocationId: locations.any((l) => l.id == state.selectedLocationId)
+    final demo = _demoState();
+    state = demo.copyWith(
+      isListView: state.isListView,
+      selectedLocationId:
+          demo.locations.any((l) => l.id == state.selectedLocationId)
           ? state.selectedLocationId
-          : (locations.isNotEmpty ? locations.first.id : ''),
-      leaderboard: _repository.getLeaderboard(),
-      currentUserEntry: _repository.getCurrentUserEntry(),
-      clearValidationResult: true,
+          : null,
     );
   }
 
   EventDemoScenario get currentScenario => _repository.currentScenario;
 
+  static const EventValidationResult _busy = EventValidationResult(
+    status: EventValidationStatus.invalidCode,
+    message: 'Validasi sedang berjalan.',
+  );
+
+  /// Offline demo claim (no XP). Use [claimKey] for the real flow.
   EventValidationResult validateCode(String locationId, String code) {
-    if (state.isValidating) {
-      return const EventValidationResult(
-        status: EventValidationStatus.invalidCode,
-        message: 'Validasi sedang berjalan.',
-      );
-    }
-    state = state.copyWith(isValidating: true);
-    final result = _repository.validateCode(locationId, code);
-    if (result.status == EventValidationStatus.success) {
-      ref.read(userProgressProvider.notifier).addXp(xpPerKey);
-    }
-    state = state.copyWith(
-      activeBabak: _repository.getActiveEvent(),
-      locations: _repository.getLocations(),
-      leaderboard: _repository.getLeaderboard(),
-      currentUserEntry: _repository.getCurrentUserEntry(),
-      lastValidationResult: result,
-      referenceDate: _repository.demoNow,
-      isValidating: false,
-    );
-    return result;
+    if (state.isValidating) return _busy;
+    return _applyDemoResult(_repository.validateCode(locationId, code));
   }
 
+  /// Debug demo: claims a demo checkpoint without scanning.
   EventValidationResult simulateQrScan(String locationId) {
-    if (state.isValidating) {
+    if (state.isValidating) return _busy;
+    if (state.isServerBacked) {
       return const EventValidationResult(
         status: EventValidationStatus.invalidCode,
-        message: 'Validasi sedang berjalan.',
+        message: 'Simulasi QR hanya tersedia untuk event demo.',
       );
     }
-    state = state.copyWith(isValidating: true);
-    final result = _repository.simulateQrScan(locationId);
-    if (result.status == EventValidationStatus.success) {
-      ref.read(userProgressProvider.notifier).addXp(xpPerKey);
-    }
+    return _applyDemoResult(_repository.simulateQrScan(locationId));
+  }
+
+  EventValidationResult _applyDemoResult(EventValidationResult result) {
     state = state.copyWith(
       activeBabak: _repository.getActiveEvent(),
       locations: _repository.getLocations(),
@@ -272,18 +357,96 @@ class EventViewModel extends Notifier<EventState> {
     return result;
   }
 
+  /// Claims a checkpoint key. For the server event the current position is
+  /// sent with the code; the server checks both and gives the XP.
+  Future<EventValidationResult> claimKey(String locationId, String code) async {
+    if (!state.isServerBacked) return validateCode(locationId, code);
+    if (state.isValidating) return _busy;
+    state = state.copyWith(isValidating: true);
+
+    EventValidationResult result;
+    try {
+      final location = ref.read(userLocationProvider.notifier);
+      final fix = await location.refreshFix();
+      if (!ref.mounted) return _busy;
+      final issue = ref.read(userLocationProvider).checkInIssue(DateTime.now());
+      if (issue != null || fix == null) {
+        result = EventValidationResult(
+          status: EventValidationStatus.outOfRange,
+          message: (issue ?? CheckInLocationIssue.waitingForFix).message,
+        );
+      } else {
+        final json = await _api.validateKey(
+          locationId: locationId,
+          code: code,
+          latitude: fix.latitude,
+          longitude: fix.longitude,
+          accuracyMeters:
+              fix.accuracyMeters ?? UserLocationState.demoAccuracyMeters,
+          isMocked: fix.isMocked,
+        );
+        result = EventServerMapper.validation(json);
+      }
+    } on ApiException catch (error) {
+      result = EventValidationResult(
+        status: EventValidationStatus.invalidCode,
+        message: error.message,
+      );
+    } catch (_) {
+      result = const EventValidationResult(
+        status: EventValidationStatus.invalidCode,
+        message: networkErrorMessage,
+      );
+    }
+    if (!ref.mounted) return result;
+    state = state.copyWith(isValidating: false, lastValidationResult: result);
+    if (result.isSuccess) {
+      await refreshFromServer();
+      if (ref.mounted) {
+        await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      }
+    }
+    return result;
+  }
+
+  /// End-of-event bonus. The server decides the role and the XP.
+  Future<EventBonusClaimResult> claimBonus() async {
+    final eventId = state.serverEventId;
+    if (eventId == null) return claimEventXpBonus();
+    try {
+      final result = EventServerMapper.bonus(await _api.claimBonus(eventId));
+      if (!ref.mounted) return result;
+      await refreshFromServer();
+      if (result.isSuccess && ref.mounted) {
+        await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      }
+      return result;
+    } on ApiException catch (error) {
+      return EventBonusClaimResult(
+        isSuccess: false,
+        message: error.message,
+        role: getUserRole(),
+      );
+    } catch (_) {
+      return EventBonusClaimResult(
+        isSuccess: false,
+        message: networkErrorMessage,
+        role: getUserRole(),
+      );
+    }
+  }
+
+  /// Offline demo bonus (no XP is added).
   EventBonusClaimResult claimEventXpBonus() {
     final result = _repository.claimEventXpBonus();
     if (result.isSuccess) {
-      if (result.xpAwarded > 0) {
-        ref.read(userProgressProvider.notifier).addXp(result.xpAwarded);
-      }
       state = state.copyWith(activeBabak: _repository.getActiveEvent());
     }
     return result;
   }
 
-  EventParticipantRole getUserRole() => _repository.getUserRole();
+  EventParticipantRole getUserRole() =>
+      state.serverRole ?? _repository.getUserRole();
 }
 
 final eventViewModelProvider = NotifierProvider<EventViewModel, EventState>(
