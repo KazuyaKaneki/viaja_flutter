@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/map/viaja_map_limits.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
@@ -292,7 +293,9 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
               backgroundColor: AppColors.pageBackground,
               initialCenter: ref.read(explorationUserLocationProvider),
               initialZoom: ExplorationMapView.initialMapZoom,
+              minZoom: ViajaMapLimits.minZoom,
               maxZoom: 18.0,
+              cameraConstraint: ViajaMapLimits.cameraConstraint,
               onPositionChanged: (camera, hasGesture) {
                 if (hasGesture) _userMovedMap = true;
               },
