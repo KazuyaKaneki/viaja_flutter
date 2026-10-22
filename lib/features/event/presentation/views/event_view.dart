@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/event/presentation/views/event_expedition_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_speed_leaderboard_view.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -11,10 +13,36 @@ import 'package:viaja_app/features/event/presentation/widgets/event_carousel_sec
 import 'package:viaja_app/features/event/presentation/widgets/event_header_widget.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_list_section.dart';
 
+enum EventPageVariant { expedition, classic }
+
+class EventPageVariantNotifier extends Notifier<EventPageVariant> {
+  @override
+  EventPageVariant build() => EventPageVariant.expedition;
+
+  void select(EventPageVariant variant) => state = variant;
+}
+
+final eventPageVariantProvider =
+    NotifierProvider<EventPageVariantNotifier, EventPageVariant>(
+      EventPageVariantNotifier.new,
+    );
+
+Widget eventLeaderboardPage(BuildContext context) {
+  final variant = ProviderScope.containerOf(context)
+      .read(eventPageVariantProvider);
+  return variant == EventPageVariant.expedition
+      ? const EventSpeedLeaderboardView()
+      : const EventLeaderboardView();
+}
+
 void openEventView(BuildContext context) {
+  final variant = ProviderScope.containerOf(context)
+      .read(eventPageVariantProvider);
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => const EventView(),
+      builder: (_) => variant == EventPageVariant.expedition
+          ? const EventExpeditionView()
+          : const EventView(),
     ),
   );
 }
@@ -42,9 +70,7 @@ class EventView extends ConsumerWidget {
                 onToggleView: viewModel.toggleViewMode,
                 onOpenPrize: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const EventPrizeView(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const EventPrizeView()),
                   );
                 },
               ),
@@ -58,9 +84,8 @@ class EventView extends ConsumerWidget {
                         onScan: (loc) {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => EventScannerView(
-                                locationId: loc.id,
-                              ),
+                              builder: (_) =>
+                                  EventScannerView(locationId: loc.id),
                             ),
                           );
                         },
@@ -85,9 +110,8 @@ class EventView extends ConsumerWidget {
                         onScan: (loc) {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => EventScannerView(
-                                locationId: loc.id,
-                              ),
+                              builder: (_) =>
+                                  EventScannerView(locationId: loc.id),
                             ),
                           );
                         },

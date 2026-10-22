@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
-enum AppLogoVariant {
-  noBackground,
-  backgroundCircle,
-}
+enum AppLogoVariant { noBackground, backgroundCircle }
 
 class AppLogo extends StatelessWidget {
   final AppLogoVariant variant;

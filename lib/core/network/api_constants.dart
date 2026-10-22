@@ -1,0 +1,67 @@
+import 'package:flutter/foundation.dart';
+
+class ApiConstants {
+  static const String defaultBaseUrl = 'http://127.0.0.1:8000';
+  static const String emulatorBaseUrl = 'http://10.0.2.2:8000';
+  static const String definedBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static String resolveBaseUrl({
+    String defined = definedBaseUrl,
+    bool isWeb = kIsWeb,
+    TargetPlatform? platform,
+  }) {
+    if (defined.isNotEmpty) return defined;
+    if (!isWeb &&
+        (platform ?? defaultTargetPlatform) == TargetPlatform.android) {
+      return emulatorBaseUrl;
+    }
+    return defaultBaseUrl;
+  }
+
+  static String baseUrl = resolveBaseUrl();
+
+  static const String dashboard = '/api/dashboard';
+  static const String dashboardSummary = '/api/dashboard/summary';
+  static const String featuresSummary = '/api/dashboard/features-summary';
+
+  static const String authLogin = '/api/auth/login';
+  static const String authRegister = '/api/auth/register';
+  static const String authVerifyOtp = '/api/auth/verify-otp';
+  static const String authLogout = '/api/auth/logout';
+
+  static const String meProfile = '/api/me/profile';
+  static const String gamificationProgress = '/api/gamification/progress';
+  static const String gamificationCheckIn = '/api/gamification/check-in';
+
+  static const String categories = '/api/categories';
+  static const String destinations = '/api/destinations';
+  static const String missions = '/api/missions';
+  static const String posts = '/api/posts';
+  static const String users = '/api/users';
+  static const String postComments = '/api/post-comments';
+
+  static const String events = '/api/events';
+  static const String activeEvent = '/api/events/active';
+  static const String activeEventLeaderboard = '/api/events/leaderboard';
+
+  static const String likedPosts = '/api/me/liked-posts';
+  static const String savedPosts = '/api/me/saved-posts';
+  static const String favoriteDestinations = '/api/me/favorite-destinations';
+
+  static String eventDetail(String id) => '/api/events/$id';
+  static String eventDestinations(String id) => '/api/events/$id/destinations';
+  static String eventCollect(String id) => '/api/events/$id/collect';
+  static String eventLeaderboard(String id) => '/api/events/$id/leaderboard';
+
+  static String missionCurrentStep(String missionId) =>
+      '/api/missions/$missionId/steps/current';
+  static String missionVerifyStep(String missionId) =>
+      '/api/missions/$missionId/steps/verify';
+
+  static String postLike(String postId) => '/api/posts/$postId/like';
+  static String postSave(String postId) => '/api/posts/$postId/save';
+  static String postCommentsList(String postId) =>
+      '/api/posts/$postId/comments';
+  static String destinationFavorite(String destinationId) =>
+      '/api/destinations/$destinationId/favorite';
+}

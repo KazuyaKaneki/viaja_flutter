@@ -1,20 +1,8 @@
-enum ContributorDestinationStatus {
-  active,
-  pending,
-  draft,
-}
+enum ContributorDestinationStatus { active, pending, draft, approved }
 
-enum ContributorEventType {
-  openTrip,
-  expedition,
-  privateTrip,
-}
+enum ContributorEventType { openTrip, expedition, privateTrip }
 
-enum ContributorEventStatus {
-  active,
-  inProgress,
-  completed,
-}
+enum ContributorEventStatus { active, inProgress, completed }
 
 class ContributorDestination {
   final String id;

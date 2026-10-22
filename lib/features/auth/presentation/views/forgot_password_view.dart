@@ -16,21 +16,26 @@ class ForgotPasswordView extends ConsumerStatefulWidget {
 }
 
 class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
-  int _currentStep = 0;
-
-  final TextEditingController _emailController = TextEditingController(text: 'name@example.com');
-  final List<TextEditingController> _otpControllers = List.generate(5, (_) => TextEditingController());
-  final List<FocusNode> _otpFocusNodes = List.generate(5, (_) => FocusNode());
+  final TextEditingController _emailController = TextEditingController();
+  final List<TextEditingController> _otpControllers = List.generate(
+    AuthNotifier.resetOtpLength,
+    (_) => TextEditingController(),
+  );
+  final List<FocusNode> _otpFocusNodes = List.generate(
+    AuthNotifier.resetOtpLength,
+    (_) => FocusNode(),
+  );
   final TextEditingController _newPasswordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
 
   @override
   void dispose() {
     _emailController.dispose();
-    for (var c in _otpControllers) {
+    for (final c in _otpControllers) {
       c.dispose();
     }
-    for (var f in _otpFocusNodes) {
+    for (final f in _otpFocusNodes) {
       f.dispose();
     }
     _newPasswordController.dispose();
@@ -39,23 +44,32 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
   }
 
   void _handleStep1Submit() {
-    setState(() => _currentStep = 1);
+    FocusScope.of(context).unfocus();
+    ref
+        .read(authViewModelProvider.notifier)
+        .requestPasswordReset(_emailController.text);
   }
 
   void _handleStep2Submit() {
-    setState(() => _currentStep = 2);
+    FocusScope.of(context).unfocus();
+    final otp = _otpControllers.map((c) => c.text).join();
+    ref.read(authViewModelProvider.notifier).verifyResetOtp(otp);
   }
 
   void _handleStep3Submit() async {
+    FocusScope.of(context).unfocus();
     final authNotifier = ref.read(authViewModelProvider.notifier);
-    final success = await authNotifier.simulateResetPassword(_newPasswordController.text);
+    final success = await authNotifier.resetPassword(
+      _newPasswordController.text,
+      _confirmPasswordController.text,
+    );
 
     if (success && mounted) {
       SuccessDialog.show(
         context: context,
         title: 'Berhasil',
         message: 'Password berhasil di ubah!\nSilahkan login kembali',
-        buttonText: 'Continue',
+        buttonText: 'Lanjutkan',
         onContinue: () {
           Navigator.of(context).pop();
         },
@@ -63,8 +77,24 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     }
   }
 
-  Widget _buildStep1() {
+  void _handleBack() {
+    final authNotifier = ref.read(authViewModelProvider.notifier);
+    if (ref.read(authViewModelProvider).forgotPasswordStep > 0) {
+      authNotifier.previousForgotPasswordStep();
+    } else {
+      authNotifier.resetForm();
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  void _backToLogin() {
+    ref.read(authViewModelProvider.notifier).resetForm();
+    Navigator.of(context).pop();
+  }
+
+  Widget _buildStep1(AuthState authState, AuthNotifier authNotifier) {
     return Column(
+      key: const ValueKey('forgot-step-1'),
       children: [
         Text(
           'Reset Sandi',
@@ -81,19 +111,21 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: Colors.black.withValues(alpha: 0.5),
+            color: AppColors.black.withValues(alpha: 0.5),
           ),
         ),
         const SizedBox(height: 24),
         CustomTextField(
           label: 'Email',
-          hintText: 'name@example.com',
+          hintText: 'nama@email.com',
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
+          errorText: authState.errorFor(AuthField.resetEmail),
+          onChanged: (_) => authNotifier.clearFieldError(AuthField.resetEmail),
           prefixIcon: const Icon(
             Icons.mail_outline,
             size: 20,
-            color: Color(0xFF64748B),
+            color: AppColors.textMuted,
           ),
         ),
         const SizedBox(height: 24),
@@ -106,8 +138,11 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     );
   }
 
-  Widget _buildStep2() {
+  Widget _buildStep2(AuthState authState, AuthNotifier authNotifier) {
+    final otpError = authState.errorFor(AuthField.resetOtp);
+    final otpLength = AuthNotifier.resetOtpLength;
     return Column(
+      key: const ValueKey('forgot-step-2'),
       children: [
         Text(
           'Verifikasi',
@@ -119,79 +154,107 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Masukkan 5 digit code yang kami kirimkan ke email anda.',
+          'Masukkan $otpLength digit kode yang kami kirimkan ke email anda.',
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: Colors.black.withValues(alpha: 0.5),
+            color: AppColors.black.withValues(alpha: 0.5),
           ),
         ),
         const SizedBox(height: 28),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(5, (index) {
-            return Container(
-              width: 50,
-              height: 56,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.inputBorder,
-                  width: 1.2,
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: Row(
+            children: List.generate(otpLength, (index) {
+              return Expanded(
+                child: Container(
+                  height: 56,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: otpError != null
+                          ? AppColors.badgeRed
+                          : AppColors.inputBorder,
+                      width: 1.2,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.shadowLight,
+                        blurRadius: 2,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: TextField(
+                      controller: _otpControllers[index],
+                      focusNode: _otpFocusNodes[index],
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      style: GoogleFonts.poppins(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.black,
+                      ),
+                      decoration: const InputDecoration(
+                        counterText: '',
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      onChanged: (val) {
+                        authNotifier.clearFieldError(AuthField.resetOtp);
+                        if (val.length > 1) {
+                          var target = index;
+                          for (final digit in val.split('')) {
+                            if (target >= otpLength) break;
+                            _otpControllers[target].text = digit;
+                            target++;
+                          }
+                          _otpFocusNodes[target >= otpLength
+                                  ? otpLength - 1
+                                  : target]
+                              .requestFocus();
+                          return;
+                        }
+                        if (val.isNotEmpty && index < otpLength - 1) {
+                          _otpFocusNodes[index + 1].requestFocus();
+                        } else if (val.isEmpty && index > 0) {
+                          _otpFocusNodes[index - 1].requestFocus();
+                        }
+                      },
+                    ),
+                  ),
                 ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0D000000),
-                    blurRadius: 2,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: TextField(
-                  controller: _otpControllers[index],
-                  focusNode: _otpFocusNodes[index],
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  maxLength: 1,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                  decoration: const InputDecoration(
-                    counterText: '',
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  onChanged: (val) {
-                    if (val.isNotEmpty && index < 4) {
-                      _otpFocusNodes[index + 1].requestFocus();
-                    } else if (val.isEmpty && index > 0) {
-                      _otpFocusNodes[index - 1].requestFocus();
-                    }
-                  },
-                ),
-              ),
-            );
-          }),
+              );
+            }),
+          ),
         ),
+        if (otpError != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            otpError,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.badgeRed,
+            ),
+          ),
+        ],
         const SizedBox(height: 28),
-        _buildActionButton(
-          label: 'Verifikasi',
-          onPressed: _handleStep2Submit,
-        ),
+        _buildActionButton(label: 'Verifikasi', onPressed: _handleStep2Submit),
         _buildDividerAndBackToLogin(),
       ],
     );
   }
 
-  Widget _buildStep3(AuthState authState) {
+  Widget _buildStep3(AuthState authState, AuthNotifier authNotifier) {
     return Column(
+      key: const ValueKey('forgot-step-3'),
       children: [
         Text(
           'Password Baru',
@@ -208,19 +271,20 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           style: GoogleFonts.poppins(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: Colors.black.withValues(alpha: 0.5),
+            color: AppColors.black.withValues(alpha: 0.5),
           ),
         ),
         const SizedBox(height: 20),
         CustomTextField(
           label: 'Kata Sandi Baru',
-          hintText: 'Masukkan kata sandi baru',
+          hintText: 'Minimal 8 karakter',
           controller: _newPasswordController,
           obscureText: !authState.isPasswordVisible,
+          errorText: authState.errorFor(AuthField.resetPassword),
           prefixIcon: const Icon(
             Icons.lock_outline,
             size: 20,
-            color: Color(0xFF64748B),
+            color: AppColors.textMuted,
           ),
           suffixIcon: IconButton(
             icon: Icon(
@@ -228,14 +292,13 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                   ? Icons.visibility
                   : Icons.visibility_off,
               size: 20,
-              color: const Color(0xFF64748B),
+              color: AppColors.textMuted,
             ),
-            onPressed: () {
-              ref.read(authViewModelProvider.notifier).togglePasswordVisibility();
-            },
+            onPressed: authNotifier.togglePasswordVisibility,
           ),
           onChanged: (val) {
-            ref.read(authViewModelProvider.notifier).updatePasswordStrength(val);
+            authNotifier.clearFieldError(AuthField.resetPassword);
+            authNotifier.updatePasswordStrength(val);
           },
         ),
         const SizedBox(height: 8),
@@ -246,7 +309,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
               'Kekuatan Sandi',
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: Colors.black.withValues(alpha: 0.55),
+                color: AppColors.black.withValues(alpha: 0.55),
               ),
             ),
             Text(
@@ -255,10 +318,10 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: authState.passwordStrength == 'Kuat'
-                    ? Colors.green
+                    ? AppColors.successGreen
                     : (authState.passwordStrength == 'Sedang'
-                        ? Colors.orange
-                        : Colors.red),
+                          ? AppColors.streakOrange
+                          : AppColors.badgeRed),
               ),
             ),
           ],
@@ -269,10 +332,13 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           hintText: 'Ulangi kata sandi baru',
           controller: _confirmPasswordController,
           obscureText: !authState.isConfirmPasswordVisible,
+          errorText: authState.errorFor(AuthField.resetConfirmPassword),
+          onChanged: (_) =>
+              authNotifier.clearFieldError(AuthField.resetConfirmPassword),
           prefixIcon: const Icon(
             Icons.lock_outline,
             size: 20,
-            color: Color(0xFF64748B),
+            color: AppColors.textMuted,
           ),
           suffixIcon: IconButton(
             icon: Icon(
@@ -280,16 +346,14 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                   ? Icons.visibility
                   : Icons.visibility_off,
               size: 20,
-              color: const Color(0xFF64748B),
+              color: AppColors.textMuted,
             ),
-            onPressed: () {
-              ref.read(authViewModelProvider.notifier).toggleConfirmPasswordVisibility();
-            },
+            onPressed: authNotifier.toggleConfirmPasswordVisibility,
           ),
         ),
         const SizedBox(height: 24),
         _buildActionButton(
-          label: 'Verifikasi',
+          label: 'Simpan Kata Sandi',
           onPressed: _handleStep3Submit,
           isLoading: authState.isLoading,
         ),
@@ -311,7 +375,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x400EA5E9),
+            color: AppColors.shadowBrand,
             blurRadius: 13,
             offset: Offset(0, 10),
           ),
@@ -320,9 +384,9 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: Colors.white,
-          shadowColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
+          foregroundColor: AppColors.white,
+          shadowColor: AppColors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -332,7 +396,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
-                  color: Colors.white,
+                  color: AppColors.white,
                   strokeWidth: 2.5,
                 ),
               )
@@ -351,35 +415,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
   Widget _buildDividerAndBackToLogin() {
     return Column(
       children: [
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                height: 1,
-                color: const Color(0xFFDADADA),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Text(
-                'ATAU',
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF94A3B8),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Container(
-                height: 1,
-                color: const Color(0xFFDADADA),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -388,11 +424,11 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.normal,
-                color: Colors.black.withValues(alpha: 0.55),
+                color: AppColors.black.withValues(alpha: 0.55),
               ),
             ),
             GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
+              onTap: _backToLogin,
               child: Text(
                 'Masuk',
                 style: GoogleFonts.poppins(
@@ -411,51 +447,51 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authViewModelProvider);
+    final authNotifier = ref.read(authViewModelProvider.notifier);
+    final step = authState.forgotPasswordStep;
 
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppColors.screenGradient,
-        ),
-        child: Column(
-          children: [
-            AuthHeaderWidget(
-              title: 'Lupa Kata Sandi?',
-              subtitle: 'Jangan khawatir! Kami siap bantu kembalikan akun petualangan Anda.',
-              onBack: () {
-                if (_currentStep > 0) {
-                  setState(() => _currentStep--);
-                } else {
-                  Navigator.of(context).maybePop();
-                }
-              },
-            ),
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(61),
-                    topRight: Radius.circular(61),
+    return PopScope(
+      canPop: step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) authNotifier.previousForgotPasswordStep();
+      },
+      child: Scaffold(
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(gradient: AppColors.screenGradient),
+          child: Column(
+            children: [
+              AuthHeaderWidget(
+                title: 'Lupa Kata Sandi?',
+                subtitle: 'Jangan khawatir! Kami siap bantu kembalikan akun petualangan Anda.',
+                onBack: _handleBack,
+              ),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(61),
+                      topRight: Radius.circular(61),
+                    ),
                   ),
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(26, 26, 26, 40),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: _currentStep == 0
-                        ? _buildStep1()
-                        : (_currentStep == 1
-                            ? _buildStep2()
-                            : _buildStep3(authState)),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(26, 26, 26, 40),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: step == 0
+                          ? _buildStep1(authState, authNotifier)
+                          : (step == 1
+                                ? _buildStep2(authState, authNotifier)
+                                : _buildStep3(authState, authNotifier)),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

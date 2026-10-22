@@ -9,10 +9,7 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 class PhotoUploadSheet extends StatefulWidget {
   final ValueChanged<ProfilePhoto>? onPhotoUploaded;
 
-  const PhotoUploadSheet({
-    super.key,
-    this.onPhotoUploaded,
-  });
+  const PhotoUploadSheet({super.key, this.onPhotoUploaded});
 
   static Future<void> show(
     BuildContext context, {
@@ -25,9 +22,7 @@ class PhotoUploadSheet extends StatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => PhotoUploadSheet(
-        onPhotoUploaded: onPhotoUploaded,
-      ),
+      builder: (context) => PhotoUploadSheet(onPhotoUploaded: onPhotoUploaded),
     );
   }
 
@@ -39,13 +34,6 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
   final List<String> _slotImagePaths = [
     'assets/images/search/coban_rondo_hd.jpg',
     'assets/images/search/kawah_ijen_hd.jpg',
-  ];
-
-  final List<String> _availableHdPool = const [
-    'assets/images/search/pantai_pink_hd.jpg',
-    'assets/images/search/ranu_kumbolo_hd.jpg',
-    'assets/images/search/lawang_sewu_hd.jpg',
-    'assets/images/destination_curug_lawe.png',
   ];
 
   Future<void> _pickImage(ImageSource source) async {
@@ -69,26 +57,6 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
         });
       }
     } catch (_) {}
-  }
-
-  void _addPhotoFromPool() {
-    if (_slotImagePaths.length >= 4) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Maksimal 4 foto telah tercapai.')),
-      );
-      return;
-    }
-    for (final path in _availableHdPool) {
-      if (!_slotImagePaths.contains(path)) {
-        setState(() {
-          _slotImagePaths.add(path);
-        });
-        return;
-      }
-    }
-    setState(() {
-      _slotImagePaths.add(_availableHdPool.first);
-    });
   }
 
   void _removePhotoAt(int index) {
@@ -195,9 +163,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 children: [
                   for (int i = 0; i < 4; i++) ...[
                     if (i > 0) const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildSlotItem(i),
-                    ),
+                    Expanded(child: _buildSlotItem(i)),
                   ],
                 ],
               ),
@@ -208,9 +174,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 decoration: BoxDecoration(
                   color: AppColors.brandBluePastel.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.brandBluePastel,
-                  ),
+                  border: Border.all(color: AppColors.brandBluePastel),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,7 +206,8 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                   onPressed: _slotImagePaths.isEmpty
                       ? null
                       : () {
-                          if (widget.onPhotoUploaded != null && _slotImagePaths.isNotEmpty) {
+                          if (widget.onPhotoUploaded != null &&
+                              _slotImagePaths.isNotEmpty) {
                             final latestPath = _slotImagePaths.first;
                             widget.onPhotoUploaded!(
                               ProfilePhoto(
@@ -259,7 +224,9 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Foto berhasil diunggah! +50 XP diperoleh.'),
+                              content: Text(
+                                'Foto berhasil diunggah! +50 XP diperoleh.',
+                              ),
                               duration: Duration(seconds: 2),
                             ),
                           );
@@ -322,7 +289,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         height: 106,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.pageBackgroundAlt,
           borderRadius: BorderRadius.circular(14),
@@ -340,7 +307,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
               ),
               child: Icon(icon, size: 18, color: AppColors.brandBlue),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               title,
               style: GoogleFonts.poppins(
@@ -416,7 +383,10 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 bottom: 4,
                 left: 4,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.brandBlue,
                     borderRadius: BorderRadius.circular(4),
@@ -465,9 +435,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
             decoration: BoxDecoration(
               color: AppColors.brandBluePastel.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.brandBlue,
-              ),
+              border: Border.all(color: AppColors.brandBlue),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -498,9 +466,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
           decoration: BoxDecoration(
             color: AppColors.pageBackgroundAlt,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.slateBorder,
-            ),
+            border: Border.all(color: AppColors.slateBorder),
           ),
           alignment: Alignment.center,
           child: Text(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/onboarding/presentation/view_models/onboarding_view_model.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
@@ -28,7 +29,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     },
     {
       'image': 'assets/images/image-step4png.png',
-      'title': 'Mainkan Minigames dan...',
+      'title': 'Mainkan Minigames dan Raih Hadiah',
       'subtitle': 'Ikuti berbagai tantangan interaktif di setiap destinasi, kumpulkan poin dan raih hadiah eksklusif di setiap event seru.',
     },
   ];
@@ -40,9 +41,11 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   }
 
   void _finishOnboarding() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const WelcomeView()),
-    );
+    ref.read(sessionProvider.notifier).completeOnboarding();
+    ref.read(onboardingViewModelProvider.notifier).setPage(0);
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const WelcomeView()));
   }
 
   @override
@@ -53,9 +56,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppColors.screenGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppColors.screenGradient),
         child: SafeArea(
           child: Column(
             children: [
@@ -68,7 +69,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
                     child: Text(
                       'Lewati',
                       style: GoogleFonts.poppins(
-                        color: Colors.white.withValues(alpha: 0.8),
+                        color: AppColors.white.withValues(alpha: 0.8),
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -80,7 +81,9 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
                 child: PageView.builder(
                   controller: _pageController,
                   onPageChanged: (index) {
-                    ref.read(onboardingViewModelProvider.notifier).setPage(index);
+                    ref
+                        .read(onboardingViewModelProvider.notifier)
+                        .setPage(index);
                   },
                   itemCount: _pages.length,
                   itemBuilder: (context, index) {
@@ -103,15 +106,18 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
                     height: 8.0,
                     decoration: BoxDecoration(
                       color: currentPage == index
-                          ? Colors.white
-                          : Colors.white.withValues(alpha: 0.4),
+                          ? AppColors.white
+                          : AppColors.white.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(4.0),
                     ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 40.0,
+                  vertical: 24,
+                ),
                 child: SizedBox(
                   width: double.infinity,
                   height: 56,
@@ -127,7 +133,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppColors.white,
                       foregroundColor: AppColors.primaryBlue,
                       elevation: 2,
                       shape: RoundedRectangleBorder(
@@ -135,7 +141,9 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
                       ),
                     ),
                     child: Text(
-                      currentPage < _pages.length - 1 ? 'Selanjutnya' : 'Selesai',
+                      currentPage < _pages.length - 1
+                          ? 'Selanjutnya'
+                          : 'Selesai',
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -172,11 +180,7 @@ class OnboardingPageWidget extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset(
-            image,
-            height: 260,
-            fit: BoxFit.contain,
-          ),
+          Flexible(child: Image.asset(image, height: 260, fit: BoxFit.contain)),
           const SizedBox(height: 32),
           Text(
             title,
@@ -184,7 +188,7 @@ class OnboardingPageWidget extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: AppColors.white,
               height: 1.3,
             ),
           ),
@@ -194,7 +198,7 @@ class OnboardingPageWidget extends StatelessWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 14,
-              color: Colors.white.withValues(alpha: 0.9),
+              color: AppColors.white.withValues(alpha: 0.9),
               height: 1.5,
             ),
           ),

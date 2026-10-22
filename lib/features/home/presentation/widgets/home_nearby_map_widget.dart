@@ -1,20 +1,61 @@
+import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_playful/home_playful_section_header.dart';
 
-class HomeNearbyMapWidget extends StatelessWidget {
+class _NearbySpot {
+  final String title;
+  final String? imagePath;
+  final LatLng point;
+
+  const _NearbySpot({required this.title, this.imagePath, required this.point});
+}
+
+/// Number of nearby destinations pinned on the Home mini map.
+const int _nearbySpotCount = 2;
+
+/// Nearest catalog destinations to [userLocation], with server coordinates.
+List<_NearbySpot> _spotsFor(WidgetRef ref, LatLng userLocation) {
+  return [
+    for (final (destination, _) in MockHomeArrivalRepository.nearestCatalog(
+      userLocation,
+      overlay: ref.watch(destinationDirectoryProvider),
+      count: _nearbySpotCount,
+    ))
+      _NearbySpot(
+        title: destination.name,
+        imagePath: destination.imagePath,
+        point: LatLng(destination.latitude, destination.longitude),
+      ),
+  ];
+}
+
+class HomeNearbyMapWidget extends ConsumerWidget {
   final bool isLocationEnabled;
   final VoidCallback? onEnableLocation;
+  final bool playful;
 
   const HomeNearbyMapWidget({
     super.key,
     this.isLocationEnabled = true,
     this.onEnableLocation,
+    this.playful = false,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userLocation = ref.watch(explorationUserLocationProvider);
+    if (playful) return _buildPlayful(context, ref, userLocation);
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       child: Column(
@@ -27,15 +68,27 @@ class HomeNearbyMapWidget extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.textDark,
                 ),
               ),
-              Text(
-                'Buka Peta →',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.buttonBlue,
+              InkWell(
+                onTap: () {
+                  ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Buka Peta →',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.buttonBlue,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -46,105 +99,268 @@ class HomeNearbyMapWidget extends StatelessWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              image: const DecorationImage(
-                image: AssetImage('assets/images/map_preview.png'),
-                fit: BoxFit.cover,
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: _buildMap(context, ref, userLocation)),
+                  if (isLocationEnabled)
+                    Positioned.fill(
+                      child: GestureDetector(
+                        key: const ValueKey('home-nearby-map-tap-area'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => ref
+                            .read(homeViewModelProvider.notifier)
+                            .setNavIndex(1),
+                      ),
+                    )
+                  else
+                    Positioned.fill(
+                      child: _buildLocationDisabledOverlay(context),
+                    ),
+                ],
               ),
             ),
-            child: isLocationEnabled
-                ? Stack(
-                    children: [
-                      Positioned(
-                        top: 24,
-                        left: 20,
-                        child: _buildMapPin(
-                          title: 'Lawang Sewu',
-                          distance: '1.4 km',
-                          imagePath: 'assets/images/destination_lawang_sewu.png',
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 24,
-                        right: 20,
-                        child: _buildMapPin(
-                          title: 'Kota Lama',
-                          distance: '2.8 km',
-                          imagePath: 'assets/images/destination_kota_lama.png',
-                        ),
-                      ),
-                    ],
-                  )
-                : Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(16),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMap(BuildContext context, WidgetRef ref, LatLng userLocation) {
+    final spots = _spotsFor(ref, userLocation);
+    final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
+    const distance = Distance();
+
+    return FlutterMap(
+      options: MapOptions(
+        backgroundColor: AppColors.pageBackground,
+        initialCameraFit: CameraFit.coordinates(
+          coordinates: [userLocation, for (final spot in spots) spot.point],
+          padding: const EdgeInsets.fromLTRB(36, 30, 96, 30),
+          maxZoom: 16,
+        ),
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.none,
+        ),
+      ),
+      children: [
+        tileLayerBuilder(context),
+        MarkerLayer(
+          markers: [
+            Marker(
+              point: userLocation,
+              width: 18,
+              height: 18,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.brandBlue,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.cardWhite, width: 3),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowMedium,
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
                     ),
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                  ],
+                ),
+              ),
+            ),
+            if (isLocationEnabled)
+              for (final spot in spots)
+                Marker(
+                  point: spot.point,
+                  width: 160,
+                  height: 44,
+                  child: Center(
+                    child: playful
+                        ? _NumberedPin(number: spots.indexOf(spot) + 1)
+                        : _buildMapPin(
+                            title: spot.title,
+                            distance: _formatDistance(
+                              distance.as(
+                                LengthUnit.Meter,
+                                userLocation,
+                                spot.point,
+                              ),
+                            ),
+                            imagePath: spot.imagePath,
+                          ),
+                  ),
+                ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPlayful(
+    BuildContext context,
+    WidgetRef ref,
+    LatLng userLocation,
+  ) {
+    final spots = _spotsFor(ref, userLocation);
+    const distance = Distance();
+    void openMap() => ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+    return Padding(
+      key: const ValueKey('home-nearby-map-playful'),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        children: [
+          HomePlayfulSectionHeader(
+            title: 'Peta Terdekat',
+            caption: '${spots.length} destinasi menunggu di sekitarmu',
+            actionLabel: 'Buka Peta →',
+            onAction: openMap,
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.slateBorder),
+              ),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 150,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(21),
+                      ),
+                      child: Stack(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFFEF3C7),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.location_off_rounded,
-                              color: Color(0xFFD97706),
-                              size: 24,
-                            ),
+                          Positioned.fill(
+                            child: _buildMap(context, ref, userLocation),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Aktifkan lokasi untuk melihat\nwaypoint di sekitarmu',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF475569),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            height: 32,
-                            child: ElevatedButton(
-                              onPressed: onEnableLocation ??
-                                  () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const LocationPermissionView(),
-                                      ),
-                                    );
-                                  },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.buttonBlue,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 14),
-                              ),
-                              child: Text(
-                                'Aktifkan Lokasi',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                          if (isLocationEnabled) ...[
+                            Positioned.fill(
+                              child: GestureDetector(
+                                key: const ValueKey('home-nearby-map-tap-area'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: openMap,
                               ),
                             ),
-                          ),
+                            const Positioned(
+                              left: 10,
+                              top: 10,
+                              child: IgnorePointer(child: _YouAreHereChip()),
+                            ),
+                          ] else
+                            Positioned.fill(
+                              child: _buildLocationDisabledOverlay(context),
+                            ),
                         ],
                       ),
                     ),
                   ),
+                  if (isLocationEnabled)
+                    for (var i = 0; i < spots.length; i++) ...[
+                      if (i > 0)
+                        const Divider(
+                          height: 1,
+                          indent: 14,
+                          endIndent: 14,
+                          color: AppColors.slateDivider,
+                        ),
+                      _NearbySpotRow(
+                        number: i + 1,
+                        spot: spots[i],
+                        distanceLabel: _formatDistance(
+                          distance.as(
+                            LengthUnit.Meter,
+                            userLocation,
+                            spots[i].point,
+                          ),
+                        ),
+                        onTap: openMap,
+                      ),
+                    ],
+                ],
+              ),
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  String _formatDistance(double meters) {
+    if (meters < 1000) return '${meters.round()} m';
+    return '${(meters / 1000).toStringAsFixed(1)} km';
+  }
+
+  Widget _buildLocationDisabledOverlay(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: const BoxDecoration(
+                color: AppColors.rewardAmberPastel,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.location_off_rounded,
+                color: AppColors.rewardAmberDark,
+                size: 24,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Aktifkan lokasi untuk melihat\nwaypoint di sekitarmu',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.slateTextMedium,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 32,
+              child: ElevatedButton(
+                onPressed:
+                    onEnableLocation ??
+                    () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const LocationPermissionView(),
+                        ),
+                      );
+                    },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.buttonBlue,
+                  foregroundColor: AppColors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: Text(
+                  'Aktifkan Lokasi',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -152,16 +368,16 @@ class HomeNearbyMapWidget extends StatelessWidget {
   Widget _buildMapPin({
     required String title,
     required String distance,
-    required String imagePath,
+    String? imagePath,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1F000000),
+            color: AppColors.shadowMedium,
             blurRadius: 8,
             offset: Offset(0, 3),
           ),
@@ -172,36 +388,208 @@ class HomeNearbyMapWidget extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              imagePath,
-              width: 22,
-              height: 22,
-              fit: BoxFit.cover,
-            ),
+            child: imagePath != null
+                ? Image.asset(
+                    imagePath,
+                    width: 22,
+                    height: 22,
+                    fit: BoxFit.cover,
+                  )
+                : Container(
+                    width: 22,
+                    height: 22,
+                    color: AppColors.brandBluePastel,
+                    child: const Icon(
+                      Icons.temple_buddhist_rounded,
+                      size: 14,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
           ),
           const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textDark,
+                  ),
                 ),
-              ),
-              Text(
-                distance,
-                style: GoogleFonts.poppins(
-                  fontSize: 9,
-                  color: const Color(0xFF64748B),
+                Text(
+                  distance,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 9,
+                    color: AppColors.slateTextMuted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _YouAreHereChip extends StatelessWidget {
+  const _YouAreHereChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowMedium,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.my_location_rounded,
+            size: 13,
+            color: AppColors.brandBlue,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Kamu di sini',
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NumberedPin extends StatelessWidget {
+  final int number;
+
+  const _NumberedPin({required this.number});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.streakOrange,
+        border: Border.all(color: AppColors.cardWhite, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowMedium,
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        '$number',
+        style: GoogleFonts.poppins(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: AppColors.cardWhite,
+        ),
+      ),
+    );
+  }
+}
+
+class _NearbySpotRow extends StatelessWidget {
+  final int number;
+  final _NearbySpot spot;
+  final String distanceLabel;
+  final VoidCallback onTap;
+
+  const _NearbySpotRow({
+    required this.number,
+    required this.spot,
+    required this.distanceLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+        child: Row(
+          children: [
+            _NumberedPin(number: number),
+            const SizedBox(width: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: spot.imagePath != null
+                  ? Image.asset(
+                      spot.imagePath!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                    )
+                  : Container(
+                      width: 40,
+                      height: 40,
+                      color: AppColors.brandBluePastel,
+                      child: const Icon(
+                        Icons.temple_buddhist_rounded,
+                        size: 20,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    spot.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                  Text(
+                    '$distanceLabel dari lokasimu',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.slateTextMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.slateTextLight,
+            ),
+          ],
+        ),
       ),
     );
   }

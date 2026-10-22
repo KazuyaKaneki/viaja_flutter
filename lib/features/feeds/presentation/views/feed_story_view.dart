@@ -16,11 +16,7 @@ class FeedStoryView extends ConsumerStatefulWidget {
   final int initialIndex;
   final List<FeedStory>? stories;
 
-  const FeedStoryView({
-    this.initialIndex = 0,
-    this.stories,
-    super.key,
-  });
+  const FeedStoryView({this.initialIndex = 0, this.stories, super.key});
 
   @override
   ConsumerState<FeedStoryView> createState() => _FeedStoryViewState();
@@ -42,9 +38,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     _currentSlideIndex = 0;
     _activeStories = List<FeedStory>.from(
       widget.stories ??
-          ref.read(
-            feedsViewModelProvider.select((s) => s.sortedStories),
-          ),
+          ref.read(feedsViewModelProvider.select((s) => s.sortedStories)),
     );
     _progressController = AnimationController(
       vsync: this,
@@ -95,8 +89,11 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     }
   }
 
-  void _goToUser(int userIndex, List<FeedStory> stories,
-      {bool startAtEnd = false}) {
+  void _goToUser(
+    int userIndex,
+    List<FeedStory> stories, {
+    bool startAtEnd = false,
+  }) {
     if (userIndex < 0 || userIndex >= stories.length) {
       _progressController.stop();
       Navigator.of(context).maybePop();
@@ -140,15 +137,15 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
   }
 
   Future<void> _confirmDeleteStoryItem(
-      FeedStory story, FeedStoryItem item) async {
+    FeedStory story,
+    FeedStoryItem item,
+  ) async {
     _progressController.stop();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Hapus Cerita Ini?',
           style: GoogleFonts.poppins(
@@ -195,8 +192,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
       ref
           .read(feedsViewModelProvider.notifier)
           .deleteStoryItem(story.id, item.id);
-      final updatedStories =
-          ref.read(feedsViewModelProvider.select((s) => s.stories));
+      final updatedStories = ref.read(
+        feedsViewModelProvider.select((s) => s.stories),
+      );
       final currentStory = updatedStories.firstWhere(
         (s) => s.id == story.id || s.userId == story.userId,
         orElse: () => story,
@@ -208,8 +206,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
           }
           return s;
         }).toList();
-        _currentSlideIndex =
-            _currentSlideIndex.clamp(0, currentStory.items.length - 1);
+        _currentSlideIndex = currentStory.items.isEmpty
+            ? 0
+            : _currentSlideIndex.clamp(0, currentStory.items.length - 1);
       });
       if (currentStory.items.isEmpty) {
         Navigator.of(context).maybePop();
@@ -293,10 +292,8 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: item.viewers.length,
-                    separatorBuilder: (context, index) => const Divider(
-                      height: 1,
-                      color: AppColors.slateBorder,
-                    ),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, color: AppColors.slateBorder),
                     itemBuilder: (context, index) {
                       final viewer = item.viewers[index];
                       return ListTile(
@@ -416,14 +413,14 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                           height: double.infinity,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(
-                            color: AppColors.brandBlueDark,
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.landscape_rounded,
-                              color: AppColors.cardWhite,
-                              size: 64,
-                            ),
-                          ),
+                                color: AppColors.brandBlueDark,
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.landscape_rounded,
+                                  color: AppColors.cardWhite,
+                                  size: 64,
+                                ),
+                              ),
                         )
                       : Image.file(
                           File(currentItem.imagePath),
@@ -433,14 +430,14 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                           height: double.infinity,
                           errorBuilder: (context, error, stackTrace) =>
                               Container(
-                            color: AppColors.brandBlueDark,
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.landscape_rounded,
-                              color: AppColors.cardWhite,
-                              size: 64,
-                            ),
-                          ),
+                                color: AppColors.brandBlueDark,
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.landscape_rounded,
+                                  color: AppColors.cardWhite,
+                                  size: 64,
+                                ),
+                              ),
                         ),
                 ),
                 const DecoratedBox(
@@ -496,8 +493,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                 );
                                 if (mounted) {
                                   final updatedStories = ref.read(
-                                    feedsViewModelProvider
-                                        .select((s) => s.stories),
+                                    feedsViewModelProvider.select(
+                                      (s) => s.stories,
+                                    ),
                                   );
                                   final kamuStory = updatedStories.firstWhere(
                                     (s) => s.userId == 'kamu',
@@ -535,7 +533,8 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                       ),
                       const Spacer(),
                       _StoryCaption(caption: currentItem.caption),
-                      if (story.userId == 'kamu' || story.id == 'your-story') ...[
+                      if (story.userId == 'kamu' ||
+                          story.id == 'your-story') ...[
                         const SizedBox(height: 10),
                         Center(
                           child: InkWell(
@@ -550,7 +549,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                 color: AppColors.photoOverlayDark,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: AppColors.cardWhite.withValues(alpha: 0.25),
+                                  color: AppColors.cardWhite.withValues(
+                                    alpha: 0.25,
+                                  ),
                                 ),
                               ),
                               child: Row(
@@ -594,8 +595,9 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                               );
                               if (mounted) {
                                 final updatedStories = ref.read(
-                                  feedsViewModelProvider
-                                      .select((s) => s.stories),
+                                  feedsViewModelProvider.select(
+                                    (s) => s.stories,
+                                  ),
                                 );
                                 final kamuStory = updatedStories.firstWhere(
                                   (s) => s.userId == 'kamu',
@@ -697,23 +699,24 @@ class _ProgressBarRow extends StatelessWidget {
                   child: i < currentSlideIndex
                       ? const ColoredBox(color: AppColors.cardWhite)
                       : i == currentSlideIndex
-                          ? AnimatedBuilder(
-                              animation: progressController,
-                              builder: (context, child) {
-                                return LinearProgressIndicator(
-                                  value: progressController.value,
-                                  backgroundColor:
-                                      AppColors.cardWhite.withValues(alpha: 0.35),
-                                  valueColor: const AlwaysStoppedAnimation<Color>(
-                                    AppColors.cardWhite,
-                                  ),
-                                  minHeight: 2.5,
-                                );
-                              },
-                            )
-                          : ColoredBox(
-                              color: AppColors.cardWhite.withValues(alpha: 0.35),
-                            ),
+                      ? AnimatedBuilder(
+                          animation: progressController,
+                          builder: (context, child) {
+                            return LinearProgressIndicator(
+                              value: progressController.value,
+                              backgroundColor: AppColors.cardWhite.withValues(
+                                alpha: 0.35,
+                              ),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.cardWhite,
+                              ),
+                              minHeight: 2.5,
+                            );
+                          },
+                        )
+                      : ColoredBox(
+                          color: AppColors.cardWhite.withValues(alpha: 0.35),
+                        ),
                 ),
               ),
             ),
@@ -858,8 +861,9 @@ class _StoryHeader extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
                                   fontSize: 10,
-                                  color:
-                                      AppColors.cardWhite.withValues(alpha: 0.85),
+                                  color: AppColors.cardWhite.withValues(
+                                    alpha: 0.85,
+                                  ),
                                 ),
                               ),
                             ),

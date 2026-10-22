@@ -66,8 +66,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Viaja membutuhkan lokasimu untuk menampilkan destinasi terdekat dan memastikan kamu benar-benar berada di destinasi saat check-in.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Viaja membutuhkan akses kamera untuk mengambil foto dan video story perjalananmu.</string>
+	<string>Viaja membutuhkan akses kamera untuk memindai QR plakat wisata serta mengambil foto dan video story perjalananmu.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Viaja membutuhkan akses galeri untuk memilih foto petualanganmu.</string>
 	<key>NSMicrophoneUsageDescription</key>

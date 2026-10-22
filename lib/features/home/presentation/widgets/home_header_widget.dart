@@ -1,13 +1,16 @@
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
-import 'package:viaja_app/features/search/presentation/views/search_entry_view.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 
 class HomeHeaderWidget extends ConsumerWidget {
   const HomeHeaderWidget({super.key});
@@ -15,12 +18,18 @@ class HomeHeaderWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userProgress = ref.watch(userProgressProvider);
+    final session = ref.watch(sessionProvider).value;
+    final profile = ref.watch(
+      profileViewModelProvider.select((state) => state.userProfile),
+    );
+    final displayName = session?.userName ?? profile.name;
+    final handle = profile.username.isNotEmpty
+        ? profile.username
+        : (session?.handle ?? 'penjelajah');
     return Container(
       decoration: BoxDecoration(
         color: AppColors.brandBlue,
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(28),
-        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
             color: AppColors.brandBlue.withValues(alpha: 0.15),
@@ -29,7 +38,12 @@ class HomeHeaderWidget extends ConsumerWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(20.0, 10.0, 20.0, 20.0),
+      padding: EdgeInsets.fromLTRB(
+        20.0,
+        MediaQuery.paddingOf(context).top + 10.0,
+        20.0,
+        20.0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -77,7 +91,9 @@ class HomeHeaderWidget extends ConsumerWidget {
                     child: Center(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 1.5),
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.cardWhite,
                           borderRadius: BorderRadius.circular(8),
@@ -115,7 +131,9 @@ class HomeHeaderWidget extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      'ArkansasPP',
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -123,7 +141,9 @@ class HomeHeaderWidget extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      '@arkangaming123',
+                      '@$handle',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 10,
                         color: AppColors.cardWhite.withValues(alpha: 0.7),
@@ -138,8 +158,9 @@ class HomeHeaderWidget extends ConsumerWidget {
                             child: LinearProgressIndicator(
                               value: userProgress.levelProgressRatio,
                               minHeight: 5,
-                              backgroundColor:
-                                  AppColors.cardWhite.withValues(alpha: 0.25),
+                              backgroundColor: AppColors.cardWhite.withValues(
+                                alpha: 0.25,
+                              ),
                               valueColor: const AlwaysStoppedAnimation<Color>(
                                 AppColors.rewardAmber,
                               ),
@@ -244,18 +265,14 @@ class HomeHeaderWidget extends ConsumerWidget {
           const SizedBox(height: 18),
           AppSearchBar(
             readOnly: true,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SearchEntryView(isFromHome: true),
-                ),
-              );
-            },
-            onFilterTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SearchEntryView(isFromHome: true),
-                ),
+            onTap: () => openSearchEntry(context),
+            onFilterTap: () async {
+              final applied = await showExplorationFilter(context);
+              if (!applied || !context.mounted) return;
+              openExplorationResults(
+                context,
+                ref,
+                query: ref.read(explorationViewModelProvider).searchQuery,
               );
             },
           ),

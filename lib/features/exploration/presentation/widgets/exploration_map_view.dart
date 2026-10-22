@@ -1,3 +1,9 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,11 +15,17 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_zoom.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_popup.dart';
 
-const LatLng simulatedUserLocation = LatLng(-7.609500, 110.206500);
+const LatLng simulatedUserLocation = LatLng(
+  DestinationCatalog.simulatedUserLatitude,
+  DestinationCatalog.simulatedUserLongitude,
+);
 
 class ExplorationMapView extends ConsumerStatefulWidget {
   static const double initialMapZoom = 15.0;
@@ -21,12 +33,14 @@ class ExplorationMapView extends ConsumerStatefulWidget {
   final MapController? mapController;
   final ValueChanged<ExplorationDestination>? onDestinationSelected;
   final bool showAttribution;
+  final bool? isAtLocation;
 
   const ExplorationMapView({
     super.key,
     this.mapController,
     this.onDestinationSelected,
     this.showAttribution = true,
+    this.isAtLocation,
   });
 
   @override
@@ -35,6 +49,7 @@ class ExplorationMapView extends ConsumerStatefulWidget {
 
 class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
   late final MapController _mapController;
+  bool _userMovedMap = false;
 
   @override
   void initState() {
@@ -71,16 +86,62 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
     }
   }
 
+  void _centerOnUser(LatLng userLocation) {
+    try {
+      _mapController.move(userLocation, _mapController.camera.zoom);
+    } catch (_) {
+      _mapController.move(userLocation, ExplorationMapView.initialMapZoom);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(explorationViewModelProvider);
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
 
+    // Follow the first live GPS fix once, unless the user already panned.
+    ref.listen<bool>(
+      userLocationProvider.select((s) => s.fix?.isLive ?? false),
+      (previous, next) {
+        if (next && previous != true && !_userMovedMap) {
+          _centerOnUser(ref.read(explorationUserLocationProvider));
+        }
+      },
+    );
+
     final selected = state.selectedDestination;
     final destinations = state.destinations;
 
     final markers = <Marker>[];
+    final eventStops = ref.watch(eventStopsProximityProvider);
+    final selectedEventId = ref.watch(explorationSelectedEventPinProvider);
+    final eventMarkers = ExplorationEventPins.markers(
+      stops: eventStops,
+      selectedId: selectedEventId,
+      onTap: (stop) {
+        if (state.selectedDestination != null || state.isCompactSheetOpen) {
+          viewModel.clearSelectedDestination();
+        }
+        if (state.isListSheetOpen) viewModel.setListSheetOpen(false);
+        ref
+            .read(explorationSelectedEventPinProvider.notifier)
+            .select(stop.location.id);
+        _mapController.move(
+          ExplorationEventPins.pointOf(stop),
+          _mapController.camera.zoom < 15 ? 15 : _mapController.camera.zoom,
+        );
+      },
+    );
+
+    final missionMarkers = ExplorationMissionPins.markers(
+      destinations: ref.watch(explorationMissionPinDestinationsProvider),
+      selectedId: selected?.id,
+      onTap: (destination) {
+        ref.read(explorationSelectedEventPinProvider.notifier).clear();
+        _handlePinTap(viewModel, destination);
+      },
+    );
 
     for (final destination in destinations) {
       if (destination.mission != null) {
@@ -91,22 +152,44 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
               width: 26,
               height: 26,
               alignment: Alignment.center,
-              child: const ExplorationMissionWaypointMarker(),
+              child: ExplorationZoomScaledPin(
+                child: ExplorationMissionWaypointMarker(
+                  onTap: () => _handlePinTap(viewModel, destination),
+                ),
+              ),
             ),
           );
         }
       }
     }
 
+    final bool isAtLocation =
+        widget.isAtLocation ?? ref.watch(isAtLocationProvider);
+    final effectiveUserLocation = ref.watch(explorationUserLocationProvider);
+
     markers.add(
-      const Marker(
-        point: simulatedUserLocation,
+      Marker(
+        point: effectiveUserLocation,
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        child: ExplorationUserMarker(),
+        child: ExplorationUserMarker(
+          onTap: () => _centerOnUser(effectiveUserLocation),
+        ),
       ),
     );
+
+    final List<Polygon> polygons = [];
+    LatLng? checkInCenter;
+    if (isAtLocation) {
+      final borobudur = destinations
+          .where((d) => d.id == 'candi-borobudur')
+          .firstOrNull;
+      final borobudurLat = borobudur?.latitude ?? -7.607874;
+      final borobudurLon = borobudur?.longitude ?? 110.203751;
+
+      checkInCenter = LatLng(borobudurLat, borobudurLon);
+    }
 
     for (int i = 0; i < destinations.length; i++) {
       final destination = destinations[i];
@@ -119,11 +202,13 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             width: 52,
             height: 52,
             alignment: Alignment.center,
-            child: ExplorationTrendingMarker(
-              destination: destination,
-              rank: i + 1,
-              isSelected: isSelected,
-              onTap: () => _handlePinTap(viewModel, destination),
+            child: ExplorationZoomScaledPin(
+              child: ExplorationTrendingMarker(
+                destination: destination,
+                rank: i + 1,
+                isSelected: isSelected,
+                onTap: () => _handlePinTap(viewModel, destination),
+              ),
             ),
           ),
         );
@@ -134,10 +219,12 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             width: 50,
             height: 50,
             alignment: Alignment.center,
-            child: ExplorationCategoryMarker(
-              destination: destination,
-              isSelected: isSelected,
-              onTap: () => _handlePinTap(viewModel, destination),
+            child: ExplorationZoomScaledPin(
+              child: ExplorationCategoryMarker(
+                destination: destination,
+                isSelected: isSelected,
+                onTap: () => _handlePinTap(viewModel, destination),
+              ),
             ),
           ),
         );
@@ -175,10 +262,19 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             mapController: _mapController,
             options: MapOptions(
               backgroundColor: AppColors.pageBackground,
-              initialCenter: simulatedUserLocation,
+              initialCenter: ref.read(explorationUserLocationProvider),
               initialZoom: ExplorationMapView.initialMapZoom,
               maxZoom: 18.0,
+              onPositionChanged: (camera, hasGesture) {
+                if (hasGesture) _userMovedMap = true;
+              },
               onTap: (tapPosition, point) {
+                if (selectedEventId != null) {
+                  ref
+                      .read(explorationSelectedEventPinProvider.notifier)
+                      .clear();
+                  return;
+                }
                 if (state.selectedDestination != null ||
                     state.isCompactSheetOpen) {
                   viewModel.clearSelectedDestination();
@@ -192,6 +288,16 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             ),
             children: [
               tileLayerBuilder(context),
+              if (polygons.isNotEmpty) PolygonLayer(polygons: polygons),
+              if (checkInCenter != null)
+                ExplorationCheckInRadius.circleLayer(checkInCenter),
+              if (checkInCenter != null)
+                ExplorationCheckInRadiusLabelLayer(center: checkInCenter),
+              if (eventStops.isNotEmpty)
+                ExplorationEventPins.radiusLayer(eventStops),
+              if (missionMarkers.isNotEmpty)
+                MarkerLayer(markers: missionMarkers),
+              if (eventMarkers.isNotEmpty) MarkerLayer(markers: eventMarkers),
               MarkerLayer(markers: markers),
               if (popupMarker != null) MarkerLayer(markers: [popupMarker]),
             ],
@@ -200,7 +306,11 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             Positioned(
               bottom: (screenHeight * 0.20) + 8,
               right: 8,
-              child: const ExplorationOsmAttribution(),
+              child: ExplorationOsmAttribution(
+                label: ExplorationOsmAttribution.labelFor(
+                  ref.watch(explorationMapStyleProvider),
+                ),
+              ),
             ),
         ],
       ),
@@ -213,6 +323,10 @@ class ExplorationOsmAttribution extends StatelessWidget {
   final double? screenHeight;
   final double? headerHeight;
   final double defaultFraction;
+  final String label;
+
+  static const String osmLabel = '© OpenStreetMap contributors';
+  static const String satelliteLabel = '© Esri World Imagery';
 
   const ExplorationOsmAttribution({
     super.key,
@@ -220,7 +334,12 @@ class ExplorationOsmAttribution extends StatelessWidget {
     this.screenHeight,
     this.headerHeight,
     this.defaultFraction = 0.20,
+    this.label = osmLabel,
   });
+
+  static String labelFor(ExplorationMapStyle style) {
+    return style == ExplorationMapStyle.satellite ? satelliteLabel : osmLabel;
+  }
 
   static double computeBottomOffset({
     required DraggableScrollableController? controller,
@@ -231,27 +350,23 @@ class ExplorationOsmAttribution extends StatelessWidget {
     final sheetFraction = (controller != null && controller.isAttached)
         ? controller.size
         : defaultFraction;
-    final maxAttributionBottom =
-        math.max(8.0, screenHeight - headerHeight - 24.0);
-    return math.min(
-      (screenHeight * sheetFraction) + 8.0,
-      maxAttributionBottom,
+    final maxAttributionBottom = math.max(
+      8.0,
+      screenHeight - headerHeight - 24.0,
     );
+    return math.min((screenHeight * sheetFraction) + 8.0, maxAttributionBottom);
   }
 
   @override
   Widget build(BuildContext context) {
     final badge = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 6,
-        vertical: 2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: AppColors.cardWhite.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        '© OpenStreetMap contributors',
+        label,
         style: GoogleFonts.poppins(
           fontSize: 9,
           fontWeight: FontWeight.w500,

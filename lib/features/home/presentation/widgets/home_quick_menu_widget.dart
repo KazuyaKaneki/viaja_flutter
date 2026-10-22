@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
 
-class HomeQuickMenuWidget extends StatelessWidget {
+class HomeQuickMenuWidget extends ConsumerWidget {
   const HomeQuickMenuWidget({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       child: Row(
@@ -19,11 +20,11 @@ class HomeQuickMenuWidget extends StatelessWidget {
               icon: Icons.qr_code_scanner_rounded,
               label: 'Scan QR',
               iconColor: AppColors.buttonBlue,
-              bgColor: const Color(0xFFEFF6FF),
+              bgColor: AppColors.skyBlueBadge,
               onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ScanQrView()),
-                );
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const ScanQrView()));
               },
             ),
           ),
@@ -33,13 +34,10 @@ class HomeQuickMenuWidget extends StatelessWidget {
               context: context,
               icon: Icons.flag_rounded,
               label: 'Misi',
-              iconColor: const Color(0xFF8B5CF6),
-              bgColor: const Color(0xFFF5F3FF),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const HubMisiView()),
-                );
-              },
+              iconColor: AppColors.missionPurple,
+              bgColor: AppColors.missionPurplePastel,
+              onTap: () =>
+                  ref.read(homeViewModelProvider.notifier).setNavIndex(2),
             ),
           ),
           const SizedBox(width: 12),
@@ -48,9 +46,10 @@ class HomeQuickMenuWidget extends StatelessWidget {
               context: context,
               icon: Icons.card_giftcard_rounded,
               label: 'Hadiah',
-              iconColor: const Color(0xFFF59E0B),
-              bgColor: const Color(0xFFFEF3C7),
-              onTap: null,
+              iconColor: AppColors.rewardAmber,
+              bgColor: AppColors.rewardAmberPastel,
+              onTap: () =>
+                  ref.read(homeViewModelProvider.notifier).setNavIndex(2),
             ),
           ),
         ],
@@ -72,12 +71,12 @@ class HomeQuickMenuWidget extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: AppColors.slateBorder),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x08000000),
+              color: AppColors.shadowLight,
               blurRadius: 6,
               offset: Offset(0, 2),
             ),
@@ -87,10 +86,7 @@ class HomeQuickMenuWidget extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
               child: Icon(icon, color: iconColor, size: 22),
             ),
             const SizedBox(height: 8),
@@ -99,7 +95,7 @@ class HomeQuickMenuWidget extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textDark,
               ),
             ),
           ],

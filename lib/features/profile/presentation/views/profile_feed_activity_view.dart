@@ -10,11 +10,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_s
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
-enum ProfileFeedActivityType {
-  liked,
-  saved,
-  myPosts,
-}
+enum ProfileFeedActivityType { liked, saved, myPosts }
 
 class ProfileFeedActivityView extends ConsumerStatefulWidget {
   final ProfileFeedActivityType initialType;
@@ -79,7 +75,12 @@ class _ProfileFeedActivityViewState
       final inAuthor = p.author.toLowerCase().contains(q);
       final inHandle = p.handle.toLowerCase().contains(q);
       final inTags = p.hashtags.any((t) => t.toLowerCase().contains(q));
-      return inTitle || inCaption || inLocation || inAuthor || inHandle || inTags;
+      return inTitle ||
+          inCaption ||
+          inLocation ||
+          inAuthor ||
+          inHandle ||
+          inTags;
     }).toList();
   }
 
@@ -263,7 +264,7 @@ class _ProfileFeedActivityViewState
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                     itemCount: filteredPosts.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final post = filteredPosts[index];
                       final isLiked = feedsState.likedPostIds.contains(post.id);
@@ -329,8 +330,9 @@ class _ProfileFeedActivityViewState
                     title,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: isSelected
                           ? AppColors.brandBlue
                           : AppColors.slateTextMuted,
@@ -625,9 +627,10 @@ class _ProfileFeedActivityViewState
     Color iconColor;
     Color iconBg;
 
-    if (!isInitialEmpty && _searchQuery.isNotEmpty) {
+    if (_searchQuery.isNotEmpty) {
       title = 'Pencarian Tidak Ditemukan';
-      subtitle = 'Tidak ada postingan yang sesuai dengan "$_searchQuery". Coba kata kunci lain.';
+      subtitle =
+          'Tidak ada postingan yang sesuai dengan "$_searchQuery". Coba kata kunci lain.';
       icon = Icons.search_off_rounded;
       iconColor = AppColors.slateTextMuted;
       iconBg = AppColors.pageBackground;
@@ -649,7 +652,8 @@ class _ProfileFeedActivityViewState
           break;
         case ProfileFeedActivityType.myPosts:
           title = 'Belum Ada Postingan';
-          subtitle = 'Bagikan pengalaman petualanganmu ke komunitas penjelajah Viaja!';
+          subtitle =
+              'Bagikan pengalaman petualanganmu ke komunitas penjelajah Viaja!';
           icon = Icons.add_photo_alternate_outlined;
           iconColor = AppColors.brandBlue;
           iconBg = AppColors.brandBluePastel;
@@ -666,10 +670,7 @@ class _ProfileFeedActivityViewState
             Container(
               width: 60,
               height: 60,
-              decoration: BoxDecoration(
-                color: iconBg,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
               child: Icon(icon, color: iconColor, size: 28),
             ),
             const SizedBox(height: 16),
@@ -801,7 +802,7 @@ class _ProfileFeedActivityViewState
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           width: size,
           height: size,
           color: AppColors.brandBluePastel,
@@ -818,7 +819,7 @@ class _ProfileFeedActivityViewState
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: size,
         height: size,
         color: AppColors.brandBluePastel,
@@ -850,7 +851,7 @@ class _ProfileFeedActivityViewState
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           width: size,
           height: size,
           color: AppColors.slateDivider,
@@ -867,7 +868,7 @@ class _ProfileFeedActivityViewState
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: size,
         height: size,
         color: AppColors.slateDivider,

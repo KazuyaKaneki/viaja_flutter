@@ -6,10 +6,7 @@ import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.d
 class EventLeaderboardRowWidget extends StatelessWidget {
   final EventLeaderboardEntry entry;
 
-  const EventLeaderboardRowWidget({
-    super.key,
-    required this.entry,
-  });
+  const EventLeaderboardRowWidget({super.key, required this.entry});
 
   @override
   Widget build(BuildContext context) {

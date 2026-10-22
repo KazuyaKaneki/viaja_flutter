@@ -2,10 +2,64 @@ class CompletedMission {
   final String name;
   final int xp;
 
-  const CompletedMission({
+  const CompletedMission({required this.name, required this.xp});
+}
+
+enum FeedBadgeRarity { common, rare, epic, legendary }
+
+class FeedBadgeAttachment {
+  final String id;
+  final String name;
+  final String subtitle;
+  final FeedBadgeRarity rarity;
+  final String progressLabel;
+  final String iconKey;
+  final String location;
+
+  const FeedBadgeAttachment({
+    required this.id,
     required this.name,
-    required this.xp,
+    this.subtitle = '',
+    this.rarity = FeedBadgeRarity.common,
+    this.progressLabel = '',
+    this.iconKey = '',
+    this.location = '',
   });
+
+  String get displayName => subtitle.isEmpty ? name : '$name $subtitle';
+
+  String get rarityLabel {
+    switch (rarity) {
+      case FeedBadgeRarity.common:
+        return 'Common';
+      case FeedBadgeRarity.rare:
+        return 'Rare';
+      case FeedBadgeRarity.epic:
+        return 'Epic';
+      case FeedBadgeRarity.legendary:
+        return 'Legendary';
+    }
+  }
+
+  FeedBadgeAttachment copyWith({
+    String? id,
+    String? name,
+    String? subtitle,
+    FeedBadgeRarity? rarity,
+    String? progressLabel,
+    String? iconKey,
+    String? location,
+  }) {
+    return FeedBadgeAttachment(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      subtitle: subtitle ?? this.subtitle,
+      rarity: rarity ?? this.rarity,
+      progressLabel: progressLabel ?? this.progressLabel,
+      iconKey: iconKey ?? this.iconKey,
+      location: location ?? this.location,
+    );
+  }
 }
 
 class FeedUser {
@@ -62,6 +116,7 @@ class FeedPost {
   final int sharesCount;
   final String timeAgo;
   final CompletedMission? completedMission;
+  final FeedBadgeAttachment? badge;
 
   const FeedPost({
     required this.id,
@@ -69,22 +124,26 @@ class FeedPost {
     required this.author,
     required this.handle,
     required this.location,
-    required this.level,
+    this.level = 'Lvl 1',
     required this.avatarPath,
-    required this.imagePath,
+    this.imagePath = '',
     this.images = const [],
     required this.title,
     required this.caption,
-    required this.hashtags,
+    this.hashtags = const [],
     required this.likesCount,
     required this.commentsCount,
     this.sharesCount = 0,
     required this.timeAgo,
     this.completedMission,
+    this.badge,
   });
 
-  List<String> get allImages =>
-      images.isNotEmpty ? images : (imagePath.isNotEmpty ? [imagePath] : const []);
+  bool get hasBadge => badge != null;
+
+  List<String> get allImages => images.isNotEmpty
+      ? images
+      : (imagePath.isNotEmpty ? [imagePath] : const []);
 
   String? get questLabel => completedMission != null
       ? 'Misi Selesai +${completedMission!.xp} XP'
@@ -108,6 +167,7 @@ class FeedPost {
     int? sharesCount,
     String? timeAgo,
     CompletedMission? completedMission,
+    FeedBadgeAttachment? badge,
   }) {
     return FeedPost(
       id: id ?? this.id,
@@ -127,6 +187,7 @@ class FeedPost {
       sharesCount: sharesCount ?? this.sharesCount,
       timeAgo: timeAgo ?? this.timeAgo,
       completedMission: completedMission ?? this.completedMission,
+      badge: badge ?? this.badge,
     );
   }
 }

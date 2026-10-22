@@ -1,14 +1,6 @@
-enum EventStatus {
-  active,
-  completed,
-}
+enum EventStatus { active, completed }
 
-enum EventParticipantRole {
-  winner,
-  keyHolder,
-  participant,
-  nonParticipant,
-}
+enum EventParticipantRole { winner, keyHolder, participant, nonParticipant }
 
 class EventBonusClaimResult {
   final bool isSuccess;
@@ -68,6 +60,10 @@ class EventBabak {
   final int winnerBonusXp;
   final int keyHolderBonusXp;
   final int participantBonusXp;
+  final String coverAsset;
+  final int rewardXp;
+  final String tagline;
+  final String badgeRewardLabel;
 
   const EventBabak({
     required this.roundTitle,
@@ -83,6 +79,10 @@ class EventBabak {
     this.winnerBonusXp = 500,
     this.keyHolderBonusXp = 300,
     this.participantBonusXp = 100,
+    this.coverAsset = 'assets/images/search/ranu_kumbolo_hd.jpg',
+    this.rewardXp = 1200,
+    this.tagline = 'Eksplorasi sunrise point eksotis',
+    this.badgeRewardLabel = 'Lencana Cahaya Timur · Epic',
   });
 
   EventBabak copyWith({
@@ -99,6 +99,10 @@ class EventBabak {
     int? winnerBonusXp,
     int? keyHolderBonusXp,
     int? participantBonusXp,
+    String? coverAsset,
+    int? rewardXp,
+    String? tagline,
+    String? badgeRewardLabel,
   }) {
     return EventBabak(
       roundTitle: roundTitle ?? this.roundTitle,
@@ -114,6 +118,10 @@ class EventBabak {
       winnerBonusXp: winnerBonusXp ?? this.winnerBonusXp,
       keyHolderBonusXp: keyHolderBonusXp ?? this.keyHolderBonusXp,
       participantBonusXp: participantBonusXp ?? this.participantBonusXp,
+      coverAsset: coverAsset ?? this.coverAsset,
+      rewardXp: rewardXp ?? this.rewardXp,
+      tagline: tagline ?? this.tagline,
+      badgeRewardLabel: badgeRewardLabel ?? this.badgeRewardLabel,
     );
   }
 }

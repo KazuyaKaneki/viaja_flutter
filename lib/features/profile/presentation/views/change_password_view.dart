@@ -83,10 +83,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.brandBluePastel,
-                border: Border.all(
-                  color: AppColors.cardWhite,
-                  width: 3,
-                ),
+                border: Border.all(color: AppColors.cardWhite, width: 3),
                 boxShadow: const [
                   BoxShadow(
                     color: AppColors.shadowLight,
@@ -161,7 +158,9 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                         onTap: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Tautan reset sandi dikirim ke email Anda.'),
+                              content: Text(
+                                'Tautan reset sandi dikirim ke email Anda.',
+                              ),
                             ),
                           );
                         },
@@ -251,7 +250,8 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                         child: Container(
                           height: 4,
                           decoration: BoxDecoration(
-                            color: _strength == PasswordStrength.medium ||
+                            color:
+                                _strength == PasswordStrength.medium ||
                                     _strength == PasswordStrength.strong
                                 ? _getStrengthColor(_strength)
                                 : AppColors.slateBorder,
@@ -328,11 +328,11 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                       onPressed: state.isLoading
                           ? null
                           : () async {
-                              final currentPw =
-                                  _currentPasswordController.text.trim();
+                              final currentPw = _currentPasswordController.text
+                                  .trim();
                               final newPw = _newPasswordController.text.trim();
-                              final confirmPw =
-                                  _confirmPasswordController.text.trim();
+                              final confirmPw = _confirmPasswordController.text
+                                  .trim();
 
                               if (currentPw.isEmpty ||
                                   newPw.isEmpty ||
@@ -364,7 +364,8 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                               } else {
                                 ProfileDialogs.showError(
                                   context: context,
-                                  message: ref
+                                  message:
+                                      ref
                                           .read(profileViewModelProvider)
                                           .errorMessage ??
                                       'Sandi Gagal Di update',

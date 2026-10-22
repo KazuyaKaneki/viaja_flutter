@@ -1,3 +1,6 @@
+import 'package:viaja_app/core/data/remote_destination.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -6,12 +9,17 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_mission
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 
 class ExplorationRepositoryImpl implements ExplorationRepository {
-  static const double defaultUserLatitude = -7.609500;
-  static const double defaultUserLongitude = 110.206500;
+  static const double defaultUserLatitude =
+      DestinationCatalog.simulatedUserLatitude;
+  static const double defaultUserLongitude =
+      DestinationCatalog.simulatedUserLongitude;
+  static const double atLocationUserLatitude = -7.608220;
+  static const double atLocationUserLongitude = 110.203850;
 
   @override
   final double userLatitude;
@@ -19,32 +27,88 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   @override
   final double userLongitude;
 
+  final DestinationOverlay overlay;
+
   const ExplorationRepositoryImpl({
     this.userLatitude = defaultUserLatitude,
     this.userLongitude = defaultUserLongitude,
+    this.overlay = const DestinationOverlay.empty(),
   });
 
-  static const List<ExplorationDestination> _rawDestinations = [
-    ExplorationDestination(
-      id: 'candi-borobudur',
-      name: 'Candi Borobudur',
-      category: ExplorationCategory.wisataBudaya,
-      latitude: -7.607874,
-      longitude: 110.203751,
-      rating: 4.9,
-      reviewCount: 1200,
-      xpReward: 350,
+  List<ExplorationDestination> get _destinations {
+    if (overlay.isEmpty) return _rawDestinations;
+    final merged = _rawDestinations.map((destination) {
+      final remote = overlay.forCatalogId(destination.id);
+      if (remote == null) return destination;
+      return destination.copyWith(
+        latitude: remote.latitude,
+        longitude: remote.longitude,
+        xpReward: remote.xpReward,
+        serverId: remote.id,
+        checkInRadiusMeters: remote.checkInRadiusMeters,
+      );
+    }).toList();
+    return [...merged, ...overlay.extras.map(_fromRemote)];
+  }
+
+  static ExplorationCategory categoryForRemote(String categoryName) {
+    final name = categoryName.toLowerCase();
+    if (name.contains('kuliner')) return ExplorationCategory.kuliner;
+    if (name.contains('bahari') ||
+        name.contains('pulau') ||
+        name.contains('pantai') ||
+        name.contains('mangrove')) {
+      return ExplorationCategory.bahari;
+    }
+    if (name.contains('budaya') ||
+        name.contains('candi') ||
+        name.contains('sejarah') ||
+        name.contains('desa')) {
+      return ExplorationCategory.wisataBudaya;
+    }
+    return ExplorationCategory.gunungAlam;
+  }
+
+  static ExplorationDestination _fromRemote(RemoteDestination remote) {
+    return ExplorationDestination(
+      id: remote.catalogStyleId,
+      name: remote.name,
+      category: categoryForRemote(remote.categoryName),
+      latitude: remote.latitude!,
+      longitude: remote.longitude!,
+      rating: 0,
+      reviewCount: 0,
+      xpReward: remote.xpReward,
       isOpen: true,
-      openingHours: '06:30–17:00',
-      ticketPrice: 'Rp 50.000',
+      openingHours: '',
+      ticketPrice: 'Info di lokasi',
+      address: remote.address ?? remote.locationLabel,
+      description: remote.description ?? '',
+      serverId: remote.id,
+      checkInRadiusMeters: remote.checkInRadiusMeters,
+    );
+  }
+
+  static final List<ExplorationDestination> _rawDestinations = [
+    ExplorationDestination(
+      id: DestinationCatalog.candiBorobudur.id,
+      name: DestinationCatalog.candiBorobudur.name,
+      category: ExplorationCategory.wisataBudaya,
+      latitude: DestinationCatalog.candiBorobudur.latitude,
+      longitude: DestinationCatalog.candiBorobudur.longitude,
+      rating: DestinationCatalog.candiBorobudur.rating,
+      reviewCount: DestinationCatalog.candiBorobudur.reviewCount,
+      xpReward: DestinationCatalog.candiBorobudur.xpReward,
+      isOpen: true,
+      openingHours: DestinationCatalog.candiBorobudur.openingHours,
+      ticketPrice: DestinationCatalog.candiBorobudur.ticketPrice,
       isVerified: true,
       trendingRank: 1,
       isVisited: true,
       isHiddenGem: false,
       photosCount: 24,
-      address: 'Magelang, Jawa Tengah',
-      description:
-          'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. [DUMMY] Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
+      address: DestinationCatalog.candiBorobudur.location,
+      description: 'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. [DUMMY] Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
       safetyRules: [
         'Gunakan alas kaki yang disediakan',
         'Dilarang menyentuh relief',
@@ -54,64 +118,63 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Rendah (2)',
       bestTimeText: '06:30 – 09:00 WIB',
       hashtags: ['#Sejarah', '#Budaya', '#FotoSpot'],
-      assetPath: 'assets/images/destination_borobudur.png',
+      assetPath: DestinationCatalog.candiBorobudur.imagePath,
       mission: ExplorationMission(
-        id: 'mgl-borobudur-challenge',
-        title: 'Tantangan Borobudur',
-        xpReward: 1200,
-        waypointCount: 5,
+        id: DestinationCatalog.candiBorobudur.mission!.id,
+        title: DestinationCatalog.candiBorobudur.mission!.title,
+        xpReward: DestinationCatalog.candiBorobudur.mission!.xpReward,
+        waypointCount: DestinationCatalog.candiBorobudur.mission!.waypointCount,
         durationMinutes: 80,
         difficulty: 'Tingkat Sedang',
         unlockedOnlyAtLocation: true,
         waypoints: [
           ExplorationGeoPoint(
             latitude: -7.607874,
-            longitude: 110.205250,
+            longitude: 110.205500,
             label: 'Gerbang Utama',
           ),
           ExplorationGeoPoint(
-            latitude: -7.609200,
-            longitude: 110.205100,
+            latitude: -7.609400,
+            longitude: 110.203751,
+            label: 'Relief Barat',
+          ),
+          ExplorationGeoPoint(
+            latitude: -7.607874,
+            longitude: 110.201800,
             label: 'Relief Karmawibhangga',
           ),
           ExplorationGeoPoint(
-            latitude: -7.609400,
-            longitude: 110.202150,
-            label: 'Rupadhatu',
+            latitude: -7.606300,
+            longitude: 110.203751,
+            label: 'Stupa Utama',
           ),
           ExplorationGeoPoint(
-            latitude: -7.606100,
-            longitude: 110.201950,
-            label: 'Arupadhatu',
-          ),
-          ExplorationGeoPoint(
-            latitude: -7.605600,
-            longitude: 110.205650,
-            label: 'Stupa Induk',
+            latitude: -7.607200,
+            longitude: 110.203100,
+            label: 'Taman Aksobya',
           ),
         ],
       ),
     ),
     ExplorationDestination(
-      id: 'candi-pawon',
-      name: 'Candi Pawon',
+      id: DestinationCatalog.candiPawon.id,
+      name: DestinationCatalog.candiPawon.name,
       category: ExplorationCategory.wisataBudaya,
-      latitude: -7.603400,
-      longitude: 110.219600,
-      rating: 4.5,
-      reviewCount: 340,
-      xpReward: 200,
+      latitude: DestinationCatalog.candiPawon.latitude,
+      longitude: DestinationCatalog.candiPawon.longitude,
+      rating: DestinationCatalog.candiPawon.rating,
+      reviewCount: DestinationCatalog.candiPawon.reviewCount,
+      xpReward: DestinationCatalog.candiPawon.xpReward,
       isOpen: true,
-      openingHours: '08:00–17:00',
-      ticketPrice: 'Info di lokasi',
+      openingHours: DestinationCatalog.candiPawon.openingHours,
+      ticketPrice: DestinationCatalog.candiPawon.ticketPrice,
       isVerified: true,
       trendingRank: 3,
       isVisited: false,
       isHiddenGem: false,
       photosCount: 12,
-      address: 'Kab. Magelang, Jawa Tengah',
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      address: DestinationCatalog.candiPawon.location,
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -120,27 +183,27 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Sedang (3)',
       bestTimeText: '08:00 – 16:00 WIB',
       hashtags: ['#WisataBudaya', '#Magelang', '#Eksplorasi'],
+      assetPath: DestinationCatalog.candiPawon.imagePath,
     ),
     ExplorationDestination(
-      id: 'svargabumi-borobudur',
-      name: 'Svargabumi Borobudur',
+      id: DestinationCatalog.svargabumiBorobudur.id,
+      name: DestinationCatalog.svargabumiBorobudur.name,
       category: ExplorationCategory.gunungAlam,
-      latitude: -7.591000,
-      longitude: 110.202500,
-      rating: 4.5,
-      reviewCount: 520,
-      xpReward: 150,
+      latitude: DestinationCatalog.svargabumiBorobudur.latitude,
+      longitude: DestinationCatalog.svargabumiBorobudur.longitude,
+      rating: DestinationCatalog.svargabumiBorobudur.rating,
+      reviewCount: DestinationCatalog.svargabumiBorobudur.reviewCount,
+      xpReward: DestinationCatalog.svargabumiBorobudur.xpReward,
       isOpen: false,
-      openingHours: '14:00–20:00',
-      ticketPrice: 'Info di lokasi',
+      openingHours: DestinationCatalog.svargabumiBorobudur.openingHours,
+      ticketPrice: DestinationCatalog.svargabumiBorobudur.ticketPrice,
       isVerified: true,
       trendingRank: null,
       isVisited: false,
       isHiddenGem: false,
       photosCount: 12,
-      address: 'Kab. Magelang, Jawa Tengah',
-      description:
-          '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      address: DestinationCatalog.svargabumiBorobudur.location,
+      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -149,27 +212,27 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Sedang (3)',
       bestTimeText: '08:00 – 16:00 WIB',
       hashtags: ['#GunungAlam', '#Magelang', '#Eksplorasi'],
+      assetPath: DestinationCatalog.svargabumiBorobudur.imagePath,
     ),
     ExplorationDestination(
-      id: 'bukit-dagi',
-      name: 'Bukit Dagi',
+      id: DestinationCatalog.bukitDagi.id,
+      name: DestinationCatalog.bukitDagi.name,
       category: ExplorationCategory.gunungAlam,
-      latitude: -7.588000,
-      longitude: 110.199800,
-      rating: 4.7,
-      reviewCount: 280,
-      xpReward: 200,
+      latitude: DestinationCatalog.bukitDagi.latitude,
+      longitude: DestinationCatalog.bukitDagi.longitude,
+      rating: DestinationCatalog.bukitDagi.rating,
+      reviewCount: DestinationCatalog.bukitDagi.reviewCount,
+      xpReward: DestinationCatalog.bukitDagi.xpReward,
       isOpen: true,
-      openingHours: '06:00–18:00',
-      ticketPrice: 'Info di lokasi',
+      openingHours: DestinationCatalog.bukitDagi.openingHours,
+      ticketPrice: DestinationCatalog.bukitDagi.ticketPrice,
       isVerified: true,
       trendingRank: null,
       isVisited: false,
       isHiddenGem: true,
       photosCount: 12,
-      address: 'Kab. Magelang, Jawa Tengah',
-      description:
-          '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      address: DestinationCatalog.bukitDagi.location,
+      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -178,27 +241,27 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Sedang (3)',
       bestTimeText: '08:00 – 16:00 WIB',
       hashtags: ['#GunungAlam', '#Magelang', '#HiddenGem'],
+      assetPath: DestinationCatalog.bukitDagi.imagePath,
     ),
     ExplorationDestination(
-      id: 'desa-wisata-candirejo',
-      name: 'Desa Wisata Candirejo',
+      id: DestinationCatalog.desaWisataCandirejo.id,
+      name: DestinationCatalog.desaWisataCandirejo.name,
       category: ExplorationCategory.wisataBudaya,
-      latitude: -7.618000,
-      longitude: 110.233300,
-      rating: 4.6,
-      reviewCount: 410,
-      xpReward: 200,
+      latitude: DestinationCatalog.desaWisataCandirejo.latitude,
+      longitude: DestinationCatalog.desaWisataCandirejo.longitude,
+      rating: DestinationCatalog.desaWisataCandirejo.rating,
+      reviewCount: DestinationCatalog.desaWisataCandirejo.reviewCount,
+      xpReward: DestinationCatalog.desaWisataCandirejo.xpReward,
       isOpen: true,
-      openingHours: '08:00–17:00',
-      ticketPrice: 'Info di lokasi',
+      openingHours: DestinationCatalog.desaWisataCandirejo.openingHours,
+      ticketPrice: DestinationCatalog.desaWisataCandirejo.ticketPrice,
       isVerified: true,
       trendingRank: null,
       isVisited: false,
       isHiddenGem: false,
       photosCount: 12,
-      address: 'Kab. Magelang, Jawa Tengah',
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
+      address: DestinationCatalog.desaWisataCandirejo.location,
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -207,27 +270,27 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Sedang (3)',
       bestTimeText: '08:00 – 16:00 WIB',
       hashtags: ['#WisataBudaya', '#Magelang', '#Eksplorasi'],
+      assetPath: DestinationCatalog.desaWisataCandirejo.imagePath,
     ),
     ExplorationDestination(
-      id: 'candi-mendut',
-      name: 'Candi Mendut',
+      id: DestinationCatalog.candiMendut.id,
+      name: DestinationCatalog.candiMendut.name,
       category: ExplorationCategory.wisataBudaya,
-      latitude: -7.604500,
-      longitude: 110.237800,
-      rating: 4.6,
-      reviewCount: 310,
-      xpReward: 200,
+      latitude: DestinationCatalog.candiMendut.latitude,
+      longitude: DestinationCatalog.candiMendut.longitude,
+      rating: DestinationCatalog.candiMendut.rating,
+      reviewCount: DestinationCatalog.candiMendut.reviewCount,
+      xpReward: DestinationCatalog.candiMendut.xpReward,
       isOpen: true,
-      openingHours: '07:00–17:00',
-      ticketPrice: 'Info di lokasi',
+      openingHours: DestinationCatalog.candiMendut.openingHours,
+      ticketPrice: DestinationCatalog.candiMendut.ticketPrice,
       isVerified: true,
       trendingRank: null,
       isVisited: false,
       isHiddenGem: false,
       photosCount: 12,
-      address: 'Kab. Magelang, Jawa Tengah',
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      address: DestinationCatalog.candiMendut.location,
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -236,27 +299,27 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Sedang (3)',
       bestTimeText: '08:00 – 16:00 WIB',
       hashtags: ['#WisataBudaya', '#Magelang', '#Eksplorasi'],
+      assetPath: DestinationCatalog.candiMendut.imagePath,
     ),
     ExplorationDestination(
-      id: 'punthuk-setumbu',
-      name: 'Punthuk Setumbu',
+      id: DestinationCatalog.punthukSetumbu.id,
+      name: DestinationCatalog.punthukSetumbu.name,
       category: ExplorationCategory.gunungAlam,
-      latitude: -7.606200,
-      longitude: 110.172200,
-      rating: 4.8,
-      reviewCount: 850,
-      xpReward: 250,
+      latitude: DestinationCatalog.punthukSetumbu.latitude,
+      longitude: DestinationCatalog.punthukSetumbu.longitude,
+      rating: DestinationCatalog.punthukSetumbu.rating,
+      reviewCount: DestinationCatalog.punthukSetumbu.reviewCount,
+      xpReward: DestinationCatalog.punthukSetumbu.xpReward,
       isOpen: true,
-      openingHours: '04:00–17:00',
-      ticketPrice: 'Info di lokasi',
+      openingHours: DestinationCatalog.punthukSetumbu.openingHours,
+      ticketPrice: DestinationCatalog.punthukSetumbu.ticketPrice,
       isVerified: true,
       trendingRank: 2,
       isVisited: false,
       isHiddenGem: true,
       photosCount: 12,
-      address: 'Kab. Magelang, Jawa Tengah',
-      description:
-          '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
+      address: DestinationCatalog.punthukSetumbu.location,
+      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -265,28 +328,27 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Sedang (3)',
       bestTimeText: '08:00 – 16:00 WIB',
       hashtags: ['#GunungAlam', '#Magelang', '#HiddenGem'],
-      assetPath: 'assets/images/quest_sunrise_setumbu.png',
+      assetPath: DestinationCatalog.punthukSetumbu.imagePath,
     ),
     ExplorationDestination(
-      id: 'bukit-rhema',
-      name: 'Bukit Rhema (Gereja Ayam)',
+      id: DestinationCatalog.bukitRhema.id,
+      name: DestinationCatalog.bukitRhema.name,
       category: ExplorationCategory.wisataBudaya,
-      latitude: -7.606000,
-      longitude: 110.165800,
-      rating: 4.7,
-      reviewCount: 640,
-      xpReward: 250,
+      latitude: DestinationCatalog.bukitRhema.latitude,
+      longitude: DestinationCatalog.bukitRhema.longitude,
+      rating: DestinationCatalog.bukitRhema.rating,
+      reviewCount: DestinationCatalog.bukitRhema.reviewCount,
+      xpReward: DestinationCatalog.bukitRhema.xpReward,
       isOpen: true,
-      openingHours: '06:00–17:00',
-      ticketPrice: 'Info di lokasi',
+      openingHours: DestinationCatalog.bukitRhema.openingHours,
+      ticketPrice: DestinationCatalog.bukitRhema.ticketPrice,
       isVerified: true,
       trendingRank: null,
       isVisited: false,
       isHiddenGem: false,
       photosCount: 12,
-      address: 'Kab. Magelang, Jawa Tengah',
-      description:
-          '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
+      address: DestinationCatalog.bukitRhema.location,
+      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -295,13 +357,24 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       uvIndexText: 'Indeks UV Sedang (3)',
       bestTimeText: '08:00 – 16:00 WIB',
       hashtags: ['#WisataBudaya', '#Magelang', '#Eksplorasi'],
-      assetPath: 'assets/images/quest_bukit_rhema.png',
+      assetPath: DestinationCatalog.bukitRhema.imagePath,
     ),
   ];
 
   @override
-  List<ExplorationDestination> getAllDestinations({DateTime? currentTime}) {
-    return _attachComputedProperties(_rawDestinations, currentTime);
+  List<ExplorationDestination> getAllDestinations({
+    DateTime? currentTime,
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  }) {
+    return _attachComputedProperties(
+      _destinations,
+      currentTime,
+      userLatitude: userLatitude,
+      userLongitude: userLongitude,
+      checkedInIds: checkedInIds,
+    );
   }
 
   @override
@@ -312,15 +385,35 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     String query = '',
     Set<String> favoriteIds = const {},
     Set<ExplorationSubFilter> subFilters = const {},
+    Set<String> checkedInIds = const {},
+    double? userLatitude,
+    double? userLongitude,
     DateTime? currentTime,
   }) {
-    var result = _attachComputedProperties(_rawDestinations, currentTime);
+    var result = _attachComputedProperties(
+      _destinations,
+      currentTime,
+      userLatitude: userLatitude,
+      userLongitude: userLongitude,
+      checkedInIds: checkedInIds,
+    );
 
-    final cleanQuery = query.trim().toLowerCase();
-    if (cleanQuery.isNotEmpty) {
-      result = result
-          .where((d) => d.name.toLowerCase().contains(cleanQuery))
-          .toList();
+    final queryTerms = query
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'[\s,/&]+'))
+        .where((term) => term.isNotEmpty)
+        .toList();
+    if (queryTerms.isNotEmpty) {
+      result = result.where((d) {
+        final searchable = [
+          d.name,
+          d.address,
+          d.category.label,
+          ...d.hashtags,
+        ].join(' ').toLowerCase();
+        return queryTerms.every(searchable.contains);
+      }).toList();
     }
 
     if (filters.selectedCategories.isNotEmpty) {
@@ -346,7 +439,9 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       result = result.where((d) => favoriteIds.contains(d.id)).toList();
     }
     if (subFilters.contains(ExplorationSubFilter.visited)) {
-      result = result.where((d) => d.isVisited).toList();
+      result = result
+          .where((d) => d.isVisited || checkedInIds.contains(d.id))
+          .toList();
     }
     if (subFilters.contains(ExplorationSubFilter.hiddenGems)) {
       result = result.where((d) => d.isHiddenGem).toList();
@@ -364,8 +459,10 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     } else {
       switch (sortBy) {
         case ExplorationSortBy.distance:
-          result.sort((a, b) =>
-              (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0));
+          result.sort(
+            (a, b) =>
+                (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0),
+          );
           break;
         case ExplorationSortBy.rating:
           result.sort((a, b) {
@@ -388,9 +485,19 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   }
 
   @override
-  ExplorationDestination? getDestinationById(String id,
-      {DateTime? currentTime}) {
-    for (final d in getAllDestinations(currentTime: currentTime)) {
+  ExplorationDestination? getDestinationById(
+    String id, {
+    DateTime? currentTime,
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  }) {
+    for (final d in getAllDestinations(
+      currentTime: currentTime,
+      userLatitude: userLatitude,
+      userLongitude: userLongitude,
+      checkedInIds: checkedInIds,
+    )) {
       if (d.id == id) return d;
     }
     return null;
@@ -398,21 +505,28 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
 
   List<ExplorationDestination> _attachComputedProperties(
     List<ExplorationDestination> destinations,
-    DateTime? currentTime,
-  ) {
+    DateTime? currentTime, {
+    double? userLatitude,
+    double? userLongitude,
+    Set<String> checkedInIds = const {},
+  }) {
     final now = currentTime ?? DateTime(2026, 10, 13, 10, 0);
+    final effLat = userLatitude ?? this.userLatitude;
+    final effLon = userLongitude ?? this.userLongitude;
 
     return destinations.map((d) {
       final distance = HaversineDistanceCalculator.calculateDistanceMeters(
-        userLatitude,
-        userLongitude,
+        effLat,
+        effLon,
         d.latitude,
         d.longitude,
       );
       final isOpen = _isDestinationOpen(d.openingHours, now);
+      final isVisited = d.isVisited || checkedInIds.contains(d.id);
       return d.copyWith(
         distanceMeters: distance,
         isOpen: isOpen,
+        isVisited: isVisited,
       );
     }).toList();
   }
@@ -431,5 +545,13 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     } catch (_) {
       return true;
     }
+  }
+
+  @override
+  List<ExplorationWaypointTask> getMissionWaypoints(String missionId) {
+    if (missionId == 'mgl-borobudur-challenge' || missionId == 'm-borobudur') {
+      return borobudurWaypointTasks;
+    }
+    return const [];
   }
 }

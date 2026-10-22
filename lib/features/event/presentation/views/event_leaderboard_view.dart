@@ -15,10 +15,12 @@ class EventLeaderboardView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(eventViewModelProvider);
     final leaderboard = state.leaderboard;
-    final topThree =
-        leaderboard.length >= 3 ? leaderboard.sublist(0, 3) : leaderboard;
-    final restEntries =
-        leaderboard.length > 3 ? leaderboard.sublist(3) : const [];
+    final topThree = leaderboard.length >= 3
+        ? leaderboard.sublist(0, 3)
+        : leaderboard;
+    final restEntries = leaderboard.length > 3
+        ? leaderboard.sublist(3)
+        : const [];
     final currentUser = state.currentUserEntry;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -32,15 +34,19 @@ class EventLeaderboardView extends ConsumerWidget {
               left: 0,
               right: 0,
               height: 220,
-              child: _buildLandscapeHeader(context, state.activeBabak.totalParticipants),
+              child: _buildLandscapeHeader(
+                context,
+                state.activeBabak.totalParticipants,
+              ),
             ),
             Positioned.fill(
               top: 170,
               child: Container(
                 decoration: BoxDecoration(
                   color: AppColors.eventSurfaceDark,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(28)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
                   border: Border.all(
                     color: AppColors.eventCardBorder,
                     width: 1,
@@ -71,7 +77,11 @@ class EventLeaderboardView extends ConsumerWidget {
                                   SliverToBoxAdapter(
                                     child: Padding(
                                       padding: const EdgeInsets.fromLTRB(
-                                          20, 16, 20, 10),
+                                        20,
+                                        16,
+                                        20,
+                                        10,
+                                      ),
                                       child: Row(
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
@@ -115,14 +125,14 @@ class EventLeaderboardView extends ConsumerWidget {
                                     ),
                                   ),
                                   SliverList(
-                                    delegate: SliverChildBuilderDelegate(
-                                      (context, index) {
-                                        return EventLeaderboardRowWidget(
-                                          entry: restEntries[index],
-                                        );
-                                      },
-                                      childCount: restEntries.length,
-                                    ),
+                                    delegate: SliverChildBuilderDelegate((
+                                      context,
+                                      index,
+                                    ) {
+                                      return EventLeaderboardRowWidget(
+                                        entry: restEntries[index],
+                                      );
+                                    }, childCount: restEntries.length),
                                   ),
                                 ],
                                 const SliverToBoxAdapter(
@@ -157,9 +167,8 @@ class EventLeaderboardView extends ConsumerWidget {
         Image.asset(
           'assets/images/destination_kawah_ijen.png',
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Container(
-            color: AppColors.eventCardDark,
-          ),
+          errorBuilder: (context, error, stackTrace) =>
+              Container(color: AppColors.eventCardDark),
         ),
         DecoratedBox(
           decoration: BoxDecoration(
@@ -190,8 +199,9 @@ class EventLeaderboardView extends ConsumerWidget {
                         size: 20,
                       ),
                       style: IconButton.styleFrom(
-                        backgroundColor:
-                            AppColors.cardWhite.withValues(alpha: 0.15),
+                        backgroundColor: AppColors.cardWhite.withValues(
+                          alpha: 0.15,
+                        ),
                         shape: const CircleBorder(),
                       ),
                     ),
@@ -238,10 +248,7 @@ class EventLeaderboardView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: AppColors.eventCardDark,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.infoCyan,
-          width: 1.2,
-        ),
+        border: Border.all(color: AppColors.infoCyan, width: 1.2),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowMedium,
@@ -357,9 +364,7 @@ class EventLeaderboardView extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: AppColors.eventCardDark,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.eventCardBorder,
-                ),
+                border: Border.all(color: AppColors.eventCardBorder),
               ),
               child: const Icon(
                 Icons.emoji_events_outlined,

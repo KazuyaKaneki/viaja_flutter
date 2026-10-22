@@ -1,17 +1,25 @@
+import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
+import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_section_style_view_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_main_view.dart';
+import 'package:viaja_app/features/home/domain/models/event_hero_variant.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
+import 'package:viaja_app/features/home/presentation/view_models/event_hero_variant_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_missing_permission_view.dart';
-import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_v2_view.dart';
-import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
@@ -22,32 +30,26 @@ class MainNavigationScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(accountSyncProvider);
     final homeState = ref.watch(homeViewModelProvider);
     final homeViewModel = ref.read(homeViewModelProvider.notifier);
-    final hideNavbar = homeState.selectedNavIndex == 1 &&
+    final hideNavbar =
+        homeState.selectedNavIndex == 1 &&
         ref.watch(isExplorationNavbarHiddenProvider);
 
     Widget currentBody = const HomeMainView();
-    if (homeState.selectedNavIndex == 3) {
+    if (homeState.selectedNavIndex == 4) {
+      currentBody = const ProfileMainView();
+    } else if (homeState.selectedNavIndex == 3) {
       currentBody = const FeedsMainView();
     } else if (homeState.selectedNavIndex == 2) {
       currentBody = const HubMisiView(showBackButton: false);
     } else if (homeState.selectedNavIndex == 1) {
       currentBody = const ExplorationMainView();
-    } else if (homeState.selectedNavIndex == 3) {
-      currentBody = const FeedsMainView();
-    } else if (homeState.selectedNavIndex == 4) {
-      currentBody = const ProfileMainView();
     } else {
       switch (homeState.variation) {
         case HomeVariation.main:
           currentBody = const HomeMainView();
-          break;
-        case HomeVariation.secondary:
-          currentBody = const HomeSecondaryView();
-          break;
-        case HomeVariation.secondaryV2:
-          currentBody = const HomeSecondaryV2View();
           break;
         case HomeVariation.missingPermission:
           currentBody = const HomeMissingPermissionView();
@@ -55,26 +57,74 @@ class MainNavigationScaffold extends ConsumerWidget {
       }
     }
 
-    return Scaffold(
-      extendBody: true,
-      backgroundColor: AppColors.pageBackground,
-      body: homeState.selectedNavIndex == 0
-          ? SafeArea(bottom: false, child: currentBody)
-          : currentBody,
-      floatingActionButton:
-          (DemoConfig.isDemoMenuVisible && homeState.selectedNavIndex == 0)
-          ? _buildStateSwitcher(context, ref, homeState, homeViewModel)
-          : null,
-      bottomNavigationBar: IgnorePointer(
-        ignoring: hideNavbar,
-        child: AnimatedSlide(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeInOutCubic,
-          offset: hideNavbar ? const Offset(0, 1.5) : Offset.zero,
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
-            opacity: hideNavbar ? 0.0 : 1.0,
-            child: _buildBottomNavbar(homeState, homeViewModel),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: AppColors.transparent,
+        statusBarIconBrightness:
+            (homeState.selectedNavIndex == 0 ||
+                homeState.selectedNavIndex == 2 ||
+                homeState.selectedNavIndex == 3)
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness:
+            (homeState.selectedNavIndex == 0 ||
+                homeState.selectedNavIndex == 2 ||
+                homeState.selectedNavIndex == 3)
+            ? Brightness.dark
+            : Brightness.light,
+      ),
+      child: Scaffold(
+        extendBody: true,
+        backgroundColor: AppColors.pageBackground,
+        body:
+            (DemoConfig.isDemoMenuVisible &&
+                (homeState.selectedNavIndex == 0 ||
+                    homeState.selectedNavIndex == 2 ||
+                    homeState.selectedNavIndex == 4))
+            ? Stack(
+                children: [
+                  Positioned.fill(child: currentBody),
+                  Positioned(
+                    right: 0,
+                    top: MediaQuery.sizeOf(context).height * 0.42,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (homeState.selectedNavIndex == 0)
+                          _buildStateSwitcher(
+                            context,
+                            ref,
+                            homeState,
+                            homeViewModel,
+                          ),
+                        const SizedBox(height: 6),
+                        if (homeState.selectedNavIndex == 4)
+                          _buildProfileStyleSwitcher(ref)
+                        else
+                          _buildHeroSwitcher(
+                            ref,
+                            homeState.selectedNavIndex == 2
+                                ? EventHeroPlacement.hubMisi
+                                : EventHeroPlacement.home,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : currentBody,
+        bottomNavigationBar: IgnorePointer(
+          ignoring: hideNavbar,
+          child: AnimatedSlide(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOutCubic,
+            offset: hideNavbar ? const Offset(0, 1.5) : Offset.zero,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 200),
+              opacity: hideNavbar ? 0.0 : 1.0,
+              child: _buildBottomNavbar(homeState, homeViewModel),
+            ),
           ),
         ),
       ),
@@ -90,20 +140,15 @@ class MainNavigationScaffold extends ConsumerWidget {
     String stateLabel;
     switch (state.variation) {
       case HomeVariation.main:
-        stateLabel = 'Main';
-        break;
-      case HomeVariation.secondary:
-        stateLabel = 'Secondary';
-        break;
-      case HomeVariation.secondaryV2:
-        stateLabel = 'Secondary V2';
+        stateLabel = 'GPS Aktif';
         break;
       case HomeVariation.missingPermission:
-        stateLabel = 'GPS Off';
+        stateLabel = 'GPS Mati';
         break;
     }
 
     return PopupMenuButton<Object>(
+      tooltip: 'Demo: $stateLabel',
       onSelected: (action) {
         if (action is HomeVariation) {
           viewModel.setVariation(action);
@@ -118,7 +163,19 @@ class MainNavigationScaffold extends ConsumerWidget {
           enabled: false,
           height: 28,
           child: Text(
-            'VARIASI HOME',
+            'Aktif: $stateLabel',
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+        ),
+        PopupMenuItem<Object>(
+          enabled: false,
+          height: 28,
+          child: Text(
+            'SIMULASI LOKASI',
             style: GoogleFonts.poppins(
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -127,21 +184,16 @@ class MainNavigationScaffold extends ConsumerWidget {
             ),
           ),
         ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.main,
-          child: Text('Home Main (Active Event)'),
-        ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.secondary,
-          child: Text('Home Secondary (En Route)'),
-        ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.secondaryV2,
-          child: Text('Home Secondary V2 (Arrived)'),
-        ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.missingPermission,
-          child: Text('Home Missing Permission (GPS Off)'),
+        PopupMenuItem<Object>(
+          key: const ValueKey('demo-gps-toggle'),
+          value: state.variation == HomeVariation.missingPermission
+              ? HomeVariation.main
+              : HomeVariation.missingPermission,
+          child: Text(
+            state.variation == HomeVariation.missingPermission
+                ? 'Aktifkan kembali GPS'
+                : 'Simulasikan GPS mati',
+          ),
         ),
         const PopupMenuDivider(),
         PopupMenuItem<Object>(
@@ -200,44 +252,237 @@ class MainNavigationScaffold extends ConsumerWidget {
         ),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.fromLTRB(6, 8, 4, 8),
         decoration: BoxDecoration(
-          color: AppColors.slateTextDark.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.shadowMedium,
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-          ],
+          color: AppColors.slateTextDark.withValues(alpha: 0.55),
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(12),
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.layers_rounded,
-              color: AppColors.cardWhite,
-              size: 14,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              stateLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite,
-              ),
-            ),
-            const Icon(
-              Icons.arrow_drop_down,
-              color: AppColors.cardWhite,
-              size: 16,
-            ),
-          ],
+        child: const Icon(
+          Icons.layers_rounded,
+          color: AppColors.cardWhite,
+          size: 14,
         ),
       ),
     );
+  }
+
+  Widget _buildHeroSwitcher(WidgetRef ref, EventHeroPlacement placement) {
+    final active = ref.watch(
+      eventHeroVariantProvider.select((s) => s.variantFor(placement)),
+    );
+    final arrival = ref.watch(homeArrivalViewModelProvider);
+    final sectionStyle = ref.watch(homeSectionStyleProvider);
+    final isHome = placement == EventHeroPlacement.home;
+
+    return PopupMenuButton<Object>(
+      key: const ValueKey('demo-hero-switcher'),
+      tooltip: 'Demo: Kartu Event',
+      onSelected: (action) {
+        if (action is _HeroVariantChoice) {
+          ref
+              .read(eventHeroVariantProvider.notifier)
+              .setVariant(action.placement, action.variant);
+        } else if (action == 'ARRIVAL_TOGGLE') {
+          final arrivalNotifier = ref.read(
+            homeArrivalViewModelProvider.notifier,
+          );
+          if (arrival.isAtDestination) {
+            arrivalNotifier.leaveDestination();
+          } else {
+            arrivalNotifier.arriveAt(DestinationCatalog.candiBorobudur);
+          }
+        } else if (action == 'ARRIVAL_RESET') {
+          ref.read(homeArrivalViewModelProvider.notifier).reset();
+        } else if (action is HomeSectionStyle) {
+          ref.read(homeSectionStyleProvider.notifier).setStyle(action);
+        }
+      },
+      itemBuilder: (context) => [
+        ..._buildHeroVariantItems(
+          isHome ? 'KARTU EVENT · HOME' : 'KARTU EVENT · HUB MISI',
+          placement,
+          active,
+        ),
+        if (isHome) ...[
+          const PopupMenuDivider(),
+          PopupMenuItem<Object>(
+            enabled: false,
+            height: 28,
+            child: Text(
+              'CHECK-IN HOME',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: AppColors.successGreen,
+              ),
+            ),
+          ),
+          PopupMenuItem<Object>(
+            value: 'ARRIVAL_TOGGLE',
+            child: Text(
+              arrival.isAtDestination
+                  ? 'Tinggalkan lokasi (kartu navigasi)'
+                  : 'Tiba di Candi Borobudur',
+            ),
+          ),
+          const PopupMenuItem<Object>(
+            value: 'ARRIVAL_RESET',
+            child: Text('↺ Reset Check-in'),
+          ),
+          const PopupMenuDivider(),
+          PopupMenuItem<Object>(
+            enabled: false,
+            height: 28,
+            child: Text(
+              'BAGIAN BAWAH HOME',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: AppColors.streakOrange,
+              ),
+            ),
+          ),
+          for (final style in HomeSectionStyle.values)
+            PopupMenuItem<Object>(
+              key: ValueKey('home-section-style-${style.name}'),
+              value: style,
+              child: Row(
+                children: [
+                  Icon(
+                    style == sectionStyle
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 16,
+                    color: style == sectionStyle
+                        ? AppColors.streakOrange
+                        : AppColors.slateTextLight,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(style.displayName),
+                ],
+              ),
+            ),
+        ],
+      ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 8, 4, 8),
+        decoration: BoxDecoration(
+          color: AppColors.slateTextDark.withValues(alpha: 0.55),
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(12),
+          ),
+        ),
+        child: const Icon(
+          Icons.style_rounded,
+          color: AppColors.cardWhite,
+          size: 14,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileStyleSwitcher(WidgetRef ref) {
+    final active = ref.watch(profileStyleProvider);
+    return PopupMenuButton<ProfileStyle>(
+      key: const ValueKey('demo-profile-style-switcher'),
+      tooltip: 'Demo: Tampilan Profil & Badge',
+      onSelected: ref.read(profileStyleProvider.notifier).setStyle,
+      itemBuilder: (context) => [
+        PopupMenuItem<ProfileStyle>(
+          enabled: false,
+          height: 28,
+          child: Text(
+            'PROFIL & BADGE',
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+              color: AppColors.brandBlue,
+            ),
+          ),
+        ),
+        for (final style in ProfileStyle.values)
+          PopupMenuItem<ProfileStyle>(
+            key: ValueKey('profile-style-${style.name}'),
+            value: style,
+            child: Row(
+              children: [
+                Icon(
+                  style == active
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 16,
+                  color: style == active
+                      ? AppColors.brandBlue
+                      : AppColors.slateTextLight,
+                ),
+                const SizedBox(width: 8),
+                Text(style.displayName),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 8, 4, 8),
+        decoration: BoxDecoration(
+          color: AppColors.slateTextDark.withValues(alpha: 0.55),
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(12),
+          ),
+        ),
+        child: const Icon(
+          Icons.style_rounded,
+          color: AppColors.cardWhite,
+          size: 14,
+        ),
+      ),
+    );
+  }
+
+  List<PopupMenuEntry<Object>> _buildHeroVariantItems(
+    String title,
+    EventHeroPlacement placement,
+    EventHeroVariant active,
+  ) {
+    return [
+      PopupMenuItem<Object>(
+        enabled: false,
+        height: 28,
+        child: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+            color: AppColors.infoCyanDark,
+          ),
+        ),
+      ),
+      for (final variant in EventHeroVariant.values)
+        PopupMenuItem<Object>(
+          key: ValueKey('hero-variant-${placement.name}-${variant.name}'),
+          value: _HeroVariantChoice(placement, variant),
+          child: Row(
+            children: [
+              Icon(
+                variant == active
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 16,
+                color: variant == active
+                    ? AppColors.infoCyanDark
+                    : AppColors.slateTextLight,
+              ),
+              const SizedBox(width: 8),
+              Text(variant.displayName),
+            ],
+          ),
+        ),
+    ];
   }
 
   Widget _buildBottomNavbar(HomeState state, HomeViewModel viewModel) {
@@ -257,6 +502,7 @@ class MainNavigationScaffold extends ConsumerWidget {
               child: Container(
                 height: 54,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: AppColors.cardWhite,
                   borderRadius: BorderRadius.circular(30),
@@ -278,8 +524,8 @@ class MainNavigationScaffold extends ConsumerWidget {
                         widthFactor: 1 / navCount,
                         child: Center(
                           child: Container(
-                            width: 48,
-                            height: 48,
+                            width: 44,
+                            height: 44,
                             decoration: const BoxDecoration(
                               color: AppColors.brandBlue,
                               shape: BoxShape.circle,
@@ -364,4 +610,11 @@ class MainNavigationScaffold extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _HeroVariantChoice {
+  final EventHeroPlacement placement;
+  final EventHeroVariant variant;
+
+  const _HeroVariantChoice(this.placement, this.variant);
 }

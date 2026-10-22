@@ -6,11 +6,22 @@ class ExplorationGpsStatusChip extends StatelessWidget {
   const ExplorationGpsStatusChip({
     super.key,
     this.isGpsEnabled = true,
+    this.isAtLocation = false,
     this.radiusKm = 10.0,
+    this.accuracyMeters = 5,
+    this.isEstimatedPosition = false,
   });
 
   final bool isGpsEnabled;
+  final bool isAtLocation;
   final double radiusKm;
+  final double? accuracyMeters;
+
+  /// True while no live GPS fix is available and distances use the last
+  /// known or simulated position.
+  final bool isEstimatedPosition;
+
+  static const String estimatedLabel = 'Posisi perkiraan · mencari GPS';
 
   @override
   Widget build(BuildContext context) {
@@ -104,11 +115,27 @@ class ExplorationGpsStatusChip extends StatelessWidget {
       );
     }
 
+    final backgroundColor = isAtLocation
+        ? AppColors.successGreenPastel
+        : AppColors.cardWhite;
+    final textColor = isAtLocation
+        ? AppColors.successGreenDark
+        : AppColors.slateTextDark;
+    final accuracy = accuracyMeters;
+    final accuracyText = accuracy == null
+        ? 'akurasi -'
+        : 'akurasi ${accuracy.round()} m';
+    final textLabel = isEstimatedPosition
+        ? estimatedLabel
+        : isAtLocation
+        ? 'Di lokasi · $accuracyText'
+        : 'GPS aktif · $accuracyText';
+
     return Container(
       key: const ValueKey('exploration-gps-active-chip'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
@@ -124,19 +151,21 @@ class ExplorationGpsStatusChip extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.successGreen,
+            decoration: BoxDecoration(
+              color: isEstimatedPosition
+                  ? AppColors.rewardAmber
+                  : AppColors.successGreen,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'GPS aktif · akurasi 5 m',
+              textLabel,
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextDark,
+                color: textColor,
               ),
               overflow: TextOverflow.ellipsis,
             ),

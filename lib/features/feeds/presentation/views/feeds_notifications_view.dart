@@ -305,10 +305,7 @@ class _NotificationGroup extends StatelessWidget {
   final List<FeedNotification> items;
   final ValueChanged<FeedNotification> onTap;
 
-  const _NotificationGroup({
-    required this.items,
-    required this.onTap,
-  });
+  const _NotificationGroup({required this.items, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -339,10 +336,7 @@ class _NotificationTile extends StatelessWidget {
   final FeedNotification item;
   final VoidCallback onTap;
 
-  const _NotificationTile({
-    required this.item,
-    required this.onTap,
-  });
+  const _NotificationTile({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -360,166 +354,168 @@ class _NotificationTile extends StatelessWidget {
             border: Border.all(color: AppColors.slateBorder),
           ),
           child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Positioned(
-                  top: 0,
-                  child: FeedAvatar(imagePath: item.avatarPath, size: 44),
-                ),
-                if (item.level != null)
-                  Positioned(
-                    bottom: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        item.level!,
-                        style: GoogleFonts.poppins(
-                          fontSize: 8,
-                          height: 1.1,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandBlueDark,
-                        ),
-                      ),
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      top: 0,
+                      child: FeedAvatar(imagePath: item.avatarPath, size: 44),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RichText(
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  text: TextSpan(
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      height: 1.3,
-                      color: AppColors.navyDarkText,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: item.actor,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      if (item.extraActor != null)
-                        TextSpan(
-                          text: item.extraActor,
-                          style: const TextStyle(fontWeight: FontWeight.w400),
-                        ),
-                      TextSpan(
-                        text: item.action.startsWith(':')
-                            ? item.action
-                            : ' ${item.action}',
-                        style: const TextStyle(fontWeight: FontWeight.w400),
-                      ),
-                      if (item.destination != null)
-                        TextSpan(
-                          text: ' ${item.destination}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandBlue,
+                    if (item.level != null)
+                      Positioned(
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.brandBluePastel,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            item.level!,
+                            style: GoogleFonts.poppins(
+                              fontSize: 8,
+                              height: 1.1,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.brandBlueDark,
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Icon(
-                      _activityIcon(item.type),
-                      size: 12,
-                      color: _activityColor(item.type),
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        item.timeAgo,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: AppColors.slateTextMuted,
-                        ),
                       ),
-                    ),
-                    if (item.isUnread) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                          color: AppColors.brandBlue,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
-              ],
-            ),
-          ),
-          if (item.thumbnailPath != null) ...[
-            const SizedBox(width: 10),
-            ClipOval(
-              child: Image.asset(
-                item.thumbnailPath!,
-                width: 44,
-                height: 44,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: AppColors.brandBluePastel,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.landscape_rounded,
-                    color: AppColors.brandBlue,
-                    size: 20,
-                  ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RichText(
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      text: TextSpan(
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          height: 1.3,
+                          color: AppColors.navyDarkText,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: item.actor,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if (item.extraActor != null)
+                            TextSpan(
+                              text: item.extraActor,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          TextSpan(
+                            text: item.action.startsWith(':')
+                                ? item.action
+                                : ' ${item.action}',
+                            style: const TextStyle(fontWeight: FontWeight.w400),
+                          ),
+                          if (item.destination != null)
+                            TextSpan(
+                              text: ' ${item.destination}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.brandBlue,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(
+                          _activityIcon(item.type),
+                          size: 12,
+                          color: _activityColor(item.type),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            item.timeAgo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
+                        ),
+                        if (item.isUnread) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: const BoxDecoration(
+                              color: AppColors.brandBlue,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
-        ],
-      ),
+              if (item.thumbnailPath != null) ...[
+                const SizedBox(width: 10),
+                ClipOval(
+                  child: Image.asset(
+                    item.thumbnailPath!,
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        color: AppColors.brandBluePastel,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.landscape_rounded,
+                        color: AppColors.brandBlue,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   IconData _activityIcon(FeedNotificationType type) => switch (type) {
-        FeedNotificationType.like => Icons.favorite_rounded,
-        FeedNotificationType.comment => Icons.chat_bubble_rounded,
-        FeedNotificationType.share => Icons.repeat_rounded,
-        FeedNotificationType.mention => Icons.alternate_email_rounded,
-      };
+    FeedNotificationType.like => Icons.favorite_rounded,
+    FeedNotificationType.comment => Icons.chat_bubble_rounded,
+    FeedNotificationType.share => Icons.repeat_rounded,
+    FeedNotificationType.mention => Icons.alternate_email_rounded,
+  };
 
   Color _activityColor(FeedNotificationType type) => switch (type) {
-        FeedNotificationType.like => AppColors.socialPink,
-        FeedNotificationType.comment => AppColors.brandBlue,
-        FeedNotificationType.share => AppColors.successGreen,
-        FeedNotificationType.mention => AppColors.missionPurple,
-      };
+    FeedNotificationType.like => AppColors.socialPink,
+    FeedNotificationType.comment => AppColors.brandBlue,
+    FeedNotificationType.share => AppColors.successGreen,
+    FeedNotificationType.mention => AppColors.missionPurple,
+  };
 }

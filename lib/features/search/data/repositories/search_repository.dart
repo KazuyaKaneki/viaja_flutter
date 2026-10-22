@@ -1,319 +1,584 @@
+import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/data/remote_destination.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 
 class SearchRepository {
   final List<DestinationReview> _reviews = [
     const DestinationReview(
-      destinationId: 'borobudur',
+      destinationId: DestinationCatalog.candiBorobudurId,
       author: 'Arkancung123',
-      avatarPath: 'assets/images/avatar_farel.png',
+      avatarPath: 'assets/images/feeds/avatar_farel.png',
       authorLevel: 'Level 12 Wayfarer',
       dateLabel: '2 hari lalu',
       rating: 5,
-      message:
-          'Check-in GPS sangat mulus lewat Viaja! Misi Karmawibhangga menantang banget tapi seru saat menemukan ukiran tersembunyi. Datanglah pagi hari sekitar 07.00 untuk udara sejuk dan foto terbaik.',
+      message: 'Check-in GPS sangat mulus lewat Viaja! Misi Karmawibhangga menantang banget tapi seru saat menemukan ukiran tersembunyi. Datanglah pagi hari sekitar 07.00 untuk udara sejuk dan foto terbaik.',
       photos: ['assets/images/foto_gallery_1.png'],
     ),
     const DestinationReview(
-      destinationId: 'borobudur',
+      destinationId: DestinationCatalog.candiBorobudurId,
       author: 'Nadia Putri',
-      avatarPath: 'assets/images/avatar_nduy.png',
+      avatarPath: 'assets/images/feeds/avatar_nduy.png',
       authorLevel: 'Level 8 Explorer',
       dateLabel: '5 hari lalu',
       rating: 5,
-      message:
-          'Tempatnya luar biasa indah dan bersejarah. Datang pagi supaya suasananya lebih tenang dan bisa menikmati matahari terbit.',
+      message: 'Tempatnya luar biasa indah dan bersejarah. Datang pagi supaya suasananya lebih tenang dan bisa menikmati matahari terbit.',
       photos: ['assets/images/foto_gallery_1.png'],
     ),
     const DestinationReview(
-      destinationId: 'borobudur',
+      destinationId: DestinationCatalog.candiBorobudurId,
       author: 'Bahrul Explorer',
-      avatarPath: 'assets/images/avatar_bahrul.png',
+      avatarPath: 'assets/images/feeds/avatar_bahrul.png',
       authorLevel: 'Level 10 Wanderer',
       dateLabel: '2 minggu lalu',
       rating: 4,
-      message:
-          'Pemandangannya bagus sekali. Sebaiknya memakai alas kaki yang nyaman karena banyak anak tangga.',
+      message: 'Pemandangannya bagus sekali. Sebaiknya memakai alas kaki yang nyaman karena banyak anak tangga.',
     ),
     const DestinationReview(
-      destinationId: 'ijen',
+      destinationId: DestinationCatalog.kawahIjenId,
       author: 'Farel Ramadhan',
-      avatarPath: 'assets/images/avatar_farel.png',
+      avatarPath: 'assets/images/feeds/avatar_farel.png',
       authorLevel: 'Level 14 Trailblazer',
       dateLabel: '3 hari lalu',
       rating: 5,
-      message:
-          'Blue fire-nya keren banget. Persiapkan jaket dan stamina untuk pendakian malam.',
+      message: 'Blue fire-nya keren banget. Persiapkan jaket dan stamina untuk pendakian malam.',
     ),
     const DestinationReview(
-      destinationId: 'pink-beach',
+      destinationId: DestinationCatalog.pantaiPinkId,
       author: 'Rakhuy Explorer',
-      avatarPath: 'assets/images/avatar_rakhuy_explorer.png',
+      avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
       authorLevel: 'Level 9 Voyager',
       dateLabel: '5 hari lalu',
       rating: 5,
-      message:
-          'Airnya jernih dan pasirnya unik. Jangan lupa membawa perlengkapan snorkeling sendiri.',
+      message: 'Airnya jernih dan pasirnya unik. Jangan lupa membawa perlengkapan snorkeling sendiri.',
     ),
   ];
 
-  final List<Destination> _destinations = const [
-    Destination(
-      id: 'ranu-kumbolo',
-      name: 'Ranu Kumbolo / Gunung Semeru',
-      location: 'Taman Nasional Bromo Tengger Semeru',
-      description:
-          'Danau air tawar eksotis berketinggian 2.400 mdpl di jalur pendakian Gunung Semeru yang terkenal dengan panorama matahari terbitnya.',
-      about:
-          'Ranu Kumbolo adalah danau alami di jalur pendakian Gunung Semeru. Dikelilingi perbukitan hijau, tempat ini menjadi lokasi istirahat favorit pendaki dan dikenal dengan panorama matahari terbitnya.',
-      rating: 4.9,
-      reviewCount: 120,
-      distanceKm: 12.4,
-      imagePath: 'assets/images/search/ranu_kumbolo_hd.jpg',
-      category: 'Alam',
-      tags: ['Level Sedang', 'Camping Ground'],
-      xpReward: 250,
-      coordinates: '8°01\'38"S 112°55\'23"E',
+  late final List<Destination> _destinations = [
+    _build(
+      DestinationCatalog.ranuKumbolo,
+      description: 'Danau air tawar eksotis berketinggian 2.400 mdpl di jalur pendakian Gunung Semeru yang terkenal dengan panorama matahari terbitnya.',
+      about: 'Ranu Kumbolo adalah danau alami di jalur pendakian Gunung Semeru. Dikelilingi perbukitan hijau, tempat ini menjadi lokasi istirahat favorit pendaki dan dikenal dengan panorama matahari terbitnya.',
+      tags: const ['Level Sedang', 'Camping Ground'],
       trekDuration: '~4.5 Jam Trek',
       adventureCategory: 'Gunung & Alam',
       difficulty: 'Sedang',
-      ticketPriceValue: 19000,
-      openingHours: 'Setiap hari, 06.00–17.00',
-      ticketPrice: 'Mulai Rp 19.000',
-      facilities: ['Area istirahat', 'Pos pendakian', 'Sumber air', 'Toilet umum', 'Shelter tenda', 'Pos medis'],
+      facilities: const [
+        'Area istirahat',
+        'Pos pendakian',
+        'Sumber air',
+        'Toilet umum',
+        'Shelter tenda',
+        'Pos medis',
+      ],
       tagline: 'DANAU SURGA SEMERU',
       fullAddress: 'Kawasan TN Bromo Tengger Semeru, Lumajang, Jawa Timur',
-      missionTitle: 'Matahari Terbit Tanjakan Cinta',
       missionDescription: 'Abadikan kabut pagi di bibir danau dan selesaikan tantangan waypoint Tanjakan Cinta.',
-      missionXp: 250,
       weatherTemperature: 15,
       weatherCondition: 'Kabut Sejuk',
       bestVisitTime: '05:00 - 07:30 WIB',
       uvIndex: 'Rendah (1)',
       facilityStatus: 'Standar Pendakian',
-      facilityItems: [
-        DestinationFacilityItem(name: 'Area Istirahat', icon: Icons.chair_alt_outlined),
-        DestinationFacilityItem(name: 'Pos Pendakian', icon: Icons.flag_outlined),
-        DestinationFacilityItem(name: 'Sumber Air', icon: Icons.water_drop_outlined),
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Area Istirahat',
+          icon: Icons.chair_alt_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Pos Pendakian',
+          icon: Icons.flag_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Sumber Air',
+          icon: Icons.water_drop_outlined,
+        ),
         DestinationFacilityItem(name: 'Toilet Umum', icon: Icons.wc_rounded),
-        DestinationFacilityItem(name: 'Shelter Tenda', icon: Icons.cottage_outlined),
-        DestinationFacilityItem(name: 'Pos Medis', icon: Icons.medical_services_outlined),
+        DestinationFacilityItem(
+          name: 'Shelter Tenda',
+          icon: Icons.cottage_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Pos Medis',
+          icon: Icons.medical_services_outlined,
+        ),
       ],
     ),
-    Destination(
-      id: 'ijen',
-      name: 'Kawah Ijen & Blue Fire',
-      location: 'Banyuwangi, Jawa Timur',
-      description:
-          'Saksikan fenomena api biru dan danau kawah berwarna toska dari puncak Ijen.',
-      about:
-          'Kawah Ijen terkenal dengan fenomena blue fire yang langka dan danau kawah berwarna biru kehijauan. Pendakian malam memberi kesempatan untuk melihat api biru sebelum matahari terbit.',
-      rating: 4.8,
-      reviewCount: 945,
-      distanceKm: 8.4,
-      imagePath: 'assets/images/search/kawah_ijen_hd.jpg',
-      category: 'Alam',
-      tags: ['Pendakian', 'Blue Fire', 'Populer'],
-      xpReward: 300,
-      coordinates: '8°03\'30"S 114°14\'30"E',
+    _build(
+      DestinationCatalog.kawahIjen,
+      description: 'Saksikan fenomena api biru dan danau kawah berwarna toska dari puncak Ijen.',
+      about: 'Kawah Ijen terkenal dengan fenomena blue fire yang langka dan danau kawah berwarna biru kehijauan. Pendakian malam memberi kesempatan untuk melihat api biru sebelum matahari terbit.',
+      tags: const ['Pendakian', 'Blue Fire', 'Populer'],
       trekDuration: '~2.5 Jam Trek',
       adventureCategory: 'Gunung & Alam',
       difficulty: 'Sulit',
-      ticketPriceValue: 5000,
-      openingHours: 'Setiap hari, 01.00–12.00',
-      ticketPrice: 'Mulai Rp 5.000',
-      facilities: ['Pos pendakian', 'Pemandu lokal', 'Sewa masker', 'Parkir luas', 'Warung makan', 'Mushola'],
+      facilities: const [
+        'Pos pendakian',
+        'Pemandu lokal',
+        'Sewa masker',
+        'Parkir luas',
+        'Warung makan',
+        'Mushola',
+      ],
       tagline: 'API BIRU ABADI',
       fullAddress: 'Kec. Licin, Kabupaten Banyuwangi, Jawa Timur',
-      missionTitle: 'Eksplorasi Api Biru Kawah Ijen',
       missionDescription: 'Jelajahi jalur kawah dan temukan fenomena api biru langka sebelum fajar menyingsing.',
-      missionXp: 300,
       weatherTemperature: 18,
       weatherCondition: 'Cerah Berangin',
       bestVisitTime: '02:00 - 05:30 WIB',
       uvIndex: 'Sedang (3)',
       facilityStatus: 'Lengkap & Terawat',
-      facilityItems: [
-        DestinationFacilityItem(name: 'Pos Pendakian', icon: Icons.flag_outlined),
-        DestinationFacilityItem(name: 'Pemandu Lokal', icon: Icons.person_outline_rounded),
-        DestinationFacilityItem(name: 'Sewa Masker', icon: Icons.masks_outlined),
-        DestinationFacilityItem(name: 'Parkir Luas', icon: Icons.local_parking_outlined),
-        DestinationFacilityItem(name: 'Warung Makan', icon: Icons.restaurant_outlined),
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Pos Pendakian',
+          icon: Icons.flag_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Pemandu Lokal',
+          icon: Icons.person_outline_rounded,
+        ),
+        DestinationFacilityItem(
+          name: 'Sewa Masker',
+          icon: Icons.masks_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Parkir Luas',
+          icon: Icons.local_parking_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Warung Makan',
+          icon: Icons.restaurant_outlined,
+        ),
         DestinationFacilityItem(name: 'Mushola', icon: Icons.mosque_outlined),
       ],
     ),
-    Destination(
-      id: 'borobudur',
-      name: 'Candi Borobudur',
-      location: 'Magelang, Jawa Tengah',
-      description:
-          'Jelajahi warisan dunia dengan relief bersejarah dan pemandangan perbukitan.',
-      about:
-          'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. Bangunan ini dihiasi ribuan panel relief naratif dan stupa berlubang yang mengelilingi stupa induk agung di puncak monumen.',
-      rating: 4.9,
-      reviewCount: 1200,
-      distanceKm: 4.8,
-      imagePath: 'assets/images/search/borobudur_hd.jpg',
-      category: 'Wisata Budaya',
-      tags: ['Warisan Dunia', 'Sejarah', 'Favorit'],
-      xpReward: 350,
-      coordinates: '7°36\'28"S 110°12\'13"E',
+    _build(
+      DestinationCatalog.candiBorobudur,
+      description: 'Jelajahi warisan dunia dengan relief bersejarah dan pemandangan perbukitan.',
+      about: 'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. Bangunan ini dihiasi ribuan panel relief naratif dan stupa berlubang yang mengelilingi stupa induk agung di puncak monumen.',
+      tags: const ['Warisan Dunia', 'Sejarah', 'Favorit'],
       trekDuration: '~1 Jam Jelajah',
       adventureCategory: 'Wisata Budaya',
       difficulty: 'Santai',
-      ticketPriceValue: 50000,
-      openingHours: '06:30 - 17:00',
-      ticketPrice: 'Rp 50.000',
-      facilities: ['Parkir Luas', 'Mushola', 'Pemandu Resmi', 'Akses Difabel', 'Kafe & Kuliner', 'Pusat Oleh-oleh'],
+      facilities: const [
+        'Parkir Luas',
+        'Mushola',
+        'Pemandu Resmi',
+        'Akses Difabel',
+        'Kafe & Kuliner',
+        'Pusat Oleh-oleh',
+      ],
       tagline: 'IKON NUSANTARA',
       fullAddress: 'Jl. Badrawati, Kw. Candi Borobudur, Magelang, Jawa Tengah',
-      missionTitle: 'Temukan Relief Karmawibhangga',
-      missionDescription: 'Dokumentasikan ukiran relief di kaki candi tersembunyi untuk membuka lencana Penjelajah Sejarah.',
-      missionXp: 350,
+      missionDescription: 'Selesaikan 5 waypoint di kompleks candi, termasuk Relief Karmawibhangga dan Stupa Utama, untuk membuka lencana Penjelajah Sejarah.',
       weatherTemperature: 26,
       weatherCondition: 'Cerah Berawan',
       bestVisitTime: '06:30 - 09:00 WIB',
       uvIndex: 'Rendah (2)',
       facilityStatus: 'Lengkap & Terawat',
-      facilityItems: [
-        DestinationFacilityItem(name: 'Parkir Luas', icon: Icons.local_parking_outlined),
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Parkir Luas',
+          icon: Icons.local_parking_outlined,
+        ),
         DestinationFacilityItem(name: 'Mushola', icon: Icons.mosque_outlined),
-        DestinationFacilityItem(name: 'Pemandu Resmi', icon: Icons.person_outline_rounded),
-        DestinationFacilityItem(name: 'Akses Difabel', icon: Icons.accessible_rounded),
-        DestinationFacilityItem(name: 'Kafe & Kuliner', icon: Icons.local_cafe_outlined),
-        DestinationFacilityItem(name: 'Pusat Oleh-oleh', icon: Icons.shopping_bag_outlined),
+        DestinationFacilityItem(
+          name: 'Pemandu Resmi',
+          icon: Icons.person_outline_rounded,
+        ),
+        DestinationFacilityItem(
+          name: 'Akses Difabel',
+          icon: Icons.accessible_rounded,
+        ),
+        DestinationFacilityItem(
+          name: 'Kafe & Kuliner',
+          icon: Icons.local_cafe_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Pusat Oleh-oleh',
+          icon: Icons.shopping_bag_outlined,
+        ),
       ],
     ),
-    Destination(
-      id: 'pink-beach',
-      name: 'Pantai Pink & Pulau Komodo',
-      location: 'Manggarai Barat, Nusa Tenggara Timur',
-      description:
-          'Nikmati pantai berpasir merah muda dan jelajahi keindahan laut Komodo.',
-      about:
-          'Pantai Pink memiliki warna pasir khas yang berasal dari campuran pasir putih dan organisme laut merah. Lokasinya berada di kawasan Taman Nasional Komodo dengan air jernih dan terumbu karang.',
-      rating: 4.8,
-      reviewCount: 876,
-      distanceKm: 18.7,
-      imagePath: 'assets/images/search/pantai_pink_hd.jpg',
-      category: 'Bahari & Pantai',
-      tags: ['Snorkeling', 'Pulau', 'Favorit'],
-      xpReward: 300,
-      coordinates: '8°37\'55"S 119°33\'09"E',
+    _build(
+      DestinationCatalog.pantaiPink,
+      description: 'Nikmati pantai berpasir merah muda dan jelajahi keindahan laut Komodo.',
+      about: 'Pantai Pink memiliki warna pasir khas yang berasal dari campuran pasir putih dan organisme laut merah. Lokasinya berada di kawasan Taman Nasional Komodo dengan air jernih dan terumbu karang.',
+      tags: const ['Snorkeling', 'Pulau', 'Favorit'],
       trekDuration: '~30 mnt Jelajah',
       adventureCategory: 'Bahari & Pantai',
       difficulty: 'Santai',
-      ticketPriceValue: 25000,
-      openingHours: 'Setiap hari, 07.00–17.00',
-      ticketPrice: 'Mulai Rp 25.000',
-      facilities: ['Dermaga', 'Pemandu lokal', 'Area snorkeling', 'Spot Foto', 'Gazebo Pantai', 'Penyewaan Alat'],
+      facilities: const [
+        'Dermaga',
+        'Pemandu lokal',
+        'Area snorkeling',
+        'Spot Foto',
+        'Gazebo Pantai',
+        'Penyewaan Alat',
+      ],
       tagline: 'PESONA PASIR MERAH MUDA',
       fullAddress: 'Taman Nasional Komodo, Manggarai Barat, NTT',
-      missionTitle: null,
       missionDescription: null,
-      missionXp: null,
       weatherTemperature: 29,
       weatherCondition: 'Cerah Tropis',
       bestVisitTime: '08:00 - 11:00 WITA',
       uvIndex: 'Tinggi (6)',
       facilityStatus: 'Kawasan Alami',
-      facilityItems: [
-        DestinationFacilityItem(name: 'Titik Snorkeling', icon: Icons.scuba_diving_outlined),
-        DestinationFacilityItem(name: 'Dermaga Perahu', icon: Icons.directions_boat_outlined),
-        DestinationFacilityItem(name: 'Spot Foto', icon: Icons.camera_alt_outlined),
-        DestinationFacilityItem(name: 'Pemandu Taman', icon: Icons.person_outline_rounded),
-        DestinationFacilityItem(name: 'Gazebo Pantai', icon: Icons.beach_access_outlined),
-        DestinationFacilityItem(name: 'Penyewaan Alat', icon: Icons.shopping_bag_outlined),
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Titik Snorkeling',
+          icon: Icons.scuba_diving_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Dermaga Perahu',
+          icon: Icons.directions_boat_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Spot Foto',
+          icon: Icons.camera_alt_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Pemandu Taman',
+          icon: Icons.person_outline_rounded,
+        ),
+        DestinationFacilityItem(
+          name: 'Gazebo Pantai',
+          icon: Icons.beach_access_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Penyewaan Alat',
+          icon: Icons.shopping_bag_outlined,
+        ),
       ],
     ),
-    Destination(
-      id: 'coban-rondo',
-      name: 'Coban Rondo Trekking',
-      location: 'Malang, Jawa Timur',
-      description:
-          'Susuri jalur hijau menuju air terjun dan udara sejuk di kawasan Pujon.',
-      about:
-          'Coban Rondo menawarkan air terjun dengan akses trekking yang dikelilingi hutan pinus. Tersedia beberapa jalur jalan kaki untuk pengunjung dengan tingkat pengalaman berbeda.',
-      rating: 4.7,
-      reviewCount: 530,
-      distanceKm: 22.1,
-      imagePath: 'assets/images/search/coban_rondo_hd.jpg',
-      category: 'Alam',
-      tags: ['Trekking', 'Air Terjun', 'Keluarga'],
-      xpReward: 200,
-      coordinates: '7°53\'21"S 112°28\'13"E',
+    _build(
+      DestinationCatalog.cobanRondo,
+      description: 'Susuri jalur hijau menuju air terjun dan udara sejuk di kawasan Pujon.',
+      about: 'Coban Rondo menawarkan air terjun dengan akses trekking yang dikelilingi hutan pinus. Tersedia beberapa jalur jalan kaki untuk pengunjung dengan tingkat pengalaman berbeda.',
+      tags: const ['Trekking', 'Air Terjun', 'Keluarga'],
       trekDuration: '~45 mnt Trek',
       adventureCategory: 'Gunung & Alam',
       difficulty: 'Santai',
-      ticketPriceValue: 15000,
-      openingHours: 'Setiap hari, 08.00–16.00',
-      ticketPrice: 'Mulai Rp 15.000',
-      facilities: ['Toilet', 'Area piknik', 'Parkir', 'Wahana Labirin', 'Warung Kuliner', 'Mushola'],
+      facilities: const [
+        'Toilet',
+        'Area piknik',
+        'Parkir',
+        'Wahana Labirin',
+        'Warung Kuliner',
+        'Mushola',
+      ],
       tagline: 'KESEJUKAN PINUS PUJON',
       fullAddress: 'Jl. Coban Rondo, Pandesari, Pujon, Malang, Jawa Timur',
-      missionTitle: null,
       missionDescription: null,
-      missionXp: null,
       weatherTemperature: 21,
       weatherCondition: 'Sejuk Rindang',
       bestVisitTime: '08:30 - 12:00 WIB',
       uvIndex: 'Rendah (2)',
       facilityStatus: 'Lengkap & Nyaman',
-      facilityItems: [
-        DestinationFacilityItem(name: 'Parkir Luas', icon: Icons.local_parking_outlined),
-        DestinationFacilityItem(name: 'Area Piknik', icon: Icons.outdoor_grill_outlined),
-        DestinationFacilityItem(name: 'Wahana Labirin', icon: Icons.nature_people_outlined),
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Parkir Luas',
+          icon: Icons.local_parking_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Area Piknik',
+          icon: Icons.outdoor_grill_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Wahana Labirin',
+          icon: Icons.nature_people_outlined,
+        ),
         DestinationFacilityItem(name: 'Toilet Bersih', icon: Icons.wc_rounded),
-        DestinationFacilityItem(name: 'Warung Kuliner', icon: Icons.restaurant_outlined),
+        DestinationFacilityItem(
+          name: 'Warung Kuliner',
+          icon: Icons.restaurant_outlined,
+        ),
         DestinationFacilityItem(name: 'Mushola', icon: Icons.mosque_outlined),
       ],
     ),
-    Destination(
-      id: 'lawang-sewu',
-      name: 'Lawang Sewu',
-      location: 'Semarang, Jawa Tengah',
-      description:
-          'Kenali sejarah perkeretaapian Indonesia di bangunan ikonik Semarang.',
-      about:
-          'Lawang Sewu adalah bangunan bersejarah peninggalan perusahaan kereta api Hindia Belanda. Arsitektur kolonial dan cerita sejarahnya menjadikannya salah satu ikon Kota Semarang.',
-      rating: 4.8,
-      reviewCount: 693,
-      distanceKm: 2.4,
-      imagePath: 'assets/images/search/lawang_sewu_hd.jpg',
-      category: 'Wisata Budaya',
-      tags: ['Sejarah', 'Kota', 'Arsitektur'],
-      xpReward: 180,
-      coordinates: '6°59\'05"S 110°24\'39"E',
+    _build(
+      DestinationCatalog.lawangSewu,
+      description: 'Kenali sejarah perkeretaapian Indonesia di bangunan ikonik Semarang.',
+      about: 'Lawang Sewu adalah bangunan bersejarah peninggalan perusahaan kereta api Hindia Belanda. Arsitektur kolonial dan cerita sejarahnya menjadikannya salah satu ikon Kota Semarang.',
+      tags: const ['Sejarah', 'Kota', 'Arsitektur'],
       trekDuration: '~1 Jam Jelajah',
       adventureCategory: 'Wisata Budaya',
       difficulty: 'Santai',
-      ticketPriceValue: 10000,
-      openingHours: 'Setiap hari, 08.00–20.00',
-      ticketPrice: 'Mulai Rp 10.000',
-      facilities: ['Museum Edukasi', 'Pemandu Resmi', 'Akses Difabel', 'Mushola', 'Spot Foto', 'Pusat Suvenir'],
+      facilities: const [
+        'Museum Edukasi',
+        'Pemandu Resmi',
+        'Akses Difabel',
+        'Mushola',
+        'Spot Foto',
+        'Pusat Suvenir',
+      ],
       tagline: 'IKON SEJARAH KERETA',
       fullAddress: 'Jl. Pemuda No. 160, Sekayu, Semarang Tengah, Jawa Tengah',
-      missionTitle: 'Misteri Pintu Seribu',
       missionDescription: 'Jelajahi lorong bersejarah dan temukan titik waypoint kaca patri legendaris.',
-      missionXp: 180,
       weatherTemperature: 30,
       weatherCondition: 'Cerah Berawan',
       bestVisitTime: '08:30 - 11:30 WIB',
       uvIndex: 'Sedang (4)',
       facilityStatus: 'Terawat & Bersejarah',
-      facilityItems: [
-        DestinationFacilityItem(name: 'Museum Edukasi', icon: Icons.museum_outlined),
-        DestinationFacilityItem(name: 'Pemandu Resmi', icon: Icons.person_outline_rounded),
-        DestinationFacilityItem(name: 'Akses Difabel', icon: Icons.accessible_rounded),
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Museum Edukasi',
+          icon: Icons.museum_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Pemandu Resmi',
+          icon: Icons.person_outline_rounded,
+        ),
+        DestinationFacilityItem(
+          name: 'Akses Difabel',
+          icon: Icons.accessible_rounded,
+        ),
         DestinationFacilityItem(name: 'Mushola', icon: Icons.mosque_outlined),
-        DestinationFacilityItem(name: 'Spot Foto', icon: Icons.camera_alt_outlined),
-        DestinationFacilityItem(name: 'Pusat Suvenir', icon: Icons.shopping_bag_outlined),
+        DestinationFacilityItem(
+          name: 'Spot Foto',
+          icon: Icons.camera_alt_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Pusat Suvenir',
+          icon: Icons.shopping_bag_outlined,
+        ),
+      ],
+    ),
+    _build(
+      DestinationCatalog.kotaLamaSemarang,
+      description: 'Susuri kawasan kolonial bersejarah dengan gedung tua, gereja ikonik, dan kafe estetik.',
+      about: 'Kota Lama Semarang adalah kawasan peninggalan era kolonial Belanda yang dijuluki Little Netherland. Gereja Blenduk, Taman Srigunting, dan deretan gedung tua menjadikannya destinasi jalan kaki favorit di Semarang.',
+      tags: const ['Sejarah', 'Kota', 'Arsitektur'],
+      trekDuration: '~1.5 Jam Jelajah',
+      adventureCategory: 'Wisata Budaya',
+      difficulty: 'Santai',
+      facilities: const ['Spot Foto', 'Kafe & Kuliner', 'Parkir', 'Mushola'],
+      tagline: 'LITTLE NETHERLAND',
+      fullAddress:
+          'Jl. Letjen Suprapto, Tanjung Mas, Semarang Utara, Jawa Tengah',
+      weatherTemperature: 31,
+      weatherCondition: 'Cerah Berawan',
+      bestVisitTime: '15:30 - 18:00 WIB',
+      uvIndex: 'Sedang (4)',
+      facilityStatus: 'Terawat & Ramai',
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Spot Foto',
+          icon: Icons.camera_alt_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Kafe & Kuliner',
+          icon: Icons.local_cafe_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Parkir',
+          icon: Icons.local_parking_outlined,
+        ),
+        DestinationFacilityItem(name: 'Mushola', icon: Icons.mosque_outlined),
+      ],
+    ),
+    _build(
+      DestinationCatalog.curugLaweBenowo,
+      description: 'Trekking menyusuri hutan tropis menuju air terjun bertingkat di lereng Ungaran.',
+      about: 'Curug Lawe Benowo berada di Desa Kalisidi, lereng Gunung Ungaran. Jalur trekking melewati hutan lebat dan aliran sungai jernih sebelum tiba di air terjun yang sejuk.',
+      tags: const ['Trekking', 'Air Terjun', 'Hutan'],
+      trekDuration: '~1 Jam Trek',
+      adventureCategory: 'Gunung & Alam',
+      difficulty: 'Sedang',
+      facilities: const ['Parkir', 'Toilet', 'Warung Makan', 'Pos Jaga'],
+      tagline: 'SEJUKNYA LERENG UNGARAN',
+      fullAddress:
+          'Desa Kalisidi, Kec. Ungaran Barat, Kab. Semarang, Jawa Tengah',
+      weatherTemperature: 22,
+      weatherCondition: 'Sejuk Berkabut',
+      bestVisitTime: '08:00 - 11:00 WIB',
+      uvIndex: 'Rendah (2)',
+      facilityStatus: 'Kawasan Alami',
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Parkir',
+          icon: Icons.local_parking_outlined,
+        ),
+        DestinationFacilityItem(name: 'Toilet', icon: Icons.wc_rounded),
+        DestinationFacilityItem(
+          name: 'Warung Makan',
+          icon: Icons.restaurant_outlined,
+        ),
+        DestinationFacilityItem(name: 'Pos Jaga', icon: Icons.flag_outlined),
+      ],
+    ),
+    _build(
+      DestinationCatalog.candiGedongSongo,
+      description: 'Jelajahi sembilan kelompok candi Hindu di lereng Gunung Ungaran dengan udara pegunungan.',
+      about: 'Candi Gedong Songo adalah kompleks candi Hindu peninggalan abad ke-8 yang tersebar di perbukitan Bandungan. Jalur antar candi menawarkan panorama pegunungan dan sumber air panas alami.',
+      tags: const ['Sejarah', 'Pegunungan', 'Candi'],
+      trekDuration: '~2 Jam Jelajah',
+      adventureCategory: 'Wisata Budaya',
+      difficulty: 'Sedang',
+      facilities: const [
+        'Parkir',
+        'Sewa Kuda',
+        'Pemandian Air Panas',
+        'Warung Makan',
+      ],
+      tagline: 'SEMBILAN CANDI DI AWAN',
+      fullAddress: 'Candi, Kec. Bandungan, Kab. Semarang, Jawa Tengah',
+      weatherTemperature: 20,
+      weatherCondition: 'Sejuk Berawan',
+      bestVisitTime: '07:00 - 10:00 WIB',
+      uvIndex: 'Rendah (2)',
+      facilityStatus: 'Lengkap & Terawat',
+      facilityItems: const [
+        DestinationFacilityItem(
+          name: 'Parkir',
+          icon: Icons.local_parking_outlined,
+        ),
+        DestinationFacilityItem(name: 'Sewa Kuda', icon: Icons.pets_outlined),
+        DestinationFacilityItem(
+          name: 'Air Panas',
+          icon: Icons.hot_tub_outlined,
+        ),
+        DestinationFacilityItem(
+          name: 'Warung Makan',
+          icon: Icons.restaurant_outlined,
+        ),
       ],
     ),
   ];
 
-  List<Destination> getDestinations() => List.unmodifiable(_destinations);
+  final DestinationOverlay overlay;
+
+  /// Position distances are measured from (simulated spot by default).
+  final LatLng origin;
+
+  SearchRepository({
+    this.overlay = const DestinationOverlay.empty(),
+    this.origin = const LatLng(
+      DestinationCatalog.simulatedUserLatitude,
+      DestinationCatalog.simulatedUserLongitude,
+    ),
+  });
+
+  Destination _build(
+    CatalogDestination source, {
+    required String description,
+    required String about,
+    required List<String> tags,
+    String trekDuration = '',
+    String adventureCategory = 'Gunung & Alam',
+    String difficulty = 'Sedang',
+    required List<String> facilities,
+    String tagline = '',
+    String fullAddress = '',
+    String? missionDescription,
+    int weatherTemperature = 26,
+    String weatherCondition = 'Cerah Berawan',
+    String bestVisitTime = '06:30 - 09:00 WIB',
+    String uvIndex = 'Rendah (2)',
+    String facilityStatus = 'Lengkap & Terawat',
+    List<DestinationFacilityItem> facilityItems = const [],
+  }) {
+    final catalog = overlay.apply(source);
+    final mission = catalog.mission;
+    return Destination(
+      id: catalog.id,
+      name: catalog.name,
+      location: catalog.location,
+      description: description,
+      about: about,
+      rating: catalog.rating,
+      reviewCount: catalog.reviewCount,
+      distanceKm: HaversineDistanceCalculator.calculateDistanceKm(
+        origin.latitude,
+        origin.longitude,
+        catalog.latitude,
+        catalog.longitude,
+      ),
+      imagePath: catalog.imagePath,
+      category: catalog.category,
+      tags: tags,
+      xpReward: catalog.xpReward,
+      coordinates: _formatCoordinates(catalog.latitude, catalog.longitude),
+      trekDuration: trekDuration,
+      adventureCategory: adventureCategory,
+      difficulty: difficulty,
+      ticketPriceValue: catalog.ticketPriceValue,
+      openingHours: catalog.openingHours,
+      ticketPrice: catalog.ticketPrice,
+      facilities: facilities,
+      tagline: tagline,
+      fullAddress: fullAddress,
+      missionTitle: mission?.title,
+      missionDescription: mission == null ? null : missionDescription,
+      missionXp: mission?.xpReward,
+      missionWaypointCount: mission?.waypointCount,
+      weatherTemperature: weatherTemperature,
+      weatherCondition: weatherCondition,
+      bestVisitTime: bestVisitTime,
+      uvIndex: uvIndex,
+      facilityStatus: facilityStatus,
+      facilityItems: facilityItems,
+    );
+  }
+
+  static String _formatCoordinates(double latitude, double longitude) {
+    final latHemisphere = latitude < 0 ? 'S' : 'N';
+    final lonHemisphere = longitude < 0 ? 'W' : 'E';
+    return '${_formatDms(latitude.abs())}$latHemisphere '
+        '${_formatDms(longitude.abs())}$lonHemisphere';
+  }
+
+  static String _formatDms(double value) {
+    final totalSeconds = (value * 3600).round();
+    final degrees = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    return "$degrees°$mm'$ss\"";
+  }
+
+  List<Destination> getDestinations() => List.unmodifiable([
+    ..._destinations,
+    ...overlay.extras.map(_buildRemote),
+  ]);
+
+  Destination _buildRemote(RemoteDestination remote) {
+    final latitude = remote.latitude!;
+    final longitude = remote.longitude!;
+    final description = remote.description ?? '';
+    return Destination(
+      id: remote.catalogStyleId,
+      name: remote.name,
+      location: remote.locationLabel,
+      description: description,
+      about: description,
+      rating: 0,
+      reviewCount: 0,
+      distanceKm: HaversineDistanceCalculator.calculateDistanceKm(
+        origin.latitude,
+        origin.longitude,
+        latitude,
+        longitude,
+      ),
+      imagePath: remoteImagePlaceholder,
+      category: remote.categoryName.isEmpty ? 'Destinasi' : remote.categoryName,
+      tags: [remote.categoryName].where((tag) => tag.isNotEmpty).toList(),
+      xpReward: remote.xpReward,
+      coordinates: _formatCoordinates(latitude, longitude),
+      ticketPriceValue: 0,
+      openingHours: '',
+      ticketPrice: 'Info di lokasi',
+      facilities: const [],
+      fullAddress: remote.address ?? remote.locationLabel,
+    );
+  }
+
+  static const String remoteImagePlaceholder =
+      'assets/images/foto_gallery_1.png';
 
   List<DestinationReview> getReviews() => List.unmodifiable(_reviews);
 
@@ -327,11 +592,4 @@ class SearchRepository {
   void addReview(DestinationReview review) {
     _reviews.insert(0, review);
   }
-
-  List<String> getPopularKeywords() => const [
-        'Borobudur',
-        'Pantai Kuta',
-        'Bromo Sunrise',
-        'Labuan Bajo',
-      ];
 }

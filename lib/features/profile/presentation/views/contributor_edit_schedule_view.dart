@@ -35,18 +35,22 @@ class _ContributorEditScheduleViewState
   void initState() {
     super.initState();
     final initialEvent = widget.event;
-    _startDateController =
-        TextEditingController(text: initialEvent?.startDate ?? '10 Okt 2026');
-    _endDateController =
-        TextEditingController(text: initialEvent?.endDate ?? '24 Okt 2026');
+    _startDateController = TextEditingController(
+      text: initialEvent?.startDate ?? '10 Okt 2026',
+    );
+    _endDateController = TextEditingController(
+      text: initialEvent?.endDate ?? '24 Okt 2026',
+    );
     _briefingController = TextEditingController(
-        text: initialEvent?.briefingTime ?? '10 Okt 2026 • 08:00 WIB');
-    _cutoffController =
-        TextEditingController(text: '09 Okt 2026, 23:59 WIB');
+      text: initialEvent?.briefingTime ?? '10 Okt 2026 • 08:00 WIB',
+    );
+    _cutoffController = TextEditingController(text: '09 Okt 2026, 23:59 WIB');
     _regionController = TextEditingController(
-        text: initialEvent?.region ?? 'Jawa Timur & Jawa Tengah');
+      text: initialEvent?.region ?? 'Jawa Timur & Jawa Tengah',
+    );
     _meetingPointController = TextEditingController(
-        text: initialEvent?.meetingPoint ?? 'Basecamp Eksplorasi Timur');
+      text: initialEvent?.meetingPoint ?? 'Basecamp Eksplorasi Timur',
+    );
   }
 
   @override
@@ -143,8 +147,7 @@ class _ContributorEditScheduleViewState
                       ProfileDialogs.showSuccess(
                         context: context,
                         title: 'Jadwal Disimpan',
-                        message:
-                            'Perubahan jadwal dan detail event berhasil disimpan dan disiarkan.',
+                        message: 'Perubahan jadwal dan detail event berhasil disimpan dan disiarkan.',
                       );
                     },
                     icon: const Icon(Icons.send_rounded, size: 16),
@@ -403,16 +406,20 @@ class _ContributorEditScheduleViewState
                         filled: true,
                         fillColor: AppColors.pageBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -440,16 +447,20 @@ class _ContributorEditScheduleViewState
                         filled: true,
                         fillColor: AppColors.pageBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -481,16 +492,20 @@ class _ContributorEditScheduleViewState
                         filled: true,
                         fillColor: AppColors.pageBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -526,16 +541,20 @@ class _ContributorEditScheduleViewState
                         filled: true,
                         fillColor: AppColors.pageBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -614,16 +633,20 @@ class _ContributorEditScheduleViewState
                           color: AppColors.slateTextMuted,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -656,16 +679,20 @@ class _ContributorEditScheduleViewState
                           color: AppColors.brandBlue,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -731,7 +758,9 @@ class _ContributorEditScheduleViewState
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 1),
+                                  horizontal: 6,
+                                  vertical: 1,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.brandBluePastel,
                                   borderRadius: BorderRadius.circular(4),
@@ -813,7 +842,9 @@ class _ContributorEditScheduleViewState
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 4),
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(8),

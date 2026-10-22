@@ -25,18 +25,19 @@ class ExplorationSheetCardPopular extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final distanceText = HaversineDistanceCalculator.formatDistance(
-        destination.distanceMeters ?? 0.0);
+      destination.distanceMeters ?? 0.0,
+    );
     final ratingText =
         '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
     final xpText = '+${destination.xpReward} XP';
 
     final (LinearGradient gradient, String badgeText)? badgeConfig =
         switch (rank) {
-      1 => (AppColors.trendingFirstGradient, '#1 Trending'),
-      2 => (AppColors.trendingSecondGradient, '#2 Trending'),
-      3 => (AppColors.trendingThirdGradient, '#3 Trending'),
-      _ => null,
-    };
+          1 => (AppColors.trendingFirstGradient, '#1 Trending'),
+          2 => (AppColors.trendingSecondGradient, '#2 Trending'),
+          3 => (AppColors.trendingThirdGradient, '#3 Trending'),
+          _ => null,
+        };
 
     return GestureDetector(
       onTap: onTap,
@@ -52,10 +53,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
           borderRadius: BorderRadius.circular(
             ExplorationSheetCardDimensions.cardRadius,
           ),
-          border: Border.all(
-            color: AppColors.slateBorder,
-            width: 1,
-          ),
+          border: Border.all(color: AppColors.slateBorder, width: 1),
           boxShadow: [
             BoxShadow(
               color: AppColors.shadowLight,
@@ -79,7 +77,8 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                         ? Image.asset(
                             destination.assetPath!,
                             width: ExplorationSheetCardDimensions.thumbnailSize,
-                            height: ExplorationSheetCardDimensions.thumbnailSize,
+                            height:
+                                ExplorationSheetCardDimensions.thumbnailSize,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
                                 _buildPlaceholder(),
@@ -129,8 +128,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                   Text(
                     destination.name,
                     style: GoogleFonts.poppins(
-                      fontSize:
-                          ExplorationSheetCardDimensions.titleFontSize,
+                      fontSize: ExplorationSheetCardDimensions.titleFontSize,
                       fontWeight: FontWeight.w700,
                       color: AppColors.slateTextDark,
                     ),

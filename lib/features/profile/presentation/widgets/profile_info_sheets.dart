@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -9,12 +10,12 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.
 class DestinationsSummarySheet extends StatelessWidget {
   final List<VisitedDestinationItem> destinations;
 
-  const DestinationsSummarySheet({
-    super.key,
-    required this.destinations,
-  });
+  const DestinationsSummarySheet({super.key, required this.destinations});
 
-  static Future<void> show(BuildContext context, List<VisitedDestinationItem> destinations) {
+  static Future<void> show(
+    BuildContext context,
+    List<VisitedDestinationItem> destinations,
+  ) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -22,7 +23,8 @@ class DestinationsSummarySheet extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => DestinationsSummarySheet(destinations: destinations),
+      builder: (context) =>
+          DestinationsSummarySheet(destinations: destinations),
     );
   }
 
@@ -77,7 +79,11 @@ class DestinationsSummarySheet extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.slateTextMuted),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 22,
+                      color: AppColors.slateTextMuted,
+                    ),
                   ),
                 ],
               ),
@@ -108,7 +114,10 @@ class DestinationsSummarySheet extends StatelessWidget {
                                 filterQuality: FilterQuality.high,
                                 errorBuilder: (ctx, err, stack) => Container(
                                   color: AppColors.slateDivider,
-                                  child: const Icon(Icons.location_on, color: AppColors.brandBlue),
+                                  child: const Icon(
+                                    Icons.location_on,
+                                    color: AppColors.brandBlue,
+                                  ),
                                 ),
                               ),
                             ),
@@ -145,7 +154,10 @@ class DestinationsSummarySheet extends StatelessWidget {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.brandBluePastel,
                               borderRadius: BorderRadius.circular(999),
@@ -176,10 +188,7 @@ class DestinationsSummarySheet extends StatelessWidget {
 class ExpeditionDetailSheet extends StatelessWidget {
   final UserProfile profile;
 
-  const ExpeditionDetailSheet({
-    super.key,
-    required this.profile,
-  });
+  const ExpeditionDetailSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
@@ -227,7 +236,11 @@ class ExpeditionDetailSheet extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.slateTextMuted),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 22,
+                    color: AppColors.slateTextMuted,
+                  ),
                 ),
               ],
             ),
@@ -254,7 +267,10 @@ class ExpeditionDetailSheet extends StatelessWidget {
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.statMintPastel,
                           borderRadius: BorderRadius.circular(999),
@@ -308,7 +324,9 @@ class ExpeditionDetailSheet extends StatelessWidget {
                       value: 0.68,
                       minHeight: 6,
                       backgroundColor: AppColors.slateDivider,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.brandBlue,
+                      ),
                     ),
                   ),
                 ],
@@ -347,10 +365,7 @@ class ExpeditionDetailSheet extends StatelessWidget {
 class LevelInfoSheet extends StatelessWidget {
   final UserProfile profile;
 
-  const LevelInfoSheet({
-    super.key,
-    required this.profile,
-  });
+  const LevelInfoSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
@@ -395,7 +410,11 @@ class LevelInfoSheet extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.slateTextMuted),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 22,
+                    color: AppColors.slateTextMuted,
+                  ),
                 ),
               ],
             ),
@@ -407,7 +426,11 @@ class LevelInfoSheet extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: AppColors.brandBluePastel,
               ),
-              child: const Icon(Icons.explore, size: 32, color: AppColors.brandBlue),
+              child: const Icon(
+                Icons.explore,
+                size: 32,
+                color: AppColors.brandBlue,
+              ),
             ),
             const SizedBox(height: 10),
             Text(
@@ -469,10 +492,7 @@ class LevelInfoSheet extends StatelessWidget {
 class RankInfoSheet extends StatelessWidget {
   final UserProfile profile;
 
-  const RankInfoSheet({
-    super.key,
-    required this.profile,
-  });
+  const RankInfoSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
@@ -517,7 +537,11 @@ class RankInfoSheet extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.slateTextMuted),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 22,
+                    color: AppColors.slateTextMuted,
+                  ),
                 ),
               ],
             ),
@@ -529,7 +553,11 @@ class RankInfoSheet extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: AppColors.rewardAmberPastel,
               ),
-              child: const Icon(Icons.military_tech_rounded, size: 36, color: AppColors.rewardAmberDark),
+              child: const Icon(
+                Icons.military_tech_rounded,
+                size: 36,
+                color: AppColors.rewardAmberDark,
+              ),
             ),
             const SizedBox(height: 10),
             Text(
@@ -583,10 +611,7 @@ class RankInfoSheet extends StatelessWidget {
 class ProfileLevelDetailSheet extends StatelessWidget {
   final UserProfile profile;
 
-  const ProfileLevelDetailSheet({
-    super.key,
-    required this.profile,
-  });
+  const ProfileLevelDetailSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
@@ -789,7 +814,8 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                 iconBg: AppColors.socialPinkPastel,
                 title: 'Unggah Cerita Feeds & Foto',
                 reward: '+25 s/d +75 XP',
-                description: 'Bagikan dokumentasi petualangan aslimu kepada komunitas.',
+                description:
+                    'Bagikan dokumentasi petualangan aslimu kepada komunitas.',
               ),
               const SizedBox(height: 8),
               _buildXpSourceTile(
@@ -798,7 +824,8 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                 iconBg: AppColors.rewardAmberPastel,
                 title: 'Buka Lencana Koleksi',
                 reward: 'Bonus s/d +1.000 XP',
-                description: 'Klaim lencana langka setelah menuntaskan seluruh rute.',
+                description:
+                    'Klaim lencana langka setelah menuntaskan seluruh rute.',
               ),
               const SizedBox(height: 22),
               SizedBox(
@@ -851,10 +878,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: iconBg,
-            ),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: iconBg),
             child: Icon(icon, color: iconColor, size: 18),
           ),
           const SizedBox(width: 12),
@@ -907,10 +931,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
 class ProfileShareSheet extends StatelessWidget {
   final UserProfile profile;
 
-  const ProfileShareSheet({
-    super.key,
-    required this.profile,
-  });
+  const ProfileShareSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
@@ -931,11 +952,8 @@ class ProfileShareSheet extends StatelessWidget {
         width: 56,
         height: 56,
         fit: BoxFit.cover,
-        errorBuilder: (ctx, err, stack) => const Icon(
-          Icons.person,
-          size: 32,
-          color: AppColors.cardWhite,
-        ),
+        errorBuilder: (ctx, err, stack) =>
+            const Icon(Icons.person, size: 32, color: AppColors.cardWhite),
       );
     }
     return Image.file(
@@ -943,11 +961,8 @@ class ProfileShareSheet extends StatelessWidget {
       width: 56,
       height: 56,
       fit: BoxFit.cover,
-      errorBuilder: (ctx, err, stack) => const Icon(
-        Icons.person,
-        size: 32,
-        color: AppColors.cardWhite,
-      ),
+      errorBuilder: (ctx, err, stack) =>
+          const Icon(Icons.person, size: 32, color: AppColors.cardWhite),
     );
   }
 
@@ -975,25 +990,27 @@ class ProfileShareSheet extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Bagikan Profil Penjelajah',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bagikan Profil Penjelajah',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Kartu identitas dan reputasi petualangan digitalmu',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: AppColors.slateTextLight,
+                      Text(
+                        'Kartu identitas dan reputasi petualangan digitalmu',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.slateTextLight,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
@@ -1129,7 +1146,9 @@ class ProfileShareSheet extends StatelessWidget {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.cardWhite.withValues(alpha: 0.2),
+                                    color: AppColors.cardWhite.withValues(
+                                      alpha: 0.2,
+                                    ),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -1179,10 +1198,7 @@ class ProfileShareSheet extends StatelessWidget {
                           height: 24,
                           color: AppColors.cardWhite.withValues(alpha: 0.25),
                         ),
-                        _buildStatColumn(
-                          label: 'Lencana',
-                          value: '12',
-                        ),
+                        _buildStatColumn(label: 'Lencana', value: '12'),
                       ],
                     ),
                   ),
@@ -1237,6 +1253,12 @@ class ProfileShareSheet extends StatelessWidget {
               height: 48,
               child: ElevatedButton.icon(
                 onPressed: () {
+                  Clipboard.setData(
+                    ClipboardData(
+                      text:
+                          'Ikuti petualangan ${profile.name} di Viaja! https://viaja.app/u/${profile.username}',
+                    ),
+                  );
                   Navigator.of(context).pop();
                   ProfileDialogs.showSuccess(
                     context: context,

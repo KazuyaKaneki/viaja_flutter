@@ -51,9 +51,9 @@ class ExplorationFilters {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(selectedCategories),
-        maxRadiusKm,
-        onlyOpenNow,
-        minRating,
-      );
+    Object.hashAll(selectedCategories),
+    maxRadiusKm,
+    onlyOpenNow,
+    minRating,
+  );
 }

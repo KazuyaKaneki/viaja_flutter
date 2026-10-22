@@ -11,6 +11,7 @@ class CustomTextField extends StatelessWidget {
   final Widget? suffixIcon;
   final TextInputType keyboardType;
   final ValueChanged<String>? onChanged;
+  final String? errorText;
 
   const CustomTextField({
     super.key,
@@ -22,10 +23,12 @@ class CustomTextField extends StatelessWidget {
     this.suffixIcon,
     this.keyboardType = TextInputType.text,
     this.onChanged,
+    this.errorText,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasError = errorText != null && errorText!.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -34,7 +37,7 @@ class CustomTextField extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 15,
             fontWeight: FontWeight.normal,
-            color: Colors.black.withValues(alpha: 0.55),
+            color: AppColors.black.withValues(alpha: 0.55),
           ),
         ),
         const SizedBox(height: 8),
@@ -44,7 +47,9 @@ class CustomTextField extends StatelessWidget {
             color: AppColors.inputBackground.withValues(alpha: 0.55),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: Colors.black.withValues(alpha: 0.08),
+              color: hasError
+                  ? AppColors.badgeRed
+                  : AppColors.black.withValues(alpha: 0.08),
               width: 1,
             ),
           ),
@@ -64,14 +69,14 @@ class CustomTextField extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1E293B),
+                    color: AppColors.slateText,
                   ),
                   decoration: InputDecoration(
                     hintText: hintText,
                     hintStyle: GoogleFonts.poppins(
                       fontSize: 14,
                       fontWeight: FontWeight.normal,
-                      color: Colors.black.withValues(alpha: 0.35),
+                      color: AppColors.black.withValues(alpha: 0.35),
                     ),
                     border: InputBorder.none,
                     isDense: true,
@@ -83,6 +88,17 @@ class CustomTextField extends StatelessWidget {
             ],
           ),
         ),
+        if (hasError) ...[
+          const SizedBox(height: 6),
+          Text(
+            errorText!,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.badgeRed,
+            ),
+          ),
+        ],
       ],
     );
   }

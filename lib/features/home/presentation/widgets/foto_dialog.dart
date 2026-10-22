@@ -50,8 +50,10 @@ class FotoDialog extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(6),
@@ -197,9 +199,7 @@ class FotoDialog extends StatelessWidget {
                   badge: 'Utama',
                 ),
                 const SizedBox(width: 10),
-                _buildPhotoSlot(
-                  imagePath: 'assets/images/foto_gallery_2.png',
-                ),
+                _buildPhotoSlot(imagePath: 'assets/images/foto_gallery_2.png'),
                 const SizedBox(width: 10),
                 _buildAddSlot(),
                 const SizedBox(width: 10),
@@ -331,7 +331,11 @@ class FotoDialog extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.add_rounded, color: AppColors.buttonBlue, size: 22),
+            const Icon(
+              Icons.add_rounded,
+              color: AppColors.buttonBlue,
+              size: 22,
+            ),
             Text(
               'Tambah',
               style: GoogleFonts.poppins(

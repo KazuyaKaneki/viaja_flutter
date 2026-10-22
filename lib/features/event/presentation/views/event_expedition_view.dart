@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/config/demo_config.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/domain/models/event_info.dart';
+import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
+import 'package:viaja_app/features/event/presentation/utils/event_navigation.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/event/presentation/views/event_prize_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_scan_view.dart';
+import 'package:viaja_app/features/event/presentation/views/event_view.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_clue_sheet.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_ketentuan_dialog.dart';
+import 'package:viaja_app/features/event/presentation/widgets/expedition/expedition_header.dart';
+import 'package:viaja_app/features/event/presentation/widgets/expedition/expedition_info_cards.dart';
+import 'package:viaja_app/features/event/presentation/widgets/expedition/expedition_route.dart';
+
+class EventExpeditionView extends ConsumerWidget {
+  const EventExpeditionView({super.key});
+
+  static const double _heroOverlap = 44;
+
+  void _openScan(BuildContext context, String? locationId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EventScanView(locationId: locationId),
+      ),
+    );
+  }
+
+  void _openLeaderboard(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => eventLeaderboardPage(context)),
+    );
+  }
+
+  Future<void> _share(BuildContext context, EventState state) async {
+    final babak = state.activeBabak;
+    final places = state.locations.map((l) => l.name).join(', ');
+    await Clipboard.setData(
+      ClipboardData(
+        text:
+            'Ikut berburu kode rahasia "${babak.title}" di Viaja! '
+            'Lokasi: $places · ${babak.periodText}. '
+            'Hadiah utama: ${babak.grandPrize.title}.',
+      ),
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Info event disalin ke clipboard'),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(eventViewModelProvider);
+    final viewModel = ref.read(eventViewModelProvider.notifier);
+    final stops = ref.watch(eventStopsProximityProvider);
+    final scannable = ref.watch(eventScannableStopProvider);
+    final nextPending = ref.watch(eventNextPendingStopProvider);
+    final simulatedStop = ref.watch(eventSimulatedPositionProvider);
+    final isActive = state.activeBabak.status == EventStatus.active;
+    final heroHeight = 318 + MediaQuery.paddingOf(context).top;
+
+    final String ctaLabel;
+    final IconData ctaIcon;
+    final VoidCallback? ctaAction;
+    String? ctaCaption;
+    if (!isActive) {
+      ctaLabel = 'Lihat Hasil Klasemen';
+      ctaIcon = Icons.emoji_events_rounded;
+      ctaAction = () => _openLeaderboard(context);
+    } else if (state.hasFoundAllCodes || nextPending == null) {
+      ctaLabel = 'Lihat Klasemen';
+      ctaIcon = Icons.leaderboard_rounded;
+      ctaAction = () => _openLeaderboard(context);
+      ctaCaption = 'Semua kode ditemukan · tunggu hasil akhir event';
+    } else if (scannable != null) {
+      ctaLabel = 'Pindai Kode di ${scannable.location.name}';
+      ctaIcon = Icons.qr_code_scanner_rounded;
+      ctaAction = () => _openScan(context, scannable.location.id);
+      ctaCaption = 'Kamu berada di lokasi event';
+    } else {
+      ctaLabel = 'Navigasi ke ${nextPending.location.name}';
+      ctaIcon = Icons.near_me_rounded;
+      ctaAction = () =>
+          navigateToEventLocation(context, ref, nextPending.location.id);
+      ctaCaption =
+          '${nextPending.distanceLabel} dari lokasimu · '
+          'pin event tersedia di peta Eksplorasi';
+    }
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.pageBackground,
+        bottomNavigationBar: ExpeditionBottomBar(
+          label: ctaLabel,
+          icon: ctaIcon,
+          onPressed: ctaAction,
+          caption: ctaCaption,
+        ),
+        body: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Stack(
+                children: [
+                  ExpeditionHero(
+                    state: state,
+                    onBack: () => Navigator.of(context).maybePop(),
+                    onInfo: () => EventKetentuanDialog.show(
+                      context,
+                      terms: state.activeBabak.terms,
+                    ),
+                    onShare: () => _share(context, state),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      heroHeight - _heroOverlap,
+                      16,
+                      0,
+                    ),
+                    child: ExpeditionTicketCard(
+                      state: state,
+                      onPrizeTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EventPrizeView(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              sliver: SliverList.list(
+                children: [
+                  ExpeditionProgressStrip(state: state),
+                  const SizedBox(height: 28),
+                  ExpeditionSectionTitle(
+                    title: state.totalDestinations == 1
+                        ? 'Lokasi Kode Rahasia'
+                        : 'Rute Kode Rahasia',
+                    subtitle:
+                        'Kode hanya sah saat kamu berada di radius lokasi. '
+                        'Tekan Navigasi untuk membuka pin event di peta.',
+                  ),
+                  const SizedBox(height: 14),
+                  ExpeditionRoute(
+                    stops: stops,
+                    isEventActive: isActive,
+                    onNavigate: (stop) =>
+                        navigateToEventLocation(context, ref, stop.location.id),
+                    onScan: (stop) => _openScan(context, stop.location.id),
+                    onClue: (stop) =>
+                        EventClueSheet.show(context, stop.location),
+                  ),
+                  const SizedBox(height: 28),
+                  const ExpeditionSectionTitle(title: 'Cara Menang'),
+                  const SizedBox(height: 12),
+                  ExpeditionHowToWinCard(
+                    totalDestinations: state.totalDestinations,
+                    onReadTerms: () => EventKetentuanDialog.show(
+                      context,
+                      terms: state.activeBabak.terms,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  const ExpeditionSectionTitle(title: 'Hadiah'),
+                  const SizedBox(height: 12),
+                  ExpeditionPrizeCard(state: state),
+                  const SizedBox(height: 28),
+                  ExpeditionSectionTitle(
+                    title: 'Klasemen Waktu Tercepat',
+                    actionLabel: 'Lihat semua',
+                    onAction: () => _openLeaderboard(context),
+                  ),
+                  const SizedBox(height: 12),
+                  ExpeditionLeaderboardPreview(
+                    state: state,
+                    onOpen: () => _openLeaderboard(context),
+                  ),
+                  if (DemoConfig.isDemoMenuVisible) ...[
+                    const SizedBox(height: 28),
+                    ExpeditionDemoPanel(
+                      destinationCount: state.totalDestinations,
+                      stops: stops,
+                      simulatedStopId: simulatedStop,
+                      onDestinationCount: (count) {
+                        viewModel.setDestinationCount(count);
+                        final standing = ref.read(
+                          eventSimulatedPositionProvider,
+                        );
+                        final stillExists = ref
+                            .read(eventViewModelProvider)
+                            .locations
+                            .any((l) => l.id == standing);
+                        if (!stillExists) {
+                          ref
+                              .read(eventSimulatedPositionProvider.notifier)
+                              .standAt(null);
+                        }
+                      },
+                      onStandAt: (id) => ref
+                          .read(eventSimulatedPositionProvider.notifier)
+                          .standAt(id),
+                      onOpenClassicView: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EventView(),
+                        ),
+                      ),
+                    ),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Text(
+                      'Kode rahasia dinonaktifkan otomatis saat event berakhir.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        color: AppColors.slateTextLight,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,515 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
+import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_friends_widget.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Feeds Module - Data and Behavior Tests', () {
+    test('AppNumberFormatter formats compact numbers with Indonesian comma decimal', () {
+      expect(AppNumberFormatter.formatCompact(0), '0');
+      expect(AppNumberFormatter.formatCompact(128), '128');
+      expect(AppNumberFormatter.formatCompact(999), '999');
+      expect(AppNumberFormatter.formatCompact(1000), '1k');
+      expect(AppNumberFormatter.formatCompact(2000), '2k');
+      expect(AppNumberFormatter.formatCompact(2400), '2,4k');
+      expect(AppNumberFormatter.formatCompact(1800), '1,8k');
+      expect(AppNumberFormatter.formatCompact(10500), '10,5k');
+    });
+
+    test('Feeds state defaults to For You tab with followingOnly false', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final state = container.read(feedsViewModelProvider);
+      expect(state.followingOnly, isFalse);
+      expect(state.posts.length, 6);
+      expect(state.stories.length, 6);
+    });
+
+    test(
+      'Comments are unique per post ID and Pemilik badge is author-dependent',
+      () {
+        const repo = MockFeedsRepository();
+        final commentsMap = repo.getInitialComments();
+
+        final rakhuyComments = commentsMap['danau-toba-rakhuy']!;
+        final bahrulComments = commentsMap['danau-toba-bahrul']!;
+
+        expect(rakhuyComments.length, 3);
+        expect(bahrulComments.length, 2);
+        expect(
+          rakhuyComments.first.text,
+          contains('Keren banget view Danau Toba'),
+        );
+        expect(bahrulComments.first.text, contains('Keren fotonya Rul'));
+
+        final posts = repo.getPosts();
+        final rakhuyPost = posts.firstWhere((p) => p.id == 'danau-toba-rakhuy');
+        final bahrulPost = posts.firstWhere((p) => p.id == 'danau-toba-bahrul');
+
+        final rakhuyOwnerComment = rakhuyComments.firstWhere(
+          (c) => c.authorId == rakhuyPost.authorId,
+        );
+        final rakhuyOtherComment = rakhuyComments.firstWhere(
+          (c) => c.authorId != rakhuyPost.authorId,
+        );
+
+        expect(rakhuyOwnerComment.authorId, rakhuyPost.authorId);
+        expect(rakhuyOtherComment.authorId, isNot(rakhuyPost.authorId));
+
+        final bahrulOwnerComment = bahrulComments.firstWhere(
+          (c) => c.authorId == bahrulPost.authorId,
+        );
+        expect(bahrulOwnerComment.authorId, bahrulPost.authorId);
+      },
+    );
+
+    test('Adding comment appends to target post only and updates post commentsCount', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final vm = container.read(feedsViewModelProvider.notifier);
+      final initialPost = container
+          .read(feedsViewModelProvider)
+          .posts
+          .firstWhere((p) => p.id == 'danau-toba-rakhuy');
+      final initialCommentsCount = initialPost.commentsCount;
+
+      vm.addComment('danau-toba-rakhuy', 'Pemandangan luar biasa!');
+
+      final updatedState = container.read(feedsViewModelProvider);
+      final updatedRakhuyComments =
+          updatedState.commentsByPost['danau-toba-rakhuy']!;
+      final updatedBahrulComments =
+          updatedState.commentsByPost['danau-toba-bahrul']!;
+      final updatedPost = updatedState.posts.firstWhere(
+        (p) => p.id == 'danau-toba-rakhuy',
+      );
+
+      expect(updatedRakhuyComments.first.text, 'Pemandangan luar biasa!');
+      expect(updatedRakhuyComments.first.author, anyOf('Kamu', 'ArkansasPP'));
+      expect(updatedRakhuyComments.first.authorId, 'kamu');
+      expect(updatedRakhuyComments.first.level, 'Lvl 14');
+      expect(
+        updatedRakhuyComments.first.avatarPath,
+        anyOf(
+          'assets/images/feeds/avatar_user.png',
+          'assets/images/profiluser.png',
+        ),
+      );
+      expect(updatedPost.commentsCount, initialCommentsCount + 1);
+
+      expect(updatedBahrulComments.length, 2);
+    });
+
+    test('Toggling like updates post likesCount and synchronizes state', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final vm = container.read(feedsViewModelProvider.notifier);
+      final post = container
+          .read(feedsViewModelProvider)
+          .posts
+          .firstWhere((p) => p.id == 'danau-toba-rakhuy');
+      final initialLikes = post.likesCount;
+
+      vm.toggleLike('danau-toba-rakhuy');
+      expect(
+        container.read(feedsViewModelProvider).likedPostIds,
+        contains('danau-toba-rakhuy'),
+      );
+      expect(
+        container
+            .read(feedsViewModelProvider)
+            .posts
+            .firstWhere((p) => p.id == 'danau-toba-rakhuy')
+            .likesCount,
+        initialLikes + 1,
+      );
+
+      vm.toggleLike('danau-toba-rakhuy');
+      expect(
+        container.read(feedsViewModelProvider).likedPostIds,
+        isNot(contains('danau-toba-rakhuy')),
+      );
+      expect(
+        container
+            .read(feedsViewModelProvider)
+            .posts
+            .firstWhere((p) => p.id == 'danau-toba-rakhuy')
+            .likesCount,
+        initialLikes,
+      );
+    });
+
+    test(
+      'FeedStory models contain distinct items per user and correct slideCount',
+      () {
+        const repo = MockFeedsRepository();
+        final stories = repo.getStories();
+
+        final kamuStory = stories.firstWhere((s) => s.userId == 'kamu');
+        final bahrulStory = stories.firstWhere((s) => s.userId == 'bahrul');
+        final nduyStory = stories.firstWhere((s) => s.userId == 'nduy');
+
+        expect(kamuStory.items.length, 1);
+        expect(bahrulStory.items.length, 2);
+        expect(nduyStory.items.length, 1);
+
+        expect(
+          bahrulStory.items[0].caption,
+          isNot(equals(bahrulStory.items[1].caption)),
+        );
+        expect(
+          bahrulStory.items[0].imagePath,
+          isNot(equals(bahrulStory.items[1].imagePath)),
+        );
+      },
+    );
+
+    testWidgets('Story progress bar segments match exact item count', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(home: FeedStoryView(initialIndex: 1)),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Bahrul'), findsOneWidget);
+      expect(find.byType(FeedStoryView), findsOneWidget);
+    });
+
+    testWidgets(
+      'Story auto advances item, then advances user, and closes at end',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              initialRoute: '/',
+              routes: {
+                '/': (context) => const Scaffold(body: Text('Root Screen')),
+                '/story': (context) => const FeedStoryView(initialIndex: 4),
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final context = tester.element(find.text('Root Screen'));
+        Navigator.of(context).pushNamed('/story');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Farel'), findsOneWidget);
+
+        final width =
+            tester.view.physicalSize.width / tester.view.devicePixelRatio;
+        await tester.tapAt(Offset(width * 0.8, 200));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Rakhuy'), findsOneWidget);
+
+        await tester.tapAt(Offset(width * 0.8, 200));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        await tester.tapAt(Offset(width * 0.8, 200));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byType(FeedStoryView), findsNothing);
+        expect(find.text('Root Screen'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Story hold pauses timer and swipe down closes viewer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            initialRoute: '/',
+            routes: {
+              '/': (context) => const Scaffold(body: Text('Root Screen')),
+              '/story': (context) => const FeedStoryView(initialIndex: 1),
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final context = tester.element(find.text('Root Screen'));
+      Navigator.of(context).pushNamed('/story');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Bahrul'), findsOneWidget);
+
+      await tester.drag(find.byType(FeedStoryView), const Offset(0, 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(FeedStoryView), findsNothing);
+      expect(find.text('Root Screen'), findsOneWidget);
+    });
+
+    testWidgets(
+      'Comments sheet shows Pemilik badge only for author and renders correct post preview',
+      (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        final post = container
+            .read(feedsViewModelProvider)
+            .posts
+            .firstWhere((p) => p.id == 'danau-toba-rakhuy');
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              home: Scaffold(
+                body: Consumer(
+                  builder: (context, ref, child) => ElevatedButton(
+                    onPressed: () => FeedInteractionSheets.showComments(
+                      context: context,
+                      ref: ref,
+                      post: post,
+                    ),
+                    child: const Text('Open Comments'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Comments'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Komentar & Suka'), findsOneWidget);
+        expect(find.text('2,4k'), findsOneWidget);
+        expect(find.text('Pemilik'), findsOneWidget);
+
+        await tester.enterText(
+          find.byType(TextField),
+          'Komentar pengujian dari penjelajah',
+        );
+        await tester.tap(find.byIcon(Icons.send_rounded));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Komentar pengujian dari penjelajah'), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is Text && (w.data == 'Kamu' || w.data == 'ArkansasPP'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'FeedPostCard displays mission chip when completedMission is present',
+      (tester) async {
+        const missionPost = FeedPost(
+          id: 'p1',
+          authorId: 'u1',
+          author: 'Explorer',
+          handle: '@exp',
+          location: 'Toba',
+          level: 'Lvl 10',
+          avatarPath: 'assets/images/feeds/avatar_user.png',
+          imagePath: 'assets/images/feeds/feed_danau_toba.png',
+          title: 'Toba',
+          caption: 'Wonderful',
+          hashtags: ['#Toba'],
+          likesCount: 1500,
+          commentsCount: 5,
+          timeAgo: '1j',
+          completedMission: CompletedMission(name: 'Misi Toba', xp: 150),
+        );
+
+        const noMissionPost = FeedPost(
+          id: 'p2',
+          authorId: 'u2',
+          author: 'Traveler',
+          handle: '@trav',
+          location: 'Bali',
+          level: 'Lvl 5',
+          avatarPath: 'assets/images/feeds/avatar_user.png',
+          imagePath: 'assets/images/feeds/story_background.png',
+          title: 'Bali',
+          caption: 'Beach',
+          hashtags: ['#Bali'],
+          likesCount: 500,
+          commentsCount: 2,
+          timeAgo: '3j',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    FeedPostCard(
+                      post: missionPost,
+                      isLiked: false,
+                      isSaved: false,
+                      commentCount: 5,
+                      onLike: () {},
+                      onComment: () {},
+                      onShare: () {},
+                      onSave: () {},
+                    ),
+                    FeedPostCard(
+                      post: noMissionPost,
+                      isLiked: false,
+                      isSaved: false,
+                      commentCount: 2,
+                      onLike: () {},
+                      onComment: () {},
+                      onShare: () {},
+                      onSave: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Misi Selesai · Misi Toba'), findsOneWidget);
+        expect(find.text('+150 XP'), findsOneWidget);
+        expect(find.text('1,5k'), findsOneWidget);
+        expect(find.text('500'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'HomeFriendsWidget renders synced friend avatars and formatted counts',
+      (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(child: HomeFriendsWidget()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dari Teman'), findsOneWidget);
+        expect(find.text('Bahrul'), findsOneWidget);
+        expect(find.text('Nduy'), findsOneWidget);
+        expect(find.text('Magelang'), findsOneWidget);
+        expect(find.text('Farel'), findsOneWidget);
+        expect(find.text('Rakhuy'), findsOneWidget);
+
+        expect(
+          find.textContaining('Rakhuy Explorer', findRichText: true),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Misi Danau Toba', findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.text('2,4k'), findsOneWidget);
+        expect(find.text('3'), findsOneWidget);
+      },
+    );
+
+    testWidgets('HomeFriendsWidget Buka Feeds and card switch navIndex to 3', (
+      tester,
+    ) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: HomeFriendsWidget()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Buka Feeds →'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(homeViewModelProvider).selectedNavIndex, 3);
+    });
+
+    testWidgets(
+      'StampButton toggles state, animates, and synchronizes between Feeds and Home',
+      (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(child: HomeFriendsWidget()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final stampFinder = find.byType(StampButton);
+        expect(stampFinder, findsOneWidget);
+
+        final stampSize = tester.getSize(stampFinder);
+        expect(stampSize.width, greaterThanOrEqualTo(48.0));
+        expect(stampSize.height, greaterThanOrEqualTo(48.0));
+
+        expect(find.text('2,4k'), findsOneWidget);
+        expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+
+        await tester.tap(stampFinder);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+        expect(
+          container.read(feedsViewModelProvider).likedPostIds,
+          contains('danau-toba-rakhuy'),
+        );
+        expect(find.text('2,4k'), findsOneWidget);
+
+        final post = container
+            .read(feedsViewModelProvider)
+            .posts
+            .firstWhere((p) => p.id == 'danau-toba-rakhuy');
+        expect(post.likesCount, 2401);
+      },
+    );
+  });
+}

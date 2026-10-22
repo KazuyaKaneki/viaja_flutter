@@ -23,20 +23,24 @@ class _ContributorDestinationFormViewState
   int _currentStep = 1;
   int? _selectedPoiIndex;
 
-  final TextEditingController _titleController =
-      TextEditingController(text: 'Gunung Andong via Sawit');
-  final TextEditingController _regionController = TextEditingController(
-      text: 'Ngablak, Magelang, Jawa Tengah, Indonesia');
-  final TextEditingController _storyController = TextEditingController(
-    text:
-        'Jalur ini menyuguhkan panorama perkebunan teh berkabut sebelum memasuki tanjakan vegetasi lebat \'Sambalado\' yang terjal dengan titian kayu. Disarankan mendaki sebelum pukul 07.00 WIB untuk menghindari kabut tebal di puncak savana dan menikmati view Telaga Warna dari ketinggian.',
+  final TextEditingController _titleController = TextEditingController(
+    text: 'Gunung Andong via Sawit',
   );
-  final TextEditingController _accessTimeController =
-      TextEditingController(text: '5 mnt Jalan Kaki');
-  final TextEditingController _openingHoursController =
-      TextEditingController(text: '06:30 - 17:00 WIB');
-  final TextEditingController _ticketPriceController =
-      TextEditingController(text: 'Rp 50.000');
+  final TextEditingController _regionController = TextEditingController(
+    text: 'Ngablak, Magelang, Jawa Tengah, Indonesia',
+  );
+  final TextEditingController _storyController = TextEditingController(
+    text: 'Jalur ini menyuguhkan panorama perkebunan teh berkabut sebelum memasuki tanjakan vegetasi lebat \'Sambalado\' yang terjal dengan titian kayu. Disarankan mendaki sebelum pukul 07.00 WIB untuk menghindari kabut tebal di puncak savana dan menikmati view Telaga Warna dari ketinggian.',
+  );
+  final TextEditingController _accessTimeController = TextEditingController(
+    text: '5 mnt Jalan Kaki',
+  );
+  final TextEditingController _openingHoursController = TextEditingController(
+    text: '06:30 - 17:00 WIB',
+  );
+  final TextEditingController _ticketPriceController = TextEditingController(
+    text: 'Rp 50.000',
+  );
   final TextEditingController _entryRouteController = TextEditingController(
     text: 'Rute ke Gerbang Utama • 350 m dari area parkir',
   );
@@ -165,7 +169,9 @@ class _ContributorDestinationFormViewState
             value: progressValues[_currentStep - 1],
             minHeight: 6,
             backgroundColor: AppColors.brandBluePastel,
-            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
+            valueColor: const AlwaysStoppedAnimation<Color>(
+              AppColors.brandBlue,
+            ),
           ),
         ),
       ],
@@ -238,9 +244,7 @@ class _ContributorDestinationFormViewState
                         ),
                       );
                     }),
-                    _buildAddPhotoBox(
-                      onTap: _showAddPhotoSpotDialog,
-                    ),
+                    _buildAddPhotoBox(onTap: _showAddPhotoSpotDialog),
                   ],
                 ),
               ),
@@ -262,8 +266,10 @@ class _ContributorDestinationFormViewState
                 decoration: InputDecoration(
                   filled: true,
                   fillColor: AppColors.pageBackground,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -333,8 +339,10 @@ class _ContributorDestinationFormViewState
                       color: AppColors.cardWhite,
                     ),
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -411,8 +419,10 @@ class _ContributorDestinationFormViewState
                     size: 18,
                     color: AppColors.brandBlue,
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -456,16 +466,20 @@ class _ContributorDestinationFormViewState
                               color: AppColors.brandBlue,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 12),
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.slateBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.slateBorder,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.slateBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.slateBorder,
+                              ),
                             ),
                           ),
                         ),
@@ -503,16 +517,20 @@ class _ContributorDestinationFormViewState
                               color: AppColors.brandBlue,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 12),
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.slateBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.slateBorder,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.slateBorder),
+                              borderSide: const BorderSide(
+                                color: AppColors.slateBorder,
+                              ),
                             ),
                           ),
                         ),
@@ -547,8 +565,10 @@ class _ContributorDestinationFormViewState
                     size: 18,
                     color: AppColors.brandBlue,
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -726,7 +746,8 @@ class _ContributorDestinationFormViewState
                     child: _buildCheckboxItem(
                       'Spot Foto Estetik',
                       _facilityPhotoSpot,
-                      (val) => setState(() => _facilityPhotoSpot = val ?? false),
+                      (val) =>
+                          setState(() => _facilityPhotoSpot = val ?? false),
                     ),
                   ),
                 ],
@@ -745,7 +766,8 @@ class _ContributorDestinationFormViewState
                     child: _buildCheckboxItem(
                       'Pusat Informasi & Registrasi',
                       _facilityInfoCenter,
-                      (val) => setState(() => _facilityInfoCenter = val ?? false),
+                      (val) =>
+                          setState(() => _facilityInfoCenter = val ?? false),
                     ),
                   ),
                 ],
@@ -898,10 +920,10 @@ class _ContributorDestinationFormViewState
                         poi.name.contains('Puncak')
                             ? Icons.terrain_rounded
                             : poi.name.contains('Air')
-                                ? Icons.water_drop_rounded
-                                : poi.name.contains('Camp')
-                                    ? Icons.night_shelter_rounded
-                                    : Icons.flag_rounded,
+                            ? Icons.water_drop_rounded
+                            : poi.name.contains('Camp')
+                            ? Icons.night_shelter_rounded
+                            : Icons.flag_rounded,
                         size: 20,
                         color: AppColors.brandBlue,
                       ),
@@ -958,7 +980,9 @@ class _ContributorDestinationFormViewState
                           onTap: index > 0
                               ? () {
                                   ref
-                                      .read(contributorViewModelProvider.notifier)
+                                      .read(
+                                        contributorViewModelProvider.notifier,
+                                      )
                                       .movePoiUp(index);
                                   setState(() {
                                     if (_selectedPoiIndex == index) {
@@ -994,7 +1018,9 @@ class _ContributorDestinationFormViewState
                           onTap: index < state.pois.length - 1
                               ? () {
                                   ref
-                                      .read(contributorViewModelProvider.notifier)
+                                      .read(
+                                        contributorViewModelProvider.notifier,
+                                      )
                                       .movePoiDown(index);
                                   setState(() {
                                     if (_selectedPoiIndex == index) {
@@ -1344,10 +1370,7 @@ class _ContributorDestinationFormViewState
         Container(
           width: 32,
           height: 32,
-          decoration: BoxDecoration(
-            color: iconBgColor,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: iconBgColor, shape: BoxShape.circle),
           child: Icon(icon, size: 16, color: iconColor),
         ),
         const SizedBox(height: 6),
@@ -1380,10 +1403,7 @@ class _ContributorDestinationFormViewState
   }
 
   Widget _buildNavigationButtons() {
-    final nextLabels = [
-      'Lanjut: Titik Koordinat GPS',
-      'Kirim untuk Kurasi',
-    ];
+    final nextLabels = ['Lanjut: Titik Koordinat GPS', 'Kirim untuk Kurasi'];
 
     return Row(
       children: [
@@ -1440,12 +1460,22 @@ class _ContributorDestinationFormViewState
                   setState(() => _currentStep++);
                 } else {
                   final activeFacilities = <String>[];
-                  if (_facilityParking) activeFacilities.add('Area Parkir Kendaraan');
-                  if (_facilityToilet) activeFacilities.add('Toilet Umum & Mushola');
-                  if (_facilityCulinary) activeFacilities.add('Warung Makan & Kuliner');
-                  if (_facilityPhotoSpot) activeFacilities.add('Spot Foto Estetik');
+                  if (_facilityParking) {
+                    activeFacilities.add('Area Parkir Kendaraan');
+                  }
+                  if (_facilityToilet) {
+                    activeFacilities.add('Toilet Umum & Mushola');
+                  }
+                  if (_facilityCulinary) {
+                    activeFacilities.add('Warung Makan & Kuliner');
+                  }
+                  if (_facilityPhotoSpot) {
+                    activeFacilities.add('Spot Foto Estetik');
+                  }
                   if (_facilityGuide) activeFacilities.add('Pemandu Lokal');
-                  if (_facilityInfoCenter) activeFacilities.add('Pusat Informasi & Registrasi');
+                  if (_facilityInfoCenter) {
+                    activeFacilities.add('Pusat Informasi & Registrasi');
+                  }
 
                   final newDest = ContributorDestination(
                     id: 'dest-${DateTime.now().millisecondsSinceEpoch}',
@@ -1461,8 +1491,7 @@ class _ContributorDestinationFormViewState
                     distanceKm: 4.8,
                     elevationMdpl: 1803,
                     submissionTime: 'Baru saja',
-                    curationNotice:
-                        'Review Tim Viaja! maks. 1x24 jam. Kami memverifikasi koordinat GPS dan kepatuhan konservasi.',
+                    curationNotice: 'Review Tim Viaja! maks. 1x24 jam. Kami memverifikasi koordinat GPS dan kepatuhan konservasi.',
                     imagePath: _photoSpots.isNotEmpty
                         ? _photoSpots.first['imagePath']!
                         : 'assets/images/destination_borobudur.png',
@@ -1574,10 +1603,7 @@ class _ContributorDestinationFormViewState
                       color: AppColors.cardWhite.withValues(alpha: 0.9),
                       shape: BoxShape.circle,
                       boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.shadowLight,
-                          blurRadius: 2,
-                        ),
+                        BoxShadow(color: AppColors.shadowLight, blurRadius: 2),
                       ],
                     ),
                     child: const Icon(
@@ -1746,13 +1772,15 @@ class _ContributorDestinationFormViewState
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: AppColors.slateBorder),
+                        borderSide: const BorderSide(
+                          color: AppColors.slateBorder,
+                        ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: AppColors.slateBorder),
+                        borderSide: const BorderSide(
+                          color: AppColors.slateBorder,
+                        ),
                       ),
                     ),
                   ),
@@ -1794,8 +1822,9 @@ class _ContributorDestinationFormViewState
                                 color: !selectedAsset.startsWith('assets/')
                                     ? AppColors.brandBlue
                                     : AppColors.brandBluePastel,
-                                width:
-                                    !selectedAsset.startsWith('assets/') ? 1.5 : 1,
+                                width: !selectedAsset.startsWith('assets/')
+                                    ? 1.5
+                                    : 1,
                               ),
                             ),
                             child: Row(
@@ -1847,8 +1876,9 @@ class _ContributorDestinationFormViewState
                                 color: !selectedAsset.startsWith('assets/')
                                     ? AppColors.successGreen
                                     : AppColors.successGreenPastel,
-                                width:
-                                    !selectedAsset.startsWith('assets/') ? 1.5 : 1,
+                                width: !selectedAsset.startsWith('assets/')
+                                    ? 1.5
+                                    : 1,
                               ),
                             ),
                             child: Row(
@@ -1952,13 +1982,14 @@ class _ContributorDestinationFormViewState
                                     fit: BoxFit.cover,
                                     errorBuilder: (ctx, err, stack) =>
                                         Container(
-                                      color: AppColors.slateDivider,
-                                    ),
+                                          color: AppColors.slateDivider,
+                                        ),
                                   ),
                                   if (isSelected)
                                     Container(
-                                      color: AppColors.brandBlue
-                                          .withValues(alpha: 0.25),
+                                      color: AppColors.brandBlue.withValues(
+                                        alpha: 0.25,
+                                      ),
                                       child: const Center(
                                         child: Icon(
                                           Icons.check_circle_rounded,
@@ -2048,9 +2079,7 @@ class _ContributorDestinationFormViewState
       side: BorderSide(
         color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       onSelected: (val) {
         if (val) setState(() => _selectedCategory = label);
       },
@@ -2075,18 +2104,14 @@ class _ContributorDestinationFormViewState
       backgroundColor: AppColors.pageBackground,
       showCheckmark: false,
       side: BorderSide(
-        color:
-            isSelected ? AppColors.rewardAmberBorder : AppColors.slateBorder,
+        color: isSelected ? AppColors.rewardAmberBorder : AppColors.slateBorder,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       onSelected: (val) {
         if (val) setState(() => _selectedDifficulty = label);
       },
     );
   }
-
 
   Widget _buildCheckboxItem(
     String label,
@@ -2179,7 +2204,9 @@ class _ContributorDestinationFormViewState
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.slateBorder),
+                      borderSide: const BorderSide(
+                        color: AppColors.slateBorder,
+                      ),
                     ),
                   ),
                 ),
@@ -2205,7 +2232,9 @@ class _ContributorDestinationFormViewState
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.slateBorder),
+                      borderSide: const BorderSide(
+                        color: AppColors.slateBorder,
+                      ),
                     ),
                   ),
                 ),
@@ -2232,7 +2261,9 @@ class _ContributorDestinationFormViewState
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppColors.slateBorder),
+                      borderSide: const BorderSide(
+                        color: AppColors.slateBorder,
+                      ),
                     ),
                   ),
                 ),

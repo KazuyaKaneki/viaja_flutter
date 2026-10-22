@@ -63,7 +63,11 @@ class ContributorContentManagementSection extends StatelessWidget {
                 badgeTextColor: AppColors.brandBlue,
                 onTap: onDestinationsTap,
               ),
-              const Divider(height: 1, indent: 64, color: AppColors.slateDivider),
+              const Divider(
+                height: 1,
+                indent: 64,
+                color: AppColors.slateDivider,
+              ),
               _buildMenuItem(
                 icon: Icons.groups_rounded,
                 iconColor: AppColors.successGreenDark,
@@ -75,7 +79,11 @@ class ContributorContentManagementSection extends StatelessWidget {
                 badgeTextColor: AppColors.successGreenText,
                 onTap: onEventsTap,
               ),
-              const Divider(height: 1, indent: 64, color: AppColors.slateDivider),
+              const Divider(
+                height: 1,
+                indent: 64,
+                color: AppColors.slateDivider,
+              ),
               _buildMenuItem(
                 icon: Icons.emoji_events_rounded,
                 iconColor: AppColors.rewardAmberDark,
@@ -121,11 +129,7 @@ class ContributorContentManagementSection extends StatelessWidget {
                   color: iconBgColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: iconColor,
-                ),
+                child: Icon(icon, size: 20, color: iconColor),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -152,10 +156,7 @@ class ContributorContentManagementSection extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(999),

@@ -6,10 +6,7 @@ import 'package:viaja_app/features/event/domain/models/event_info.dart';
 class EventKetentuanDialog extends StatelessWidget {
   final List<EventKetentuanItem> terms;
 
-  const EventKetentuanDialog({
-    super.key,
-    required this.terms,
-  });
+  const EventKetentuanDialog({super.key, required this.terms});
 
   static Future<void> show(
     BuildContext context, {
@@ -33,10 +30,7 @@ class EventKetentuanDialog extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.eventSurfaceDark,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: AppColors.eventCardBorder,
-              width: 1.2,
-            ),
+            border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
             boxShadow: const [
               BoxShadow(
                 color: AppColors.shadowMedium,
@@ -81,8 +75,10 @@ class EventKetentuanDialog extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.infoCyanDark.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(10),
@@ -176,10 +172,7 @@ class EventKetentuanDialog extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.eventCardDark,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.eventCardBorder,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.eventCardBorder, width: 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,15 +183,9 @@ class EventKetentuanDialog extends StatelessWidget {
             decoration: BoxDecoration(
               color: accentColor.withValues(alpha: 0.15),
               shape: BoxShape.circle,
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: accentColor.withValues(alpha: 0.4)),
             ),
-            child: Icon(
-              iconData,
-              color: accentColor,
-              size: 20,
-            ),
+            child: Icon(iconData, color: accentColor, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -209,7 +196,9 @@ class EventKetentuanDialog extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: accentColor.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),

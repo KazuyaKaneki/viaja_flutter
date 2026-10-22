@@ -133,11 +133,7 @@ class ProfileAccountSection extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: AppColors.brandBluePastel,
                   ),
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: AppColors.brandBlue,
-                  ),
+                  child: Icon(icon, size: 18, color: AppColors.brandBlue),
                 ),
                 const SizedBox(width: 12),
                 Text(

@@ -44,6 +44,10 @@ dependencies:
   latlong2: ^0.10.1
   image_picker: ^1.2.4
   camera: ^0.12.1
+  http: ^1.2.2
+  shared_preferences: ^2.5.3
+  mobile_scanner: ^7.4.2
+  geolocator: 14.1.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

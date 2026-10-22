@@ -106,8 +106,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                   ),
                   children: [
                     const TextSpan(
-                      text:
-                          'Aktifkan sensor GPS untuk membuka rute rahasia, klaim ',
+                      text: 'Aktifkan sensor GPS untuk membuka rute rahasia, klaim ',
                     ),
                     TextSpan(
                       text: '+150 XP',
@@ -158,8 +157,10 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                 onTap: onSettingsTap,
                 borderRadius: BorderRadius.circular(10),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

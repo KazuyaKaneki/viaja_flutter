@@ -4,38 +4,25 @@ enum BadgeCategory {
   unesco,
   volcanic,
   marine,
+  regional,
+  streak,
+  distance,
+  mission,
 }
 
-enum BadgeDifficulty {
-  easy,
-  medium,
-  hard,
-}
+enum BadgeDifficulty { easy, medium, hard }
 
-enum GalleryLayoutMode {
-  twoColumn,
-  masonry,
-}
+enum GalleryLayoutMode { twoColumn, masonry }
 
-enum PasswordStrength {
-  weak,
-  medium,
-  strong,
-}
+enum PasswordStrength { weak, medium, strong }
 
-enum FollowTab {
-  followers,
-  following,
-}
+enum FollowTab { followers, following }
 
 class BadgeRequirementItem {
   final String title;
   final bool isCompleted;
 
-  const BadgeRequirementItem({
-    required this.title,
-    this.isCompleted = true,
-  });
+  const BadgeRequirementItem({required this.title, this.isCompleted = true});
 }
 
 class UserProfile {
@@ -51,6 +38,8 @@ class UserProfile {
   final int level;
   final String levelTitle;
   final String rankBadge;
+  final String? rankTitle;
+  final int? xp;
   final int destinationsCount;
   final int followersCount;
   final int followingCount;
@@ -64,8 +53,7 @@ class UserProfile {
     this.id = 'arkansas-pp',
     this.name = 'ArkansasPP',
     this.username = 'arkangaming123',
-    this.bio =
-        'Menyusuri jalur pendakian Nusantara, berbagi cerita, dan melangkah tanpa batas bersama #ViajaExpedition.',
+    this.bio = 'Menyusuri jalur pendakian Nusantara, berbagi cerita, dan melangkah tanpa batas bersama #ViajaExpedition.',
     this.email = 'Arkanepepgaming@gmail.com',
     this.phone = '+62 812 3456 6666',
     this.domicile = 'Kota Semarang',
@@ -74,6 +62,8 @@ class UserProfile {
     this.level = 14,
     this.levelTitle = 'Level 14 Wanderer',
     this.rankBadge = 'Penjelajah Sejati',
+    this.rankTitle,
+    this.xp,
     this.destinationsCount = 42,
     this.followersCount = 1800,
     this.followingCount = 420,
@@ -97,6 +87,8 @@ class UserProfile {
     int? level,
     String? levelTitle,
     String? rankBadge,
+    String? rankTitle,
+    int? xp,
     int? destinationsCount,
     int? followersCount,
     int? followingCount,
@@ -119,13 +111,14 @@ class UserProfile {
       level: level ?? this.level,
       levelTitle: levelTitle ?? this.levelTitle,
       rankBadge: rankBadge ?? this.rankBadge,
+      rankTitle: rankTitle ?? this.rankTitle,
+      xp: xp ?? this.xp,
       destinationsCount: destinationsCount ?? this.destinationsCount,
       followersCount: followersCount ?? this.followersCount,
       followingCount: followingCount ?? this.followingCount,
       distanceKm: distanceKm ?? this.distanceKm,
       photosCount: photosCount ?? this.photosCount,
-      activeExpeditionName:
-          activeExpeditionName ?? this.activeExpeditionName,
+      activeExpeditionName: activeExpeditionName ?? this.activeExpeditionName,
       activeExpeditionKm: activeExpeditionKm ?? this.activeExpeditionKm,
       isContributor: isContributor ?? this.isContributor,
     );
@@ -150,6 +143,9 @@ class ProfileBadge {
   final List<BadgeRequirementItem> requirements;
   final String iconKey;
   final List<String> collectorInitials;
+  final int? progressCurrent;
+  final int? progressTarget;
+  final String progressUnit;
 
   const ProfileBadge({
     required this.id,
@@ -169,7 +165,49 @@ class ProfileBadge {
     this.requirements = const [],
     this.iconKey = 'temple',
     this.collectorInitials = const ['R', 'A', 'Y'],
+    this.progressCurrent,
+    this.progressTarget,
+    this.progressUnit = 'destinasi',
   });
+
+  bool get hasProgress =>
+      !isUnlocked &&
+      progressCurrent != null &&
+      progressTarget != null &&
+      progressTarget! > 0;
+
+  double get progressRatio =>
+      hasProgress ? (progressCurrent! / progressTarget!).clamp(0.0, 1.0) : 0;
+
+  int get remainingProgress => hasProgress
+      ? (progressTarget! - progressCurrent!).clamp(0, progressTarget!)
+      : 0;
+
+  String get progressLabel =>
+      hasProgress ? '$progressCurrent/$progressTarget' : '';
+}
+
+class BadgeCatalogExtra {
+  final BadgeCategory? category;
+  final int total;
+  final int unlocked;
+
+  const BadgeCatalogExtra({
+    required this.category,
+    required this.total,
+    required this.unlocked,
+  });
+}
+
+class BadgeCategoryStats {
+  final int total;
+  final int unlocked;
+
+  const BadgeCategoryStats({required this.total, required this.unlocked});
+
+  double get ratio => total == 0 ? 0 : unlocked / total;
+
+  int get percent => (ratio * 100).round();
 }
 
 class ProfilePhoto {
@@ -250,6 +288,16 @@ class FollowerUser {
     this.bio = 'Penjelajah keindahan alam Nusantara bersama komunitas Viaja.',
     this.title = 'Penjelajah Aktif',
   });
+
+  bool get hasAvatar => avatarPath.trim().isNotEmpty;
+
+  String get initials => name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .take(2)
+      .map((part) => part[0].toUpperCase())
+      .join();
 
   FollowerUser copyWith({
     String? id,

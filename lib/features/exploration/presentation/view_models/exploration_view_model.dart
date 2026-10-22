@@ -1,4 +1,9 @@
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -19,30 +24,57 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final favorites = ref.read(explorationFavoritesProvider);
     final homeState = ref.read(homeViewModelProvider);
 
-    ref.listen<Set<String>>(
-      explorationFavoritesProvider,
-      (previous, next) {
-        _refresh(favoriteIds: next);
-      },
-    );
+    ref.listen<Set<String>>(explorationFavoritesProvider, (previous, next) {
+      _refresh(favoriteIds: next);
+    });
 
+    ref.listen<bool>(homeViewModelProvider.select((s) => s.isGpsEnabled), (
+      previous,
+      next,
+    ) {
+      state = state.copyWith(isGpsEnabled: next);
+    });
+
+    // Listen to the sources of explorationUserLocationProvider (not the
+    // derived provider itself) so updates never land during a widget build.
     ref.listen<bool>(
-      homeViewModelProvider.select((s) => s.isGpsEnabled),
-      (previous, next) {
-        state = state.copyWith(isGpsEnabled: next);
-      },
+      homeArrivalViewModelProvider.select(
+        (a) =>
+            a.isAtDestination &&
+            a.destinationId == DestinationCatalog.candiBorobudurId,
+      ),
+      (previous, next) => _refresh(),
     );
 
-    ref.listen<DateTime Function()>(
-      currentTimeProvider,
-      (previous, next) {
-        _refresh();
-      },
+    ref.listen<LatLng>(
+      userLocationProvider.select((s) => s.effectiveFix.latLng),
+      (previous, next) => _refresh(),
     );
+
+    ref.listen<Map<String, String>>(checkedInDestinationsProvider, (
+      previous,
+      next,
+    ) {
+      _refresh();
+    });
+
+    ref.listen<DateTime Function()>(currentTimeProvider, (previous, next) {
+      _refresh();
+    });
+
+    ref.listen<ExplorationRepository>(explorationRepositoryProvider, (
+      previous,
+      next,
+    ) {
+      _refresh();
+    });
 
     const initialFilters = ExplorationFilters();
     const initialTab = ExplorationTab.nearest;
     const initialSortBy = ExplorationSortBy.distance;
+
+    final user = ref.read(explorationUserLocationProvider);
+    final checkedInMap = ref.read(checkedInDestinationsProvider);
 
     final destinations = repository.queryDestinations(
       filters: initialFilters,
@@ -51,6 +83,9 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       query: '',
       favoriteIds: favorites,
       subFilters: const {},
+      checkedInIds: checkedInMap.keys.toSet(),
+      userLatitude: user.latitude,
+      userLongitude: user.longitude,
       currentTime: clock(),
     );
 
@@ -84,6 +119,15 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     );
   }
 
+  void markArrivedAtDestination(String destinationId) {
+    state = state.copyWith(activeArrivedDestinationId: () => destinationId);
+    final destination = DestinationCatalog.byId(destinationId);
+    if (destination != null) {
+      ref.read(homeArrivalViewModelProvider.notifier).arriveAt(destination);
+    }
+    _refresh();
+  }
+
   void openDetailSheet(ExplorationDestination destination) {
     state = state.copyWith(
       selectedDestination: () => destination,
@@ -114,6 +158,17 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     _refresh(searchQuery: query);
   }
 
+  void showSearchResults({required String query, ExplorationTab? tab}) {
+    _refresh(
+      searchQuery: query.trim(),
+      tab: tab,
+      viewMode: ExplorationViewMode.list,
+      selectedDestination: () => null,
+      isCompactSheetOpen: false,
+    );
+    state = state.copyWith(isListSheetOpen: false);
+  }
+
   void toggleSubFilter(ExplorationSubFilter subFilter) {
     final updated = Set<ExplorationSubFilter>.from(state.subFilters);
     if (updated.contains(subFilter)) {
@@ -126,15 +181,16 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
   void applyFilters(ExplorationFilters filters) {
     final canExpand = filters.maxRadiusKm < 20.0;
-    _refresh(
-      filters: filters,
-      canExpandRadius: canExpand,
-    );
+    _refresh(filters: filters, canExpandRadius: canExpand);
   }
 
   void removeCategoryFilter(ExplorationCategory category) {
-    final updated = Set<ExplorationCategory>.from(state.filters.selectedCategories)..remove(category);
-    applyFilters(state.filters.copyWith(selectedCategories: Set.unmodifiable(updated)));
+    final updated = Set<ExplorationCategory>.from(
+      state.filters.selectedCategories,
+    )..remove(category);
+    applyFilters(
+      state.filters.copyWith(selectedCategories: Set.unmodifiable(updated)),
+    );
   }
 
   void resetFilters() {
@@ -147,20 +203,29 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
   void expandRadius() {
     final updated = state.filters.copyWith(maxRadiusKm: 20.0);
-    _refresh(
-      filters: updated,
-      canExpandRadius: false,
-    );
+    _refresh(filters: updated, canExpandRadius: false);
   }
 
   void enableGps() {
     ref.read(homeViewModelProvider.notifier).enableGps();
   }
 
+  void checkInDestination(String destinationId) {
+    ref.read(checkedInDestinationsProvider.notifier).checkIn(destinationId);
+  }
+
   void selectBorobudurRecommendation() {
     final repo = ref.read(explorationRepositoryProvider);
     final clock = ref.read(currentTimeProvider);
-    final borobudur = repo.getDestinationById('candi-borobudur', currentTime: clock());
+    final user = ref.read(explorationUserLocationProvider);
+    final checkedInMap = ref.read(checkedInDestinationsProvider);
+    final borobudur = repo.getDestinationById(
+      'candi-borobudur',
+      currentTime: clock(),
+      userLatitude: user.latitude,
+      userLongitude: user.longitude,
+      checkedInIds: checkedInMap.keys.toSet(),
+    );
     if (borobudur != null) {
       if (state.destinations.isEmpty) {
         _refresh(
@@ -186,6 +251,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     ExplorationDestination? Function()? selectedDestination,
     bool? isCompactSheetOpen,
     Set<String>? favoriteIds,
+    Set<String>? checkedInIds,
   }) {
     final effectiveFilters = filters ?? state.filters;
     final effectiveTab = tab ?? state.tab;
@@ -197,7 +263,11 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
     final repository = ref.read(explorationRepositoryProvider);
     final clock = ref.read(currentTimeProvider);
-    final isGpsEnabled = ref.read(homeViewModelProvider).isGpsEnabled;
+    final homeState = ref.read(homeViewModelProvider);
+    final isGpsEnabled = homeState.isGpsEnabled;
+    final user = ref.read(explorationUserLocationProvider);
+    final effectiveCheckedInIds =
+        checkedInIds ?? ref.read(checkedInDestinationsProvider).keys.toSet();
 
     final newDestinations = repository.queryDestinations(
       filters: effectiveFilters,
@@ -206,6 +276,9 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       query: effectiveQuery,
       favoriteIds: effectiveFavorites,
       subFilters: effectiveSubFilters,
+      checkedInIds: effectiveCheckedInIds,
+      userLatitude: user.latitude,
+      userLongitude: user.longitude,
       currentTime: clock(),
     );
 
@@ -215,8 +288,11 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final ExplorationDestination? matchedSelected = currentSelected == null
         ? null
         : newDestinations
-            .where((d) => d.id == currentSelected.id)
-            .firstOrNull;
+                  .where((d) => d.id == currentSelected.id)
+                  .firstOrNull ??
+              (repository.getDestinationById(currentSelected.id) == null
+                  ? currentSelected
+                  : null);
 
     state = state.copyWith(
       destinations: newDestinations,
@@ -238,5 +314,5 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
 final explorationViewModelProvider =
     NotifierProvider<ExplorationViewModel, ExplorationState>(
-  ExplorationViewModel.new,
-);
+      ExplorationViewModel.new,
+    );

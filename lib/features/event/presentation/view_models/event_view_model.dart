@@ -50,14 +50,19 @@ class EventState {
   }
 
   int get userKeysCount => currentUserEntry.keysCount;
-  int get userProgressPercentage => ((userKeysCount / 3.0) * 100).round();
-  String get userProgressText => '$userKeysCount/3 kunci';
+  int get totalDestinations => locations.isEmpty ? 3 : locations.length;
+  int get userProgressPercentage =>
+      ((userKeysCount / totalDestinations) * 100).round().clamp(0, 100);
+  String get userProgressText => '$userKeysCount/$totalDestinations kunci';
+  bool get hasFoundAllCodes => userKeysCount >= totalDestinations;
+  DateTime get eventEndsAt => DateTime(2026, 10, 24, 23, 59, 59);
+  DateTime get eventStartsAt => DateTime(2026, 10, 10);
 
   String get remainingTimeFormatted {
     if (activeBabak.status == EventStatus.completed) {
       return 'Berakhir';
     }
-    final diff = DateTime(2026, 10, 24, 23, 59, 59).difference(referenceDate);
+    final diff = eventEndsAt.difference(referenceDate);
     if (diff.isNegative || diff.inSeconds <= 0) {
       return 'Berakhir';
     }
@@ -123,8 +128,8 @@ class EventDemoScenarioNotifier extends Notifier<EventDemoScenario> {
 
 final eventDemoScenarioProvider =
     NotifierProvider<EventDemoScenarioNotifier, EventDemoScenario>(
-  EventDemoScenarioNotifier.new,
-);
+      EventDemoScenarioNotifier.new,
+    );
 
 class EventViewModel extends Notifier<EventState> {
   late EventRepository _repository;
@@ -184,7 +189,9 @@ class EventViewModel extends Notifier<EventState> {
 
   void resetEvent() {
     _repository.resetEvent();
-    ref.read(eventDemoScenarioProvider.notifier).setScenario(EventDemoScenario.awal);
+    ref
+        .read(eventDemoScenarioProvider.notifier)
+        .setScenario(EventDemoScenario.awal);
     ref.read(userProgressProvider.notifier).reset();
     state = state.copyWith(
       activeBabak: _repository.getActiveEvent(),
@@ -195,6 +202,23 @@ class EventViewModel extends Notifier<EventState> {
       referenceDate: _repository.demoNow,
       clearValidationResult: true,
       isValidating: false,
+    );
+  }
+
+  int get destinationCount => _repository.destinationCount;
+
+  void setDestinationCount(int count) {
+    _repository.setDestinationCount(count);
+    final locations = _repository.getLocations();
+    state = state.copyWith(
+      activeBabak: _repository.getActiveEvent(),
+      locations: locations,
+      selectedLocationId: locations.any((l) => l.id == state.selectedLocationId)
+          ? state.selectedLocationId
+          : (locations.isNotEmpty ? locations.first.id : ''),
+      leaderboard: _repository.getLeaderboard(),
+      currentUserEntry: _repository.getCurrentUserEntry(),
+      clearValidationResult: true,
     );
   }
 
@@ -262,5 +286,6 @@ class EventViewModel extends Notifier<EventState> {
   EventParticipantRole getUserRole() => _repository.getUserRole();
 }
 
-final eventViewModelProvider =
-    NotifierProvider<EventViewModel, EventState>(EventViewModel.new);
+final eventViewModelProvider = NotifierProvider<EventViewModel, EventState>(
+  EventViewModel.new,
+);

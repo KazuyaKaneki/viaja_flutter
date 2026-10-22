@@ -1,13 +1,24 @@
+import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/profile/data/repositories/profile_repository.dart';
+import 'package:viaja_app/features/journey/data/repositories/journey_repository.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/progress_badges.dart';
+import 'package:viaja_app/features/streak/data/repositories/streak_repository.dart';
+import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 
-final profileRepositoryProvider =
-    Provider<ProfileRepository>((ref) => ProfileRepository());
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => ProfileRepository(),
+);
 
 class ProfileState {
   final UserProfile userProfile;
   final List<ProfileBadge> badges;
+  final List<BadgeCatalogExtra> badgeCatalogExtras;
   final List<ProfilePhoto> photos;
   final List<FollowerUser> followers;
   final List<FollowerUser> following;
@@ -27,6 +38,7 @@ class ProfileState {
   const ProfileState({
     required this.userProfile,
     this.badges = const [],
+    this.badgeCatalogExtras = const [],
     this.photos = const [],
     this.followers = const [],
     this.following = const [],
@@ -59,9 +71,43 @@ class ProfileState {
     return result.take(4).toList();
   }
 
+  List<ProfileBadge> badgesInCategory(BadgeCategory category) {
+    if (category == BadgeCategory.all) return badges;
+    return badges.where((b) => b.category == category).toList();
+  }
+
+  BadgeCategoryStats listedBadgeStats(BadgeCategory category) {
+    final listed = badgesInCategory(category);
+    return BadgeCategoryStats(
+      total: listed.length,
+      unlocked: listed.where((b) => b.isUnlocked).length,
+    );
+  }
+
+  BadgeCategoryStats badgeCollectionStats(BadgeCategory category) {
+    final listed = listedBadgeStats(category);
+    var total = listed.total;
+    var unlocked = listed.unlocked;
+    for (final extra in badgeCatalogExtras) {
+      if (category == BadgeCategory.all || extra.category == category) {
+        total += extra.total;
+        unlocked += extra.unlocked;
+      }
+    }
+    return BadgeCategoryStats(total: total, unlocked: unlocked);
+  }
+
+  ProfileBadge? badgeById(String id) {
+    for (final badge in badges) {
+      if (badge.id == id) return badge;
+    }
+    return null;
+  }
+
   ProfileState copyWith({
     UserProfile? userProfile,
     List<ProfileBadge>? badges,
+    List<BadgeCatalogExtra>? badgeCatalogExtras,
     List<ProfilePhoto>? photos,
     List<FollowerUser>? followers,
     List<FollowerUser>? following,
@@ -81,6 +127,7 @@ class ProfileState {
     return ProfileState(
       userProfile: userProfile ?? this.userProfile,
       badges: badges ?? this.badges,
+      badgeCatalogExtras: badgeCatalogExtras ?? this.badgeCatalogExtras,
       photos: photos ?? this.photos,
       followers: followers ?? this.followers,
       following: following ?? this.following,
@@ -90,8 +137,7 @@ class ProfileState {
       selectedBadgeStatusFilter:
           selectedBadgeStatusFilter ?? this.selectedBadgeStatusFilter,
       galleryLayoutMode: galleryLayoutMode ?? this.galleryLayoutMode,
-      selectedPhotoFilter:
-          selectedPhotoFilter ?? this.selectedPhotoFilter,
+      selectedPhotoFilter: selectedPhotoFilter ?? this.selectedPhotoFilter,
       selectedSort: selectedSort ?? this.selectedSort,
       activeFollowTab: activeFollowTab ?? this.activeFollowTab,
       searchQuery: searchQuery ?? this.searchQuery,
@@ -109,9 +155,17 @@ class ProfileViewModel extends Notifier<ProfileState> {
   @override
   ProfileState build() {
     _repository = ref.watch(profileRepositoryProvider);
+    _applySession(ref.read(sessionProvider).value);
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final session = next.value;
+      if (session == null) return;
+      _applySession(session);
+      state = state.copyWith(userProfile: _repository.getUserProfile());
+    });
     return ProfileState(
       userProfile: _repository.getUserProfile(),
-      badges: _repository.getBadges(),
+      badges: _allBadges(),
+      badgeCatalogExtras: _repository.getBadgeCatalogExtras(),
       photos: _repository.getPhotos(),
       followers: _repository.getFollowers(),
       following: _repository.getFollowing(),
@@ -119,10 +173,49 @@ class ProfileViewModel extends Notifier<ProfileState> {
     );
   }
 
+  List<ProfileBadge> _allBadges() {
+    final streak = ref
+        .read(streakRepositoryProvider)
+        .getStreak(today: ref.read(streakClockProvider)());
+    final journey = ref.read(journeyRepositoryProvider).getJourney();
+    final base = _repository.getBadges();
+    final baseIds = base.map((b) => b.id).toSet();
+    final missions = ref
+        .read(missionHistoryRepositoryProvider)
+        .getCompletedMissions();
+    return List.unmodifiable([
+      ...base,
+      ...ProgressBadges.mission(missions).where((b) => !baseIds.contains(b.id)),
+      ...ProgressBadges.streak(streak),
+      ...ProgressBadges.distance(
+        milestones: journey.milestones,
+        totalKm: _repository.getUserProfile().distanceKm,
+      ),
+    ]);
+  }
+
+  void _applySession(UserSession? session) {
+    if (session == null) return;
+    _repository.applySessionIdentity(
+      name: session.userName,
+      email: session.userEmail,
+    );
+  }
+
+  void applyRemoteProfile(RemoteProfile remote) {
+    _repository.applyRemoteProfile(remote);
+    state = state.copyWith(userProfile: _repository.getUserProfile());
+  }
+
+  Future<void> logout() async {
+    await ref.read(sessionProvider.notifier).signOut();
+    ref.read(homeViewModelProvider.notifier).setNavIndex(0);
+  }
+
   void refreshData() {
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
-      badges: _repository.getBadges(),
+      badges: _allBadges(),
       photos: _repository.getPhotos(),
       followers: _repository.getFollowers(),
       following: _repository.getFollowing(),
@@ -131,7 +224,11 @@ class ProfileViewModel extends Notifier<ProfileState> {
   }
 
   Future<bool> updateProfile(UserProfile updated) async {
-    state = state.copyWith(isLoading: true, isSuccess: false, errorMessage: null);
+    state = state.copyWith(
+      isLoading: true,
+      isSuccess: false,
+      errorMessage: null,
+    );
     try {
       final success = await _repository.updateUserProfile(updated);
       if (success) {
@@ -149,10 +246,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
         return false;
       }
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
@@ -163,21 +257,22 @@ class ProfileViewModel extends Notifier<ProfileState> {
     required String confirmPassword,
   }) async {
     if (newPassword != confirmPassword) {
-      state = state.copyWith(
-        errorMessage: 'Konfirmasi kata sandi tidak cocok',
-      );
+      state = state.copyWith(errorMessage: 'Konfirmasi kata sandi tidak cocok');
       return false;
     }
 
-    state = state.copyWith(isLoading: true, isSuccess: false, errorMessage: null);
+    state = state.copyWith(
+      isLoading: true,
+      isSuccess: false,
+      errorMessage: null,
+    );
     try {
-      final success =
-          await _repository.changePassword(currentPassword, newPassword);
+      final success = await _repository.changePassword(
+        currentPassword,
+        newPassword,
+      );
       if (success) {
-        state = state.copyWith(
-          isLoading: false,
-          isSuccess: true,
-        );
+        state = state.copyWith(isLoading: false, isSuccess: true);
         return true;
       } else {
         state = state.copyWith(
@@ -187,10 +282,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
         return false;
       }
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
       return false;
     }
   }
@@ -218,17 +310,12 @@ class ProfileViewModel extends Notifier<ProfileState> {
     } else if (sort == 'Terlama') {
       sortedPhotos.sort((a, b) => a.date.compareTo(b.date));
     }
-    state = state.copyWith(
-      selectedSort: sort,
-      photos: sortedPhotos,
-    );
+    state = state.copyWith(selectedSort: sort, photos: sortedPhotos);
   }
 
   void togglePhotoLike(String photoId) {
     _repository.togglePhotoLike(photoId);
-    state = state.copyWith(
-      photos: _repository.getPhotos(),
-    );
+    state = state.copyWith(photos: _repository.getPhotos());
   }
 
   void setFollowTab(FollowTab tab) {
@@ -265,13 +352,9 @@ class ProfileViewModel extends Notifier<ProfileState> {
   }
 
   void updateSelectedBadgeIds(List<String> newIds) {
-    state = state.copyWith(
-      selectedBadgeIds: newIds.take(4).toList(),
-    );
+    state = state.copyWith(selectedBadgeIds: newIds.take(4).toList());
   }
 }
 
 final profileViewModelProvider =
-    NotifierProvider<ProfileViewModel, ProfileState>(
-  ProfileViewModel.new,
-);
+    NotifierProvider<ProfileViewModel, ProfileState>(ProfileViewModel.new);

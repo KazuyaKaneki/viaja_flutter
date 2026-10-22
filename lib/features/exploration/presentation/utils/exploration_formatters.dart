@@ -25,31 +25,44 @@ class ExplorationGrayscaleFilter {
   const ExplorationGrayscaleFilter._();
 
   static const List<double> matrix = <double>[
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0.2126, 0.7152, 0.0722, 0, 0,
-    0,      0,      0,      1, 0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
   ];
 
   static const ColorFilter filter = ColorFilter.matrix(matrix);
 
   static Widget apply({required bool enabled, required Widget child}) {
     if (!enabled) return child;
-    return ColorFiltered(
-      colorFilter: filter,
-      child: child,
-    );
+    return ColorFiltered(colorFilter: filter, child: child);
   }
 }
 
 extension ExplorationDestinationPresentation on ExplorationDestination {
   String get reviewCountFormatted {
     if (reviewCount >= 1000) {
-      final formatted =
-          (reviewCount / 1000).toStringAsFixed(1).replaceAll('.', ',');
+      final formatted = (reviewCount / 1000)
+          .toStringAsFixed(1)
+          .replaceAll('.', ',');
       return '${formatted}k';
     }
     return reviewCount.toString();
   }
 }
-

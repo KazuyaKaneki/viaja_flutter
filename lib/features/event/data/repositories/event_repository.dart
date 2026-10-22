@@ -21,6 +21,8 @@ abstract class EventRepository {
   void setLeaderboardForTesting(List<EventLeaderboardEntry> entries);
   DateTime get demoNow;
   void setDemoNow(DateTime date);
+  int get destinationCount;
+  void setDestinationCount(int count);
 }
 
 class MockEventRepository implements EventRepository {
@@ -29,6 +31,7 @@ class MockEventRepository implements EventRepository {
   late List<EventLeaderboardEntry> _leaderboard;
   bool _hasAttemptedScan = false;
   EventDemoScenario _currentScenario = EventDemoScenario.awal;
+  int _destinationCount = 3;
 
   static const Map<String, String> _primarySecretCodes = {
     'kawah_ijen': 'IJEN01',
@@ -57,6 +60,10 @@ class MockEventRepository implements EventRepository {
     return [
       const EventLocation(
         id: 'kawah_ijen',
+        latitude: -8.058300,
+        longitude: 114.242200,
+        radiusMeters: 300,
+        spotLabel: 'Bibir barat kaldera · plang 2.386 mdpl',
         name: 'Kawah Ijen',
         region: 'Banyuwangi, Jawa Timur',
         hint: 'Api biru menuntunmu sebelum fajar menyentuh kaldera.',
@@ -87,6 +94,10 @@ class MockEventRepository implements EventRepository {
       ),
       const EventLocation(
         id: 'ranu_kumbolo',
+        latitude: -8.047200,
+        longitude: 112.912800,
+        radiusMeters: 300,
+        spotLabel: 'Dermaga kayu tepi danau',
         name: 'Ranu Kumbolo',
         region: 'TN Bromo Tengger Semeru, Jawa Timur',
         hint: 'Kabut fajar menyelimuti danau di balik bayang Cemoro Kandang.',
@@ -119,6 +130,10 @@ class MockEventRepository implements EventRepository {
       ),
       const EventLocation(
         id: 'candi_borobudur',
+        latitude: -7.608500,
+        longitude: 110.203100,
+        radiusMeters: 150,
+        spotLabel: 'Lorong relief Karmawibhangga',
         name: 'Candi Borobudur',
         region: 'Magelang, Jawa Tengah',
         hint: 'Cahaya pertama menembus stupa di puncak bukit suci.',
@@ -246,7 +261,11 @@ class MockEventRepository implements EventRepository {
     ];
   }
 
-  EventBabak _createBaseEvent(EventStatus status, {String? winnerName, bool bonusClaimed = false}) {
+  EventBabak _createBaseEvent(
+    EventStatus status, {
+    String? winnerName,
+    bool bonusClaimed = false,
+  }) {
     return EventBabak(
       roundTitle: 'JEJAK NUSANTARA · BABAK 01',
       title: 'Berburu Cahaya Timur',
@@ -256,6 +275,10 @@ class MockEventRepository implements EventRepository {
       status: status,
       officialWinnerName: winnerName,
       bonusClaimed: bonusClaimed,
+      coverAsset: 'assets/images/search/ranu_kumbolo_hd.jpg',
+      rewardXp: 1200,
+      tagline: 'Eksplorasi sunrise point eksotis',
+      badgeRewardLabel: 'Lencana Cahaya Timur · Epic',
       grandPrize: const EventPrizeInfo(
         title: 'Jersey Real Madrid',
         subtitle: 'Original Official Match Edition',
@@ -440,6 +463,39 @@ class MockEventRepository implements EventRepository {
         );
         break;
     }
+    _applyDestinationCount();
+  }
+
+  @override
+  int get destinationCount => _destinationCount;
+
+  @override
+  void setDestinationCount(int count) {
+    _destinationCount = count.clamp(1, 3);
+    applyScenario(_currentScenario);
+  }
+
+  void _applyDestinationCount() {
+    final count = _destinationCount.clamp(1, _locations.length);
+    _locations = [
+      for (final loc in _locations.take(count))
+        loc.copyWith(totalLocations: count),
+    ];
+    _leaderboard = _sortAndRankEntries([
+      for (final entry in _leaderboard)
+        entry.copyWith(
+          totalLocations: count,
+          keysCount: entry.keysCount > count ? count : entry.keysCount,
+          locationsCompleted: entry.locationsCompleted > count
+              ? count
+              : entry.locationsCompleted,
+          claimedKeyTimes: entry.claimedKeyTimes.length > count
+              ? (List<DateTime>.of(
+                  entry.claimedKeyTimes,
+                )..sort()).take(count).toList()
+              : entry.claimedKeyTimes,
+        ),
+    ]);
   }
 
   @override
@@ -626,7 +682,10 @@ class MockEventRepository implements EventRepository {
       );
     }
 
-    _locations[locIndex] = loc.copyWith(status: EventKeyStatus.claimed);
+    _locations[locIndex] = loc.copyWith(
+      status: EventKeyStatus.claimed,
+      claimedAt: DateTime.now(),
+    );
     _updateLeaderboardOnClaim(locationId);
 
     return EventValidationResult(
@@ -679,7 +738,7 @@ class MockEventRepository implements EventRepository {
     if (a.keysCount != b.keysCount) {
       return b.keysCount.compareTo(a.keysCount);
     }
-    if (a.keysCount == 3) {
+    if (a.hasCompletedAll && b.hasCompletedAll) {
       final aDuration = a.completionDuration ?? Duration.zero;
       final bDuration = b.completionDuration ?? Duration.zero;
       if (aDuration != bDuration) {

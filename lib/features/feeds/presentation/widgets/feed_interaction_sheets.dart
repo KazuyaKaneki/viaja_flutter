@@ -1,12 +1,14 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachment_card.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -155,8 +157,10 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     final screenHeight = MediaQuery.sizeOf(context).height;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final topPadding = MediaQuery.paddingOf(context).top;
-    final maxHeight = (screenHeight - bottomInset - topPadding - 32)
-        .clamp(450.0, screenHeight * 0.76);
+    final maxHeight = (screenHeight - bottomInset - topPadding - 32).clamp(
+      450.0,
+      screenHeight * 0.76,
+    );
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -229,29 +233,28 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                 ? Padding(
                     padding: const EdgeInsets.all(32),
                     child: Center(
-                    child: Text(
-                      'Jadilah yang pertama berkomentar',
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.slateTextMuted,
+                      child: Text(
+                        'Jadilah yang pertama berkomentar',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: AppColors.slateTextMuted,
+                        ),
                       ),
                     ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    shrinkWrap: true,
+                    itemCount: comments.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemBuilder: (context, index) => _CommentRow(
+                      comment: comments[index],
+                      post: post,
+                      onDelete: () => _confirmDeleteComment(comments[index]),
+                      onReply: () => _onReplyToComment(comments[index]),
+                    ),
                   ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                  shrinkWrap: true,
-                  itemCount: comments.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 12),
-                  itemBuilder: (context, index) =>
-                      _CommentRow(
-                        comment: comments[index],
-                        post: post,
-                        onDelete: () => _confirmDeleteComment(comments[index]),
-                        onReply: () => _onReplyToComment(comments[index]),
-                      ),
-                ),
           ),
           Container(
             color: AppColors.cardWhite,
@@ -346,7 +349,8 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                           shape: const CircleBorder(),
                           child: InkWell(
                             customBorder: const CircleBorder(),
-                            onTap: () => _submitComment(_commentController.text),
+                            onTap: () =>
+                                _submitComment(_commentController.text),
                             child: const SizedBox(
                               width: 44,
                               height: 44,
@@ -372,9 +376,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
 
   void _submitComment(String text) {
     if (text.trim().isEmpty) return;
-    ref
-        .read(feedsViewModelProvider.notifier)
-        .addComment(widget.post.id, text);
+    ref.read(feedsViewModelProvider.notifier).addComment(widget.post.id, text);
     _commentController.clear();
     setState(() {
       _replyingToComment = null;
@@ -387,9 +389,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Hapus Komentar?',
           style: GoogleFonts.poppins(
@@ -455,11 +455,7 @@ class _CommentPostPreview extends StatelessWidget {
       ),
       child: Row(
         children: [
-          FeedAvatar(
-            imagePath: post.avatarPath,
-            size: 38,
-            showStoryRing: true,
-          ),
+          FeedAvatar(imagePath: post.avatarPath, size: 38, showStoryRing: true),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -506,15 +502,18 @@ class _CommentPostPreview extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              post.imagePath,
-              width: 44,
-              height: 44,
-              fit: BoxFit.cover,
+          if (post.imagePath.isEmpty && post.badge != null)
+            FeedBadgeEmblem(badge: post.badge!, size: 44)
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                post.imagePath,
+                width: 44,
+                height: 44,
+                fit: BoxFit.cover,
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -582,8 +581,8 @@ class _CommentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isOwner = (comment.authorId.isNotEmpty &&
-            comment.authorId == post.authorId) ||
+    final isOwner =
+        (comment.authorId.isNotEmpty && comment.authorId == post.authorId) ||
         comment.author == post.author;
     final spans = <TextSpan>[];
     final mentionPattern = RegExp(r'@[A-Za-z0-9_]+');
@@ -745,9 +744,8 @@ class _StampPicker extends ConsumerWidget {
     return PopupMenuButton<String>(
       tooltip: 'Kirim suka',
       padding: EdgeInsets.zero,
-      onSelected: (stamp) => ref
-          .read(feedsViewModelProvider.notifier)
-          .addComment(postId, stamp),
+      onSelected: (stamp) =>
+          ref.read(feedsViewModelProvider.notifier).addComment(postId, stamp),
       itemBuilder: (context) => [
         for (final stamp in ['👏', '❤️', '🔥', '🏞️'])
           PopupMenuItem<String>(
@@ -857,264 +855,265 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         top: false,
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _PopupHandle(),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bagikan Perjalanan',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _PopupHandle(),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Bagikan Perjalanan',
+                          style: GoogleFonts.poppins(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDarkText,
+                          ),
+                        ),
+                        Text.rich(
+                          TextSpan(
+                            text: 'Postingan oleh ',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: AppColors.slateTextMuted,
+                            ),
+                            children: [
+                              TextSpan(
+                                text: widget.post.author,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navyDarkText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _PopupCloseButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.pageBackgroundAlt,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search_rounded,
+                      color: AppColors.slateTextMuted,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (value) =>
+                            setState(() => _query = value.trim().toLowerCase()),
                         style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
                           color: AppColors.navyDarkText,
                         ),
-                      ),
-                      Text.rich(
-                        TextSpan(
-                          text: 'Postingan oleh ',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: AppColors.slateTextMuted,
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          isCollapsed: true,
+                          hintText: 'Kirim langsung ke teman...',
+                          hintStyle: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: AppColors.slateTextLight,
                           ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+              const _ShareSectionLabel(label: 'SERING BERINTERAKSI'),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 76,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: contacts.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 14),
+                  itemBuilder: (context, index) {
+                    final contact = contacts[index];
+                    final isSelected = selected.contains(contact.id);
+                    return InkWell(
+                      onTap: () => ref
+                          .read(feedsViewModelProvider.notifier)
+                          .toggleShareTarget(contact.id),
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 54,
+                        child: Column(
                           children: [
-                            TextSpan(
-                              text: widget.post.author,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navyDarkText,
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                FeedAvatar(
+                                  imagePath: contact.avatarPath,
+                                  size: 48,
+                                  showStoryRing: contact.isOnline,
+                                ),
+                                if (contact.isOnline)
+                                  Positioned(
+                                    right: 0,
+                                    bottom: 0,
+                                    child: Container(
+                                      width: 13,
+                                      height: 13,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.successGreen,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: AppColors.cardWhite,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (isSelected)
+                                  Positioned(
+                                    right: -2,
+                                    top: -2,
+                                    child: Container(
+                                      width: 18,
+                                      height: 18,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.brandBlue,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.check_rounded,
+                                        color: AppColors.cardWhite,
+                                        size: 13,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              contact.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.slateTextDark,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-                _PopupCloseButton(onPressed: () => Navigator.of(context).pop()),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: AppColors.pageBackgroundAlt,
-                borderRadius: BorderRadius.circular(22),
               ),
-              child: Row(
+              const SizedBox(height: 20),
+              const _ShareSectionLabel(label: 'OPSI LAINNYA'),
+              const SizedBox(height: 12),
+              Row(
                 children: [
-                  const Icon(
-                    Icons.search_rounded,
-                    color: AppColors.slateTextMuted,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) => setState(
-                        () => _query = value.trim().toLowerCase(),
+                    child: _ShareOption(
+                      icon: Icons.camera_alt_rounded,
+                      label: 'IG Story',
+                      iconColor: AppColors.cardWhite,
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColors.rewardAmber,
+                          AppColors.socialPink,
+                          AppColors.missionPurple,
+                        ],
                       ),
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.navyDarkText,
-                      ),
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        isCollapsed: true,
-                        hintText: 'Kirim langsung ke teman...',
-                        hintStyle: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: AppColors.slateTextLight,
-                        ),
-                      ),
+                      onTap: () => _shareToChannel(context, 'IG Story'),
+                    ),
+                  ),
+                  Expanded(
+                    child: _ShareOption(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      label: 'WhatsApp',
+                      backgroundColor: AppColors.successGreen,
+                      iconColor: AppColors.cardWhite,
+                      onTap: () => _shareToChannel(context, 'WhatsApp'),
+                    ),
+                  ),
+                  Expanded(
+                    child: _ShareOption(
+                      icon: Icons.link_rounded,
+                      label: 'Salin Tautan',
+                      backgroundColor: AppColors.pageBackgroundAlt,
+                      iconColor: AppColors.slateTextDark,
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: _postLink));
+                        ref
+                            .read(feedsViewModelProvider.notifier)
+                            .incrementShareCount(widget.post.id);
+                        Navigator.of(context).pop();
+                        FeedDialogs.showSuccess(
+                          context: context,
+                          title: 'Sukses',
+                          message: 'Tautan perjalanan berhasil disalin.',
+                          buttonText: 'Continue',
+                        );
+                      },
+                    ),
+                  ),
+                  Expanded(
+                    child: _ShareOption(
+                      icon: Icons.download_rounded,
+                      label: 'Unduh Foto',
+                      backgroundColor: AppColors.pageBackgroundAlt,
+                      iconColor: AppColors.slateTextDark,
+                      onTap: () => _copyPhotoLink(context),
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 22),
-            const _ShareSectionLabel(label: 'SERING BERINTERAKSI'),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 76,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: contacts.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: 14),
-                itemBuilder: (context, index) {
-                  final contact = contacts[index];
-                  final isSelected = selected.contains(contact.id);
-                  return InkWell(
-                    onTap: () => ref
-                        .read(feedsViewModelProvider.notifier)
-                        .toggleShareTarget(contact.id),
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(
-                      width: 54,
-                      child: Column(
-                        children: [
-                          Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              FeedAvatar(
-                                imagePath: contact.avatarPath,
-                                size: 48,
-                                showStoryRing: contact.isOnline,
-                              ),
-                              if (contact.isOnline)
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: Container(
-                                    width: 13,
-                                    height: 13,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.successGreen,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: AppColors.cardWhite,
-                                        width: 2,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              if (isSelected)
-                                Positioned(
-                                  right: -2,
-                                  top: -2,
-                                  child: Container(
-                                    width: 18,
-                                    height: 18,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.brandBlue,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.check_rounded,
-                                      color: AppColors.cardWhite,
-                                      size: 13,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            contact.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.slateTextDark,
-                            ),
-                          ),
-                        ],
-                      ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: selected.isEmpty ? null : _sendToSelected,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.brandBlue,
+                    disabledBackgroundColor: AppColors.brandBlue,
+                    foregroundColor: AppColors.cardWhite,
+                    disabledForegroundColor: AppColors.cardWhite,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 20),
-            const _ShareSectionLabel(label: 'OPSI LAINNYA'),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _ShareOption(
-                    icon: Icons.camera_alt_rounded,
-                    label: 'IG Story',
-                    iconColor: AppColors.cardWhite,
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.rewardAmber,
-                        AppColors.socialPink,
-                        AppColors.missionPurple,
-                      ],
+                  ),
+                  child: Text(
+                    'Kirim Secara Terpisah',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.cardWhite,
                     ),
-                    onTap: () => _showUnavailableMessage(context, 'IG Story'),
-                  ),
-                ),
-                Expanded(
-                  child: _ShareOption(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    label: 'WhatsApp',
-                    backgroundColor: AppColors.successGreen,
-                    iconColor: AppColors.cardWhite,
-                    onTap: () => _showUnavailableMessage(context, 'WhatsApp'),
-                  ),
-                ),
-                Expanded(
-                  child: _ShareOption(
-                    icon: Icons.link_rounded,
-                    label: 'Salin Tautan',
-                    backgroundColor: AppColors.pageBackgroundAlt,
-                    iconColor: AppColors.slateTextDark,
-                    onTap: () {
-                      ref
-                          .read(feedsViewModelProvider.notifier)
-                          .incrementShareCount(widget.post.id);
-                      Navigator.of(context).pop();
-                      FeedDialogs.showSuccess(
-                        context: context,
-                        title: 'Sukses',
-                        message: 'Tautan perjalanan berhasil disalin.',
-                        buttonText: 'Continue',
-                      );
-                    },
-                  ),
-                ),
-                Expanded(
-                  child: _ShareOption(
-                    icon: Icons.download_rounded,
-                    label: 'Unduh Foto',
-                    backgroundColor: AppColors.pageBackgroundAlt,
-                    iconColor: AppColors.slateTextDark,
-                    onTap: () =>
-                        _showUnavailableMessage(context, 'Unduh Foto'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                onPressed: selected.isEmpty ? null : _sendToSelected,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.brandBlue,
-                  disabledBackgroundColor: AppColors.brandBlue,
-                  foregroundColor: AppColors.cardWhite,
-                  disabledForegroundColor: AppColors.cardWhite,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-                child: Text(
-                  'Kirim Secara Terpisah',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.cardWhite,
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -1132,7 +1131,12 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     );
   }
 
-  void _showUnavailableMessage(BuildContext context, String channel) {
+  String get _postLink => 'https://viaja.app/feeds/${widget.post.id}';
+
+  void _shareToChannel(BuildContext context, String channel) {
+    final text =
+        '${widget.post.title} oleh ${widget.post.author} di ${widget.post.location}. Lihat perjalanannya di Viaja! $_postLink';
+    Clipboard.setData(ClipboardData(text: text));
     ref
         .read(feedsViewModelProvider.notifier)
         .incrementShareCount(widget.post.id);
@@ -1140,7 +1144,26 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     FeedDialogs.showSuccess(
       context: context,
       title: 'Sukses',
-      message: 'Bagikan melalui $channel',
+      message:
+          'Teks bagikan disalin ke clipboard. Tempel di $channel untuk membagikan perjalanan ini.',
+      buttonText: 'Continue',
+    );
+  }
+
+  void _copyPhotoLink(BuildContext context) {
+    final photoPath = widget.post.images.isNotEmpty
+        ? widget.post.images.first
+        : widget.post.imagePath;
+    Clipboard.setData(
+      ClipboardData(
+        text: '$_postLink/foto?src=${Uri.encodeComponent(photoPath)}',
+      ),
+    );
+    Navigator.of(context).pop();
+    FeedDialogs.showSuccess(
+      context: context,
+      title: 'Sukses',
+      message: 'Tautan foto disalin ke clipboard. Buka tautan di peramban untuk mengunduh foto.',
       buttonText: 'Continue',
     );
   }

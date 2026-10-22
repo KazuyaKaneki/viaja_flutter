@@ -15,8 +15,7 @@ class HomeFriendsWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final feedsState = ref.watch(feedsViewModelProvider);
     final allStories = feedsState.stories;
-    final friendStories =
-        allStories.where((s) => s.userId != 'kamu').toList();
+    final friendStories = allStories.where((s) => s.userId != 'kamu').toList();
     final featuredPost = feedsState.posts.isNotEmpty
         ? feedsState.posts.firstWhere(
             (p) => p.id == 'danau-toba-rakhuy',
@@ -48,8 +47,10 @@ class HomeFriendsWidget extends ConsumerWidget {
                   },
                   borderRadius: BorderRadius.circular(6),
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
                     child: Text(
                       'Buka Feeds →',
                       style: GoogleFonts.poppins(
@@ -74,8 +75,9 @@ class HomeFriendsWidget extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final story = friendStories[index];
                 final storyIndex = allStories.indexOf(story);
-                final isViewed =
-                    feedsState.viewedStoryUserIds.contains(story.userId);
+                final isViewed = feedsState.viewedStoryUserIds.contains(
+                  story.userId,
+                );
 
                 return InkWell(
                   onTap: () {
@@ -148,8 +150,9 @@ class HomeFriendsWidget extends ConsumerWidget {
                           children: [
                             CircleAvatar(
                               radius: 18,
-                              backgroundImage:
-                                  AssetImage(featuredPost.avatarPath),
+                              backgroundImage: AssetImage(
+                                featuredPost.avatarPath,
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -169,11 +172,12 @@ class HomeFriendsWidget extends ConsumerWidget {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        const TextSpan(
-                                          text: 'menyelesaikan ',
-                                        ),
+                                        const TextSpan(text: 'menyelesaikan '),
                                         TextSpan(
-                                          text: featuredPost.completedMission?.name ??
+                                          text:
+                                              featuredPost
+                                                  .completedMission
+                                                  ?.name ??
                                               'Misi Danau Toba',
                                           style: GoogleFonts.poppins(
                                             fontWeight: FontWeight.w600,
@@ -209,8 +213,9 @@ class HomeFriendsWidget extends ConsumerWidget {
                         Row(
                           children: [
                             StampButton(
-                              isStamped: feedsState.likedPostIds
-                                  .contains(featuredPost.id),
+                              isStamped: feedsState.likedPostIds.contains(
+                                featuredPost.id,
+                              ),
                               count: featuredPost.likesCount,
                               onTap: () {
                                 ref
@@ -229,7 +234,8 @@ class HomeFriendsWidget extends ConsumerWidget {
                                 const SizedBox(width: 4),
                                 Text(
                                   AppNumberFormatter.formatCompact(
-                                      featuredPost.commentsCount),
+                                    featuredPost.commentsCount,
+                                  ),
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,

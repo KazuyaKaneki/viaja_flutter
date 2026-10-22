@@ -37,8 +37,13 @@ class EventLeaderboardEntry {
 
   DateTime? get claimedAt => lastClaimedAt;
 
+  bool get hasCompletedAll => totalLocations > 0 && keysCount >= totalLocations;
+
   Duration? get completionDuration {
-    if (claimedKeyTimes.length < 3) return null;
+    if (claimedKeyTimes.length < totalLocations) return null;
+    if (claimedKeyTimes.length < 2) {
+      return claimedKeyTimes.isEmpty ? null : Duration.zero;
+    }
     final sorted = List<DateTime>.from(claimedKeyTimes)..sort();
     return sorted.last.difference(sorted.first);
   }

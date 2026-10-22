@@ -9,6 +9,22 @@ class ExplorationGeoPoint {
     this.label,
   });
 
+  Map<String, dynamic> toJson() {
+    return {
+      'latitude': latitude,
+      'longitude': longitude,
+      if (label != null) 'label': label,
+    };
+  }
+
+  factory ExplorationGeoPoint.fromJson(Map<String, dynamic> json) {
+    return ExplorationGeoPoint(
+      latitude: (json['latitude'] as num).toDouble(),
+      longitude: (json['longitude'] as num).toDouble(),
+      label: json['label'] as String?,
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;

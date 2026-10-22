@@ -69,10 +69,7 @@ class AppSearchHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(
-                        width: 40,
-                        height: 40,
-                      ),
+                      const SizedBox(width: 40, height: 40),
                     ],
                   ),
                 ),

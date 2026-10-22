@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
 
-class WelcomeView extends StatelessWidget {
+class WelcomeView extends ConsumerWidget {
   const WelcomeView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final logoCircleSize = (screenWidth * 0.42).clamp(150.0, 180.0);
 
@@ -17,9 +19,7 @@ class WelcomeView extends StatelessWidget {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppColors.screenGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppColors.screenGradient),
         child: Column(
           children: [
             Expanded(
@@ -94,7 +94,9 @@ class WelcomeView extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primaryBlue.withValues(alpha: 0.25),
+                            color: AppColors.primaryBlue.withValues(
+                              alpha: 0.25,
+                            ),
                             blurRadius: 13,
                             offset: const Offset(0, 10),
                           ),
@@ -102,8 +104,11 @@ class WelcomeView extends StatelessWidget {
                       ),
                       child: ElevatedButton(
                         onPressed: () {
+                          ref.read(authViewModelProvider.notifier).resetForm();
                           Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const LoginView()),
+                            MaterialPageRoute(
+                              builder: (_) => const LoginView(),
+                            ),
                           );
                         },
                         style: ElevatedButton.styleFrom(
@@ -130,8 +135,11 @@ class WelcomeView extends StatelessWidget {
                       height: 56,
                       child: OutlinedButton(
                         onPressed: () {
+                          ref.read(authViewModelProvider.notifier).resetForm();
                           Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const RegisterView()),
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterView(),
+                            ),
                           );
                         },
                         style: OutlinedButton.styleFrom(

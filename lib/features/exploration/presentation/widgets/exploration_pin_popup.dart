@@ -19,7 +19,8 @@ class ExplorationPinPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final distanceText = HaversineDistanceCalculator.formatDistance(
-        destination.distanceMeters ?? 0.0);
+      destination.distanceMeters ?? 0.0,
+    );
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_travel_odometer.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -11,23 +15,64 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart'
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_gallery_preview.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_posts_section.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
 
 class FeedOtherUserProfileView extends ConsumerWidget {
   final String userId;
+  final FollowerUser? follower;
 
   const FeedOtherUserProfileView({
     super.key,
     required this.userId,
+    this.follower,
   });
+
+  static FeedOtherUserProfile profileFromFollower(FollowerUser user) {
+    return FeedOtherUserProfile(
+      id: user.id,
+      name: user.name,
+      handle: user.handle.startsWith('@') ? user.handle : '@${user.handle}',
+      level: 'Lvl ${user.level}',
+      levelTitle: 'Level ${user.level} ${user.title}',
+      rankBadge: user.title,
+      bio: user.bio,
+      avatarPath: user.avatarPath,
+      coverPath: 'assets/images/backgrounduser.png',
+      destinationsCount: user.visitedSpotsCount,
+      followersCount: 0,
+      followingCount: 0,
+      distanceKm: user.visitedSpotsCount * 24.5,
+      photos: const [],
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.read(feedsViewModelProvider.notifier);
-    final profile = viewModel.getTravelerProfile(userId);
-    final isFollowed = ref.watch(
-      feedsViewModelProvider.select((s) => s.followedTravelerIds.contains(userId)),
-    );
+    final sourceFollower = follower;
+    final profile =
+        viewModel.getTravelerProfile(userId) ??
+        (sourceFollower != null ? profileFromFollower(sourceFollower) : null);
+    final bool isFollowed;
+    if (sourceFollower != null) {
+      final profileState = ref.watch(profileViewModelProvider);
+      final current = [
+        ...profileState.followers,
+        ...profileState.following,
+      ].where((u) => u.id == sourceFollower.id);
+      isFollowed = current.isNotEmpty
+          ? current.first.isFollowing
+          : sourceFollower.isFollowing;
+    } else {
+      isFollowed = ref.watch(
+        feedsViewModelProvider.select(
+          (s) => s.followedTravelerIds.contains(userId),
+        ),
+      );
+    }
 
     if (profile == null) {
       return Scaffold(
@@ -53,11 +98,32 @@ class FeedOtherUserProfileView extends ConsumerWidget {
         body: Center(
           child: Text(
             'Pengguna tidak ditemukan',
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextMuted,
-            ),
+            style: GoogleFonts.poppins(color: AppColors.slateTextMuted),
           ),
         ),
+      );
+    }
+
+    final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
+    final followersCount =
+        profile.followersCount + (sourceFollower == null && isFollowed ? 1 : 0);
+    void onFollowToggle() {
+      HapticFeedback.mediumImpact();
+      if (sourceFollower != null) {
+        ref
+            .read(profileViewModelProvider.notifier)
+            .toggleFollow(sourceFollower.id);
+      } else {
+        viewModel.toggleFollow(userId);
+      }
+      final newStatus = !isFollowed;
+      FeedDialogs.showSuccess(
+        context: context,
+        title: 'Sukses',
+        message: newStatus
+            ? 'Kamu sekarang mengikuti ${profile.name}'
+            : 'Berhenti mengikuti ${profile.name}',
+        buttonText: 'Selesai',
       );
     }
 
@@ -147,32 +213,44 @@ class FeedOtherUserProfileView extends ConsumerWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _OtherUserHeader(
-              profile: profile,
-              isFollowed: isFollowed,
-              onFollowToggle: () {
-                HapticFeedback.mediumImpact();
-                viewModel.toggleFollow(userId);
-                final newStatus = !isFollowed;
-                FeedDialogs.showSuccess(
-                  context: context,
-                  title: 'Sukses',
-                  message: newStatus
-                      ? 'Kamu sekarang mengikuti ${profile.name}'
-                      : 'Berhenti mengikuti ${profile.name}',
-                  buttonText: 'Selesai',
-                );
-              },
-            ),
+            if (isExplorer)
+              ProfileExplorerIdCard(
+                name: profile.name,
+                username: profile.handle,
+                levelTitle: profile.levelTitle,
+                bio: profile.bio,
+                avatarPath: profile.avatarPath,
+                coverPath: profile.coverPath,
+                footer: _FollowButton(
+                  isFollowed: isFollowed,
+                  onTap: onFollowToggle,
+                ),
+              )
+            else
+              _OtherUserHeader(
+                profile: profile,
+                isFollowed: isFollowed,
+                onFollowToggle: onFollowToggle,
+              ),
             const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  _OtherUserStatsCard(
-                    profile: profile,
-                    isFollowed: isFollowed,
-                  ),
+                  if (isExplorer)
+                    ProfileTravelOdometer(
+                      distanceKm: profile.distanceKm,
+                      destinationsCount: profile.destinationsCount,
+                      followersCount: followersCount,
+                      photosCount: profile.photos.length,
+                    )
+                  else
+                    ProfileStatsCard.values(
+                      destinationsCount: profile.destinationsCount,
+                      followersCount: followersCount,
+                      distanceKm: profile.distanceKm,
+                      photosCount: profile.photos.length,
+                    ),
                   const SizedBox(height: 16),
                   _OtherUserBadgesShowcase(profile: profile),
                   const SizedBox(height: 16),
@@ -201,14 +279,15 @@ class FeedOtherUserProfileView extends ConsumerWidget {
   }
 
   void _showBlockDialog(
-      BuildContext context, WidgetRef ref, FeedOtherUserProfile profile) {
+    BuildContext context,
+    WidgetRef ref,
+    FeedOtherUserProfile profile,
+  ) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Blokir ${profile.name}?',
           style: GoogleFonts.poppins(
@@ -279,6 +358,14 @@ class _OtherUserHeader extends StatelessWidget {
     required this.onFollowToggle,
   });
 
+  static String _initials(String name) => name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .take(2)
+      .map((part) => part[0].toUpperCase())
+      .join();
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -296,9 +383,8 @@ class _OtherUserHeader extends StatelessWidget {
                   profile.coverPath,
                   fit: BoxFit.cover,
                   filterQuality: FilterQuality.high,
-                  errorBuilder: (ctx, err, stack) => Container(
-                    color: AppColors.brandBlue,
-                  ),
+                  errorBuilder: (ctx, err, stack) =>
+                      Container(color: AppColors.brandBlue),
                 ),
               ),
               Positioned(
@@ -309,10 +395,7 @@ class _OtherUserHeader extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColors.cardWhite,
-                    border: Border.all(
-                      color: AppColors.brandBlue,
-                      width: 4,
-                    ),
+                    border: Border.all(color: AppColors.brandBlue, width: 4),
                     boxShadow: const [
                       BoxShadow(
                         color: AppColors.shadowMedium,
@@ -327,11 +410,15 @@ class _OtherUserHeader extends StatelessWidget {
                       fit: BoxFit.cover,
                       filterQuality: FilterQuality.high,
                       errorBuilder: (ctx, err, stack) => Container(
-                        color: AppColors.brandBluePastel,
-                        child: const Icon(
-                          Icons.person_rounded,
-                          size: 54,
-                          color: AppColors.brandBlue,
+                        color: AppColors.missionPurplePastel,
+                        alignment: Alignment.center,
+                        child: Text(
+                          _initials(profile.name),
+                          style: GoogleFonts.poppins(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.missionPurple,
+                          ),
                         ),
                       ),
                     ),
@@ -387,39 +474,7 @@ class _OtherUserHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: ElevatedButton.icon(
-                  onPressed: onFollowToggle,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        isFollowed ? AppColors.cardWhite : AppColors.brandBlue,
-                    foregroundColor:
-                        isFollowed ? AppColors.slateTextDark : AppColors.cardWhite,
-                    elevation: isFollowed ? 0 : 2,
-                    side: isFollowed
-                        ? const BorderSide(color: AppColors.slateBorder)
-                        : BorderSide.none,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                  ),
-                  icon: Icon(
-                    isFollowed
-                        ? Icons.check_rounded
-                        : Icons.person_add_rounded,
-                    size: 18,
-                  ),
-                  label: Text(
-                    isFollowed ? 'Mengikuti' : 'Ikuti',
-                    style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
+              _FollowButton(isFollowed: isFollowed, onTap: onFollowToggle),
             ],
           ),
         ),
@@ -428,91 +483,43 @@ class _OtherUserHeader extends StatelessWidget {
   }
 }
 
-class _OtherUserStatsCard extends StatelessWidget {
-  final FeedOtherUserProfile profile;
+class _FollowButton extends StatelessWidget {
   final bool isFollowed;
+  final VoidCallback onTap;
 
-  const _OtherUserStatsCard({
-    required this.profile,
-    required this.isFollowed,
-  });
+  const _FollowButton({required this.isFollowed, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final followers = profile.followersCount + (isFollowed ? 1 : 0);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildStatItem(
-            value: '${profile.destinationsCount}',
-            label: 'Destinasi',
-            color: AppColors.brandBlue,
-          ),
-          Container(
-            width: 1,
-            height: 32,
-            color: AppColors.slateDivider,
-          ),
-          _buildStatItem(
-            value: '$followers',
-            label: 'Pengikut',
-            color: AppColors.successGreen,
-          ),
-          Container(
-            width: 1,
-            height: 32,
-            color: AppColors.slateDivider,
-          ),
-          _buildStatItem(
-            value: '${profile.distanceKm.toStringAsFixed(0)} km',
-            label: 'Jarak',
-            color: AppColors.rewardAmber,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatItem({
-    required String value,
-    required String label,
-    required Color color,
-  }) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: color,
+    return SizedBox(
+      width: double.infinity,
+      height: 44,
+      child: ElevatedButton.icon(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isFollowed
+              ? AppColors.cardWhite
+              : AppColors.brandBlue,
+          foregroundColor: isFollowed
+              ? AppColors.slateTextDark
+              : AppColors.cardWhite,
+          elevation: isFollowed ? 0 : 2,
+          side: isFollowed
+              ? const BorderSide(color: AppColors.slateBorder)
+              : BorderSide.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: AppColors.slateTextLight,
-          ),
+        icon: Icon(
+          isFollowed ? Icons.check_rounded : Icons.person_add_rounded,
+          size: 18,
         ),
-      ],
+        label: Text(
+          isFollowed ? 'Mengikuti' : 'Ikuti',
+          style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ),
     );
   }
 }
@@ -577,9 +584,7 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
             children: [
               for (int i = 0; i < displayBadges.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: _buildBadgeItem(badge: displayBadges[i]),
-                ),
+                Expanded(child: _buildBadgeItem(badge: displayBadges[i])),
               ],
             ],
           ),
@@ -594,9 +599,7 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
       decoration: BoxDecoration(
         color: _getBadgeBg(badge),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: _getBadgeBorder(badge),
-        ),
+        border: Border.all(color: _getBadgeBorder(badge)),
       ),
       child: Column(
         children: [

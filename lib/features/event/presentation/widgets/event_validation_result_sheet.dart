@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
+import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_clue_sheet.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 
 class EventValidationResultSheet extends StatelessWidget {
   final EventValidationResult result;
   final EventLeaderboardEntry currentUserEntry;
+  final EventLocation? location;
   final VoidCallback? onOpenLeaderboard;
   final VoidCallback? onContinue;
 
@@ -15,6 +18,7 @@ class EventValidationResultSheet extends StatelessWidget {
     super.key,
     required this.result,
     required this.currentUserEntry,
+    this.location,
     this.onOpenLeaderboard,
     this.onContinue,
   });
@@ -23,6 +27,7 @@ class EventValidationResultSheet extends StatelessWidget {
     BuildContext context, {
     required EventValidationResult result,
     required EventLeaderboardEntry currentUserEntry,
+    EventLocation? location,
     VoidCallback? onOpenLeaderboard,
     VoidCallback? onContinue,
   }) {
@@ -33,6 +38,7 @@ class EventValidationResultSheet extends StatelessWidget {
       builder: (ctx) => EventValidationResultSheet(
         result: result,
         currentUserEntry: currentUserEntry,
+        location: location,
         onOpenLeaderboard: onOpenLeaderboard,
         onContinue: onContinue,
       ),
@@ -58,10 +64,7 @@ class EventValidationResultSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.eventSurfaceDark,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(
-          color: AppColors.eventCardBorder,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.eventCardBorder, width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -222,8 +225,10 @@ class EventValidationResultSheet extends StatelessWidget {
             ),
             if (isAllCollected)
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.infoCyanDark.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(8),
@@ -430,28 +435,70 @@ class EventValidationResultSheet extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          height: 46,
-          child: ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.eventCardDark,
-              foregroundColor: AppColors.cardWhite,
-              side: const BorderSide(color: AppColors.eventCardBorder),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.eventCardDark,
+                    foregroundColor: AppColors.cardWhite,
+                    side: const BorderSide(color: AppColors.eventCardBorder),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Text(
+                    'Coba Lagi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
-              elevation: 0,
             ),
-            child: Text(
-              'Coba Lagi',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+            const SizedBox(width: 10),
+            Expanded(
+              child: SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: location != null
+                      ? () => EventClueSheet.show(context, location!)
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.infoCyanDark.withValues(
+                      alpha: 0.35,
+                    ),
+                    foregroundColor: AppColors.cyanVibrant,
+                    disabledForegroundColor: AppColors.slateTextMuted,
+                    disabledBackgroundColor: AppColors.eventCardDark,
+                    side: BorderSide(
+                      color: AppColors.cyanVibrant.withValues(alpha: 0.5),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  child: Text(
+                    'Lihat 3 Petunjuk Pos',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ],
     );
@@ -498,28 +545,70 @@ class EventValidationResultSheet extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          height: 46,
-          child: ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.eventCardDark,
-              foregroundColor: AppColors.cardWhite,
-              side: const BorderSide(color: AppColors.eventCardBorder),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.eventCardDark,
+                    foregroundColor: AppColors.cardWhite,
+                    side: const BorderSide(color: AppColors.eventCardBorder),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Text(
+                    'Coba Lagi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ),
-              elevation: 0,
             ),
-            child: Text(
-              'Coba Lagi',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+            const SizedBox(width: 10),
+            Expanded(
+              child: SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: location != null
+                      ? () => EventClueSheet.show(context, location!)
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.infoCyanDark.withValues(
+                      alpha: 0.35,
+                    ),
+                    foregroundColor: AppColors.cyanVibrant,
+                    disabledForegroundColor: AppColors.slateTextMuted,
+                    disabledBackgroundColor: AppColors.eventCardDark,
+                    side: BorderSide(
+                      color: AppColors.cyanVibrant.withValues(alpha: 0.5),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  child: Text(
+                    'Lihat 3 Petunjuk Pos',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ],
     );

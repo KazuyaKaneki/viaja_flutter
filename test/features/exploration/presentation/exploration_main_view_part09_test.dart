@@ -1,0 +1,735 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
+
+void main() {
+  testWidgets(
+    'T142: Render header aktif (tombol pause, judul misi Borobudur, avatar), bar progres 5 segmen, pil live, timer, dan XP',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('active-mission-pause-button')),
+        findsOneWidget,
+      );
+      expect(find.text('Misi Borobudur'), findsOneWidget);
+      expect(find.text('Mode Tantangan'), findsOneWidget);
+      expect(find.text('AP'), findsOneWidget);
+
+      expect(find.text('● LIVE'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('active-mission-timer-trigger')),
+        findsOneWidget,
+      );
+      expect(find.text('02:00:00'), findsOneWidget);
+      expect(find.text('5 waypoint'), findsOneWidget);
+      expect(find.text('0/5 Waypoint'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'T143: Render canvas peta skematik Borobudur, marker 5 waypoint, label orientasi kardinal, kontrol peta, dan skala 50 m',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExplorationBorobudurSchematicMap), findsOneWidget);
+      expect(find.text('WP #1'), findsOneWidget);
+      expect(find.text('WP #2'), findsOneWidget);
+      expect(find.text('WP #3'), findsOneWidget);
+      expect(find.text('WP #4'), findsOneWidget);
+      expect(find.text('WP #5'), findsOneWidget);
+
+      expect(
+        find.byKey(const ValueKey('active-mission-waypoint-list-button')),
+        findsOneWidget,
+      );
+      expect(find.text('● GPS ±3 m'), findsOneWidget);
+      expect(find.text('50 m'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'T144: Tap marker aktif atau kapsul jarak memicu geofence aktif (stage = nearWaypoint), render kartu target identifikasi dan stempel paspor',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('active-waypoint-distance-pill')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('active-waypoint-distance-pill')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('● 8 Meter'), findsOneWidget);
+      expect(find.text('Dalam jangkauan scan (radius 10 m)'), findsOneWidget);
+      expect(
+        find.text('Pastikan plakat terbaca jelas di dalam bingkai.'),
+        findsOneWidget,
+      );
+      expect(find.text('TARGET IDENTIFIKASI'), findsOneWidget);
+      expect(find.text('Plakat Selamat Datang No. 1'), findsOneWidget);
+      expect(
+        find.text('Cari plakat batu di sisi kiri gerbang'),
+        findsOneWidget,
+      );
+      expect(find.text('STEMPEL PASPOR'), findsOneWidget);
+      expect(find.text('1/5 stempel'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('scan-qr-plakat-button')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'T145: Tap tombol Scan QR Plakat menyelesaikan waypoint saat ini, menambah XP (+150 XP ke userProgress), dan memajukan navigasi ke WP #2',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('active-waypoint-distance-pill')),
+      );
+      await tester.pumpAndSettle();
+
+      final prevXp = container.read(userProgressProvider).currentXp;
+      await tester.tap(find.byKey(const ValueKey('scan-qr-plakat-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExplorationWaypointVerificationView), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('verification-see-result-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExplorationWaypointVerificationView), findsNothing);
+      expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
+      expect(
+        container.read(userProgressProvider).currentXp,
+        equals(prevXp + 150),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('next-waypoint-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Belok kiri di Selasar Barat'), findsOneWidget);
+      expect(find.text('150 m'), findsWidgets);
+      expect(find.text('±2 mnt'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'T146: Tap tombol daftar waypoint membuka sheet ExplorationWaypointListSheet menampilkan ringkasan 5 waypoint dengan status selesai, aktif, terkunci',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('active-mission-waypoint-list-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Daftar Waypoint'), findsOneWidget);
+      expect(find.text('5 Checkpoint Candi Borobudur'), findsOneWidget);
+      expect(find.text('0 Selesai'), findsOneWidget);
+      expect(find.text('1 Aktif'), findsOneWidget);
+      expect(find.text('4 Terkunci'), findsOneWidget);
+
+      expect(find.text('WP #1 · Gerbang Utama'), findsOneWidget);
+      expect(find.text('WP #2 · Relief Barat'), findsOneWidget);
+      expect(find.text('WP #3 · Relief Karmawibhangga'), findsOneWidget);
+      expect(find.text('WP #4 · Stupa Utama'), findsOneWidget);
+      expect(find.text('WP #5 · Taman Aksobya'), findsOneWidget);
+
+      expect(
+        find.byKey(const ValueKey('navigate-to-active-waypoint-button')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('navigate-to-active-waypoint-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ExplorationWaypointListSheet), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'T147: Tap tombol jeda di header membuka dialog jeda misi (Jeda Misi?), serta tombol batalkan misi membuka dialog batal misi dengan peringatan reset progres',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('active-mission-pause-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jeda Misi?'), findsOneWidget);
+      expect(
+        find.text('Waktu dan progres waypoint kamu akan tersimpan sementara.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('resume-mission-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('save-exit-mission-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('cancel-mission-button')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('cancel-mission-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Batalkan Misi?'), findsOneWidget);
+      expect(
+        find.text(
+          'Progres 0/5 waypoint akan direset. XP waypoint yang sudah kamu raih (0 XP) tetap aman.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Bonus penyelesaian dan Mode Tantangan tidak bisa didapat jika misi dibatalkan.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('confirm-cancel-mission-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('back-to-mission-button')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('back-to-mission-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Batalkan Misi?'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'T148: Tap trigger waktu habis menampilkan dialog waktu habis (Waktu Habis) dengan opsi lanjutkan tanpa timer atau keluar misi',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('active-mission-timer-trigger')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Waktu Habis'), findsOneWidget);
+      expect(
+        find.text(
+          'Waktu mode tantangan telah berakhir saat kamu berada di Waypoint #1.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Kamu masih bisa menyelesaikan waypoint tersisa dalam mode santai tanpa batas waktu.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('continue-without-timer-button')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('exit-mission-button')), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey('continue-without-timer-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Waktu Habis'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('active-mission-timer-trigger')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'T149: Layar verifikasi foto AI Vision status analyzing merender 3 baris checklist, tombol mohon tunggu, dan tombol batalkan',
+    (WidgetTester tester) async {
+      final waypoint = borobudurWaypointTasks.first;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ExplorationWaypointVerificationView(waypoint: waypoint),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Verifikasi Foto'), findsOneWidget);
+      expect(find.text('WP #1 · Gerbang Utama'), findsOneWidget);
+      expect(find.text('Menganalisis'), findsOneWidget);
+      expect(find.text('✦ AI Vision · Borobudur'), findsOneWidget);
+      expect(
+        find.text(
+          'Lokasi GPS sesuai radius target (${waypoint.nearDistanceMeters} m)',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(waypoint.aiAnalyzingText), findsOneWidget);
+      expect(find.text('Menyelesaikan ekspedisi...'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('verification-wait-button')),
+        findsOneWidget,
+      );
+      expect(find.text('Batalkan'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Batalkan'));
+      await tester.pump();
+      await tester.tap(find.text('Batalkan'));
+      await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'T150: Transisi verifikasi analyzing ke matched menampilkan centang hijau Foto Cocok, subtitle cocok, info box, dan tombol Lihat Hasil',
+    (WidgetTester tester) async {
+      final waypoint = borobudurWaypointTasks.first;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ExplorationWaypointVerificationView(waypoint: waypoint),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('verification-wait-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('✓ Akurasi 98,4%'), findsOneWidget);
+      expect(find.text('Foto Cocok!'), findsOneWidget);
+      expect(find.text(waypoint.aiMatchedSubtitle), findsOneWidget);
+      expect(
+        find.text('Foto otomatis tersimpan ke Jurnal Perjalanan.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('verification-see-result-button')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'T151: Toggle status verifikasi via trigger AI Vision menampilkan kondisi Foto Belum Cocok, tips perbaikan, tombol ambil ulang, dan tombol kode plakat',
+    (WidgetTester tester) async {
+      final waypoint = borobudurWaypointTasks.first;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ExplorationWaypointVerificationView(waypoint: waypoint),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('verification-wait-button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('ai-vision-badge-trigger')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('✕ Tidak cocok'), findsOneWidget);
+      expect(find.text('Foto Belum Cocok'), findsOneWidget);
+      expect(
+        find.text('Pastikan sudut pengambilan sejajar dengan objek'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Hindari pantulan cahaya berlebih atau bayangan tebal'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('verification-retake-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('verification-manual-code-button')),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('verification-retake-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Foto Cocok!'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'T152: Verifikasi via tombol Lihat Hasil menambah XP waypoint, menampilkan sheet Waypoint Terverifikasi dengan 3 metriks dan kartu pratinjau langkah berikutnya',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .arriveAtCurrentWaypoint();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('scan-qr-plakat-button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('verification-see-result-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
+      expect(find.text('QR terverifikasi'), findsOneWidget);
+      expect(find.text('Gerbang Utama · Candi Borobudur'), findsOneWidget);
+      expect(find.text('+150 XP'), findsWidgets);
+      expect(find.text('1/5'), findsOneWidget);
+      expect(find.text('150 XP'), findsWidgets);
+      expect(find.text('Berikutnya: WP #2 Relief Barat'), findsOneWidget);
+      expect(find.text('150 m · ±2 mnt'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('next-waypoint-button')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'T153: Subtitle header aktif menjadi Jejak Nusantara Babak 02 saat waypointVerified, dan tap Lanjut ke Waypoint #2 memajukan ke navigating WP #2',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .markCurrentWaypointVerified();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jejak Nusantara · Babak 02'), findsOneWidget);
+      expect(find.text('Lanjut ke Waypoint #2 →'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('next-waypoint-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mode Tantangan'), findsOneWidget);
+      expect(find.text('Belok kiri di Selasar Barat'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'T154: Verifikasi WP #5 merender sheet selesai dengan label Total waypoint, kartu pratinjau piala emas, dan tombol Selesaikan Misi',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      for (int i = 0; i < 4; i++) {
+        container
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .markCurrentWaypointVerified();
+        container
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .advanceToNextWaypoint();
+      }
+
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .markCurrentWaypointVerified();
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationActiveMissionView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Waypoint #5 Terverifikasi!'), findsOneWidget);
+      expect(find.text('Taman Aksobya · Candi Borobudur'), findsOneWidget);
+      expect(find.text('Total waypoint'), findsOneWidget);
+      expect(find.text('Semua waypoint selesai!'), findsOneWidget);
+      expect(find.text('Selesaikan misi untuk klaim hadiah'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('finish-mission-button')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'T155: Layar ExplorationMissionCompletedView menampilkan medali emas, judul tuntas, rincian reward amber, lencana Legendary, dan statistik',
+    (WidgetTester tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      for (int i = 0; i < 5; i++) {
+        container
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .markCurrentWaypointVerified();
+        if (i < 4) {
+          container
+              .read(explorationActiveMissionViewModelProvider.notifier)
+              .advanceToNextWaypoint();
+        }
+      }
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ExplorationMissionCompletedView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Misi Selesai'), findsOneWidget);
+      expect(find.text('Tantangan Borobudur Tuntas!'), findsOneWidget);
+      expect(find.text('Misi Selesai · 5/5 Waypoint'), findsOneWidget);
+      expect(find.text('+1.200 XP'), findsOneWidget);
+      expect(find.text('5 Waypoint Terverifikasi'), findsOneWidget);
+      expect(find.text('+800 XP'), findsOneWidget);
+      expect(find.text('Bonus Penyelesaian'), findsOneWidget);
+      expect(find.text('+200 XP'), findsWidgets);
+      expect(find.text('Bonus Mode Tantangan'), findsOneWidget);
+      expect(find.text('Lencana'), findsOneWidget);
+      expect(find.text('Borobudur · 5/5'), findsOneWidget);
+      expect(find.text('Legendary'), findsOneWidget);
+      expect(find.text('01:40:30'), findsOneWidget);
+      expect(find.text('5/5'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('claim-mission-reward-button')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('back-to-home-button')), findsOneWidget);
+    },
+  );
+}

@@ -48,9 +48,7 @@ void main() {
       expect(destination1.walkingMinutes, equals(5));
     });
 
-    test(
-        'T02: ExplorationDestination copyWith creates updated instance with verified badge',
-        () {
+    test('T02: ExplorationDestination copyWith creates updated instance with verified badge', () {
       const original = ExplorationDestination(
         id: 'dest-1',
         name: 'Candi Borobudur',

@@ -1,9 +1,6 @@
-enum NotificationCategory {
-  semua,
-  destinasiEvent,
-  sosialMedia,
-  misiXp,
-}
+enum NotificationCategory { semua, destinasiEvent, sosialMedia, misiXp }
+
+enum NotificationKind { general, destination, event, follower, mission }
 
 class NotificationItem {
   final String id;
@@ -12,6 +9,22 @@ class NotificationItem {
   final String timeAgo;
   final NotificationCategory category;
   final bool isUnread;
+  final NotificationKind kind;
+  final bool isYesterday;
+  final String? highlight;
+  final String? destinationId;
+  final String? placeName;
+  final String? placeLocation;
+  final String? distanceLabel;
+  final int? xpReward;
+  final String? statLabel;
+  final String? thumbnailPath;
+  final String? actorId;
+  final String? actorName;
+  final String? actorHandle;
+  final String? actorAvatarPath;
+  final int? actorLevel;
+  final String? mutualInfo;
 
   const NotificationItem({
     required this.id,
@@ -20,5 +33,48 @@ class NotificationItem {
     required this.timeAgo,
     required this.category,
     this.isUnread = false,
+    this.kind = NotificationKind.general,
+    this.isYesterday = false,
+    this.highlight,
+    this.destinationId,
+    this.placeName,
+    this.placeLocation,
+    this.distanceLabel,
+    this.xpReward,
+    this.statLabel,
+    this.thumbnailPath,
+    this.actorId,
+    this.actorName,
+    this.actorHandle,
+    this.actorAvatarPath,
+    this.actorLevel,
+    this.mutualInfo,
   });
+
+  NotificationItem copyWith({bool? isUnread}) {
+    return NotificationItem(
+      id: id,
+      title: title,
+      message: message,
+      timeAgo: timeAgo,
+      category: category,
+      isUnread: isUnread ?? this.isUnread,
+      kind: kind,
+      isYesterday: isYesterday,
+      highlight: highlight,
+      destinationId: destinationId,
+      placeName: placeName,
+      placeLocation: placeLocation,
+      distanceLabel: distanceLabel,
+      xpReward: xpReward,
+      statLabel: statLabel,
+      thumbnailPath: thumbnailPath,
+      actorId: actorId,
+      actorName: actorName,
+      actorHandle: actorHandle,
+      actorAvatarPath: actorAvatarPath,
+      actorLevel: actorLevel,
+      mutualInfo: mutualInfo,
+    );
+  }
 }

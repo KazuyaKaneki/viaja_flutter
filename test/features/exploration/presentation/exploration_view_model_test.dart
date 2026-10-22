@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
@@ -31,32 +33,34 @@ void main() {
       container.dispose();
     });
 
-    test(
-        'T23: ExplorationFavoritesNotifier toggles destination favorite and persists in memory',
-        () {
+    test('T23: ExplorationFavoritesNotifier toggles destination favorite and persists in memory', () {
       final notifier = container.read(explorationFavoritesProvider.notifier);
       expect(container.read(explorationFavoritesProvider), isEmpty);
 
       notifier.toggle('candi-borobudur');
-      expect(container.read(explorationFavoritesProvider),
-          contains('candi-borobudur'));
+      expect(
+        container.read(explorationFavoritesProvider),
+        contains('candi-borobudur'),
+      );
 
       notifier.toggle('candi-pawon');
       expect(container.read(explorationFavoritesProvider).length, equals(2));
 
       notifier.toggle('candi-borobudur');
-      expect(container.read(explorationFavoritesProvider),
-          isNot(contains('candi-borobudur')));
-      expect(container.read(explorationFavoritesProvider),
-          contains('candi-pawon'));
+      expect(
+        container.read(explorationFavoritesProvider),
+        isNot(contains('candi-borobudur')),
+      );
+      expect(
+        container.read(explorationFavoritesProvider),
+        contains('candi-pawon'),
+      );
 
       notifier.clear();
       expect(container.read(explorationFavoritesProvider), isEmpty);
     });
 
-    test(
-        'T24: ExplorationViewModel initial state has 8 destinations, no active filter, and map view mode',
-        () {
+    test('T24: ExplorationViewModel initial state has 8 destinations, no active filter, and map view mode', () {
       final state = container.read(explorationViewModelProvider);
 
       expect(state.destinations.length, equals(8));
@@ -71,12 +75,12 @@ void main() {
       expect(state.isCompactSheetOpen, isFalse);
     });
 
-    test(
-        'T25: ExplorationViewModel selectDestination sets selected destination and opens compact preview state',
-        () {
+    test('T25: ExplorationViewModel selectDestination sets selected destination and opens compact preview state', () {
       final vm = container.read(explorationViewModelProvider.notifier);
-      final dest =
-          container.read(explorationViewModelProvider).destinations.first;
+      final dest = container
+          .read(explorationViewModelProvider)
+          .destinations
+          .first;
 
       vm.selectDestination(dest);
       final state = container.read(explorationViewModelProvider);
@@ -86,44 +90,48 @@ void main() {
     });
 
     test(
-        'T26: ExplorationViewModel clearSelectedDestination resets selection',
-        () {
-      final vm = container.read(explorationViewModelProvider.notifier);
-      final dest =
-          container.read(explorationViewModelProvider).destinations.first;
+      'T26: ExplorationViewModel clearSelectedDestination resets selection',
+      () {
+        final vm = container.read(explorationViewModelProvider.notifier);
+        final dest = container
+            .read(explorationViewModelProvider)
+            .destinations
+            .first;
 
-      vm.selectDestination(dest);
-      expect(
+        vm.selectDestination(dest);
+        expect(
           container.read(explorationViewModelProvider).selectedDestination,
-          isNotNull);
+          isNotNull,
+        );
 
-      vm.clearSelectedDestination();
-      final state = container.read(explorationViewModelProvider);
-      expect(state.selectedDestination, isNull);
-      expect(state.isCompactSheetOpen, isFalse);
-    });
-
-    test('T27: ExplorationViewModel setTab switches between nearest and popular',
-        () {
-      final vm = container.read(explorationViewModelProvider.notifier);
-
-      vm.setTab(ExplorationTab.popular);
-      var state = container.read(explorationViewModelProvider);
-      expect(state.tab, equals(ExplorationTab.popular));
-      expect(state.destinations.first.id, equals('candi-borobudur'));
-      expect(state.destinations[1].id, equals('punthuk-setumbu'));
-      expect(state.destinations[2].id, equals('candi-pawon'));
-
-      vm.setTab(ExplorationTab.nearest);
-      state = container.read(explorationViewModelProvider);
-      expect(state.tab, equals(ExplorationTab.nearest));
-      expect(state.destinations.first.id, equals('candi-borobudur'));
-      expect(state.destinations[1].id, equals('candi-pawon'));
-    });
+        vm.clearSelectedDestination();
+        final state = container.read(explorationViewModelProvider);
+        expect(state.selectedDestination, isNull);
+        expect(state.isCompactSheetOpen, isFalse);
+      },
+    );
 
     test(
-        'T28: ExplorationViewModel setSortBy switches sorting between distance, rating, and XP',
-        () {
+      'T27: ExplorationViewModel setTab switches between nearest and popular',
+      () {
+        final vm = container.read(explorationViewModelProvider.notifier);
+
+        vm.setTab(ExplorationTab.popular);
+        var state = container.read(explorationViewModelProvider);
+        expect(state.tab, equals(ExplorationTab.popular));
+        expect(state.destinations.first.id, equals('candi-borobudur'));
+        expect(state.destinations[1].id, equals('punthuk-setumbu'));
+        expect(state.destinations[2].id, equals('candi-pawon'));
+
+        vm.setTab(ExplorationTab.nearest);
+        state = container.read(explorationViewModelProvider);
+        expect(state.tab, equals(ExplorationTab.nearest));
+        expect(state.destinations.first.id, equals('candi-borobudur'));
+        expect(state.destinations[1].id, equals('candi-pawon'));
+      },
+    );
+
+    test('T28: ExplorationViewModel setSortBy switches sorting between distance, rating, and XP', () {
       final vm = container.read(explorationViewModelProvider.notifier);
 
       vm.setSortBy(ExplorationSortBy.rating);
@@ -137,24 +145,27 @@ void main() {
       expect(state.destinations.first.xpReward, equals(350));
     });
 
-    test('T29: ExplorationViewModel setViewMode switches between map and list',
-        () {
-      final vm = container.read(explorationViewModelProvider.notifier);
-
-      vm.setViewMode(ExplorationViewMode.list);
-      expect(container.read(explorationViewModelProvider).viewMode,
-          equals(ExplorationViewMode.list));
-
-      vm.setViewMode(ExplorationViewMode.map);
-      expect(container.read(explorationViewModelProvider).viewMode,
-          equals(ExplorationViewMode.map));
-    });
-
     test(
-        'T30: ExplorationViewModel sub-filter filters by favorite, visited, and hidden gems',
-        () {
-      final favNotifier =
-          container.read(explorationFavoritesProvider.notifier);
+      'T29: ExplorationViewModel setViewMode switches between map and list',
+      () {
+        final vm = container.read(explorationViewModelProvider.notifier);
+
+        vm.setViewMode(ExplorationViewMode.list);
+        expect(
+          container.read(explorationViewModelProvider).viewMode,
+          equals(ExplorationViewMode.list),
+        );
+
+        vm.setViewMode(ExplorationViewMode.map);
+        expect(
+          container.read(explorationViewModelProvider).viewMode,
+          equals(ExplorationViewMode.map),
+        );
+      },
+    );
+
+    test('T30: ExplorationViewModel sub-filter filters by favorite, visited, and hidden gems', () {
+      final favNotifier = container.read(explorationFavoritesProvider.notifier);
       favNotifier.toggle('candi-borobudur');
 
       final vm = container.read(explorationViewModelProvider.notifier);
@@ -166,8 +177,9 @@ void main() {
 
       vm.toggleSubFilter(ExplorationSubFilter.favorite);
       expect(
-          container.read(explorationViewModelProvider).destinations.length,
-          equals(8));
+        container.read(explorationViewModelProvider).destinations.length,
+        equals(8),
+      );
 
       vm.toggleSubFilter(ExplorationSubFilter.hiddenGems);
       state = container.read(explorationViewModelProvider);
@@ -177,9 +189,7 @@ void main() {
       }
     });
 
-    test(
-        'T31: ExplorationViewModel resetFilters and expandRadius clamp to 20km and manage expand flag',
-        () {
+    test('T31: ExplorationViewModel resetFilters and expandRadius clamp to 20km and manage expand flag', () {
       final vm = container.read(explorationViewModelProvider.notifier);
 
       vm.applyFilters(
@@ -207,9 +217,7 @@ void main() {
       expect(state.destinations.length, equals(8));
     });
 
-    test(
-        'T32: ExplorationViewModel delegates GPS to homeViewModelProvider and tests isAtLocationProvider',
-        () {
+    test('T32: ExplorationViewModel delegates GPS to homeViewModelProvider and tests isAtLocationProvider', () {
       final homeVm = container.read(homeViewModelProvider.notifier);
       final vm = container.read(explorationViewModelProvider.notifier);
 
@@ -217,7 +225,9 @@ void main() {
 
       homeVm.setVariation(HomeVariation.missingPermission);
       expect(
-          container.read(explorationViewModelProvider).isGpsEnabled, isFalse);
+        container.read(explorationViewModelProvider).isGpsEnabled,
+        isFalse,
+      );
 
       vm.enableGps();
       expect(container.read(homeViewModelProvider).isGpsEnabled, isTrue);
@@ -225,19 +235,18 @@ void main() {
 
       expect(container.read(isAtLocationProvider), isFalse);
 
-      homeVm.setVariation(HomeVariation.secondaryV2);
+      container
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
       expect(container.read(isAtLocationProvider), isTrue);
 
-      homeVm.setVariation(HomeVariation.main);
+      container.read(homeArrivalViewModelProvider.notifier).leaveDestination();
       expect(container.read(isAtLocationProvider), isFalse);
     });
 
-    test(
-        'T58: UI state remains intact after favoriting a destination in Popular tab (tab, sortBy, searchQuery, filters, subFilters, selectedDestination, viewMode)',
-        () {
+    test('T58: UI state remains intact after favoriting a destination in Popular tab (tab, sortBy, searchQuery, filters, subFilters, selectedDestination, viewMode)', () {
       final vm = container.read(explorationViewModelProvider.notifier);
-      final favNotifier =
-          container.read(explorationFavoritesProvider.notifier);
+      final favNotifier = container.read(explorationFavoritesProvider.notifier);
 
       vm.setTab(ExplorationTab.popular);
       vm.setSortBy(ExplorationSortBy.rating);
@@ -269,9 +278,7 @@ void main() {
       expect(state.viewMode, equals(ExplorationViewMode.list));
     });
 
-    test(
-        'T59: UI state remains intact after Home state changes (variation and XP) while isGpsEnabled tracks Home',
-        () {
+    test('T59: UI state remains intact after Home state changes (variation and XP) while isGpsEnabled tracks Home', () {
       final vm = container.read(explorationViewModelProvider.notifier);
       final homeVm = container.read(homeViewModelProvider.notifier);
       final userProgress = container.read(userProgressProvider.notifier);
@@ -303,12 +310,15 @@ void main() {
       expect(state.selectedDestination?.id, equals('candi-borobudur'));
       expect(state.viewMode, equals(ExplorationViewMode.list));
 
-      homeVm.setVariation(HomeVariation.secondaryV2);
+      homeVm.setVariation(HomeVariation.main);
+      container
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
       userProgress.addXp(500);
       state = container.read(explorationViewModelProvider);
       expect(state.isGpsEnabled, isTrue);
       expect(container.read(isAtLocationProvider), isTrue);
-      expect(container.read(userProgressProvider).currentXp, equals(4700));
+      expect(container.read(userProgressProvider).currentXp, equals(1700));
       expect(state.tab, equals(ExplorationTab.popular));
       expect(state.sortBy, equals(ExplorationSortBy.xp));
       expect(state.searchQuery, equals('Borobudur'));
@@ -318,14 +328,14 @@ void main() {
       expect(state.viewMode, equals(ExplorationViewMode.list));
     });
 
-    test(
-        'T72: isDetailSheetOpenProvider derives from selectedDestination != null and walkingMinutes computes dynamically from distanceMeters',
-        () {
+    test('T72: isDetailSheetOpenProvider derives from selectedDestination != null and walkingMinutes computes dynamically from distanceMeters', () {
       final vm = container.read(explorationViewModelProvider.notifier);
-      final destinations =
-          container.read(explorationViewModelProvider).destinations;
-      final borobudur =
-          destinations.firstWhere((d) => d.id == 'candi-borobudur');
+      final destinations = container
+          .read(explorationViewModelProvider)
+          .destinations;
+      final borobudur = destinations.firstWhere(
+        (d) => d.id == 'candi-borobudur',
+      );
       final pawon = destinations.firstWhere((d) => d.id == 'candi-pawon');
 
       expect(borobudur.walkingMinutes, equals(5));

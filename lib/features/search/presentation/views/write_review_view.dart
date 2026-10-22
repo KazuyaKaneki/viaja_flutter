@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -336,33 +338,51 @@ class WriteReviewView extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Gunakan foto contoh di bawah untuk lampiran.',
-                                  style: GoogleFonts.poppins(fontSize: 11),
-                                ),
-                                backgroundColor: AppColors.slateTextDark,
-                              ),
-                            );
+                          onPressed: () async {
+                            try {
+                              final picker = ImagePicker();
+                              final file = await picker.pickImage(
+                                source: ImageSource.camera,
+                              );
+                              if (file != null) {
+                                viewModel.addDraftPhoto(file.path);
+                              }
+                            } catch (_) {}
                           },
-                          icon: const Icon(Icons.photo_camera_outlined, size: 17),
+                          icon: const Icon(
+                            Icons.photo_camera_outlined,
+                            size: 17,
+                          ),
                           label: Text(
                             'Kamera',
                             style: GoogleFonts.poppins(fontSize: 10),
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.brandBlue,
-                            side: const BorderSide(color: AppColors.slateBorder),
+                            side: const BorderSide(
+                              color: AppColors.slateBorder,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.photo_library_outlined, size: 17),
+                          onPressed: () async {
+                            try {
+                              final picker = ImagePicker();
+                              final file = await picker.pickImage(
+                                source: ImageSource.gallery,
+                              );
+                              if (file != null) {
+                                viewModel.addDraftPhoto(file.path);
+                              }
+                            } catch (_) {}
+                          },
+                          icon: const Icon(
+                            Icons.photo_library_outlined,
+                            size: 17,
+                          ),
                           label: Text(
                             'Galeri',
                             style: GoogleFonts.poppins(fontSize: 10),
@@ -382,10 +402,10 @@ class WriteReviewView extends ConsumerWidget {
                     itemCount: photos.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                    ),
+                          crossAxisCount: 4,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                        ),
                     itemBuilder: (context, index) {
                       final path = photos[index];
                       final selected = draft?.photos.contains(path) ?? false;
@@ -418,7 +438,9 @@ class WriteReviewView extends ConsumerWidget {
                               ),
                               if (selected)
                                 Container(
-                                  color: AppColors.brandBlue.withValues(alpha: 0.35),
+                                  color: AppColors.brandBlue.withValues(
+                                    alpha: 0.35,
+                                  ),
                                   alignment: Alignment.center,
                                   child: const Icon(
                                     Icons.check_circle_rounded,
@@ -519,7 +541,11 @@ class _ReviewDestinationCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.verified_rounded, color: AppColors.successGreen, size: 19),
+          const Icon(
+            Icons.verified_rounded,
+            color: AppColors.successGreen,
+            size: 19,
+          ),
         ],
       ),
     );
@@ -551,12 +577,19 @@ class _PhotoAttachments extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(11),
-                  child: Image.asset(
-                    path,
-                    width: 68,
-                    height: 68,
-                    fit: BoxFit.cover,
-                  ),
+                  child: path.startsWith('assets/')
+                      ? Image.asset(
+                          path,
+                          width: 68,
+                          height: 68,
+                          fit: BoxFit.cover,
+                        )
+                      : Image.file(
+                          File(path),
+                          width: 68,
+                          height: 68,
+                          fit: BoxFit.cover,
+                        ),
                 ),
                 Positioned(
                   top: 2,
@@ -597,8 +630,11 @@ class _PhotoAttachments extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.add_photo_alternate_outlined,
-                      color: AppColors.brandBlue, size: 23),
+                  const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    color: AppColors.brandBlue,
+                    size: 23,
+                  ),
                   const SizedBox(height: 3),
                   Text(
                     'Tambah',
@@ -648,23 +684,23 @@ Future<void> showReviewSuccessDialog(BuildContext context) {
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (dialogContext, animation, secondaryAnimation) =>
         SizedBox.expand(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: ColoredBox(
-          color: AppColors.slateTextDark.withValues(alpha: 0.2),
-          child: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: _ReviewSuccessDialog(
-                  onContinue: () => Navigator.of(dialogContext).pop(),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: ColoredBox(
+              color: AppColors.slateTextDark.withValues(alpha: 0.2),
+              child: SafeArea(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: _ReviewSuccessDialog(
+                      onContinue: () => Navigator.of(dialogContext).pop(),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    ),
     transitionBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(opacity: animation, child: child),
   );
@@ -696,16 +732,10 @@ class _ReviewSuccessDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppLogo(
-              variant: AppLogoVariant.backgroundCircle,
-              size: 92,
-            ),
+            const AppLogo(variant: AppLogoVariant.backgroundCircle, size: 92),
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 5,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
                 color: AppColors.successGreenPastel,
                 borderRadius: BorderRadius.circular(20),

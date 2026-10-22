@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachment_card.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
@@ -19,6 +21,8 @@ class FeedCreatePostView extends ConsumerStatefulWidget {
   final String? initialCaption;
   final String? initialMissionName;
   final int? initialXp;
+  final FeedBadgeAttachment? initialBadge;
+  final bool awardPostXp;
 
   const FeedCreatePostView({
     super.key,
@@ -29,6 +33,8 @@ class FeedCreatePostView extends ConsumerStatefulWidget {
     this.initialCaption,
     this.initialMissionName,
     this.initialXp,
+    this.initialBadge,
+    this.awardPostXp = true,
   });
 
   @override
@@ -46,6 +52,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   late int _missionXp;
   late final List<String> _photos;
   late List<String> _suggestedHashtags;
+  FeedBadgeAttachment? _selectedBadge;
   int _activePhotoIndex = 0;
   int _rotationTurns = 0;
 
@@ -204,10 +211,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       'loc': 'Candi Borobudur, Magelang',
       'spot': 'Spot: Pintu Gerbang Utama & Stupa',
     },
-    {
-      'loc': 'Kawah Ijen, Banyuwangi',
-      'spot': 'Spot: Blue Fire & Kawah Asam',
-    },
+    {'loc': 'Kawah Ijen, Banyuwangi', 'spot': 'Spot: Blue Fire & Kawah Asam'},
     {
       'loc': 'Curug Lawe, Semarang',
       'spot': 'Spot: Jembatan Romantis Air Terjun',
@@ -216,10 +220,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       'loc': 'Candi Gedong Songo, Bandungan',
       'spot': 'Spot: Candi III Lereng Gunung Ungaran',
     },
-    {
-      'loc': 'Lawang Sewu, Semarang',
-      'spot': 'Spot: Lorong Utama Pintu Seribu',
-    },
+    {'loc': 'Lawang Sewu, Semarang', 'spot': 'Spot: Lorong Utama Pintu Seribu'},
     {
       'loc': 'Kota Lama, Semarang',
       'spot': 'Spot: Gereja Blenduk & Titik Nol KM',
@@ -228,14 +229,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       'loc': 'Gunung Rinjani, Lombok',
       'spot': 'Spot: Plawangan Sembalun & Segara Anak',
     },
-    {
-      'loc': 'Labuan Bajo, NTT',
-      'spot': 'Spot: Puncak Pulau Padar',
-    },
-    {
-      'loc': 'Raja Ampat, Papua Barat',
-      'spot': 'Spot: Pianemo Lookout',
-    },
+    {'loc': 'Labuan Bajo, NTT', 'spot': 'Spot: Puncak Pulau Padar'},
+    {'loc': 'Raja Ampat, Papua Barat', 'spot': 'Spot: Pianemo Lookout'},
     {
       'loc': 'Gunung Bromo, Jawa Timur',
       'spot': 'Spot: Penanjakan 1 Sunrise View',
@@ -245,19 +240,33 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   @override
   void initState() {
     super.initState();
-    _captionController =
-        TextEditingController(text: widget.initialCaption ?? '');
+    _captionController = TextEditingController(
+      text: widget.initialCaption ?? '',
+    );
     _isMissionBonusEnabled = true;
     _selectedAudience = 'Publik';
-    _selectedLocation =
-        widget.initialLocation ?? 'Danau Toba, Sumatera Utara';
+    _selectedLocation = widget.initialLocation ?? 'Danau Toba, Sumatera Utara';
     _selectedSpot = widget.initialSpot ?? 'Spot: Bukit Holbung Samosir';
+    _selectedBadge = widget.initialBadge;
 
-    final matched = _findMatchingMission(
-      widget.initialDestinationName ??
-          _extractDestinationName(_selectedLocation),
-      _selectedLocation,
-    );
+    final badgeLocation = widget.initialBadge?.location ?? '';
+    final badgeDestination = badgeLocation.isEmpty
+        ? ''
+        : _extractDestinationName(badgeLocation);
+    final badgeMatched =
+        widget.initialDestinationName == null &&
+            widget.initialLocation == null &&
+            badgeDestination.isNotEmpty
+        ? _findMatchingMission(badgeDestination, badgeLocation)
+        : null;
+
+    final matched =
+        badgeMatched ??
+        _findMatchingMission(
+          widget.initialDestinationName ??
+              _extractDestinationName(_selectedLocation),
+          _selectedLocation,
+        );
 
     if (matched != null) {
       _destinationName = matched['destination'] as String;
@@ -271,7 +280,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         _selectedSpot = matched['spot'] as String;
       }
     } else {
-      _destinationName = widget.initialDestinationName ??
+      _destinationName =
+          widget.initialDestinationName ??
           _extractDestinationName(_selectedLocation);
       _missionTitle =
           widget.initialMissionName ?? 'Misi Selesai: $_destinationName';
@@ -282,17 +292,14 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       if (widget.initialImagePath != null &&
           widget.initialImagePath!.isNotEmpty)
         widget.initialImagePath!
-      else
+      else if (widget.initialBadge == null)
         'assets/images/feeds/feed_danau_toba.png',
     ];
 
     _updateHashtags();
   }
 
-  Map<String, dynamic>? _findMatchingMission(
-    String destName,
-    String location,
-  ) {
+  Map<String, dynamic>? _findMatchingMission(String destName, String location) {
     final cleanDest = destName.toLowerCase();
     final cleanLoc = location.toLowerCase();
 
@@ -321,11 +328,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
   void _updateHashtags() {
     final cleanTag = _destinationName.replaceAll(RegExp(r'[\s\-]+'), '');
-    _suggestedHashtags = [
-      '#ViajaQuest',
-      '#$cleanTag',
-      '#PetualangNusantara',
-    ];
+    _suggestedHashtags = ['#ViajaQuest', '#$cleanTag', '#PetualangNusantara'];
   }
 
   void _showMissionSelectionSheet() {
@@ -395,10 +398,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: _availableMissions.length,
-                    separatorBuilder: (context, index) => const Divider(
-                      height: 1,
-                      color: AppColors.slateBorder,
-                    ),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, color: AppColors.slateBorder),
                     itemBuilder: (context, index) {
                       final item = _availableMissions[index];
                       final isSelected = item['mission'] == _missionTitle;
@@ -526,8 +527,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     opt == 'Publik'
                         ? Icons.public_rounded
                         : opt == 'Teman Saja'
-                            ? Icons.people_rounded
-                            : Icons.lock_rounded,
+                        ? Icons.people_rounded
+                        : Icons.lock_rounded,
                     color: opt == _selectedAudience
                         ? AppColors.brandBlue
                         : AppColors.slateTextMuted,
@@ -578,12 +579,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final filteredSpots = _allSpots.where((s) {
-              final locMatches = s['loc']!
-                  .toLowerCase()
-                  .contains(searchQuery.toLowerCase());
-              final spotMatches = s['spot']!
-                  .toLowerCase()
-                  .contains(searchQuery.toLowerCase());
+              final locMatches = s['loc']!.toLowerCase().contains(
+                searchQuery.toLowerCase(),
+              );
+              final spotMatches = s['spot']!.toLowerCase().contains(
+                searchQuery.toLowerCase(),
+              );
               return locMatches || spotMatches;
             }).toList();
 
@@ -709,8 +710,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           )
                         : ListView.separated(
                             itemCount: filteredSpots.length,
-                            separatorBuilder: (context, index) =>
-                                const Divider(
+                            separatorBuilder: (context, index) => const Divider(
                               height: 1,
                               color: AppColors.slateBorder,
                             ),
@@ -718,7 +718,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               final spot = filteredSpots[index];
                               final isSelected =
                                   spot['loc'] == _selectedLocation &&
-                                      spot['spot'] == _selectedSpot;
+                                  spot['spot'] == _selectedSpot;
 
                               return ListTile(
                                 contentPadding: const EdgeInsets.symmetric(
@@ -773,7 +773,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                     _selectedLocation = spot['loc']!;
                                     _selectedSpot = spot['spot']!;
                                     final matched = _findMatchingMission(
-                                      _extractDestinationName(_selectedLocation),
+                                      _extractDestinationName(
+                                        _selectedLocation,
+                                      ),
                                       _selectedLocation,
                                     );
                                     if (matched != null) {
@@ -784,7 +786,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                       _missionXp = matched['xp'] as int;
                                     } else {
                                       _destinationName =
-                                          _extractDestinationName(_selectedLocation);
+                                          _extractDestinationName(
+                                            _selectedLocation,
+                                          );
                                       _missionTitle =
                                           'Misi Selesai: $_destinationName';
                                       _missionXp = 150;
@@ -879,7 +883,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel.withValues(alpha: 0.35),
+                          color: AppColors.brandBluePastel.withValues(
+                            alpha: 0.35,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: AppColors.brandBlue.withValues(alpha: 0.4),
@@ -912,9 +918,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                     child: InkWell(
                       onTap: () async {
                         Navigator.of(sheetContext).pop();
-                        final path = await FeedMediaPickerHelper.pickFromGallery(
-                          context: context,
-                        );
+                        final path =
+                            await FeedMediaPickerHelper.pickFromGallery(
+                              context: context,
+                            );
                         if (path != null && mounted) {
                           setState(() {
                             _photos.add(path);
@@ -927,10 +934,14 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: AppColors.successGreenPastel.withValues(alpha: 0.35),
+                          color: AppColors.successGreenPastel.withValues(
+                            alpha: 0.35,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: AppColors.successGreen.withValues(alpha: 0.4),
+                            color: AppColors.successGreen.withValues(
+                              alpha: 0.4,
+                            ),
                           ),
                         ),
                         child: Row(
@@ -1012,8 +1023,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                     Container(
                                       width: 120,
                                       height: 80,
-                                      color: AppColors.navyDarkText
-                                          .withValues(alpha: 0.45),
+                                      color: AppColors.navyDarkText.withValues(
+                                        alpha: 0.45,
+                                      ),
                                       alignment: Alignment.center,
                                       child: const Icon(
                                         Icons.check_circle_rounded,
@@ -1058,7 +1070,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   void _deleteActivePhoto() {
-    if (_photos.length <= 1) {
+    if (_photos.length <= 1 && _selectedBadge == null) {
       _showInfoDialog(
         'Foto Utama Wajib',
         'Postingan petualangan harus memuat minimal 1 foto agar rute dan lencana dapat diverifikasi.',
@@ -1071,10 +1083,190 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     setState(() {
       _photos.removeAt(_activePhotoIndex);
       if (_activePhotoIndex >= _photos.length) {
-        _activePhotoIndex = _photos.length - 1;
+        _activePhotoIndex = _photos.isEmpty ? 0 : _photos.length - 1;
       }
       _rotationTurns = 0;
     });
+  }
+
+  void _removeSelectedBadge() {
+    setState(() => _selectedBadge = null);
+  }
+
+  void _showBadgePickerSheet() {
+    final badges = ref.read(feedEarnedBadgesProvider);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardWhite,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.75,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.slateDivider,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Pilih Lencana',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navyDarkText,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.slateTextMuted,
+                        size: 20,
+                      ),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Pilih lencana yang sudah kamu raih untuk dibagikan ke Feeds',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (badges.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.military_tech_outlined,
+                            size: 44,
+                            color: AppColors.slateTextLight,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada lencana yang diraih',
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navyDarkText,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Selesaikan misi petualangan untuk membuka lencana',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: badges.length,
+                      separatorBuilder: (context, index) => const Divider(
+                        height: 1,
+                        color: AppColors.slateBorder,
+                      ),
+                      itemBuilder: (context, index) {
+                        final badge = badges[index];
+                        final isSelected = badge.id == _selectedBadge?.id;
+
+                        return ListTile(
+                          key: ValueKey('feed-badge-option-${badge.id}'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
+                          leading: FeedBadgeEmblem(badge: badge, size: 40),
+                          title: Text(
+                            badge.displayName,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: isSelected
+                                  ? AppColors.brandBlue
+                                  : AppColors.navyDarkText,
+                            ),
+                          ),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              children: [
+                                FeedBadgeRarityStyle.chip(
+                                  badge.rarity,
+                                  badge.rarityLabel,
+                                  fontSize: 9,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Progres ${badge.progressLabel}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      color: AppColors.slateTextMuted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColors.brandBlue,
+                                  size: 20,
+                                )
+                              : null,
+                          onTap: () {
+                            setState(() => _selectedBadge = badge);
+                            Navigator.of(sheetContext).pop();
+                          },
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _showInfoDialog(
@@ -1087,9 +1279,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -1102,11 +1292,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   color: iconColor.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: iconColor,
-                  size: 26,
-                ),
+                child: Icon(icon, color: iconColor, size: 26),
               ),
               const SizedBox(height: 14),
               Text(
@@ -1157,32 +1343,45 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   void _publishPost() {
-    ref.read(feedsViewModelProvider.notifier).addPost(
-      caption: _captionController.text.trim().isEmpty
-          ? 'Menikmati keindahan alam dan menyelesaikan waypoint petualangan bersama Viaja!'
-          : _captionController.text.trim(),
-      location: '$_selectedLocation • $_selectedSpot',
-      imagePath: _photos.isNotEmpty
-          ? _photos[_activePhotoIndex]
-          : 'assets/images/feeds/feed_danau_toba.png',
-      images: _photos.isNotEmpty ? List<String>.from(_photos) : const [],
-      hashtags: _suggestedHashtags,
-      completedMission: _isMissionBonusEnabled
-          ? CompletedMission(
-              name: _missionTitle,
-              xp: _missionXp,
-            )
-          : null,
-    );
+    final badge = _selectedBadge;
+    if (_photos.isEmpty && badge == null) {
+      _showInfoDialog(
+        'Foto Utama Wajib',
+        'Tambahkan minimal 1 foto atau lencana agar postingan petualanganmu dapat dipublikasikan.',
+        Icons.info_outline_rounded,
+        AppColors.brandBlue,
+      );
+      return;
+    }
+    final defaultCaption = badge != null
+        ? 'Baru saja meraih lencana ${badge.displayName} bersama Viaja!'
+        : 'Menikmati keindahan alam dan menyelesaikan waypoint petualangan bersama Viaja!';
+    ref
+        .read(feedsViewModelProvider.notifier)
+        .addPost(
+          caption: _captionController.text.trim().isEmpty
+              ? defaultCaption
+              : _captionController.text.trim(),
+          location: '$_selectedLocation • $_selectedSpot',
+          imagePath: _photos.isNotEmpty ? _photos[_activePhotoIndex] : '',
+          images: _photos.isNotEmpty ? List<String>.from(_photos) : const [],
+          hashtags: _suggestedHashtags,
+          badge: badge,
+          awardXp: widget.awardPostXp,
+          completedMission: _isMissionBonusEnabled
+              ? CompletedMission(name: _missionTitle, xp: _missionXp)
+              : null,
+        );
 
     FeedDialogs.showSuccess(
       context: context,
       title: 'Postingan Terbit!',
-      message:
-          'Postingan petualanganmu berhasil dipublikasikan ke feeds. Kamu mendapatkan +$_missionXp XP!',
+      message: widget.awardPostXp
+          ? 'Postingan petualanganmu berhasil dipublikasikan ke feeds. Kamu mendapatkan +$_missionXp XP!'
+          : 'Postingan petualanganmu berhasil dipublikasikan ke feeds.',
       buttonText: 'Lanjutkan',
       onContinue: () {
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(true);
       },
     );
   }
@@ -1286,10 +1485,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    FeedAvatar(
-                      imagePath: profile.avatarPath,
-                      size: 44,
-                    ),
+                    FeedAvatar(imagePath: profile.avatarPath, size: 44),
                     Positioned(
                       bottom: -2,
                       right: -2,
@@ -1371,7 +1567,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel.withValues(alpha: 0.4),
+                          color: AppColors.brandBluePastel.withValues(
+                            alpha: 0.4,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: AppColors.brandBlue.withValues(alpha: 0.2),
@@ -1504,7 +1702,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel.withValues(alpha: 0.45),
+                        color: AppColors.brandBluePastel.withValues(
+                          alpha: 0.45,
+                        ),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: AppColors.brandBlue.withValues(alpha: 0.2),
@@ -1530,7 +1730,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   Widget _buildMediaCard() {
-    final activePhoto = _photos[_activePhotoIndex];
+    final hasPhotos = _photos.isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -1550,172 +1750,176 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: RotatedBox(
-                  quarterTurns: _rotationTurns,
-                  child: FeedMediaPickerHelper.buildImageWidget(
-                    activePhoto,
-                    width: double.infinity,
-                    height: 200,
-                    fit: BoxFit.cover,
+          if (hasPhotos) ...[
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: RotatedBox(
+                    quarterTurns: _rotationTurns,
+                    child: FeedMediaPickerHelper.buildImageWidget(
+                      _photos[_activePhotoIndex],
+                      width: double.infinity,
+                      height: 200,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: 10,
-                left: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                Positioned(
+                  top: 10,
+                  left: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.photoOverlayDark,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.image_outlined,
+                          size: 13,
+                          color: AppColors.cardWhite,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${_activePhotoIndex + 1}/${_photos.length} Foto',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.photoOverlayDark,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                ),
+                Positioned(
+                  top: 10,
+                  right: 10,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.image_outlined,
-                        size: 13,
-                        color: AppColors.cardWhite,
+                      InkWell(
+                        onTap: _rotateActivePhoto,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: const BoxDecoration(
+                            color: AppColors.photoOverlayDark,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.rotate_right_rounded,
+                            color: AppColors.cardWhite,
+                            size: 17,
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        '${_activePhotoIndex + 1}/${_photos.length} Foto',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.cardWhite,
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: _deleteActivePhoto,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: const BoxDecoration(
+                            color: AppColors.photoOverlayDark,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.cardWhite,
+                            size: 17,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              Positioned(
-                top: 10,
-                right: 10,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      onTap: _rotateActivePhoto,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: const BoxDecoration(
-                          color: AppColors.photoOverlayDark,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.rotate_right_rounded,
-                          color: AppColors.cardWhite,
-                          size: 17,
-                        ),
+                Positioned(
+                  bottom: 12,
+                  left: 12,
+                  right: 12,
+                  child: InkWell(
+                    onTap: () => _showInfoDialog(
+                      'Quest $_destinationName',
+                      'Misi Eksplorasi: $_destinationName. Mengunggah foto di $_selectedSpot memberikan bonus verifikasi jalur dan reward +$_missionXp XP.',
+                      Icons.emoji_events_rounded,
+                      AppColors.rewardAmber,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: _deleteActivePhoto,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: const BoxDecoration(
-                          color: AppColors.photoOverlayDark,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          color: AppColors.cardWhite,
-                          size: 17,
-                        ),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardWhite,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.navyDarkText.withValues(
+                              alpha: 0.12,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                bottom: 12,
-                left: 12,
-                right: 12,
-                child: InkWell(
-                  onTap: () => _showInfoDialog(
-                    'Quest $_destinationName',
-                    'Misi Eksplorasi: $_destinationName. Mengunggah foto di $_selectedSpot memberikan bonus verifikasi jalur dan reward +$_missionXp XP.',
-                    Icons.emoji_events_rounded,
-                    AppColors.rewardAmber,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.navyDarkText.withValues(alpha: 0.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.emoji_events_rounded,
-                          size: 16,
-                          color: AppColors.rewardAmber,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Quest: Eksplorasi $_destinationName',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.emoji_events_rounded,
+                            size: 16,
+                            color: AppColors.rewardAmber,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Quest: Eksplorasi $_destinationName',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navyDarkText,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.rewardAmberPastel,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '+$_missionXp XP',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.rewardAmberDark,
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.rewardAmberPastel,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '+$_missionXp XP',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.rewardAmberDark,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
           Row(
             children: [
               ..._photos.asMap().entries.map((entry) {
@@ -1792,7 +1996,55 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 ),
             ],
           ),
+          const SizedBox(height: 12),
+          if (_selectedBadge != null) ...[
+            FeedBadgeAttachmentCard(
+              badge: _selectedBadge!,
+              onRemove: _removeSelectedBadge,
+            ),
+            const SizedBox(height: 10),
+          ],
+          _buildShareBadgeOption(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildShareBadgeOption() {
+    final hasBadge = _selectedBadge != null;
+    return InkWell(
+      key: const ValueKey('share-badge-option'),
+      onTap: _showBadgePickerSheet,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.missionPurplePastel.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.missionPurple.withValues(alpha: 0.4),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.military_tech_rounded,
+              size: 18,
+              color: AppColors.missionPurple,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              hasBadge ? 'Ganti Lencana' : 'Bagikan Lencana',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.missionPurple,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

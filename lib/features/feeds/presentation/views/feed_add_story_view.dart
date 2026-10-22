@@ -177,9 +177,10 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                   TextButton.icon(
                     onPressed: () async {
                       Navigator.of(bottomSheetContext).pop();
-                      final picked = await FeedMediaPickerHelper.pickFromGallery(
-                        context: context,
-                      );
+                      final picked =
+                          await FeedMediaPickerHelper.pickFromGallery(
+                            context: context,
+                          );
                       if (picked != null && mounted) {
                         setState(() {
                           _capturedPhotoPath = picked;
@@ -215,7 +216,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                   ),
                   itemBuilder: (context, index) {
                     final photoPath = _photoPool[index];
-                    final isSelected = photoPath == (_capturedPhotoPath ?? _selectedImagePath);
+                    final isSelected =
+                        photoPath == (_capturedPhotoPath ?? _selectedImagePath);
                     return InkWell(
                       onTap: () {
                         setState(() {
@@ -237,10 +239,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.asset(
-                            photoPath,
-                            fit: BoxFit.cover,
-                          ),
+                          child: Image.asset(photoPath, fit: BoxFit.cover),
                         ),
                       ),
                     );
@@ -429,8 +428,9 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                     opt['title'] as String,
                     style: GoogleFonts.poppins(
                       fontSize: 14,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: AppColors.cardWhite,
                     ),
                   ),
@@ -475,9 +475,13 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     }
 
     final caption = _captionController.text.trim();
-    ref.read(feedsViewModelProvider.notifier).addStory(
+    ref
+        .read(feedsViewModelProvider.notifier)
+        .addStory(
           imagePath: finalPath,
-          caption: caption.isEmpty ? 'Petualangan baru 🎒 #ViajaQuest' : caption,
+          caption: caption.isEmpty
+              ? 'Petualangan baru 🎒 #ViajaQuest'
+              : caption,
           location: 'Labuan Bajo',
           isVideo: false,
         );
@@ -583,9 +587,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          Positioned.fill(
-            child: _buildStoryBackground(),
-          ),
+          Positioned.fill(child: _buildStoryBackground()),
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
@@ -645,10 +647,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
             top: mediaQuery.padding.top + 64,
             left: 24,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 5,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: AppColors.black.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(16),
@@ -833,8 +832,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                                     required currentLength,
                                     required isFocused,
                                     maxLength,
-                                  }) =>
-                                      null,
+                                  }) => null,
                                   style: GoogleFonts.poppins(
                                     fontSize: 13,
                                     color: AppColors.cardWhite,

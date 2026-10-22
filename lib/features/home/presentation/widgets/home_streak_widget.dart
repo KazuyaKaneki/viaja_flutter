@@ -1,167 +1,186 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
+import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
+import 'package:viaja_app/features/streak/presentation/views/streak_view.dart';
 
-class HomeStreakWidget extends StatelessWidget {
-  final int streakCount;
-
-  const HomeStreakWidget({
-    super.key,
-    this.streakCount = 5,
-  });
+class HomeStreakWidget extends ConsumerWidget {
+  const HomeStreakWidget({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final days = [
-      {'day': 'Sen', 'active': true, 'isFlame': false},
-      {'day': 'Sel', 'active': true, 'isFlame': false},
-      {'day': 'Rab', 'active': true, 'isFlame': false},
-      {'day': 'Kam', 'active': true, 'isFlame': false},
-      {'day': 'Jum', 'active': true, 'isFlame': true},
-      {'day': 'Sab', 'active': false, 'isFlame': false},
-      {'day': 'Min', 'active': false, 'isFlame': false},
-    ];
+  Widget build(BuildContext context, WidgetRef ref) {
+    final streak = ref.watch(streakViewModelProvider);
+    final streakCount = streak.currentStreak;
+    final days = streak.weekDays;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.local_fire_department_rounded,
-                      color: Color(0xFFF97316),
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      key: const ValueKey('home-streak-card'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const StreakView())),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+        padding: const EdgeInsets.all(16.0),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.slateBorder),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.black.withValues(alpha: 0.024),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Row(
                     children: [
-                      Text(
-                        '$streakCount Hari Streak',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF0F172A),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.streakOrangePastel,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.local_fire_department_rounded,
+                          color: AppColors.streakOrange,
+                          size: 22,
                         ),
                       ),
-                      Text(
-                        'Jaga streak-mu hari ini',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: const Color(0xFF64748B),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$streakCount Hari Streak',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.slateTextDark,
+                              ),
+                            ),
+                            Text(
+                              'Jaga streak-mu hari ini',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  '+20 XP hari ini',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFD97706),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: days.map((d) {
-              final isFlame = d['isFlame'] as bool;
-              final isActive = d['active'] as bool;
-              final label = d['day'] as String;
-
-              return Column(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: isFlame
-                          ? const Color(0xFFF97316)
-                          : isActive
-                              ? const Color(0xFFEFF6FF)
-                              : const Color(0xFFF1F5F9),
-                      shape: BoxShape.circle,
-                      border: isFlame
-                          ? Border.all(color: const Color(0xFFEA580C), width: 1.5)
-                          : isActive
-                              ? Border.all(
-                                  color: const Color(0xFFBFDBFE), width: 1.5)
-                              : null,
-                    ),
-                    child: Center(
-                      child: isFlame
-                          ? const Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 20,
-                              color: Colors.white,
-                            )
-                          : isActive
-                              ? const Icon(
-                                  Icons.check_rounded,
-                                  size: 18,
-                                  color: Color(0xFF0286C9),
-                                )
-                              : Text(
-                                  '·',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF94A3B8),
-                                  ),
-                                ),
-                    ),
+                  decoration: BoxDecoration(
+                    color: AppColors.rewardAmberPastel,
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
+                  child: Text(
+                    '+${streak.dailyXpReward} XP hari ini',
                     style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight:
-                          isActive ? FontWeight.w600 : FontWeight.w400,
-                      color: isActive
-                          ? const Color(0xFF0F172A)
-                          : const Color(0xFF94A3B8),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.rewardAmberDark,
                     ),
                   ),
-                ],
-              );
-            }).toList(),
-          ),
-        ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: days.map((d) {
+                final isFlame = d.status == StreakWeekDayStatus.today;
+                final isActive =
+                    isFlame || d.status == StreakWeekDayStatus.done;
+                final label = d.label;
+
+                return Column(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: isFlame
+                            ? AppColors.streakOrange
+                            : isActive
+                            ? AppColors.skyBlueBadge
+                            : AppColors.slateDivider,
+                        shape: BoxShape.circle,
+                        border: isFlame
+                            ? Border.all(
+                                color: AppColors.streakOrangeDark,
+                                width: 1.5,
+                              )
+                            : isActive
+                            ? Border.all(
+                                color: AppColors.brandBluePastel,
+                                width: 1.5,
+                              )
+                            : null,
+                      ),
+                      child: Center(
+                        child: isFlame
+                            ? const Icon(
+                                Icons.local_fire_department_rounded,
+                                size: 20,
+                                color: AppColors.cardWhite,
+                              )
+                            : isActive
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 18,
+                                color: AppColors.brandBlue,
+                              )
+                            : Text(
+                                '·',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.slateTextLight,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: isActive
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: isActive
+                            ? AppColors.slateTextDark
+                            : AppColors.slateTextLight,
+                      ),
+                    ),
+                  ],
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }

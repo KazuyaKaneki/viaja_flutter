@@ -31,6 +31,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_info_sheets.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
+import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
 class ContributorProfileView extends ConsumerWidget {
   final bool enableInteractiveDetails;
@@ -73,8 +74,7 @@ class ContributorProfileView extends ConsumerWidget {
                     emoji: '⭐',
                     badge: 'ELITE GUIDE',
                     badgeColor: AppColors.rewardAmberDark,
-                    description:
-                        'Anda terdaftar sebagai Kontributor Resmi Viaja! dengan akses penuh ke manajemen rute, ekspedisi, dan kurasi misi.',
+                    description: 'Anda terdaftar sebagai Kontributor Resmi Viaja! dengan akses penuh ke manajemen rute, ekspedisi, dan kurasi misi.',
                   );
                 },
                 borderRadius: BorderRadius.circular(999),
@@ -103,16 +103,11 @@ class ContributorProfileView extends ConsumerWidget {
               profile: state.userProfile,
               isContributor: true,
               onLevelTap: enableInteractiveDetails
-                  ? () => ProfileLevelDetailSheet.show(
-                        context,
-                        state.userProfile,
-                      )
+                  ? () =>
+                        ProfileLevelDetailSheet.show(context, state.userProfile)
                   : null,
               onRankTap: enableInteractiveDetails
-                  ? () => RankInfoSheet.show(
-                        context,
-                        state.userProfile,
-                      )
+                  ? () => RankInfoSheet.show(context, state.userProfile)
                   : null,
             ),
             const SizedBox(height: 16),
@@ -267,12 +262,13 @@ class ContributorProfileView extends ConsumerWidget {
                   const SizedBox(height: 16),
                   ContributorContentManagementSection(
                     activeDestinationsCount: contributorState.destinations
-                        .where((d) =>
-                            d.status == ContributorDestinationStatus.active)
+                        .where(
+                          (d) =>
+                              d.status == ContributorDestinationStatus.active,
+                        )
                         .length,
                     activeEventsCount: contributorState.events
-                        .where(
-                            (e) => e.status == ContributorEventStatus.active)
+                        .where((e) => e.status == ContributorEventStatus.active)
                         .length,
                     activeMissionsCount: contributorState.missions.length,
                     onDestinationsTap: () {
@@ -288,8 +284,7 @@ class ContributorProfileView extends ConsumerWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              const ContributorMyEventsView(),
+                          builder: (context) => const ContributorMyEventsView(),
                         ),
                       );
                     },
@@ -324,17 +319,19 @@ class ContributorProfileView extends ConsumerWidget {
                       );
                     },
                     onLogoutTap: () async {
-                      final confirmed =
-                          await ProfileDialogs.showConfirmLogout(
+                      final confirmed = await ProfileDialogs.showConfirmLogout(
                         context: context,
                       );
-                      if (confirmed == true && context.mounted) {
-                        ProfileDialogs.showSuccess(
-                          context: context,
-                          title: 'Keluar Berhasil',
-                          message: 'Anda telah berhasil keluar dari akun.',
-                        );
-                      }
+                      if (confirmed != true || !context.mounted) return;
+                      final navigator = Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      );
+                      await viewModel.logout();
+                      navigator.pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const WelcomeView()),
+                        (route) => false,
+                      );
                     },
                   ),
                   const SizedBox(height: 100),
@@ -385,10 +382,7 @@ class ContributorProfileView extends ConsumerWidget {
                   color: badgeColor.withValues(alpha: 0.15),
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  emoji,
-                  style: const TextStyle(fontSize: 26),
-                ),
+                child: Text(emoji, style: const TextStyle(fontSize: 26)),
               ),
               const SizedBox(height: 12),
               Text(
@@ -402,8 +396,10 @@ class ContributorProfileView extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: badgeColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(999),

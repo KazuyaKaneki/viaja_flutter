@@ -1,5 +1,7 @@
 enum MissionDifficulty { easy, medium, hard }
+
 enum MissionRarity { common, rare, epic, legendary }
+
 enum MissionSortOption { nearest, highestXp, shortestDuration }
 
 class QuestItem {
@@ -106,21 +108,21 @@ class QuestItem {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        title,
-        subtitle,
-        xpReward,
-        currentProgress,
-        maxProgress,
-        isCompleted,
-        badgeRarity,
-        badgeTitle,
-        imagePath,
-        durationMinutes,
-        waypointCount,
-        difficulty,
-        requiredLevel,
-        regionId,
-        distanceKm,
-      );
+    id,
+    title,
+    subtitle,
+    xpReward,
+    currentProgress,
+    maxProgress,
+    isCompleted,
+    badgeRarity,
+    badgeTitle,
+    imagePath,
+    durationMinutes,
+    waypointCount,
+    difficulty,
+    requiredLevel,
+    regionId,
+    distanceKm,
+  );
 }

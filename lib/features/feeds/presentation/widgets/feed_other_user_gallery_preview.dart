@@ -6,10 +6,7 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 class FeedOtherUserGalleryPreview extends StatefulWidget {
   final List<FeedOtherUserPhoto> photos;
 
-  const FeedOtherUserGalleryPreview({
-    super.key,
-    required this.photos,
-  });
+  const FeedOtherUserGalleryPreview({super.key, required this.photos});
 
   static const List<String> categories = [
     'Gunung & Alam',
@@ -77,8 +74,8 @@ class _FeedOtherUserGalleryPreviewState
     final displayedPhotos = isAllSelected
         ? _currentPhotos
         : _currentPhotos
-            .where((p) => p.categoryTag == _selectedFilter)
-            .toList();
+              .where((p) => p.categoryTag == _selectedFilter)
+              .toList();
 
     return Container(
       width: double.infinity,
@@ -187,8 +184,9 @@ class _FeedOtherUserGalleryPreviewState
                         filter,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           color: isSelected
                               ? AppColors.cardWhite
                               : AppColors.slateTextMedium,
@@ -326,10 +324,7 @@ class _FeedOtherPhotoDetailSheet extends StatefulWidget {
   final FeedOtherUserPhoto photo;
   final VoidCallback? onLikeToggle;
 
-  const _FeedOtherPhotoDetailSheet({
-    required this.photo,
-    this.onLikeToggle,
-  });
+  const _FeedOtherPhotoDetailSheet({required this.photo, this.onLikeToggle});
 
   static Future<void> show(
     BuildContext context, {
@@ -343,10 +338,8 @@ class _FeedOtherPhotoDetailSheet extends StatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => _FeedOtherPhotoDetailSheet(
-        photo: photo,
-        onLikeToggle: onLikeToggle,
-      ),
+      builder: (context) =>
+          _FeedOtherPhotoDetailSheet(photo: photo, onLikeToggle: onLikeToggle),
     );
   }
 

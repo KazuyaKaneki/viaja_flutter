@@ -3,11 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 
-enum StampButtonVariant {
-  inlineWithCount,
-  badgeWithCount,
-  circular,
-}
+enum StampButtonVariant { inlineWithCount, badgeWithCount, circular }
 
 class StampButton extends StatefulWidget {
   final bool isStamped;
@@ -53,13 +49,17 @@ class _StampButtonState extends State<StampButton>
     );
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.0, end: 1.35)
-            .chain(CurveTween(curve: Curves.easeOutCubic)),
+        tween: Tween<double>(
+          begin: 1.0,
+          end: 1.35,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)),
         weight: 50,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1.35, end: 1.0)
-            .chain(CurveTween(curve: Curves.elasticIn)),
+        tween: Tween<double>(
+          begin: 1.35,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.elasticIn)),
         weight: 50,
       ),
     ]).animate(_animController);
@@ -80,14 +80,16 @@ class _StampButtonState extends State<StampButton>
   Widget build(BuildContext context) {
     final effectiveActive = widget.activeColor ?? AppColors.socialPink;
     final effectiveInactive = widget.inactiveColor ?? AppColors.slateTextMuted;
-    final currentIconColor =
-        widget.isStamped ? effectiveActive : effectiveInactive;
+    final currentIconColor = widget.isStamped
+        ? effectiveActive
+        : effectiveInactive;
 
     switch (widget.variant) {
       case StampButtonVariant.inlineWithCount:
         return Semantics(
           button: true,
-          label: widget.semanticsLabel ??
+          label:
+              widget.semanticsLabel ??
               (widget.count != null ? 'Suka, ${widget.count}' : 'Suka'),
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -135,7 +137,8 @@ class _StampButtonState extends State<StampButton>
       case StampButtonVariant.badgeWithCount:
         return Semantics(
           button: true,
-          label: widget.semanticsLabel ??
+          label:
+              widget.semanticsLabel ??
               (widget.count != null ? 'Suka, ${widget.count}' : 'Suka'),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: widget.minTouchTarget),
@@ -143,8 +146,10 @@ class _StampButtonState extends State<StampButton>
               onTap: _onPressed,
               borderRadius: BorderRadius.circular(20),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: widget.isStamped
                       ? AppColors.socialPinkPastel

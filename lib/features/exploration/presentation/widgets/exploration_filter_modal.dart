@@ -41,7 +41,9 @@ class _ExplorationFilterModalState
   }
 
   void _toggleCategory(ExplorationCategory category) {
-    final updated = Set<ExplorationCategory>.from(_draftFilters.selectedCategories);
+    final updated = Set<ExplorationCategory>.from(
+      _draftFilters.selectedCategories,
+    );
     if (updated.contains(category)) {
       updated.remove(category);
     } else {
@@ -92,7 +94,9 @@ class _ExplorationFilterModalState
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? AppColors.brandBlueDark : AppColors.slateTextDark,
+                color: isSelected
+                    ? AppColors.brandBlueDark
+                    : AppColors.slateTextDark,
               ),
             ),
             if (isSelected) ...[
@@ -136,7 +140,9 @@ class _ExplorationFilterModalState
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? AppColors.cardWhite : AppColors.slateTextDark,
+                color: isSelected
+                    ? AppColors.cardWhite
+                    : AppColors.slateTextDark,
               ),
             ),
           ),
@@ -152,15 +158,17 @@ class _ExplorationFilterModalState
     final favorites = ref.watch(explorationFavoritesProvider);
     final clock = ref.read(currentTimeProvider);
 
-    final dynamicCount = repository.queryDestinations(
-      filters: _draftFilters,
-      tab: state.tab,
-      sortBy: state.sortBy,
-      query: state.searchQuery,
-      favoriteIds: favorites,
-      subFilters: state.subFilters,
-      currentTime: clock(),
-    ).length;
+    final dynamicCount = repository
+        .queryDestinations(
+          filters: _draftFilters,
+          tab: state.tab,
+          sortBy: state.sortBy,
+          query: state.searchQuery,
+          favoriteIds: favorites,
+          subFilters: state.subFilters,
+          currentTime: clock(),
+        )
+        .length;
 
     final screenHeight = MediaQuery.of(context).size.height;
     final maxModalHeight = screenHeight * 0.88;
@@ -302,8 +310,9 @@ class _ExplorationFilterModalState
                           key: ValueKey('filter-category-${category.name}'),
                           label: category.label,
                           dotColor: _getCategoryDotColor(category),
-                          isSelected:
-                              _draftFilters.selectedCategories.contains(category),
+                          isSelected: _draftFilters.selectedCategories.contains(
+                            category,
+                          ),
                           onTap: () => _toggleCategory(category),
                         ),
                     ],
@@ -377,8 +386,9 @@ class _ExplorationFilterModalState
                       divisions: 19,
                       onChanged: (val) {
                         setState(() {
-                          _draftFilters =
-                              _draftFilters.copyWith(maxRadiusKm: val);
+                          _draftFilters = _draftFilters.copyWith(
+                            maxRadiusKm: val,
+                          );
                         });
                       },
                     ),
@@ -428,8 +438,9 @@ class _ExplorationFilterModalState
                           activeThumbColor: AppColors.brandBlue,
                           onChanged: (val) {
                             setState(() {
-                              _draftFilters =
-                                  _draftFilters.copyWith(onlyOpenNow: val);
+                              _draftFilters = _draftFilters.copyWith(
+                                onlyOpenNow: val,
+                              );
                             });
                           },
                         ),
@@ -484,8 +495,9 @@ class _ExplorationFilterModalState
                         isSelected: _draftFilters.minRating == 0.0,
                         onTap: () {
                           setState(() {
-                            _draftFilters =
-                                _draftFilters.copyWith(minRating: 0.0);
+                            _draftFilters = _draftFilters.copyWith(
+                              minRating: 0.0,
+                            );
                           });
                         },
                       ),
@@ -497,8 +509,9 @@ class _ExplorationFilterModalState
                         isSelected: _draftFilters.minRating == 3.0,
                         onTap: () {
                           setState(() {
-                            _draftFilters =
-                                _draftFilters.copyWith(minRating: 3.0);
+                            _draftFilters = _draftFilters.copyWith(
+                              minRating: 3.0,
+                            );
                           });
                         },
                       ),
@@ -510,8 +523,9 @@ class _ExplorationFilterModalState
                         isSelected: _draftFilters.minRating == 4.0,
                         onTap: () {
                           setState(() {
-                            _draftFilters =
-                                _draftFilters.copyWith(minRating: 4.0);
+                            _draftFilters = _draftFilters.copyWith(
+                              minRating: 4.0,
+                            );
                           });
                         },
                       ),
@@ -523,8 +537,9 @@ class _ExplorationFilterModalState
                         isSelected: _draftFilters.minRating == 4.5,
                         onTap: () {
                           setState(() {
-                            _draftFilters =
-                                _draftFilters.copyWith(minRating: 4.5);
+                            _draftFilters = _draftFilters.copyWith(
+                              minRating: 4.5,
+                            );
                           });
                         },
                       ),
@@ -567,7 +582,8 @@ class _ExplorationFilterModalState
                                   const SizedBox(width: 6),
                                   ViajaChip(
                                     label: '+50 XP',
-                                    backgroundColor: AppColors.rewardAmberPastel,
+                                    backgroundColor:
+                                        AppColors.rewardAmberPastel,
                                     textColor: AppColors.rewardAmberText,
                                     fontSize: 9,
                                     padding: const EdgeInsets.symmetric(
@@ -656,7 +672,7 @@ class _ExplorationFilterModalState
                       ref
                           .read(explorationViewModelProvider.notifier)
                           .applyFilters(_draftFilters);
-                      Navigator.of(context).pop();
+                      Navigator.of(context).pop(true);
                     },
                     child: Container(
                       height: 44,

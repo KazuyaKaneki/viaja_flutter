@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
+import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_briefing_view.dart';
 
 abstract class ExplorationMissionLauncher {
   void startMission(
@@ -19,9 +20,12 @@ class DefaultExplorationMissionLauncher implements ExplorationMissionLauncher {
     ExplorationDestination destination,
     ExplorationMission mission,
   ) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Misi dimulai (simulasi)'),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ExplorationMissionBriefingView(
+          destination: destination,
+          mission: mission,
+        ),
       ),
     );
   }

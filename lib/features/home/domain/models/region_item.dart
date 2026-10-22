@@ -11,6 +11,12 @@ class RegionItem {
     required this.missionCount,
   });
 
+  String get province {
+    final separator = name.indexOf(',');
+    if (separator < 0) return '';
+    return name.substring(separator + 1).trim();
+  }
+
   RegionItem copyWith({
     String? id,
     String? name,
@@ -36,10 +42,5 @@ class RegionItem {
   }
 
   @override
-  int get hashCode => Object.hash(
-        id,
-        name,
-        shortName,
-        missionCount,
-      );
+  int get hashCode => Object.hash(id, name, shortName, missionCount);
 }

@@ -209,7 +209,7 @@ Agar modul dapat diuji secara menyeluruh tanpa backend:
 5. **Tahap 5: Integrasi Alur Navigasi & Uji Otomatis**:
    - Sambungkan entry points di `hub_misi_view.dart`, `home_event_banner_widget.dart`, `home_secondary_view.dart`, dan `home_secondary_v2_view.dart`.
    - Sediakan toggle peralihan antara `EventCarouselView` dan `EventListView`.
-   - Tambahkan widget test komprehensif di `test/widget_test.dart` dan validasi nol error pada `dart analyze`.
+   - Tambahkan widget test komprehensif di `test/features/event/` (dipecah per area, mis. `event_view_ui_test.dart`) dan validasi nol error pada `dart analyze`.
 
 ---
 

@@ -2,18 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
+import 'package:viaja_app/features/home/domain/models/region_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationHeaderWidget extends ConsumerStatefulWidget {
   final VoidCallback? onFilterTap;
-  final VoidCallback? onWilayahTap;
+  final ValueChanged<RegionItem>? onRegionSelected;
+  final RegionDropdownController? regionDropdownController;
 
   const ExplorationHeaderWidget({
     super.key,
     this.onFilterTap,
-    this.onWilayahTap,
+    this.onRegionSelected,
+    this.regionDropdownController,
   });
 
   @override
@@ -23,29 +29,6 @@ class ExplorationHeaderWidget extends ConsumerStatefulWidget {
 
 class _ExplorationHeaderWidgetState
     extends ConsumerState<ExplorationHeaderWidget> {
-  late final TextEditingController _searchController;
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _showDefaultSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final userProgress = ref.watch(userProgressProvider);
@@ -53,17 +36,15 @@ class _ExplorationHeaderWidgetState
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final topInset = MediaQuery.of(context).padding.top;
 
-    final xpFormatted =
-        '${(userProgress.currentXp / 1000).toStringAsFixed(1).replaceAll('.', ',')}k XP';
+    final xpFormatted = userProgress.compactTotalXp;
     final hasActiveFilters = explorationState.filters.activeFilterCount > 0;
     final selectedCategories = explorationState.filters.selectedCategories;
+    final selectedRegion = ref.watch(explorationSelectedRegionProvider);
 
     return Container(
       decoration: BoxDecoration(
         color: AppColors.brandBlue,
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(28),
-        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
             color: AppColors.brandBlue.withValues(alpha: 0.15),
@@ -94,8 +75,10 @@ class _ExplorationHeaderWidgetState
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.cardWhite,
                   borderRadius: BorderRadius.circular(16),
@@ -130,128 +113,40 @@ class _ExplorationHeaderWidgetState
             ],
           ),
           const SizedBox(height: 12),
-          GestureDetector(
-            onTap: widget.onWilayahTap ??
-                () => _showDefaultSnackBar(
-                      context,
-                      'Pemilihan wilayah segera hadir.',
-                    ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadowLight,
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.location_on_rounded,
-                      size: 18,
-                      color: AppColors.brandBlue,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'WILAYAH',
-                          style: GoogleFonts.poppins(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextMuted,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        Text(
-                          'Magelang, Jawa Tengah',
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ],
+          RegionDropdownSelector(
+            triggerKey: const ValueKey('exploration-header-wilayah'),
+            keyPrefix: 'exploration-region',
+            controller: widget.regionDropdownController,
+            showTriggerBorder: false,
+            items: ref.watch(
+              explorationRegionOptionsProvider(
+                explorationState.destinations.length,
               ),
             ),
+            selectedId: selectedRegion.id,
+            selectedLabel: selectedRegion.name,
+            onSelected: (item) {
+              final region = ref
+                  .read(explorationSelectedRegionProvider.notifier)
+                  .selectById(item.id);
+              if (region != null) widget.onRegionSelected?.call(region);
+            },
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child: Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: viewModel.setSearchQuery,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: AppColors.slateTextDark,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Cari destinasi, waypoint, atau event...',
-                      hintStyle: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.slateTextMuted,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        size: 20,
-                        color: AppColors.slateTextMuted,
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                    ),
-                  ),
+                child: _HeaderSearchField(
+                  query: explorationState.searchQuery,
+                  onTap: () => openSearchEntry(context),
+                  onClear: () => viewModel.setSearchQuery(''),
                 ),
               ),
               const SizedBox(width: 10),
               GestureDetector(
-                onTap: widget.onFilterTap ??
-                    () => _showDefaultSnackBar(
-                          context,
-                          'Pengaturan filter segera hadir.',
-                        ),
+                key: const ValueKey('exploration-header-filter'),
+                onTap:
+                    widget.onFilterTap ?? () => showExplorationFilter(context),
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -324,6 +219,83 @@ class _ExplorationHeaderWidgetState
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _HeaderSearchField extends StatelessWidget {
+  final String query;
+  final VoidCallback onTap;
+  final VoidCallback onClear;
+
+  const _HeaderSearchField({
+    required this.query,
+    required this.onTap,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasQuery = query.isNotEmpty;
+    return Material(
+      color: AppColors.cardWhite,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        key: const ValueKey('exploration-header-search'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.only(left: 12, right: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.shadowLight,
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                size: 20,
+                color: AppColors.slateTextMuted,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  hasQuery ? query : 'Cari destinasi, waypoint, atau event...',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: hasQuery ? FontWeight.w600 : FontWeight.w400,
+                    color: hasQuery
+                        ? AppColors.slateTextDark
+                        : AppColors.slateTextMuted,
+                  ),
+                ),
+              ),
+              if (hasQuery)
+                IconButton(
+                  key: const ValueKey('exploration-header-search-clear'),
+                  onPressed: onClear,
+                  tooltip: 'Hapus pencarian',
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: AppColors.slateTextMuted,
+                  ),
+                )
+              else
+                const SizedBox(width: 8),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -44,6 +44,38 @@ class ExplorationMission {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'xpReward': xpReward,
+      'waypointCount': waypointCount,
+      'durationMinutes': durationMinutes,
+      'difficulty': difficulty,
+      'unlockedOnlyAtLocation': unlockedOnlyAtLocation,
+      'waypoints': waypoints.map((wp) => wp.toJson()).toList(),
+    };
+  }
+
+  factory ExplorationMission.fromJson(Map<String, dynamic> json) {
+    return ExplorationMission(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      xpReward: (json['xpReward'] as num).toInt(),
+      waypointCount: (json['waypointCount'] as num).toInt(),
+      durationMinutes: (json['durationMinutes'] as num).toInt(),
+      difficulty: json['difficulty'] as String,
+      unlockedOnlyAtLocation: json['unlockedOnlyAtLocation'] as bool? ?? true,
+      waypoints:
+          (json['waypoints'] as List<dynamic>?)
+              ?.map(
+                (e) => ExplorationGeoPoint.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
+    );
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -59,12 +91,12 @@ class ExplorationMission {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        title,
-        xpReward,
-        waypointCount,
-        durationMinutes,
-        difficulty,
-        unlockedOnlyAtLocation,
-      );
+    id,
+    title,
+    xpReward,
+    waypointCount,
+    durationMinutes,
+    difficulty,
+    unlockedOnlyAtLocation,
+  );
 }

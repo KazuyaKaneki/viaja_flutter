@@ -4,16 +4,35 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
 class ProfileStatsCard extends StatelessWidget {
-  final UserProfile profile;
+  final int destinationsCount;
+  final int followersCount;
+  final double distanceKm;
+  final int photosCount;
   final VoidCallback? onDestinationsTap;
   final VoidCallback? onFollowersTap;
   final VoidCallback? onDistanceTap;
   final VoidCallback? onPhotosTap;
   final VoidCallback? onExpeditionTap;
 
-  const ProfileStatsCard({
+  ProfileStatsCard({
     super.key,
-    required this.profile,
+    required UserProfile profile,
+    this.onDestinationsTap,
+    this.onFollowersTap,
+    this.onDistanceTap,
+    this.onPhotosTap,
+    this.onExpeditionTap,
+  }) : destinationsCount = profile.destinationsCount,
+       followersCount = profile.followersCount,
+       distanceKm = profile.distanceKm,
+       photosCount = profile.photosCount;
+
+  const ProfileStatsCard.values({
+    super.key,
+    required this.destinationsCount,
+    required this.followersCount,
+    required this.distanceKm,
+    required this.photosCount,
     this.onDestinationsTap,
     this.onFollowersTap,
     this.onDistanceTap,
@@ -45,7 +64,7 @@ class ProfileStatsCard extends StatelessWidget {
               icon: Icons.location_on_rounded,
               iconColor: AppColors.brandBlue,
               iconBg: AppColors.brandBluePastel,
-              value: profile.destinationsCount.toString(),
+              value: destinationsCount.toString(),
               label: 'DESTINASI',
               onTap: onDestinationsTap,
             ),
@@ -56,7 +75,7 @@ class ProfileStatsCard extends StatelessWidget {
               icon: Icons.groups_rounded,
               iconColor: AppColors.missionPurple,
               iconBg: AppColors.missionPurplePastel,
-              value: _formatFollowers(profile.followersCount),
+              value: _formatFollowers(followersCount),
               label: 'PENGIKUT',
               onTap: onFollowersTap,
             ),
@@ -67,7 +86,7 @@ class ProfileStatsCard extends StatelessWidget {
               icon: Icons.directions_walk_rounded,
               iconColor: AppColors.infoCyanDark,
               iconBg: AppColors.infoCyanPastel,
-              value: profile.distanceKm.toStringAsFixed(1),
+              value: distanceKm.toStringAsFixed(1),
               unit: 'km',
               label: 'JARAK',
               onTap: onDistanceTap,
@@ -79,7 +98,7 @@ class ProfileStatsCard extends StatelessWidget {
               icon: Icons.camera_alt_rounded,
               iconColor: AppColors.socialPink,
               iconBg: AppColors.socialPinkPastel,
-              value: profile.photosCount.toString(),
+              value: photosCount.toString(),
               label: 'FOTO',
               onTap: onPhotosTap,
             ),
@@ -103,9 +122,7 @@ class ProfileStatsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: iconBg.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: iconBg.withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: iconBg.withValues(alpha: 0.7)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -113,10 +130,7 @@ class ProfileStatsCard extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: iconBg,
-            ),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: iconBg),
             child: Icon(icon, size: 16, color: iconColor),
           ),
           const SizedBox(height: 6),

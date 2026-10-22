@@ -1,0 +1,85 @@
+class RemoteDestination {
+  final int id;
+  final String name;
+  final String categoryName;
+  final String? city;
+  final String? province;
+  final String? address;
+  final String? description;
+  final double? latitude;
+  final double? longitude;
+  final double? checkInLatitude;
+  final double? checkInLongitude;
+  final int checkInRadiusMeters;
+  final int xpReward;
+  final String? coverImageUrl;
+
+  const RemoteDestination({
+    required this.id,
+    required this.name,
+    this.categoryName = '',
+    this.city,
+    this.province,
+    this.address,
+    this.description,
+    this.latitude,
+    this.longitude,
+    this.checkInLatitude,
+    this.checkInLongitude,
+    this.checkInRadiusMeters = 100,
+    this.xpReward = 150,
+    this.coverImageUrl,
+  });
+
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  String get catalogStyleId => 'srv-$id';
+
+  String get locationLabel {
+    final parts = [
+      city,
+      province,
+    ].whereType<String>().where((part) => part.trim().isNotEmpty).toList();
+    return parts.isEmpty ? 'Indonesia' : parts.join(', ');
+  }
+
+  static double? _readDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
+
+  static int? _readInt(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  static String? _readText(dynamic value) {
+    if (value == null) return null;
+    final text = value.toString().trim();
+    return text.isEmpty ? null : text;
+  }
+
+  factory RemoteDestination.fromJson(Map<String, dynamic> json) {
+    final category = json['category'];
+    return RemoteDestination(
+      id: _readInt(json['id']) ?? 0,
+      name: _readText(json['name']) ?? '',
+      categoryName: category is Map<String, dynamic>
+          ? (_readText(category['name']) ?? '')
+          : '',
+      city: _readText(json['city']),
+      province: _readText(json['province']),
+      address: _readText(json['address']),
+      description: _readText(json['description']),
+      latitude: _readDouble(json['latitude']),
+      longitude: _readDouble(json['longitude']),
+      checkInLatitude: _readDouble(json['checkin_latitude']),
+      checkInLongitude: _readDouble(json['checkin_longitude']),
+      checkInRadiusMeters: _readInt(json['checkin_radius_m']) ?? 100,
+      xpReward: _readInt(json['xp_reward']) ?? 150,
+      coverImageUrl: _readText(json['cover_image_url']),
+    );
+  }
+}

@@ -13,7 +13,7 @@ class SuccessDialog extends StatelessWidget {
     super.key,
     this.title = 'Berhasil',
     required this.message,
-    this.buttonText = 'Continue',
+    this.buttonText = 'Lanjutkan',
     required this.onContinue,
   });
 
@@ -21,7 +21,7 @@ class SuccessDialog extends StatelessWidget {
     required BuildContext context,
     String title = 'Berhasil',
     required String message,
-    String buttonText = 'Continue',
+    String buttonText = 'Lanjutkan',
     required VoidCallback onContinue,
   }) {
     return showDialog<void>(
@@ -72,10 +72,7 @@ class SuccessDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const AppLogo(
-              variant: AppLogoVariant.backgroundCircle,
-              size: 120,
-            ),
+            const AppLogo(variant: AppLogoVariant.backgroundCircle, size: 120),
             const SizedBox(height: 16),
             Text(
               title,

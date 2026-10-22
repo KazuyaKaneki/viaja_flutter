@@ -1,0 +1,382 @@
+================================================================================
+LOG AUDIT KELAYAKAN & KESELARASAN API BACKEND LARAVEL TERHADAP VIAJA FLUTTER APP
+File Referensi: Postman Collection "Viaja API - Complete Collection" (v2.1.0)
+Tanggal Analisis: 2026-10-20 13:55:00
+================================================================================
+
+[RINGKASAN EKSEKUTIF]
+Berdasarkan file koleksi Postman yang disediakan, terdapat 44 request endpoint yang terbagi dalam 11 kelompok API.
+Setelah diaudit terhadap arsitektur Flutter (MVVM + Riverpod, lib/features/*), model data domain, dan kebutuhan UI (Figma/layar aktif), ditemukan beberapa ketidaksesuaian kritis (critical discrepancies) yang perlu diselaraskan antara Backend Laravel dan Frontend Flutter sebelum integrasi penuh dilakukan.
+
+Ringkasan Status Endpoint:
+- Total Endpoint di Postman: 44
+- Endpoint Siap / Sangat Sesuai: 16 (36%)
+- Endpoint Perlu Penyesuaian Schema / Payload: 18 (41%)
+- Endpoint Kurang Sesuai / Kritis: 6 (14%)
+- Endpoint Khusus Web Admin / Non-Mobile Client: 4 (9%)
+- Fitur Mobile yang BELUM Memiliki Endpoint di Backend: 5 Fitur Utama (Auth/Login, Story Feeds, Review Destinasi, Misi Harian/Streak, Notifikasi)
+
+--------------------------------------------------------------------------------
+1. ISU KRITIS UTAMA (BLOCKER ARSITEKTURAL)
+--------------------------------------------------------------------------------
+1.1 TIDAK ADA ENDPOINT AUTENTIKASI (LOGIN, LOGOUT, ME)
+    - Pada koleksi Postman, header endpoint Social, Event, dan Reports membutuhkan:
+      `Authorization: Bearer {{token}}` (Passport access token).
+    - Namun di seluruh koleksi Postman, TIDAK DITEMUKAN endpoint:
+      * POST /api/login (atau /oauth/token) untuk mendapatkan access token.
+      * POST /api/logout untuk mencabut token.
+      * GET /api/me atau /api/user untuk mengambil profil pengguna yang sedang login saat ini.
+      * POST /api/forgot-password / reset-password.
+    - Tanpa endpoint login, aplikasi mobile tidak dapat memperoleh token Bearer resmi untuk memanggil API berstatus terproteksi.
+
+1.2 MULTI-FOTO POSTINGAN FEEDS VS SINGLE IMAGE FILE
+    - Di Flutter Feeds (`feed_create_post_view.dart` & `feed_post_card.dart`), pengguna dapat mengunggah banyak foto sekaligus (swipe horizontal PageView `images: List<String>`).
+    - Pada API `POST /api/posts`, body form-data hanya menerima 1 field file `image` tunggal.
+    - Rekomendasi: Backend harus mendukung `images[]` (array of files) atau menerima relasi media gallery.
+
+1.3 DATA PADA GET /api/me/liked-posts & GET /api/me/saved-posts SANGAT MINIMAL
+    - Respons API hanya memberikan: `[{"id": 1, "caption": "Sunrise at Bromo", "likes_count": 1}]`.
+    - Di Flutter (`profile_feed_activity_view.dart` & `profile_feed_section.dart`), kartu postingan menampilkan: foto utama, avatar & nama author, handle (@username), lokasi, waktu unggah, dan counter komentar/likes.
+    - Format response saat ini tidak cukup untuk merender kartu postingan tanpa melakukan N+1 query (GET /api/posts/{id} berulang kali).
+
+1.4 FITUR CERITA (STORY FEEDS) TIDAK MEMILIKI ENDPOINT SAMA SEKALI
+    - Di Flutter Feeds (`lib/features/feeds`), fitur Story adalah fitur inti (ambil foto/video, durasi 24 jam, penonton story, hapus story).
+    - Di API Laravel sama sekali belum ada tabel/endpoint untuk Story (`/api/stories`).
+
+1.5 FITUR ULASAN DESTINASI (REVIEWS) TIDAK MEMILIKI ENDPOINT
+    - Di Flutter Search & Detail Destinasi (`destination_reviews_view.dart`, `write_review_view.dart`), pengguna membaca dan menulis ulasan bintang (rating 1-5, teks ulasan, foto bukti).
+    - Di API hanya ada `POST /api/posts/:post/comments` (komentar postingan feeds). Tidak ada endpoint `/api/destinations/:id/reviews`.
+
+1.6 MISI HARIAN (DAILY MISSIONS) TIDAK TERSEDIA DI API
+    - Endpoint `/api/missions` di backend wajib terikat pada `destination_id` (misi penjelajahan lokasi tertentu).
+    - Sedangkan Misi Harian di Home (`lib/features/home/domain/models/daily_mission.dart` seperti Login harian, Beri 3 suka, Bagikan 1 postingan) belum memiliki endpoint API.
+
+1.7 FORMAT KODE EVENT & CHECKPOINT
+    - Di Flutter, validasi kode event memverifikasi kode spesifik per lokasi/pos checkpoint (`validateCode(locationId, code)`).
+    - Di API `POST /api/events/1/collect`, body hanya mengirim `{"code": "BORO01"}` tanpa parameter pos lokasi. Backend mencari pos secara global dalam event. Logika ini dapat diintegrasikan, namun perlu penyesuaian alur di Flutter.
+
+
+--------------------------------------------------------------------------------
+2. RINCIAN AUDIT PER ENDPOINT
+--------------------------------------------------------------------------------
+
+========================================
+KELOMPOK 1: SOCIAL INTERACTIONS
+========================================
+1.1 POST /api/posts/{id}/like
+    - Status: SESUAI
+    - Request: POST, Bearer Token
+    - Response: {"message": "Post liked.", "data": {"post_id": 1, "liked": true, "likes_count": 1}}
+    - Catatan: Cocok dengan method `toggleLike(postId)` di FeedsViewModel.
+
+1.2 DELETE /api/posts/{id}/like
+    - Status: SESUAI
+    - Request: DELETE, Bearer Token
+    - Response: {"message": "Post unliked.", "data": {"post_id": 1, "liked": false, "likes_count": 0}}
+    - Catatan: Cocok untuk membatalkan like.
+
+1.3 GET /api/me/liked-posts?page=1
+    - Status: KURANG SESUAI (DATA INCOMPLETE)
+    - Request: GET, Bearer Token, query: page
+    - Response: [{"id": 1, "caption": "Sunrise at Bromo", "likes_count": 1}]
+    - Isu: Field `image_url`, `author`, `location`, `created_at` tidak disertakan. Kartu Feeds di Profile membutuhkan metadata lengkap tersebut.
+    - Rekomendasi: Backend menambahkan `with(['user', 'destination'])` pada query resource.
+
+1.4 POST /api/posts/{id}/save
+    - Status: SESUAI
+    - Request: POST, Bearer Token
+    - Response: {"message": "Post saved.", "data": {"post_id": 1, "saved": true}}
+    - Catatan: Cocok dengan method `toggleSave(postId)`.
+
+1.5 DELETE /api/posts/{id}/save
+    - Status: SESUAI
+    - Request: DELETE, Bearer Token
+    - Response: {"message": "Post removed from saved posts.", "data": {"post_id": 1, "saved": false}}
+    - Catatan: Cocok untuk unsave postingan.
+
+1.6 GET /api/me/saved-posts?page=1
+    - Status: KURANG SESUAI (DATA INCOMPLETE)
+    - Request: GET, Bearer Token, query: page
+    - Response: [{"id": 1, "caption": "Sunrise at Bromo", "saved_posts_count": 1}]
+    - Isu: Mirip 1.3, data postingan tersimpan tidak menyertakan `image_url` dan `author`.
+
+1.7 POST /api/destinations/{id}/favorite
+    - Status: SESUAI
+    - Request: POST, Bearer Token
+    - Response: {"message": "Destination added to favorites.", "data": {"destination_id": 1, "favorited": true, "favorites_count": 1}}
+    - Catatan: Cocok untuk fitur bookmark destinasi di Search & Exploration.
+
+1.8 DELETE /api/destinations/{id}/favorite
+    - Status: SESUAI
+    - Request: DELETE, Bearer Token
+    - Response: {"message": "Destination removed from favorites.", "data": {"destination_id": 1, "favorited": false, "favorites_count": 0}}
+    - Catatan: Cocok untuk unbookmark destinasi.
+
+1.9 GET /api/me/favorite-destinations?page=1
+    - Status: SEBAGIAN SESUAI
+    - Request: GET, Bearer Token, query: page
+    - Response: [{"id": 1, "name": "Bromo", "favorited_by_users_count": 1}]
+    - Isu: Hanya menyertakan `id`, `name`, dan count. Perlu `cover_image_url`, `city`, `rating`, dan `category` untuk ditampilkan di list destinasi favorit.
+
+========================================
+KELOMPOK 2: 01. DASHBOARD
+========================================
+2.1 GET /api/dashboard?period=7_days&status=all
+    - Status: KHUSUS WEB ADMIN (TIDAK DIPAKAI CLIENT USER MOBILE)
+    - Keterangan: Mengembalikan statistik "Pusat Kendali Petualangan", radar geofence, validasi anti-cheat, dsb.
+
+2.2 GET /api/dashboard/summary?period=30_days
+    - Status: KHUSUS WEB ADMIN (TIDAK DIPAKAI CLIENT USER MOBILE)
+
+========================================
+KELOMPOK 3: 02. CATEGORIES
+========================================
+3.1 GET /api/categories?search=
+    - Status: SESUAI (DENGAN MAPPING TOKEN WARNA)
+    - Request: GET
+    - Response: [{"id": 1, "name": "Gunung & Pendakian", "icon": "mountain", "hex_color": "#10B981", "destinations_count": 12}]
+    - Catatan Aturan: Sesuai rules colors.md, nilai `hex_color` string TIDAK BOLEH di-convert langsung menjadi `Color(0x...)` di UI widget. Wajib di-map ke semantik token `AppColors` di lapisan data/mapper.
+
+3.2 POST /api/categories
+    - Status: KHUSUS WEB ADMIN / ROLE ADMIN
+    - Body: {"name": "...", "icon": "...", "hex_color": "..."}
+
+3.3 GET /api/categories/{id}
+    - Status: SESUAI
+    - Response: Detail kategori beserta array relasi `destinations`.
+
+3.4 PUT /api/categories/{id}
+    - Status: KHUSUS WEB ADMIN / ROLE ADMIN
+
+3.5 DELETE /api/categories/{id}
+    - Status: KHUSUS WEB ADMIN / ROLE ADMIN
+
+========================================
+KELOMPOK 4: 03. DESTINATIONS
+========================================
+4.1 GET /api/destinations (Paginated & Filter)
+    - Status: SESUAI
+    - Query Params: page, per_page, search, category_id, city, country, difficulty, trekking_category, district, province.
+    - Catatan: Filter query sangat lengkap dan selaras dengan filter modal di modul Search dan Exploration.
+
+4.2 POST /api/destinations
+    - Status: SEBAGIAN SESUAI
+    - Payload: category_id, name, main_route, trekking_category, cover_image_url, visual_spots, district, city, province, country, address, difficulty, estimated_time, distance, elevation, route_notes, description, trail_guide, facilities, curator_xp, latitude, longitude.
+    - Isu:
+      * Di Flutter `ContributorDestinationFormView`, formulir mengunggah file foto fisik dari kamera/galeri, sedangkan API menerima `cover_image_url` string JSON.
+      * Di Flutter, terdapat pemetaan rute multi-titik koordinat POI (`poiList: List<ContributorRoutePoi>`). API hanya menerima 1 pasang `latitude` & `longitude` utama. Belum ada payload array untuk jalur rute POI koordinat.
+
+4.3 GET /api/destinations/{id}
+    - Status: SEBAGIAN SESUAI
+    - Response: Menyertakan relasi `category`, `missions`, `events`, `favorited_by_users_count`, `visited_by_users_count`, `posts_count`.
+    - Isu: Tidak ada relasi `reviews` atau nilai agregat `rating` (contoh: 4.8 bintang). Layar detail destinasi di Flutter menampilkan ulasan penjelajah.
+
+4.4 PUT /api/destinations/{id}
+    - Status: SESUAI (Dapat dipakai untuk edit destinasi kontributor).
+
+4.5 DELETE /api/destinations/{id}
+    - Status: SESUAI (Dapat dipakai untuk hapus destinasi kontributor).
+
+========================================
+KELOMPOK 5: 04. MISSIONS
+========================================
+5.1 GET /api/missions (Paginated & Filter)
+    - Status: SESUAI
+    - Query: page, per_page, search, destination_id, type.
+    - Response: List misi penjelajah lengkap dengan relasi `destination` dan `steps`.
+
+5.2 POST /api/missions (With Steps)
+    - Status: SESUAI
+    - Payload: destination_id, title, description, type, xp_reward, steps: [{step_number, title, description, type, target_value}].
+    - Catatan: Selaras dengan formulir `ContributorAddMissionView` di mana kontributor membuat misi tantangan bertingkat.
+
+5.3 GET /api/missions/{id}
+    - Status: SESUAI
+    - Response: Detail misi, langkah-langkah tasks (`steps`), dan `user_missions_count`.
+
+5.4 PUT /api/missions/{id}
+    - Status: SESUAI
+
+5.5 DELETE /api/missions/{id}
+    - Status: SESUAI
+
+========================================
+KELOMPOK 6: 05. POSTS
+========================================
+6.1 GET /api/posts (Paginated & Filter)
+    - Status: SESUAI
+    - Query: page, per_page, search, user_id, destination_id.
+    - Response: List postingan komunitas dengan `image_url`, `caption`, `likes_count`, `comments_count`, `saved_posts_count`.
+    - Catatan: Perlu dipastikan respons API juga menyertakan objek `user: {id, name, avatar_url, level}` agar kartu postingan dapat menampilkan profil pembuat secara instan.
+
+6.2 POST /api/posts (Multipart / Image Upload)
+    - Status: KURANG SESUAI (HANYA 1 FOTO)
+    - Form-data: user_id (text), destination_id (text), caption (text), image (file).
+    - Isu:
+      * Flutter Feeds mendukung swipe multi-foto (`images: List<String>`). Formdata API saat ini hanya menerima single `image`.
+      * Body mewajibkan `user_id` manual. Standar keamanan Laravel Passport seharusnya mengambil user ID dari token (`$request->user()->id`).
+
+6.3 GET /api/posts/{id}
+    - Status: SESUAI
+    - Response: Detail post beserta relasi `comments` dan `likes`.
+
+6.4 PUT /api/posts/{id}
+    - Status: SESUAI
+    - Payload: destination_id, caption. Cocok untuk fitur edit caption postingan saya.
+
+6.5 DELETE /api/posts/{id}
+    - Status: SESUAI
+    - Catatan: Menghapus postingan dan berkas file fisik di storage. Cocok dengan menu hapus postingan akun sendiri di Flutter Feeds.
+
+========================================
+KELOMPOK 7: 06. USERS
+========================================
+7.1 GET /api/users (Paginated & Search)
+    - Status: SESUAI
+    - Cocok untuk fitur pencarian penjelajah di `FeedsSearchView`.
+
+7.2 POST /api/users
+    - Status: SEBAGIAN SESUAI
+    - Payload: name, email, password, password_confirmation, xp, bio, phone, address.
+    - Isu: Endpoint ini berfungsi sebagai pembuatan user / pendaftaran akun, namun response 201 tidak mengembalikan `access_token` untuk auto-login.
+
+7.3 GET /api/users/{id}
+    - Status: SESUAI
+    - Response: id, name, email, posts_count, badges_count, missions_count, followers_count, following_count.
+    - Catatan: Cocok untuk tampilan profil penjelajah lain (`FeedOtherUserProfileView`).
+
+7.4 PUT /api/users/{id}
+    - Status: SESUAI
+    - Payload: name, email, xp, bio, phone, address. Cocok untuk `ProfileEditView`.
+
+7.5 DELETE /api/users/{id}
+    - Status: SESUAI (Hapus akun pengguna).
+
+========================================
+KELOMPOK 8: 07. POST COMMENTS
+========================================
+8.1 GET /api/posts/{post}/comments
+    - Status: SESUAI
+    - Query: page, per_page, search.
+    - Response: Array komentar dengan relasi `user: {id, name}`.
+
+8.2 POST /api/posts/{post}/comments
+    - Status: SESUAI
+    - Body: user_id, comment.
+    - Catatan: Otomatis memicu notifikasi di sisi backend.
+
+8.3 GET /api/comments/{id}
+    - Status: SESUAI
+
+8.4 PUT /api/comments/{id}
+    - Status: SESUAI (Edit komentar).
+
+8.5 DELETE /api/comments/{id}
+    - Status: SESUAI (Hapus komentar sendiri).
+
+8.6 GET /api/post-comments
+    - Status: KHUSUS MODERASI / ADMIN (Daftar seluruh komentar global).
+
+========================================
+KELOMPOK 9: 07. WAYPOINT VERIFICATION (GEOFENCING)
+========================================
+9.1 GET /api/missions/{mission}/steps/current?user_id=1
+    - Status: SANGAT SESUAI (EXCELLENT ALIGNMENT)
+    - Query: user_id.
+    - Response: Detail waypoint aktif:
+      * mission: {badge_title, difficulty, estimated_duration_mins, completed_steps, total_steps, accumulated_xp, status}
+      * current_step: {step_number, title, location_description, type: "ar_scan", geofence: {target_latitude, target_longitude, radius_meters}, target_identification, xp_reward, instruction_text}
+    - Catatan: Sangat cocok dengan modul Eksplorasi (`ExplorationActiveMissionView` & `HaversineDistanceCalculator`).
+
+9.2 POST /api/missions/{mission}/steps/verify
+    - Status: SANGAT SESUAI
+    - Payload: user_id, step_id, qr_payload_hash, user_latitude, user_longitude.
+    - Logic backend:
+      1. Validasi urutan step sequential.
+      2. Validasi radius geofence Haversine (menolak jika di luar radius meters dengan error 422).
+      3. Validasi hash QR / AR target.
+      4. Auto-update progres akumulasi XP dan badge completion jika selesai step terakhir.
+    - Catatan: Selaras sempurna dengan alur verifikasi waypoint GPS + QR di aplikasi.
+
+========================================
+KELOMPOK 10: EVENTS & LEADERBOARD
+========================================
+10.1 GET /api/events?status=active
+     - Status: SESUAI
+     - Response: List event dengan detail waktu, time_limit_seconds, kode event, grand prize, dan checkpoints (`event_destinations`).
+
+10.2 GET /api/events/active
+     - Status: SESUAI
+     - Response: Mengambil event yang sedang aktif secara instan.
+
+10.3 GET /api/events/{id}
+     - Status: SESUAI
+     - Header: Optional Bearer token.
+     - Response: Detail event beserta `my_progress` (claimed_count, total_checkpoints, claimed_destination_ids, is_completed).
+
+10.4 POST /api/events (Admin)
+     - Status: SESUAI UNTUK KONTRIBUTOR/ADMIN
+     - Catatan: Cocok dengan formulir `ContributorEventFormView`. Terdapat validasi server 422 jika jadwal bertabrakan (overlapping schedule).
+
+10.5 PUT /api/events/{id} (Admin)
+     - Status: SESUAI
+
+10.6 DELETE /api/events/{id} (Admin)
+     - Status: SESUAI
+
+10.7 POST /api/events/{id}/destinations (Admin)
+     - Status: SESUAI
+     - Menambahkan pos checkpoint destinasi ke event.
+
+10.8 POST /api/events/{id}/collect
+     - Status: SEBAGIAN SESUAI
+     - Payload: {"code": "BORO01"}
+     - Catatan: Backend memvalidasi kode 6 karakter alfanumerik unik, mencegah klaim ganda (error 422 jika sudah diklaim), dan mencatat perolehan poin.
+     - Isu: Di Flutter modul event (`event_view_model.dart`), pemanggilan saat ini mengirimkan `(locationId, code)`. Backend hanya meminta `{"code": "..."}` tanpa `locationId` karena backend mencocokkan kode secara internal ke checkpoint. Di sisi Flutter perlu sedikit penyesuaian parameter.
+
+10.9 GET /api/events/{id}/leaderboard?limit=50
+     - Status: SESUAI
+     - Response: `leaderboard: [{rank, user_id, name, total_points, collected_count, last_collected_at}]` dan `my_rank`.
+     - Catatan: Respons sangat cocok untuk layar `EventLeaderboardView`.
+
+10.10 GET /api/events/leaderboard
+     - Status: SESUAI (Alias leaderboard event aktif).
+
+========================================
+KELOMPOK 11: REPORTS & ANALYTICS
+========================================
+11.1 GET /api/dashboard/features-summary
+     - Status: KHUSUS WEB ADMIN (Ringkasan statistik ekosistem).
+
+11.2 GET /api/dashboard/export/excel
+     - Status: KHUSUS WEB ADMIN (Export file spreadsheet .xls).
+
+11.3 GET /api/dashboard/export/pdf
+     - Status: KHUSUS WEB ADMIN (Export file dokumen .pdf).
+
+
+--------------------------------------------------------------------------------
+3. REKOMENDASI ARSITEKTUR & RENCANA KERJA INTEGRASI
+--------------------------------------------------------------------------------
+Mengacu pada aturan architecture.md, rules.md, figma-workflow.md, dan introduction.md:
+1. Penambahan Dependensi Network:
+   - Tambahkan package `http: ^1.2.2` pada `pubspec.yaml`.
+2. Pembuatan Lapisan Data Service (lib/core/network & lib/features/*/data/services):
+   - Buat `ApiClient` terpusat di `lib/core/network/api_client.dart` yang menangani base URL (`http://10.0.2.2:8000` untuk emulator Android / `http://127.0.0.1:8000` untuk iOS/Desktop), standard error handling (401, 422, 500), timeout, serta injeksi Bearer Token.
+   - Buat Typed Services untuk tiap modul:
+     * `AuthApiService`
+     * `DestinationApiService`
+     * `MissionApiService` & `WaypointVerificationService`
+     * `EventApiService`
+     * `FeedsApiService`
+     * `SocialApiService`
+3. Refactoring Repositories (Data Layer):
+   - Repositori interface tetap dipertahankan (`abstract class ...Repository`).
+   - Sediakan implementasi ganda: `Mock...Repository` (untuk testing/offline demo) dan `Remote...Repository` yang mengonsumsi Service.
+4. Riverpod Dependency Injection:
+   - Gunakan Riverpod provider untuk inject Repository ke dalam ViewModel secara unidirectional.
+5. Koordinasi dengan Backend Developer:
+   - Ajukan penambahan endpoint auth (`/api/login`, `/api/logout`, `/api/me`).
+   - Ajukan penambahan field multi-foto pada `POST /api/posts`.
+   - Ajukan penambahan endpoint `/api/stories` dan `/api/destinations/{id}/reviews`.
+================================================================================

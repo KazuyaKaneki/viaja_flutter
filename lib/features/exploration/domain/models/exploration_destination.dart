@@ -28,6 +28,8 @@ class ExplorationDestination {
   final ExplorationMission? mission;
   final double? distanceMeters;
   final String? assetPath;
+  final int? serverId;
+  final int checkInRadiusMeters;
 
   const ExplorationDestination({
     required this.id,
@@ -56,6 +58,8 @@ class ExplorationDestination {
     this.mission,
     this.distanceMeters,
     this.assetPath,
+    this.serverId,
+    this.checkInRadiusMeters = 100,
   });
 
   int get walkingMinutes {
@@ -91,6 +95,8 @@ class ExplorationDestination {
     ExplorationMission? mission,
     double? distanceMeters,
     String? assetPath,
+    int? serverId,
+    int? checkInRadiusMeters,
   }) {
     return ExplorationDestination(
       id: id ?? this.id,
@@ -119,6 +125,88 @@ class ExplorationDestination {
       mission: mission ?? this.mission,
       distanceMeters: distanceMeters ?? this.distanceMeters,
       assetPath: assetPath ?? this.assetPath,
+      serverId: serverId ?? this.serverId,
+      checkInRadiusMeters: checkInRadiusMeters ?? this.checkInRadiusMeters,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'category': category.name,
+      'latitude': latitude,
+      'longitude': longitude,
+      'rating': rating,
+      'reviewCount': reviewCount,
+      'xpReward': xpReward,
+      'isOpen': isOpen,
+      'openingHours': openingHours,
+      'ticketPrice': ticketPrice,
+      'isVerified': isVerified,
+      if (trendingRank != null) 'trendingRank': trendingRank,
+      'isVisited': isVisited,
+      'isHiddenGem': isHiddenGem,
+      'photosCount': photosCount,
+      'address': address,
+      'description': description,
+      'safetyRules': safetyRules,
+      'weatherText': weatherText,
+      'uvIndexText': uvIndexText,
+      'bestTimeText': bestTimeText,
+      'hashtags': hashtags,
+      if (mission != null) 'mission': mission!.toJson(),
+      if (distanceMeters != null) 'distanceMeters': distanceMeters,
+      if (assetPath != null) 'assetPath': assetPath,
+      if (serverId != null) 'serverId': serverId,
+      'checkInRadiusMeters': checkInRadiusMeters,
+    };
+  }
+
+  factory ExplorationDestination.fromJson(Map<String, dynamic> json) {
+    return ExplorationDestination(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      category: ExplorationCategory.values.firstWhere(
+        (c) => c.name == json['category'],
+        orElse: () => ExplorationCategory.wisataBudaya,
+      ),
+      latitude: (json['latitude'] as num).toDouble(),
+      longitude: (json['longitude'] as num).toDouble(),
+      rating: (json['rating'] as num).toDouble(),
+      reviewCount: (json['reviewCount'] as num).toInt(),
+      xpReward: (json['xpReward'] as num).toInt(),
+      isOpen: json['isOpen'] as bool? ?? true,
+      openingHours: json['openingHours'] as String? ?? '',
+      ticketPrice: json['ticketPrice'] as String? ?? '',
+      isVerified: json['isVerified'] as bool? ?? false,
+      trendingRank: (json['trendingRank'] as num?)?.toInt(),
+      isVisited: json['isVisited'] as bool? ?? false,
+      isHiddenGem: json['isHiddenGem'] as bool? ?? false,
+      photosCount: (json['photosCount'] as num?)?.toInt() ?? 0,
+      address: json['address'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      safetyRules:
+          (json['safetyRules'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      weatherText: json['weatherText'] as String? ?? '',
+      uvIndexText: json['uvIndexText'] as String? ?? '',
+      bestTimeText: json['bestTimeText'] as String? ?? '',
+      hashtags:
+          (json['hashtags'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
+      mission: json['mission'] != null
+          ? ExplorationMission.fromJson(json['mission'] as Map<String, dynamic>)
+          : null,
+      distanceMeters: (json['distanceMeters'] as num?)?.toDouble(),
+      assetPath: json['assetPath'] as String?,
+      serverId: (json['serverId'] as num?)?.toInt(),
+      checkInRadiusMeters:
+          (json['checkInRadiusMeters'] as num?)?.toInt() ?? 100,
     );
   }
 
@@ -152,23 +240,23 @@ class ExplorationDestination {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        name,
-        category,
-        latitude,
-        longitude,
-        rating,
-        reviewCount,
-        xpReward,
-        isOpen,
-        openingHours,
-        ticketPrice,
-        isVerified,
-        trendingRank,
-        isVisited,
-        isHiddenGem,
-        photosCount,
-        address,
-        mission,
-      );
+    id,
+    name,
+    category,
+    latitude,
+    longitude,
+    rating,
+    reviewCount,
+    xpReward,
+    isOpen,
+    openingHours,
+    ticketPrice,
+    isVerified,
+    trendingRank,
+    isVisited,
+    isHiddenGem,
+    photosCount,
+    address,
+    mission,
+  );
 }

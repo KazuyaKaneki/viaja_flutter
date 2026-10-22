@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 
 class ExplorationUserMarker extends StatelessWidget {
-  const ExplorationUserMarker({super.key});
+  final VoidCallback? onTap;
+
+  const ExplorationUserMarker({super.key, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {},
+      onTap: onTap ?? () {},
       child: SizedBox(
         width: 40,
         height: 40,
@@ -30,10 +34,7 @@ class ExplorationUserMarker extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.brandBlue,
-                  border: Border.all(
-                    color: AppColors.cardWhite,
-                    width: 2.5,
-                  ),
+                  border: Border.all(color: AppColors.cardWhite, width: 2.5),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.shadowMedium,
@@ -67,21 +68,18 @@ class ExplorationCategoryMarker extends StatelessWidget {
   Widget build(BuildContext context) {
     final (borderColor, iconData) = switch (destination.category) {
       ExplorationCategory.gunungAlam => (
-          AppColors.successGreen,
-          Icons.terrain_rounded,
-        ),
+        AppColors.successGreen,
+        Icons.terrain_rounded,
+      ),
       ExplorationCategory.wisataBudaya => (
-          AppColors.rewardAmber,
-          Icons.account_balance_rounded,
-        ),
+        AppColors.rewardAmber,
+        Icons.account_balance_rounded,
+      ),
       ExplorationCategory.kuliner => (
-          AppColors.streakOrange,
-          Icons.restaurant_rounded,
-        ),
-      ExplorationCategory.bahari => (
-          AppColors.infoCyan,
-          Icons.water_rounded,
-        ),
+        AppColors.streakOrange,
+        Icons.restaurant_rounded,
+      ),
+      ExplorationCategory.bahari => (AppColors.infoCyan, Icons.water_rounded),
     };
 
     final size = isSelected ? 46.0 : 38.0;
@@ -206,10 +204,7 @@ class ExplorationTrendingMarker extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.cardWhite,
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: AppColors.cardWhite, width: 1.5),
                 ),
                 child: Text(
                   '#$rank',
@@ -230,13 +225,15 @@ class ExplorationTrendingMarker extends StatelessWidget {
 }
 
 class ExplorationMissionWaypointMarker extends StatelessWidget {
-  const ExplorationMissionWaypointMarker({super.key});
+  final VoidCallback? onTap;
+
+  const ExplorationMissionWaypointMarker({super.key, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () {},
+      onTap: onTap ?? () {},
       child: Center(
         child: Container(
           width: 26,
@@ -244,10 +241,7 @@ class ExplorationMissionWaypointMarker extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.mapPinMission,
             shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.cardWhite,
-              width: 2.0,
-            ),
+            border: Border.all(color: AppColors.cardWhite, width: 2.0),
             boxShadow: [
               BoxShadow(
                 color: AppColors.shadowLight,
@@ -263,6 +257,123 @@ class ExplorationMissionWaypointMarker extends StatelessWidget {
               color: AppColors.cardWhite,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class ExplorationCheckInRadius {
+  const ExplorationCheckInRadius._();
+
+  static const double radiusMeters = 100;
+  static const double minLabelDiameter = 40;
+
+  static LatLng topEdge(LatLng center) {
+    return const Distance(roundResult: false).offset(center, radiusMeters, 0);
+  }
+
+  static double screenDiameter(MapCamera camera, LatLng center) {
+    final centerOffset = camera.getOffsetFromOrigin(center);
+    final edgeOffset = camera.getOffsetFromOrigin(topEdge(center));
+    return (centerOffset - edgeOffset).distance * 2;
+  }
+
+  static CircleMarker circle(LatLng center) {
+    return CircleMarker(
+      key: const ValueKey('check-in-radius-circle'),
+      point: center,
+      radius: radiusMeters,
+      useRadiusInMeter: true,
+      color: AppColors.successGreen.withValues(alpha: 0.12),
+      borderColor: AppColors.successGreen,
+      borderStrokeWidth: 2,
+    );
+  }
+
+  static Widget circleLayer(LatLng center, {Key? key}) {
+    return CircleLayer(
+      key: key ?? const ValueKey('check-in-radius-layer'),
+      circles: [circle(center)],
+    );
+  }
+}
+
+class ExplorationCheckInRadiusLabelLayer extends StatelessWidget {
+  final LatLng center;
+  final Key? labelKey;
+
+  const ExplorationCheckInRadiusLabelLayer({
+    super.key,
+    required this.center,
+    this.labelKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context);
+    final diameter = ExplorationCheckInRadius.screenDiameter(camera, center);
+    if (diameter < ExplorationCheckInRadius.minLabelDiameter) {
+      return const SizedBox.shrink();
+    }
+    return MarkerLayer(
+      markers: [
+        Marker(
+          point: ExplorationCheckInRadius.topEdge(center),
+          width: 280,
+          height: 22,
+          alignment: Alignment.center,
+          child: IgnorePointer(
+            child: Center(child: ExplorationCheckInRadiusLabel(key: labelKey)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ExplorationCheckInRadiusLabel extends StatelessWidget {
+  const ExplorationCheckInRadiusLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return UnconstrainedBox(
+      child: Container(
+        height: 22,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.successGreen, width: 1.5),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowLight,
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: AppColors.successGreen,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              'Radius check-in 100 m',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.successGreenDark,
+              ),
+            ),
+          ],
         ),
       ),
     );

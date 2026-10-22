@@ -1,15 +1,31 @@
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/check_in_result.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+
+export 'package:viaja_app/features/exploration/data/repositories/exploration_remote_repository.dart';
+export 'package:viaja_app/features/exploration/data/services/exploration_api_service.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_active_mission_launcher.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_mission_launcher.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_route_launcher.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
-import 'package:viaja_app/features/home/domain/models/home_state.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
-  return const ExplorationRepositoryImpl();
+  return ExplorationRepositoryImpl(
+    overlay: ref.watch(destinationDirectoryProvider),
+  );
 });
 
 class ExplorationFavoritesNotifier extends Notifier<Set<String>> {
@@ -33,8 +49,8 @@ class ExplorationFavoritesNotifier extends Notifier<Set<String>> {
 
 final explorationFavoritesProvider =
     NotifierProvider<ExplorationFavoritesNotifier, Set<String>>(
-  ExplorationFavoritesNotifier.new,
-);
+      ExplorationFavoritesNotifier.new,
+    );
 
 final isDetailSheetOpenProvider = Provider<bool>((ref) {
   return ref.watch(
@@ -59,16 +75,133 @@ final isExplorationNavbarHiddenProvider = Provider<bool>((ref) {
 });
 
 final isAtLocationProvider = Provider<bool>((ref) {
-  final homeState = ref.watch(homeViewModelProvider);
-  return homeState.variation == HomeVariation.secondaryV2;
+  final arrival = ref.watch(homeArrivalViewModelProvider);
+  return arrival.isAtDestination &&
+      arrival.destinationId == DestinationCatalog.candiBorobudurId;
 });
 
-final explorationRouteLauncherProvider =
-    Provider<ExplorationRouteLauncher>((ref) {
+final explorationRouteLauncherProvider = Provider<ExplorationRouteLauncher>((
+  ref,
+) {
   return const DefaultExplorationRouteLauncher();
 });
 
-final explorationMissionLauncherProvider =
-    Provider<ExplorationMissionLauncher>((ref) {
-  return const DefaultExplorationMissionLauncher();
+final explorationMissionLauncherProvider = Provider<ExplorationMissionLauncher>(
+  (ref) {
+    return const DefaultExplorationMissionLauncher();
+  },
+);
+
+final explorationActiveMissionLauncherProvider =
+    Provider<ExplorationActiveMissionLauncher>((ref) {
+      return const DefaultExplorationActiveMissionLauncher();
+    });
+
+class CheckInOutcome {
+  final CheckInResult? result;
+  final String? error;
+
+  const CheckInOutcome.success(CheckInResult this.result) : error = null;
+
+  const CheckInOutcome.failure(String this.error) : result = null;
+
+  bool get isSuccess => result != null;
+}
+
+class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => const {};
+
+  /// Records a check-in locally (time label only). XP comes from [submit].
+  void checkIn(String destinationId, {String? time}) {
+    if (state.containsKey(destinationId)) return;
+    final clock = ref.read(currentTimeProvider);
+    final now = clock();
+    final timeStr =
+        time ??
+        ((now.hour == 10 && now.minute == 0)
+            ? '09:12'
+            : '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}');
+    final updated = Map<String, String>.from(state)..[destinationId] = timeStr;
+    state = Map.unmodifiable(updated);
+  }
+
+  /// Checks in through the server (location checks first), then records the
+  /// time and the XP the server awarded.
+  Future<CheckInOutcome> submit(ExplorationDestination destination) async {
+    try {
+      final result = await ref.read(checkInGatewayProvider).submit(destination);
+      if (!ref.mounted) return CheckInOutcome.success(result);
+      checkIn(destination.id, time: result.wibTimeLabel);
+      ref
+          .read(checkInXpAwardedProvider.notifier)
+          .record(destination.id, result.xpAwarded);
+      ref
+          .read(userProgressProvider.notifier)
+          .applyCheckInXp(
+            awarded: result.xpAwarded,
+            newTotalXp: result.newTotalXp,
+          );
+      return CheckInOutcome.success(result);
+    } on CheckInFailure catch (failure) {
+      return CheckInOutcome.failure(failure.message);
+    }
+  }
+
+  void checkInDestination(String destinationId) => checkIn(destinationId);
+
+  bool isCheckedIn(String destinationId) => state.containsKey(destinationId);
+
+  String? getCheckInTime(String destinationId) => state[destinationId];
+
+  void clear() => state = const {};
+}
+
+final checkedInDestinationsProvider =
+    NotifierProvider<CheckedInDestinationsNotifier, Map<String, String>>(
+      CheckedInDestinationsNotifier.new,
+    );
+
+class CheckInXpAwardedNotifier extends Notifier<Map<String, int>> {
+  @override
+  Map<String, int> build() => const {};
+
+  void record(String destinationId, int xp) {
+    state = Map.unmodifiable({...state, destinationId: xp});
+  }
+}
+
+/// XP the server awarded per checked-in destination (0 when already
+/// awarded today).
+final checkInXpAwardedProvider =
+    NotifierProvider<CheckInXpAwardedNotifier, Map<String, int>>(
+      CheckInXpAwardedNotifier.new,
+    );
+
+final isDestinationCheckedInProvider = Provider.family<bool, String>((ref, id) {
+  final checkedIn = ref.watch(checkedInDestinationsProvider);
+  return checkedIn.containsKey(id);
 });
+
+/// Position used by Exploration: the debug demo position, then the demo
+/// arrival at Borobudur, then GPS / last known / simulated default.
+final explorationUserLocationProvider = Provider<LatLng>((ref) {
+  final location = ref.watch(userLocationProvider);
+  if (!location.isDemo && ref.watch(isAtLocationProvider)) {
+    return const LatLng(
+      ExplorationRepositoryImpl.atLocationUserLatitude,
+      ExplorationRepositoryImpl.atLocationUserLongitude,
+    );
+  }
+  return location.effectiveFix.latLng;
+});
+
+final explorationRoadGraphProvider = Provider<ExplorationRoadGraph>((ref) {
+  return ExplorationRoadGraph.instance;
+});
+
+final explorationActiveMissionViewModelProvider =
+    NotifierProvider<
+      ExplorationActiveMissionViewModel,
+      ExplorationActiveMissionState
+    >(ExplorationActiveMissionViewModel.new);

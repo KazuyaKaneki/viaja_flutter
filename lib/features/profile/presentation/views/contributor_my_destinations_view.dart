@@ -38,23 +38,23 @@ class _ContributorMyDestinationsViewState
       return Image.asset(
         path,
         fit: BoxFit.cover,
-        errorBuilder: (ctx, err, stack) => const Icon(
-          Icons.person,
-          color: AppColors.brandBlue,
-        ),
+        errorBuilder: (ctx, err, stack) =>
+            const Icon(Icons.person, color: AppColors.brandBlue),
       );
     }
     return Image.file(
       File(path),
       fit: BoxFit.cover,
-      errorBuilder: (ctx, err, stack) => const Icon(
-        Icons.person,
-        color: AppColors.brandBlue,
-      ),
+      errorBuilder: (ctx, err, stack) =>
+          const Icon(Icons.person, color: AppColors.brandBlue),
     );
   }
 
-  Widget _buildDestinationImage(String path, {required double height, double? width}) {
+  Widget _buildDestinationImage(
+    String path, {
+    required double height,
+    double? width,
+  }) {
     if (path.startsWith('assets/')) {
       return Image.asset(
         path,
@@ -97,9 +97,9 @@ class _ContributorMyDestinationsViewState
         return false;
       }
       if (state.destinationSearchQuery.isNotEmpty &&
-          !dest.title
-              .toLowerCase()
-              .contains(state.destinationSearchQuery.toLowerCase())) {
+          !dest.title.toLowerCase().contains(
+            state.destinationSearchQuery.toLowerCase(),
+          )) {
         return false;
       }
       return true;
@@ -141,10 +141,7 @@ class _ContributorMyDestinationsViewState
         icon: const Icon(Icons.add_rounded),
         label: Text(
           'Tambah Destinasi',
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
       body: SingleChildScrollView(
@@ -195,9 +192,7 @@ class _ContributorMyDestinationsViewState
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.brandBlue, width: 2),
             ),
-            child: ClipOval(
-              child: _buildAvatarImage(profile.avatarPath),
-            ),
+            child: ClipOval(child: _buildAvatarImage(profile.avatarPath)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -483,7 +478,7 @@ class _ContributorMyDestinationsViewState
         children: filters.map((filter) {
           final isSelected =
               state.selectedDestinationFilter.split(' ').first ==
-                  filter.split(' ').first;
+              filter.split(' ').first;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
@@ -502,9 +497,7 @@ class _ContributorMyDestinationsViewState
               backgroundColor: AppColors.cardWhite,
               showCheckmark: false,
               side: BorderSide(
-                color: isSelected
-                    ? AppColors.brandBlue
-                    : AppColors.slateBorder,
+                color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -549,10 +542,7 @@ class _ContributorMyDestinationsViewState
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(18),
                 ),
-                child: _buildDestinationImage(
-                  dest.imagePath,
-                  height: 160,
-                ),
+                child: _buildDestinationImage(dest.imagePath, height: 160),
               ),
               Container(
                 height: 160,
@@ -718,7 +708,10 @@ class _ContributorMyDestinationsViewState
                           height: 38,
                           child: ElevatedButton.icon(
                             onPressed: () => _showPreviewSheet(dest),
-                            icon: const Icon(Icons.visibility_rounded, size: 16),
+                            icon: const Icon(
+                              Icons.visibility_rounded,
+                              size: 16,
+                            ),
                             label: Text(
                               'Lihat Pratinjau',
                               style: GoogleFonts.poppins(
@@ -1043,10 +1036,7 @@ class _ContributorMyDestinationsViewState
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: _buildDestinationImage(
-                  dest.imagePath,
-                  height: 140,
-                ),
+                child: _buildDestinationImage(dest.imagePath, height: 140),
               ),
               const SizedBox(height: 12),
               Text(

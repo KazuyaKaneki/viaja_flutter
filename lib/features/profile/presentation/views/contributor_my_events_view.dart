@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_prize_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -342,7 +341,7 @@ class ContributorMyEventsView extends ConsumerWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const EventLeaderboardView(),
+                          builder: (context) => eventLeaderboardPage(context),
                         ),
                       );
                     } else if (value == 'prize') {
@@ -476,8 +475,10 @@ class ContributorMyEventsView extends ConsumerWidget {
                 top: 10,
                 left: 10,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.eventNavyStart.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(6),
@@ -497,8 +498,10 @@ class ContributorMyEventsView extends ConsumerWidget {
                 bottom: 10,
                 left: 10,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.black.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(6),
@@ -577,9 +580,7 @@ class ContributorMyEventsView extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: AppColors.brandBluePastel.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.brandBluePastel,
-                      ),
+                      border: Border.all(color: AppColors.brandBluePastel),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -615,7 +616,9 @@ class ContributorMyEventsView extends ConsumerWidget {
                               decoration: BoxDecoration(
                                 color: AppColors.cardWhite,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: AppColors.slateBorder),
+                                border: Border.all(
+                                  color: AppColors.slateBorder,
+                                ),
                               ),
                               child: Text(
                                 d.name,
@@ -634,8 +637,10 @@ class ContributorMyEventsView extends ConsumerWidget {
                 ],
                 const SizedBox(height: 10),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.rewardAmberPastel.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(10),
@@ -699,13 +704,15 @@ class ContributorMyEventsView extends ConsumerWidget {
                                 MaterialPageRoute(
                                   builder: (context) =>
                                       ContributorManageParticipantsView(
-                                    event: event,
-                                  ),
+                                        event: event,
+                                      ),
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.people_alt_outlined,
-                                size: 16),
+                            icon: const Icon(
+                              Icons.people_alt_outlined,
+                              size: 16,
+                            ),
                             label: Text(
                               'Kelola Peserta (${event.participantsCount})',
                               style: GoogleFonts.poppins(
@@ -735,9 +742,7 @@ class ContributorMyEventsView extends ConsumerWidget {
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      ContributorEditScheduleView(
-                                    event: event,
-                                  ),
+                                      ContributorEditScheduleView(event: event),
                                 ),
                               );
                             },
@@ -782,7 +787,7 @@ class ContributorMyEventsView extends ConsumerWidget {
                               context,
                               MaterialPageRoute(
                                 builder: (context) =>
-                                    const EventLeaderboardView(),
+                                    eventLeaderboardPage(context),
                               ),
                             );
                           },
@@ -839,8 +844,10 @@ class ContributorMyEventsView extends ConsumerWidget {
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.bookmark_border_rounded,
-                                size: 16),
+                            icon: const Icon(
+                              Icons.bookmark_border_rounded,
+                              size: 16,
+                            ),
                             label: Text(
                               'Edit Draft',
                               style: GoogleFonts.poppins(
@@ -879,9 +886,7 @@ class ContributorMyEventsView extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Hapus Event?',
           style: GoogleFonts.poppins(

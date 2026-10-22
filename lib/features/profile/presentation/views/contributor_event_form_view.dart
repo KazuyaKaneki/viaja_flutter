@@ -22,23 +22,27 @@ class _ContributorEventFormViewState
     extends ConsumerState<ContributorEventFormView> {
   String _selectedBadge = 'GRAND PRIZE';
 
-  final TextEditingController _roundTitleController =
-      TextEditingController(text: 'JEJAK NUSANTARA · BABAK 01');
-  final TextEditingController _titleController =
-      TextEditingController(text: 'Berburu Cahaya Timur');
+  final TextEditingController _roundTitleController = TextEditingController(
+    text: 'JEJAK NUSANTARA · BABAK 01',
+  );
+  final TextEditingController _titleController = TextEditingController(
+    text: 'Berburu Cahaya Timur',
+  );
   final TextEditingController _subtitleController = TextEditingController(
-      text: 'Pilih lokasi, baca petunjuk, lalu temukan kodenya.');
-  final TextEditingController _startDateController =
-      TextEditingController(text: '10/10/2026');
-  final TextEditingController _endDateController =
-      TextEditingController(text: '24/10/2026');
+    text: 'Pilih lokasi, baca petunjuk, lalu temukan kodenya.',
+  );
+  final TextEditingController _startDateController = TextEditingController(
+    text: '10/10/2026',
+  );
+  final TextEditingController _endDateController = TextEditingController(
+    text: '24/10/2026',
+  );
   final TextEditingController _grandPrizeTitleController =
       TextEditingController(text: 'Jersey Real Madrid');
   final TextEditingController _grandPrizeSubtitleController =
       TextEditingController(text: 'Original Official Match Edition');
   final TextEditingController _itineraryController = TextEditingController(
-    text:
-        '• Tenda Kapasitas 4 (Include setup di camp)\n• Makan Utama 5x selama pendakian\n• Simaksi & Asuransi Taman Nasional\n• Guide Berpengalaman & Porter Kelompok\n• Dokumentasi Foto & Drone Footage',
+    text: '• Tenda Kapasitas 4 (Include setup di camp)\n• Makan Utama 5x selama pendakian\n• Simaksi & Asuransi Taman Nasional\n• Guide Berpengalaman & Porter Kelompok\n• Dokumentasi Foto & Drone Footage',
   );
 
   int _bonusWinnerXp = 500;
@@ -90,8 +94,7 @@ class _ContributorEventFormViewState
       clueLandmark:
           'Plat relief Karmawibhangga di lorong lantai dasar sisi tenggara.',
       clueQrPosition: 'Tersembunyi di dekat batu penanda zona inti candi.',
-      clueBestTime:
-          'Pukul 06.00 - 08.00 WIB saat gerbang sunrise tour dibuka.',
+      clueBestTime: 'Pukul 06.00 - 08.00 WIB saat gerbang sunrise tour dibuka.',
     ),
   ];
 
@@ -331,7 +334,7 @@ class _ContributorEventFormViewState
                 Expanded(
                   child: ListView.separated(
                     itemCount: _destinationCatalog.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, catIdx) {
                       final cat = _destinationCatalog[catIdx];
                       return Material(
@@ -512,7 +515,7 @@ class _ContributorEventFormViewState
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: _destinationCatalog.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (context, catIdx) {
                         final item = _destinationCatalog[catIdx];
                         final isSel = item['id'] == selectedCatalogId;
@@ -548,7 +551,7 @@ class _ContributorEventFormViewState
                                     height: 42,
                                     width: double.infinity,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
+                                    errorBuilder: (_, _, _) => Container(
                                       height: 42,
                                       color: AppColors.cardWhite,
                                       child: const Icon(
@@ -614,8 +617,9 @@ class _ContributorEventFormViewState
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: AppColors.slateBorder),
+                        borderSide: const BorderSide(
+                          color: AppColors.slateBorder,
+                        ),
                       ),
                     ),
                   ),
@@ -642,8 +646,9 @@ class _ContributorEventFormViewState
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: AppColors.slateBorder),
+                        borderSide: const BorderSide(
+                          color: AppColors.slateBorder,
+                        ),
                       ),
                     ),
                   ),
@@ -670,8 +675,9 @@ class _ContributorEventFormViewState
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: AppColors.slateBorder),
+                        borderSide: const BorderSide(
+                          color: AppColors.slateBorder,
+                        ),
                       ),
                     ),
                   ),
@@ -698,8 +704,9 @@ class _ContributorEventFormViewState
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            const BorderSide(color: AppColors.slateBorder),
+                        borderSide: const BorderSide(
+                          color: AppColors.slateBorder,
+                        ),
                       ),
                     ),
                   ),
@@ -710,17 +717,17 @@ class _ContributorEventFormViewState
                     child: ElevatedButton(
                       onPressed: () {
                         setState(() {
-                          _eventDestinations[index] =
-                              _eventDestinations[index].copyWith(
-                            id: activeCatalogItem['id'],
-                            name: activeCatalogItem['name'],
-                            region: activeCatalogItem['region'],
-                            imagePath: activeCatalogItem['imagePath'],
-                            secretCode: codeCtrl.text.trim().toUpperCase(),
-                            clueLandmark: clue1Ctrl.text.trim(),
-                            clueQrPosition: clue2Ctrl.text.trim(),
-                            clueBestTime: clue3Ctrl.text.trim(),
-                          );
+                          _eventDestinations[index] = _eventDestinations[index]
+                              .copyWith(
+                                id: activeCatalogItem['id'],
+                                name: activeCatalogItem['name'],
+                                region: activeCatalogItem['region'],
+                                imagePath: activeCatalogItem['imagePath'],
+                                secretCode: codeCtrl.text.trim().toUpperCase(),
+                                clueLandmark: clue1Ctrl.text.trim(),
+                                clueQrPosition: clue2Ctrl.text.trim(),
+                                clueBestTime: clue3Ctrl.text.trim(),
+                              );
                         });
                         Navigator.of(sheetContext).pop();
                       },
@@ -749,15 +756,18 @@ class _ContributorEventFormViewState
     );
   }
 
-  Widget _buildThumbnailImage(String path,
-      {double width = 54, double height = 54}) {
+  Widget _buildThumbnailImage(
+    String path, {
+    double width = 54,
+    double height = 54,
+  }) {
     if (path.startsWith('assets/')) {
       return Image.asset(
         path,
         width: width,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
+        errorBuilder: (_, _, _) => Container(
           width: width,
           height: height,
           color: AppColors.pageBackground,
@@ -774,7 +784,7 @@ class _ContributorEventFormViewState
       width: width,
       height: height,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: width,
         height: height,
         color: AppColors.pageBackground,
@@ -835,13 +845,19 @@ class _ContributorEventFormViewState
                   height: 44,
                   child: OutlinedButton(
                     onPressed: () {
+                      ref
+                          .read(contributorViewModelProvider.notifier)
+                          .addEvent(
+                            _buildEvent(ContributorEventStatus.inProgress),
+                          );
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           backgroundColor: AppColors.brandBlue,
                           content: Text(
-                            'Draft event berhasil disimpan.',
-                            style:
-                                GoogleFonts.poppins(color: AppColors.cardWhite),
+                            'Draft event disimpan di Event Saya. Publikasikan kapan saja.',
+                            style: GoogleFonts.poppins(
+                              color: AppColors.cardWhite,
+                            ),
                           ),
                         ),
                       );
@@ -871,35 +887,8 @@ class _ContributorEventFormViewState
                   height: 44,
                   child: ElevatedButton(
                     onPressed: () {
-                      final newEvent = ContributorEvent(
-                        id: 'event-${DateTime.now().millisecondsSinceEpoch}',
-                        roundTitle: _roundTitleController.text.trim(),
-                        title: _titleController.text.isNotEmpty
-                            ? _titleController.text.trim()
-                            : 'Event Ekspedisi Baru',
-                        subtitle: _subtitleController.text.trim(),
-                        type: ContributorEventType.expedition,
-                        status: ContributorEventStatus.active,
-                        startDate: _startDateController.text.trim(),
-                        endDate: _endDateController.text.trim(),
-                        meetingPoint: '',
-                        region: _eventDestinations.isNotEmpty
-                            ? _eventDestinations.map((d) => d.name).join(' • ')
-                            : 'Indonesia',
-                        imagePath: _coverPhotoPath ??
-                            (_eventDestinations.isNotEmpty
-                                ? _eventDestinations.first.imagePath
-                                : 'assets/images/search/borobudur_hd.jpg'),
-                        destinations: _eventDestinations,
-                        grandPrizeTitle:
-                            _grandPrizeTitleController.text.trim(),
-                        grandPrizeSubtitle:
-                            _grandPrizeSubtitleController.text.trim(),
-                        grandPrizeBadge: _selectedBadge,
-                        bonusXpWinner: _bonusWinnerXp,
-                        bonusXpKeyHolder: _bonusKeyHolderXp,
-                        bonusXpParticipant: _bonusParticipantXp,
-                        terms: _selectedTerms.toList(),
+                      final newEvent = _buildEvent(
+                        ContributorEventStatus.active,
                       );
                       ref
                           .read(contributorViewModelProvider.notifier)
@@ -948,6 +937,38 @@ class _ContributorEventFormViewState
           ],
         ),
       ),
+    );
+  }
+
+  ContributorEvent _buildEvent(ContributorEventStatus status) {
+    return ContributorEvent(
+      id: 'event-${DateTime.now().millisecondsSinceEpoch}',
+      roundTitle: _roundTitleController.text.trim(),
+      title: _titleController.text.isNotEmpty
+          ? _titleController.text.trim()
+          : 'Event Ekspedisi Baru',
+      subtitle: _subtitleController.text.trim(),
+      type: ContributorEventType.expedition,
+      status: status,
+      startDate: _startDateController.text.trim(),
+      endDate: _endDateController.text.trim(),
+      meetingPoint: '',
+      region: _eventDestinations.isNotEmpty
+          ? _eventDestinations.map((d) => d.name).join(' • ')
+          : 'Indonesia',
+      imagePath:
+          _coverPhotoPath ??
+          (_eventDestinations.isNotEmpty
+              ? _eventDestinations.first.imagePath
+              : 'assets/images/search/borobudur_hd.jpg'),
+      destinations: _eventDestinations,
+      grandPrizeTitle: _grandPrizeTitleController.text.trim(),
+      grandPrizeSubtitle: _grandPrizeSubtitleController.text.trim(),
+      grandPrizeBadge: _selectedBadge,
+      bonusXpWinner: _bonusWinnerXp,
+      bonusXpKeyHolder: _bonusKeyHolderXp,
+      bonusXpParticipant: _bonusParticipantXp,
+      terms: _selectedTerms.toList(),
     );
   }
 
@@ -1060,14 +1081,8 @@ class _ContributorEventFormViewState
                   AspectRatio(
                     aspectRatio: 16 / 9,
                     child: _coverPhotoPath!.startsWith('assets/')
-                        ? Image.asset(
-                            _coverPhotoPath!,
-                            fit: BoxFit.cover,
-                          )
-                        : Image.file(
-                            File(_coverPhotoPath!),
-                            fit: BoxFit.cover,
-                          ),
+                        ? Image.asset(_coverPhotoPath!, fit: BoxFit.cover)
+                        : Image.file(File(_coverPhotoPath!), fit: BoxFit.cover),
                   ),
                   Positioned(
                     top: 8,
@@ -1164,8 +1179,10 @@ class _ContributorEventFormViewState
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.pageBackground,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -1192,8 +1209,10 @@ class _ContributorEventFormViewState
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.pageBackground,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -1220,8 +1239,10 @@ class _ContributorEventFormViewState
             decoration: InputDecoration(
               filled: true,
               fillColor: AppColors.pageBackground,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -1255,11 +1276,14 @@ class _ContributorEventFormViewState
                         filled: true,
                         fillColor: AppColors.pageBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -1287,11 +1311,14 @@ class _ContributorEventFormViewState
                         filled: true,
                         fillColor: AppColors.pageBackground,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 10),
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide:
-                              const BorderSide(color: AppColors.slateBorder),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -1380,7 +1407,7 @@ class _ContributorEventFormViewState
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _eventDestinations.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final dest = _eventDestinations[index];
               return Container(
@@ -1494,15 +1521,17 @@ class _ContributorEventFormViewState
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             InkWell(
-                              onTap: () => _showEditDestinationCluesSheet(index),
+                              onTap: () =>
+                                  _showEditDestinationCluesSheet(index),
                               borderRadius: BorderRadius.circular(8),
                               child: Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: AppColors.cardWhite,
                                   borderRadius: BorderRadius.circular(8),
-                                  border:
-                                      Border.all(color: AppColors.slateBorder),
+                                  border: Border.all(
+                                    color: AppColors.slateBorder,
+                                  ),
                                 ),
                                 child: const Icon(
                                   Icons.edit_outlined,
@@ -1526,7 +1555,8 @@ class _ContributorEventFormViewState
                                     color: AppColors.cardWhite,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                        color: AppColors.slateBorder),
+                                      color: AppColors.slateBorder,
+                                    ),
                                   ),
                                   child: const Icon(
                                     Icons.delete_outline_rounded,
@@ -1684,8 +1714,10 @@ class _ContributorEventFormViewState
                 size: 18,
                 color: AppColors.rewardAmber,
               ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -1709,8 +1741,10 @@ class _ContributorEventFormViewState
               filled: true,
               fillColor: AppColors.pageBackground,
               hintText: 'Contoh: Original Official Match Edition',
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: AppColors.slateBorder),
@@ -1834,44 +1868,49 @@ class _ContributorEventFormViewState
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              'Sistem 1 Kunci per Destinasi',
-              'Batas Waktu Periode Countdown',
-              'Penentuan Juara Durasi Tercepat',
-              'Hadiah Hiburan & Bonus XP Partisipan',
-              'Verifikasi Kode GPS Valid',
-            ].map((term) {
-              final isSel = _selectedTerms.contains(term);
-              return FilterChip(
-                label: Text(
-                  term,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
-                    color: isSel ? AppColors.brandBlue : AppColors.slateTextDark,
-                  ),
-                ),
-                selected: isSel,
-                selectedColor: AppColors.brandBluePastel,
-                backgroundColor: AppColors.pageBackground,
-                checkmarkColor: AppColors.brandBlue,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(
-                    color: isSel ? AppColors.brandBlue : AppColors.slateBorder,
-                  ),
-                ),
-                onSelected: (val) {
-                  setState(() {
-                    if (val) {
-                      _selectedTerms.add(term);
-                    } else {
-                      _selectedTerms.remove(term);
-                    }
-                  });
-                },
-              );
-            }).toList(),
+            children:
+                [
+                  'Sistem 1 Kunci per Destinasi',
+                  'Batas Waktu Periode Countdown',
+                  'Penentuan Juara Durasi Tercepat',
+                  'Hadiah Hiburan & Bonus XP Partisipan',
+                  'Verifikasi Kode GPS Valid',
+                ].map((term) {
+                  final isSel = _selectedTerms.contains(term);
+                  return FilterChip(
+                    label: Text(
+                      term,
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
+                        color: isSel
+                            ? AppColors.brandBlue
+                            : AppColors.slateTextDark,
+                      ),
+                    ),
+                    selected: isSel,
+                    selectedColor: AppColors.brandBluePastel,
+                    backgroundColor: AppColors.pageBackground,
+                    checkmarkColor: AppColors.brandBlue,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: isSel
+                            ? AppColors.brandBlue
+                            : AppColors.slateBorder,
+                      ),
+                    ),
+                    onSelected: (val) {
+                      setState(() {
+                        if (val) {
+                          _selectedTerms.add(term);
+                        } else {
+                          _selectedTerms.remove(term);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
           ),
           const SizedBox(height: 14),
           Text(
@@ -1901,8 +1940,6 @@ class _ContributorEventFormViewState
       ),
     );
   }
-
-
 
   Widget _buildXpRow({
     required String label,
@@ -2001,9 +2038,7 @@ class _ContributorEventFormViewState
       side: BorderSide(
         color: isSelected ? AppColors.rewardAmber : AppColors.slateBorder,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       onSelected: (val) {
         if (val) setState(() => _selectedBadge = badge);
       },

@@ -5,10 +5,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class EventScannerOverlay extends StatelessWidget {
   final double size;
 
-  const EventScannerOverlay({
-    super.key,
-    this.size = 260,
-  });
+  const EventScannerOverlay({super.key, this.size = 260});
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +64,18 @@ class EventScannerOverlay extends StatelessWidget {
               ),
               _buildCornerBracket(top: 0, left: 0, isTop: true, isLeft: true),
               _buildCornerBracket(top: 0, right: 0, isTop: true, isLeft: false),
-              _buildCornerBracket(bottom: 0, left: 0, isTop: false, isLeft: true),
-              _buildCornerBracket(bottom: 0, right: 0, isTop: false, isLeft: false),
+              _buildCornerBracket(
+                bottom: 0,
+                left: 0,
+                isTop: false,
+                isLeft: true,
+              ),
+              _buildCornerBracket(
+                bottom: 0,
+                right: 0,
+                isTop: false,
+                isLeft: false,
+              ),
             ],
           ),
         ),
@@ -119,16 +126,28 @@ class EventScannerOverlay extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             top: isTop
-                ? const BorderSide(color: AppColors.infoCyan, width: strokeWidth)
+                ? const BorderSide(
+                    color: AppColors.infoCyan,
+                    width: strokeWidth,
+                  )
                 : BorderSide.none,
             bottom: !isTop
-                ? const BorderSide(color: AppColors.infoCyan, width: strokeWidth)
+                ? const BorderSide(
+                    color: AppColors.infoCyan,
+                    width: strokeWidth,
+                  )
                 : BorderSide.none,
             left: isLeft
-                ? const BorderSide(color: AppColors.infoCyan, width: strokeWidth)
+                ? const BorderSide(
+                    color: AppColors.infoCyan,
+                    width: strokeWidth,
+                  )
                 : BorderSide.none,
             right: !isLeft
-                ? const BorderSide(color: AppColors.infoCyan, width: strokeWidth)
+                ? const BorderSide(
+                    color: AppColors.infoCyan,
+                    width: strokeWidth,
+                  )
                 : BorderSide.none,
           ),
           borderRadius: BorderRadius.only(

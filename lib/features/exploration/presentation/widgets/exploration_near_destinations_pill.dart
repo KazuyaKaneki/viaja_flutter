@@ -17,17 +17,11 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 10,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: AppColors.slateBorder,
-            width: 1,
-          ),
+          border: Border.all(color: AppColors.slateBorder, width: 1),
           boxShadow: [
             BoxShadow(
               color: AppColors.shadowLight,
@@ -57,10 +51,7 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 2,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(12),
