@@ -536,7 +536,10 @@ class HubWeeklyStatCards extends StatelessWidget {
                 accent: AppColors.statPeachIcon,
                 textColor: AppColors.statPeachText,
                 onTap: onStreakTap,
-                visual: _StreakWeekDots(days: streak.weekDays),
+                visual: _StreakWeekDots(
+                  days: streak.weekDays,
+                  today: streak.today,
+                ),
               ),
             ),
           ],
@@ -708,8 +711,9 @@ class _WeeklyBars extends StatelessWidget {
 
 class _StreakWeekDots extends StatelessWidget {
   final List<StreakWeekDay> days;
+  final DateTime today;
 
-  const _StreakWeekDots({required this.days});
+  const _StreakWeekDots({required this.days, required this.today});
 
   @override
   Widget build(BuildContext context) {
@@ -732,7 +736,7 @@ class _StreakWeekDots extends StatelessWidget {
                       days[i].label.substring(0, 1),
                       style: GoogleFonts.poppins(
                         fontSize: 9,
-                        fontWeight: days[i].status == StreakWeekDayStatus.today
+                        fontWeight: days[i].date == today
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: AppColors.statPeachText,

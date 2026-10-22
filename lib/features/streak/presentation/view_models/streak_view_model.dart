@@ -100,9 +100,16 @@ class StreakState {
   int get weekDoneCount =>
       weekDays.where((d) => d.status == StreakWeekDayStatus.done).length;
 
+  /// True once the user earned XP today, so today's streak is safe.
+  bool get isActiveToday => data.isActive(today);
+
   StreakWeekDayStatus dayStatus(DateTime date) {
     final day = StreakData.dateOnly(date);
-    if (day == today) return StreakWeekDayStatus.today;
+    if (day == today) {
+      return isActiveToday
+          ? StreakWeekDayStatus.done
+          : StreakWeekDayStatus.today;
+    }
     if (data.isActive(day)) return StreakWeekDayStatus.done;
     if (day.isAfter(today)) return StreakWeekDayStatus.future;
     return StreakWeekDayStatus.missed;

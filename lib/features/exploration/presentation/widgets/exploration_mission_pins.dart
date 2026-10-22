@@ -1,13 +1,11 @@
+import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
-import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_zoom.dart';
@@ -34,26 +32,6 @@ final explorationMissionPinDestinationsProvider =
 class ExplorationMissionPins {
   const ExplorationMissionPins._();
 
-  static ExplorationCategory _categoryOf(String catalogCategory) {
-    switch (catalogCategory) {
-      case DestinationCatalog.categoryAlam:
-        return ExplorationCategory.gunungAlam;
-      case DestinationCatalog.categoryBahari:
-        return ExplorationCategory.bahari;
-      default:
-        return ExplorationCategory.wisataBudaya;
-    }
-  }
-
-  static int _minutesOf(String trekDuration) {
-    final hours = RegExp(r'(\d+)\s*j').firstMatch(trekDuration);
-    final minutes = RegExp(r'(\d+)\s*m').firstMatch(trekDuration);
-    final total =
-        (int.tryParse(hours?.group(1) ?? '') ?? 0) * 60 +
-        (int.tryParse(minutes?.group(1) ?? '') ?? 0);
-    return total > 0 ? total : 90;
-  }
-
   static ExplorationDestination toExploration(
     CatalogDestination catalog,
     Destination? detail, {
@@ -62,43 +40,10 @@ class ExplorationMissionPins {
       ExplorationRepositoryImpl.defaultUserLongitude,
     ),
   }) {
-    final mission = catalog.mission!;
-    return ExplorationDestination(
-      id: catalog.id,
-      name: catalog.name,
-      category: _categoryOf(catalog.category),
-      latitude: catalog.latitude,
-      longitude: catalog.longitude,
-      rating: catalog.rating,
-      reviewCount: catalog.reviewCount,
-      xpReward: catalog.xpReward,
-      isOpen: true,
-      openingHours: catalog.openingHours,
-      ticketPrice: catalog.ticketPrice,
-      isVerified: true,
-      address: catalog.location,
-      description: detail?.about ?? detail?.description ?? '',
-      weatherText: detail == null
-          ? ''
-          : '${detail.weatherTemperature}°C · ${detail.weatherCondition}',
-      uvIndexText: detail == null ? '' : 'Indeks UV ${detail.uvIndex}',
-      bestTimeText: detail?.bestVisitTime ?? '',
-      hashtags: [for (final tag in detail?.tags ?? const <String>[]) '#$tag'],
-      assetPath: catalog.imagePath,
-      distanceMeters: HaversineDistanceCalculator.calculateDistanceMeters(
-        userLocation.latitude,
-        userLocation.longitude,
-        catalog.latitude,
-        catalog.longitude,
-      ),
-      mission: ExplorationMission(
-        id: mission.id,
-        title: mission.title,
-        xpReward: mission.xpReward,
-        waypointCount: mission.waypointCount,
-        durationMinutes: _minutesOf(detail?.trekDuration ?? ''),
-        difficulty: 'Tingkat ${detail?.difficulty ?? 'Sedang'}',
-      ),
+    return ExplorationCatalogMapper.fromCatalog(
+      catalog,
+      detail,
+      userLocation: userLocation,
     );
   }
 

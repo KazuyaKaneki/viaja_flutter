@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
@@ -131,19 +132,25 @@ void main() {
   });
 
   group('mission pins', () {
-    test('mission destinations outside the map data get pins', () {
-      final ids = createContainer()
-          .read(explorationMissionPinDestinationsProvider)
-          .map((d) => d.id)
-          .toSet();
-      expect(ids, {
+    test('catalog mission destinations are part of the exploration data', () {
+      final container = createContainer();
+      // Every catalog destination is in the exploration repository now, so
+      // no separate mission pins are needed.
+      expect(
+        container.read(explorationMissionPinDestinationsProvider),
+        isEmpty,
+      );
+      final repository = container.read(explorationRepositoryProvider);
+      for (final id in [
         DestinationCatalog.ranuKumboloId,
         DestinationCatalog.kawahIjenId,
         DestinationCatalog.lawangSewuId,
-      });
-      final ranu = createContainer()
-          .read(explorationMissionPinDestinationsProvider)
-          .firstWhere((d) => d.id == DestinationCatalog.ranuKumboloId);
+      ]) {
+        expect(repository.getDestinationById(id)?.mission, isNotNull);
+      }
+      final ranu = repository.getDestinationById(
+        DestinationCatalog.ranuKumboloId,
+      )!;
       expect(ranu.mission?.title, 'Matahari Terbit Tanjakan Cinta');
       expect(ranu.category, ExplorationCategory.gunungAlam);
       expect(ranu.distanceMeters, greaterThan(100000));

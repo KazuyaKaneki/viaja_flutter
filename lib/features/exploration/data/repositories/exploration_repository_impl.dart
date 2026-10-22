@@ -33,11 +33,29 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     this.userLatitude = defaultUserLatitude,
     this.userLongitude = defaultUserLongitude,
     this.overlay = const DestinationOverlay.empty(),
+    this.catalogExtras = const [],
   });
 
+  /// Catalog destinations that are not part of the built-in Borobudur list
+  /// (for example Lawang Sewu); ids already in that list are ignored.
+  final List<ExplorationDestination> catalogExtras;
+
+  static Set<String> get builtInIds => {
+    for (final destination in _rawDestinations) destination.id,
+  };
+
+  List<ExplorationDestination> get _baseDestinations {
+    if (catalogExtras.isEmpty) return _rawDestinations;
+    final ids = builtInIds;
+    return [
+      ..._rawDestinations,
+      ...catalogExtras.where((destination) => !ids.contains(destination.id)),
+    ];
+  }
+
   List<ExplorationDestination> get _destinations {
-    if (overlay.isEmpty) return _rawDestinations;
-    final merged = _rawDestinations.map((destination) {
+    if (overlay.isEmpty) return _baseDestinations;
+    final merged = _baseDestinations.map((destination) {
       final remote = overlay.forCatalogId(destination.id);
       if (remote == null) return destination;
       return destination.copyWith(

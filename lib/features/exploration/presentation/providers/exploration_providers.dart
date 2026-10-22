@@ -1,3 +1,5 @@
+import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
+import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
@@ -29,8 +31,18 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
+  final details = ref.watch(searchRepositoryProvider);
+  final builtIn = ExplorationRepositoryImpl.builtInIds;
   return ExplorationRepositoryImpl(
     overlay: ref.watch(destinationDirectoryProvider),
+    catalogExtras: [
+      for (final catalog in DestinationCatalog.all)
+        if (!builtIn.contains(catalog.id))
+          ExplorationCatalogMapper.fromCatalog(
+            catalog,
+            details.findDestination(catalog.id),
+          ),
+    ],
   );
 });
 

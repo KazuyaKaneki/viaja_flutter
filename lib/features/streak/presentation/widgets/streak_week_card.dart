@@ -44,13 +44,18 @@ class StreakWeekCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: state.weekDays.map(_buildDay).toList(),
+            children: [
+              for (final day in state.weekDays)
+                _buildDay(day, isToday: state.isToday(day.date)),
+            ],
           ),
           const SizedBox(height: 12),
           Container(height: 1, color: AppColors.slateDivider),
           const SizedBox(height: 12),
           Text(
-            'Selesaikan 1 misi harian lagi atau check-in di destinasi agar streak tidak padam.',
+            state.isActiveToday
+                ? 'Streak hari ini sudah aman. Kembali besok agar apimu tetap menyala.'
+                : 'Selesaikan 1 misi harian lagi atau check-in di destinasi agar streak tidak padam.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 13,
@@ -58,15 +63,16 @@ class StreakWeekCard extends StatelessWidget {
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 12),
-          const StreakCountdownPill(),
+          if (!state.isActiveToday) ...[
+            const SizedBox(height: 12),
+            const StreakCountdownPill(),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildDay(StreakWeekDay day) {
-    final isToday = day.status == StreakWeekDayStatus.today;
+  Widget _buildDay(StreakWeekDay day, {required bool isToday}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
