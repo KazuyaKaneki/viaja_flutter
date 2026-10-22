@@ -286,7 +286,7 @@ void main() {
   );
 
   testWidgets(
-    'T159: XP duplicate exploit prevention across mission reset/cancel',
+    'T159: demo mission gives no local XP, also across reset/cancel',
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -311,7 +311,7 @@ void main() {
           .markCurrentWaypointVerified();
 
       final xpAfterFirst = container.read(userProgressProvider).currentXp;
-      expect(xpAfterFirst, equals(initialXp + 150));
+      expect(xpAfterFirst, equals(initialXp));
 
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
@@ -328,7 +328,7 @@ void main() {
           .markCurrentWaypointVerified();
 
       final xpAfterRestart = container.read(userProgressProvider).currentXp;
-      expect(xpAfterRestart, equals(initialXp + 150));
+      expect(xpAfterRestart, equals(initialXp));
     },
   );
 

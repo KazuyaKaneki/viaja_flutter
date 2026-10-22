@@ -64,6 +64,8 @@ class ApiConstants {
       '/api/missions/$missionId/steps/current';
   static String missionVerifyStep(String missionId) =>
       '/api/missions/$missionId/steps/verify';
+  static String missionProgress(String missionId) =>
+      '/api/missions/$missionId/progress';
 
   static String postLike(String postId) => '/api/posts/$postId/like';
   static String postSave(String postId) => '/api/posts/$postId/save';

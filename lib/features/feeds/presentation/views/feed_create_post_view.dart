@@ -24,6 +24,9 @@ class FeedCreatePostView extends ConsumerStatefulWidget {
   final FeedBadgeAttachment? initialBadge;
   final bool awardPostXp;
 
+  /// Server mission this post shares; the server gives the share XP once.
+  final int? missionServerId;
+
   const FeedCreatePostView({
     super.key,
     this.initialDestinationName,
@@ -35,6 +38,7 @@ class FeedCreatePostView extends ConsumerStatefulWidget {
     this.initialXp,
     this.initialBadge,
     this.awardPostXp = true,
+    this.missionServerId,
   });
 
   @override
@@ -1377,6 +1381,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           completedMission: _isMissionBonusEnabled
               ? CompletedMission(name: _missionTitle, xp: _missionXp)
               : null,
+          missionId: widget.missionServerId,
         );
     if (!mounted) return;
     setState(() => _isPublishing = false);

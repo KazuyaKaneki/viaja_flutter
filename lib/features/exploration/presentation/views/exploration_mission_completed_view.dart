@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -38,15 +37,20 @@ class _ExplorationMissionCompletedViewState
   Future<void> _shareToFeeds() async {
     if (_hasSharedToFeeds || _isComposingShare) return;
     _isComposingShare = true;
+    final mission = ref.read(explorationActiveMissionViewModelProvider);
+    final destinationName = mission.destination?.name ?? 'Candi Borobudur';
     final published = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => const FeedCreatePostView(
-          initialDestinationName: 'Candi Borobudur',
-          initialLocation: 'Candi Borobudur, Magelang',
+        builder: (_) => FeedCreatePostView(
+          initialDestinationName: destinationName,
+          initialLocation: mission.destination?.address.isNotEmpty == true
+              ? mission.destination!.address
+              : destinationName,
           initialSpot: 'Spot: Pintu Gerbang Utama & Stupa',
           initialCaption: _shareCaption,
           initialBadge: _missionBadge,
           awardPostXp: false,
+          missionServerId: mission.serverMissionId,
         ),
       ),
     );
@@ -89,7 +93,9 @@ class _ExplorationMissionCompletedViewState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Hadiah berhasil diklaim! +${_formatXp(totalXp)} XP',
+          state.isServerBacked
+              ? 'Misi selesai! +${_formatXp(totalXp)} XP sudah masuk ke akunmu'
+              : 'Misi demo selesai. XP diberikan untuk misi di server.',
           style: GoogleFonts.poppins(
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -247,6 +253,12 @@ class _ExplorationMissionCompletedViewState
     );
   }
 
+  /// Verified waypoints of this run, e.g. 1/1 for a server mission.
+  String get _waypointProgress {
+    final state = ref.watch(explorationActiveMissionViewModelProvider);
+    return '${state.completedCount}/${state.totalWaypoints}';
+  }
+
   Widget _buildStatusPill() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -269,7 +281,7 @@ class _ExplorationMissionCompletedViewState
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'Misi Selesai · 5/5 Waypoint',
+              'Misi Selesai · $_waypointProgress Waypoint',
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -334,20 +346,13 @@ class _ExplorationMissionCompletedViewState
           Container(height: 1, color: AppColors.rewardAmberBorder),
           const SizedBox(height: 12),
           _buildBreakdownRow(
-            '5 Waypoint Terverifikasi',
+            '${state.totalWaypoints} Waypoint Terverifikasi',
             '+${state.earnedWaypointXp} XP',
           ),
           const SizedBox(height: 8),
           _buildBreakdownRow(
             'Bonus Penyelesaian',
             '+${state.completionBonusXp} XP',
-          ),
-          const SizedBox(height: 8),
-          _buildBreakdownRow(
-            'Bonus Mode Tantangan',
-            state.playMode == ExplorationMissionPlayMode.challenge
-                ? '+${state.challengeBonusXp} XP'
-                : '+0 XP (Mode Santai)',
           ),
         ],
       ),
@@ -427,7 +432,7 @@ class _ExplorationMissionCompletedViewState
                   ),
                 ),
                 Text(
-                  'Borobudur · 5/5',
+                  'Borobudur · $_waypointProgress',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: AppColors.slateTextMuted,
@@ -541,7 +546,7 @@ class _ExplorationMissionCompletedViewState
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '5/5',
+                  _waypointProgress,
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

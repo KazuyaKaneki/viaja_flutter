@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/exploration/data/mappers/mission_server_mapper.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
-import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 
 class ExplorationActiveMissionState {
   final ExplorationDestination? destination;
@@ -19,6 +23,14 @@ class ExplorationActiveMissionState {
   final bool isFinalRewardClaimed;
   final bool isMissionCompleted;
 
+  /// Server mission id when the waypoints come from the server; null for
+  /// the offline demo mission (which gives no XP).
+  final int? serverMissionId;
+
+  /// Completion bonus the server gave in this run (0 if given before).
+  final int awardedCompletionBonusXp;
+  final bool isVerifying;
+
   const ExplorationActiveMissionState({
     this.destination,
     this.playMode = ExplorationMissionPlayMode.challenge,
@@ -32,7 +44,12 @@ class ExplorationActiveMissionState {
     this.hasTimer = true,
     this.isFinalRewardClaimed = false,
     this.isMissionCompleted = false,
+    this.serverMissionId,
+    this.awardedCompletionBonusXp = 0,
+    this.isVerifying = false,
   });
+
+  bool get isServerBacked => serverMissionId != null;
 
   ExplorationWaypointTask get currentWaypoint =>
       waypoints[currentWaypointIndex.clamp(0, waypoints.length - 1)];
@@ -47,9 +64,13 @@ class ExplorationActiveMissionState {
   int get totalPossibleXp =>
       waypoints.fold<int>(0, (sum, wp) => sum + wp.xpReward);
 
-  int get completionBonusXp => 200;
-  int get challengeBonusXp =>
-      playMode == ExplorationMissionPlayMode.challenge ? 200 : 0;
+  int get completionBonusXp =>
+      isServerBacked ? awardedCompletionBonusXp : demoCompletionBonusXp;
+
+  /// The timer challenge gives no extra XP; only the server awards XP.
+  int get challengeBonusXp => 0;
+
+  static const int demoCompletionBonusXp = 200;
   int get totalMissionXp =>
       earnedWaypointXp + completionBonusXp + challengeBonusXp;
 
@@ -66,6 +87,9 @@ class ExplorationActiveMissionState {
     bool? hasTimer,
     bool? isFinalRewardClaimed,
     bool? isMissionCompleted,
+    int? Function()? serverMissionId,
+    int? awardedCompletionBonusXp,
+    bool? isVerifying,
   }) {
     return ExplorationActiveMissionState(
       destination: destination ?? this.destination,
@@ -80,14 +104,24 @@ class ExplorationActiveMissionState {
       hasTimer: hasTimer ?? this.hasTimer,
       isFinalRewardClaimed: isFinalRewardClaimed ?? this.isFinalRewardClaimed,
       isMissionCompleted: isMissionCompleted ?? this.isMissionCompleted,
+      serverMissionId: serverMissionId != null
+          ? serverMissionId()
+          : this.serverMissionId,
+      awardedCompletionBonusXp:
+          awardedCompletionBonusXp ?? this.awardedCompletionBonusXp,
+      isVerifying: isVerifying ?? this.isVerifying,
     );
   }
 }
 
+/// Runs the active mission. Signed in, a destination with a server
+/// mission uses the server waypoints; each plaque code is verified by the
+/// server, which also gives the waypoint and completion XP. Otherwise the
+/// offline demo waypoints run without XP.
 class ExplorationActiveMissionViewModel
     extends Notifier<ExplorationActiveMissionState> {
-  final Set<String> _creditedWaypointIds = {};
-  bool _isFinalBonusCredited = false;
+  static const String networkErrorMessage =
+      'Tidak dapat terhubung ke server. Coba lagi.';
 
   @override
   ExplorationActiveMissionState build() {
@@ -137,6 +171,108 @@ class ExplorationActiveMissionViewModel
       isFinalRewardClaimed: false,
       isMissionCompleted: wasAlreadyCompleted,
     );
+    final serverId = destination.serverId;
+    final session = ref.read(sessionProvider).value;
+    if (serverId != null && session != null && session.hasAccessToken) {
+      Future.microtask(() => _loadServerMission(destination.id, serverId));
+    }
+  }
+
+  /// Replaces the demo waypoints with the server mission of the destination
+  /// and the user's progress in it. Keeps the demo when there is none.
+  Future<void> _loadServerMission(
+    String destinationId,
+    int destinationServerId,
+  ) async {
+    try {
+      final api = ref.read(explorationApiServiceProvider);
+      final missionId = await api.findMissionIdForDestination(
+        destinationServerId,
+      );
+      if (missionId == null || !ref.mounted) return;
+      final run = MissionServerMapper.run(
+        await api.getMissionProgress(missionId),
+      );
+      if (!ref.mounted ||
+          run.waypoints.isEmpty ||
+          state.destination?.id != destinationId) {
+        return;
+      }
+      state = state.copyWith(
+        serverMissionId: () => run.missionId,
+        waypoints: run.waypoints,
+        completedWaypointIds: Set.unmodifiable(run.completedWaypointIds),
+        currentWaypointIndex: run.currentWaypointIndex,
+        earnedWaypointXp: run.accumulatedXp,
+        isMissionCompleted: run.isCompleted,
+        awardedCompletionBonusXp: 0,
+      );
+    } catch (_) {
+      // Offline or server error: keep the demo mission.
+    }
+  }
+
+  /// Verifies the current waypoint's plaque [code] on the server with the
+  /// current position. Returns an error message, or null when verified.
+  /// The demo mission accepts any code (and gives no XP).
+  Future<String?> verifyCurrentWaypointOnServer(String code) async {
+    final missionId = state.serverMissionId;
+    final stepId = MissionServerMapper.stepIdOf(state.currentWaypoint);
+    if (missionId == null || stepId == null) {
+      markCurrentWaypointVerified();
+      return null;
+    }
+    if (state.isVerifying) return 'Verifikasi sedang berjalan.';
+    state = state.copyWith(isVerifying: true);
+    try {
+      final location = ref.read(userLocationProvider.notifier);
+      final fix = await location.refreshFix();
+      if (!ref.mounted) return null;
+      final issue = ref.read(userLocationProvider).checkInIssue(DateTime.now());
+      if (issue != null || fix == null) {
+        state = state.copyWith(isVerifying: false);
+        return (issue ?? CheckInLocationIssue.waitingForFix).message;
+      }
+      final json = await ref
+          .read(explorationApiServiceProvider)
+          .verifyWaypointCode(
+            missionId,
+            stepId: stepId,
+            code: code,
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+            isMocked: fix.isMocked,
+          );
+      if (!ref.mounted) return null;
+      final rewards = json['rewards'] is Map<String, dynamic>
+          ? json['rewards'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final progress = json['progress'] is Map<String, dynamic>
+          ? json['progress'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+      int asInt(Object? value) => value is num ? value.toInt() : 0;
+      final updated = Set<String>.from(state.completedWaypointIds)
+        ..add(state.currentWaypoint.id);
+      state = state.copyWith(
+        isVerifying: false,
+        completedWaypointIds: Set.unmodifiable(updated),
+        earnedWaypointXp: asInt(rewards['accumulated_xp']),
+        awardedCompletionBonusXp:
+            state.awardedCompletionBonusXp +
+            asInt(rewards['completion_bonus_xp']),
+        stage: ExplorationActiveMissionStage.waypointVerified,
+        isMissionCompleted:
+            progress['mission_complete'] == true || state.isMissionCompleted,
+      );
+      await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      return null;
+    } on ApiException catch (error) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return error.message;
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return networkErrorMessage;
+    }
   }
 
   void restartMissionForReplay(
@@ -183,18 +319,12 @@ class ExplorationActiveMissionViewModel
     final isAlreadyCompletedInRun = state.completedWaypointIds.contains(
       currentWp.id,
     );
-    final isAlreadyCreditedEver = _creditedWaypointIds.contains(currentWp.id);
 
     final updatedCompleted = Set<String>.from(state.completedWaypointIds)
       ..add(currentWp.id);
     final newEarnedXp = isAlreadyCompletedInRun
         ? state.earnedWaypointXp
         : state.earnedWaypointXp + currentWp.xpReward;
-
-    if (!isAlreadyCreditedEver) {
-      _creditedWaypointIds.add(currentWp.id);
-      ref.read(userProgressProvider.notifier).addXp(currentWp.xpReward);
-    }
 
     final isAllCompleted = updatedCompleted.length >= state.waypoints.length;
 
@@ -216,12 +346,8 @@ class ExplorationActiveMissionViewModel
   }
 
   void claimFinalMissionRewards() {
+    // Mission XP is given by the server while verifying waypoints.
     if (!state.isFinalRewardClaimed) {
-      final bonus = state.completionBonusXp + state.challengeBonusXp;
-      if (bonus > 0 && !_isFinalBonusCredited) {
-        _isFinalBonusCredited = true;
-        ref.read(userProgressProvider.notifier).addXp(bonus);
-      }
       state = state.copyWith(
         isFinalRewardClaimed: true,
         isMissionCompleted: true,
