@@ -73,9 +73,13 @@ final explorationPickedRegionProvider =
 final explorationSelectedRegionProvider = Provider<RegionItem>((ref) {
   final regions = ref.watch(explorationRegionListProvider);
   final picked = ref.watch(explorationPickedRegionProvider);
+  // Coarse (about 550 m) so GPS jitter does not recompute the region on
+  // every fix; a region never needs metre precision.
   final live = ref.watch(
     userLocationProvider.select(
-      (s) => s.fix != null && s.fix!.isLive ? s.fix!.latLng : null,
+      (s) => s.fix != null && s.fix!.isLive
+          ? roundToCoarseGrid(s.fix!.latLng)
+          : null,
     ),
   );
   final pickedRegion = regions.where((r) => r.id == picked).firstOrNull;
