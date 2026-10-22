@@ -464,7 +464,8 @@ void main() {
         find.byKey(const ValueKey('navigation-arrived-pill')),
         findsOneWidget,
       );
-      expect(find.text('40 m'), findsWidgets);
+      // Debug arrival puts the demo position on the destination itself.
+      expect(find.text('0 m'), findsWidgets);
       expect(find.text('Kamu sudah tiba!'), findsOneWidget);
       expect(
         find.text('Kamu telah sampai di Svargabumi Borobudur'),
@@ -482,9 +483,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Kamu sudah tiba!'), findsNothing);
-      expect(find.text('Kamu sudah tiba (40 m)'), findsOneWidget);
+      expect(find.text('Kamu sudah tiba (0 m)'), findsOneWidget);
 
-      await tester.tap(find.text('Kamu sudah tiba (40 m)'));
+      await tester.tap(find.text('Kamu sudah tiba (0 m)'));
       await tester.pumpAndSettle();
 
       expect(find.text('Kamu sudah tiba!'), findsOneWidget);

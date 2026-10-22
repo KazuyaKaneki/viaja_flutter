@@ -1,5 +1,8 @@
-import 'dart:math' as math;
-
+import 'package:viaja_app/core/config/demo_config.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/features/exploration/domain/services/route_progress.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -41,7 +44,9 @@ class _ExplorationNavigationViewState
   List<double> _routeSheetSnapSizes = const [0.095, 0.48];
   late List<ExplorationRoadNode> _bfsPath;
   late final LatLng _origin;
-  int _currentPathIndex = 0;
+  final RerouteTracker _rerouteTracker = RerouteTracker();
+  bool _isRerouting = false;
+  bool _userPannedMap = false;
 
   @override
   void initState() {
@@ -54,8 +59,85 @@ class _ExplorationNavigationViewState
     _bfsPath = ref
         .read(explorationRoadGraphProvider)
         .localPath(widget.destination, origin: _origin);
-    _currentPathIndex = _hasArrivedInRoute ? _bfsPath.length - 1 : 0;
     _loadOsrmPath();
+    // First check (arrival only): keep the initial overview of the route.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onPositionChanged(
+        ref.read(explorationUserLocationProvider),
+        followCamera: false,
+      );
+    });
+  }
+
+  /// Point and radius that count as "arrived": the server check-in point.
+  CheckInTarget _target() {
+    return CheckInTarget.of(
+      widget.destination,
+      ref.read(destinationDirectoryProvider),
+    );
+  }
+
+  RouteProgress _progressFor(LatLng user) {
+    final target = _target();
+    return RouteProgress.compute(
+      path: _bfsPath,
+      user: user,
+      target: LatLng(target.latitude, target.longitude),
+      arrivalRadiusMeters: target.radiusMeters,
+    );
+  }
+
+  /// Runs after every position change: detects arrival, reroutes when the
+  /// user left the route, and keeps the camera on the user.
+  void _onPositionChanged(LatLng user, {bool followCamera = true}) {
+    if (!mounted || _hasArrivedInRoute) return;
+    final progress = _progressFor(user);
+    if (progress.hasArrived) {
+      _onArrived();
+      return;
+    }
+    if (_rerouteTracker.shouldReroute(progress, DateTime.now())) {
+      _reroute(user);
+    }
+    if (followCamera && !_userPannedMap) _moveCamera(user);
+  }
+
+  void _moveCamera(LatLng point, {double? zoom}) {
+    try {
+      _mapController.move(point, zoom ?? _mapController.camera.zoom);
+    } catch (_) {
+      // The map is not laid out yet; the next update moves it.
+    }
+  }
+
+  Future<void> _reroute(LatLng user) async {
+    if (_isRerouting) return;
+    _isRerouting = true;
+    final path = await ref
+        .read(explorationRoadGraphProvider)
+        .fetchOsrmOrBfsPath(widget.destination, origin: user);
+    _isRerouting = false;
+    if (!mounted || _hasArrivedInRoute || path.isEmpty) return;
+    setState(() => _bfsPath = _withDestinationEnd(path));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        key: ValueKey('navigation-reroute-snackbar'),
+        content: Text('Kamu keluar jalur. Rute diperbarui.'),
+      ),
+    );
+  }
+
+  List<ExplorationRoadNode> _withDestinationEnd(
+    List<ExplorationRoadNode> path,
+  ) {
+    final sanitized = List<ExplorationRoadNode>.from(path);
+    sanitized[sanitized.length - 1] = ExplorationRoadNode(
+      id: widget.destination.id,
+      latitude: widget.destination.latitude,
+      longitude: widget.destination.longitude,
+      streetName: widget.destination.name,
+    );
+    return sanitized;
   }
 
   Future<void> _loadOsrmPath() async {
@@ -64,19 +146,9 @@ class _ExplorationNavigationViewState
       widget.destination,
       origin: _origin,
     );
-    if (mounted &&
-        osrmPath.isNotEmpty &&
-        !_hasArrivedInRoute &&
-        _currentPathIndex == 0) {
-      final sanitized = List<ExplorationRoadNode>.from(osrmPath);
-      sanitized[sanitized.length - 1] = ExplorationRoadNode(
-        id: widget.destination.id,
-        latitude: widget.destination.latitude,
-        longitude: widget.destination.longitude,
-        streetName: widget.destination.name,
-      );
+    if (mounted && osrmPath.isNotEmpty && !_hasArrivedInRoute) {
       setState(() {
-        _bfsPath = sanitized;
+        _bfsPath = _withDestinationEnd(osrmPath);
       });
     }
   }
@@ -101,12 +173,22 @@ class _ExplorationNavigationViewState
     }
   }
 
+  /// Debug only: jumps the demo position to the destination.
   void _simulateArrival() {
+    if (!DemoConfig.isDemoMenuVisible || _hasArrivedInRoute) return;
+    final target = _target();
+    ref
+        .read(userLocationProvider.notifier)
+        .simulateAt(target.latitude, target.longitude);
+    _onArrived();
+  }
+
+  void _onArrived() {
+    if (_hasArrivedInRoute) return;
     ref
         .read(explorationViewModelProvider.notifier)
         .markArrivedAtDestination(widget.destination.id);
     setState(() {
-      _currentPathIndex = _bfsPath.length - 1;
       _hasArrivedInRoute = true;
       _stayOnRoute = false;
     });
@@ -120,15 +202,18 @@ class _ExplorationNavigationViewState
     });
   }
 
+  /// Debug only: moves the demo position to the next node of the route.
   void _stepForward() {
-    if (_currentPathIndex < _bfsPath.length - 1) {
-      setState(() {
-        _currentPathIndex++;
-        if (_currentPathIndex == _bfsPath.length - 1) {
-          _simulateArrival();
-        }
-      });
+    if (!DemoConfig.isDemoMenuVisible || _hasArrivedInRoute) return;
+    final progress = _progressFor(ref.read(explorationUserLocationProvider));
+    final next = progress.segmentIndex + 1;
+    if (next >= _bfsPath.length - 1) {
+      _simulateArrival();
+      return;
     }
+    ref
+        .read(userLocationProvider.notifier)
+        .simulateAt(_bfsPath[next].latitude, _bfsPath[next].longitude);
   }
 
   void _handleContinueToCheckIn() {
@@ -154,88 +239,59 @@ class _ExplorationNavigationViewState
     final isAtLocation = hasMission && ref.watch(isAtLocationProvider);
     if (isAtLocation && !_hasArrivedInRoute) {
       _hasArrivedInRoute = true;
-      _currentPathIndex = _bfsPath.length - 1;
     }
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
     final userLocation = ref.watch(explorationUserLocationProvider);
+    ref.listen<LatLng>(explorationUserLocationProvider, (previous, next) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _onPositionChanged(next),
+      );
+    });
+    final progress = _progressFor(userLocation);
 
     final destLat = widget.destination.latitude;
     final destLon = widget.destination.longitude;
 
-    final currentNode =
-        _bfsPath[_currentPathIndex.clamp(0, _bfsPath.length - 1)];
-    final effectiveUserLocation = _hasArrivedInRoute
-        ? (hasMission
-              ? userLocation
-              : LatLng(destLat - 0.0003, destLon + 0.0003))
-        : LatLng(currentNode.latitude, currentNode.longitude);
+    final effectiveUserLocation = userLocation;
 
     final userLat = effectiveUserLocation.latitude;
     final userLon = effectiveUserLocation.longitude;
 
-    final polylines = <Polyline>[];
-    if (_currentPathIndex > 0) {
-      polylines.add(
+    // Walked part (grey) up to the user's point on the route, rest in blue.
+    final routePoints = [
+      for (final n in _bfsPath) LatLng(n.latitude, n.longitude),
+    ];
+    final splitIndex = _hasArrivedInRoute
+        ? routePoints.length - 1
+        : progress.segmentIndex;
+    final splitPoint = _hasArrivedInRoute ? routePoints.last : progress.snapped;
+    final polylines = <Polyline>[
+      if (splitIndex > 0 ||
+          _hasArrivedInRoute ||
+          splitPoint != routePoints.first)
         Polyline(
-          points: _bfsPath
-              .sublist(0, _currentPathIndex + 1)
-              .map((n) => LatLng(n.latitude, n.longitude))
-              .toList(),
+          points: [...routePoints.sublist(0, splitIndex + 1), splitPoint],
           color: AppColors.slateBorder,
           strokeWidth: 4.0,
         ),
-      );
-    }
-    if (_currentPathIndex < _bfsPath.length) {
-      polylines.add(
+      if (!_hasArrivedInRoute)
         Polyline(
-          points: _bfsPath
-              .sublist(_currentPathIndex)
-              .map((n) => LatLng(n.latitude, n.longitude))
-              .toList(),
+          points: [splitPoint, ...routePoints.sublist(splitIndex + 1)],
           color: AppColors.brandBlue,
           strokeWidth: 5.0,
         ),
-      );
-    }
+    ];
 
-    final totalPathDist = ExplorationRoadGraph.instance.calculatePathDistance(
-      _bfsPath,
+    final arrivedDistanceText = HaversineDistanceCalculator.formatDistance(
+      progress.distanceToTargetMeters,
     );
-    final initialDist =
-        widget.destination.distanceMeters ??
-        (totalPathDist > 0 ? totalPathDist : 353.0);
-
-    double remainingDistance;
-    if (_hasArrivedInRoute) {
-      remainingDistance = 40.0;
-    } else if (_currentPathIndex == 0) {
-      remainingDistance = initialDist;
-    } else {
-      double remainingPathDist = 0.0;
-      for (int i = _currentPathIndex; i < _bfsPath.length - 1; i++) {
-        remainingPathDist +=
-            HaversineDistanceCalculator.calculateDistanceMeters(
-              _bfsPath[i].latitude,
-              _bfsPath[i].longitude,
-              _bfsPath[i + 1].latitude,
-              _bfsPath[i + 1].longitude,
-            );
-      }
-      final ratio = totalPathDist > 0
-          ? (remainingPathDist / totalPathDist)
-          : 0.5;
-      remainingDistance = initialDist * ratio;
-    }
-
     final distanceFormatted = _hasArrivedInRoute
-        ? '40 m'
-        : HaversineDistanceCalculator.formatDistance(remainingDistance);
-    final remainingMinutes = _hasArrivedInRoute
-        ? 1
-        : (_currentPathIndex == 0
-              ? math.max(1, widget.destination.walkingMinutes)
-              : math.max(1, (remainingDistance / 80.0).ceil()));
+        ? arrivedDistanceText
+        : HaversineDistanceCalculator.formatDistance(progress.remainingMeters);
+    final remainingMinutes = _hasArrivedInRoute ? 1 : progress.remainingMinutes;
+    final eta = DateTime.now().add(Duration(minutes: remainingMinutes));
+    final etaText =
+        '${eta.hour.toString().padLeft(2, '0')}:${eta.minute.toString().padLeft(2, '0')}';
 
     final routeSteps = ExplorationRoadGraph.instance.buildRouteSteps(
       _bfsPath,
@@ -310,7 +366,7 @@ class _ExplorationNavigationViewState
                           ],
                           Text(
                             _hasArrivedInRoute
-                                ? '40 m'
+                                ? arrivedDistanceText
                                 : '→ $distanceFormatted',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
@@ -349,6 +405,9 @@ class _ExplorationNavigationViewState
                 ),
                 initialZoom: 15.5,
                 maxZoom: 18.0,
+                onPositionChanged: (camera, hasGesture) {
+                  if (hasGesture) _userPannedMap = true;
+                },
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
@@ -375,12 +434,11 @@ class _ExplorationNavigationViewState
             child: Column(
               children: [
                 _buildMapCircleButton(
+                  key: const ValueKey('navigation-recenter-button'),
                   icon: Icons.my_location_rounded,
                   onTap: () {
-                    _mapController.move(
-                      effectiveUserLocation,
-                      _mapController.camera.zoom,
-                    );
+                    _userPannedMap = false;
+                    _moveCamera(effectiveUserLocation);
                   },
                 ),
                 const SizedBox(height: 8),
@@ -395,12 +453,14 @@ class _ExplorationNavigationViewState
                   icon: Icons.menu_rounded,
                   onTap: () => _showRouteStepsSheet(routeSteps),
                 ),
-                const SizedBox(height: 8),
-                _buildMapCircleButton(
-                  key: const ValueKey('navigation-step-forward-button'),
-                  icon: Icons.directions_walk_rounded,
-                  onTap: _stepForward,
-                ),
+                if (DemoConfig.isDemoMenuVisible) ...[
+                  const SizedBox(height: 8),
+                  _buildMapCircleButton(
+                    key: const ValueKey('navigation-step-forward-button'),
+                    icon: Icons.directions_walk_rounded,
+                    onTap: _stepForward,
+                  ),
+                ],
               ],
             ),
           ),
@@ -476,7 +536,7 @@ class _ExplorationNavigationViewState
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
-                                        '$distanceFormatted · tiba 09:12',
+                                        '$distanceFormatted · tiba $etaText',
                                         style: GoogleFonts.poppins(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
@@ -691,8 +751,8 @@ class _ExplorationNavigationViewState
                       const SizedBox(width: 8),
                       Text(
                         hasMission
-                            ? 'Lanjut ke Check-in (40 m)'
-                            : 'Kamu sudah tiba (40 m)',
+                            ? 'Lanjut ke Check-in ($arrivedDistanceText)'
+                            : 'Kamu sudah tiba ($arrivedDistanceText)',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -728,7 +788,10 @@ class _ExplorationNavigationViewState
                   top: false,
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-                    child: _buildArrivedSheetContent(hasMission: hasMission),
+                    child: _buildArrivedSheetContent(
+                      hasMission: hasMission,
+                      distanceText: arrivedDistanceText,
+                    ),
                   ),
                 ),
               ),
@@ -874,7 +937,10 @@ class _ExplorationNavigationViewState
     );
   }
 
-  Widget _buildArrivedSheetContent({required bool hasMission}) {
+  Widget _buildArrivedSheetContent({
+    required bool hasMission,
+    required String distanceText,
+  }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -919,7 +985,7 @@ class _ExplorationNavigationViewState
         const SizedBox(height: 4),
         Text(
           hasMission
-              ? 'Kamu berada dalam radius check-in (40 m)'
+              ? 'Kamu berada dalam radius check-in ($distanceText)'
               : 'Kamu telah sampai di ${widget.destination.name}',
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(

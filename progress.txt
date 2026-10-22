@@ -4,6 +4,42 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 15:00:00
+
+## Current Task
+Navigasi rute mengikuti GPS asli (branch features/gps-navigation)
+
+## Completed
+- RouteProgress (domain/services/route_progress.dart): proyeksi posisi ke rute, jarak sisa sepanjang rute, jarak dari jalur, deteksi tiba di radius titik check-in, estimasi waktu jalan kaki.
+- RerouteTracker: hitung ulang rute OSRM dari posisi sekarang bila 3 update berturut-turut > 50 m dari rute, maksimal sekali per 30 detik.
+- ExplorationNavigationView: penanda user dan potongan rute abu/biru mengikuti posisi asli; jarak, waktu, jam tiba (jam asli) dan teks tiba memakai angka asli (bukan 40 m / 09:12); tiba otomatis memanggil markArrivedAtDestination; kamera mengikuti user kecuali setelah peta digeser (tombol lokasi mengaktifkan lagi).
+- Tombol jalan selangkah dan ketuk pin = tiba khusus debug dan menggerakkan posisi demo.
+- Verifikasi: flutter analyze 0 issues; flutter test 753/753 (10 test baru di gps_navigation_test.dart).
+
+## In Progress
+None.
+
+## Remaining
+- Uji di HP/emulator dengan rute lokasi (GPS asli tidak tersedia di panel browser).
+- Titik asal Journey menunggu fitur jarak tempuh di backend.
+- currentTimeProvider masih jam demo tetap (13 Okt 10:00) untuk status buka/tutup.
+
+## Decisions
+- Jarak sisa dihitung sepanjang rute (Borobudur dari titik simulasi: 1,2 km lewat graf lokal, bukan 353 m garis lurus).
+- Estimasi waktu selalu jalan kaki karena rute OSRM memakai profil foot.
+- Kamera tidak langsung mengikuti user saat layar dibuka agar ringkasan rute terlihat.
+
+## Issues / Blockers
+None.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 13:00:00
 
 ## Current Task

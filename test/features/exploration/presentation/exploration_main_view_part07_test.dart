@@ -295,8 +295,11 @@ void main() {
       expect(find.text('Mobil'), findsNothing);
 
       expect(find.byType(DraggableScrollableSheet), findsOneWidget);
-      expect(find.text('5 mnt'), findsOneWidget);
-      expect(find.text('350 m · tiba 09:12'), findsOneWidget);
+      expect(find.text('16 mnt'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^1,2 km · tiba \d\d:\d\d$')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('navigation-cancel-button')),
         findsOneWidget,
@@ -309,8 +312,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('5 mnt'), findsOneWidget);
-      expect(find.text('350 m · tiba 09:12'), findsOneWidget);
+      expect(find.text('16 mnt'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^1,2 km · tiba \d\d:\d\d$')),
+        findsOneWidget,
+      );
       expect(find.text('Lurus 200 m di Jl. Badrawati'), findsNothing);
       expect(
         find.byKey(const ValueKey('navigation-cancel-button')),
@@ -364,10 +370,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('→ 350 m'), findsOneWidget);
+      expect(find.text('→ 1,2 km'), findsOneWidget);
       expect(find.text('Kamu sudah tiba!'), findsNothing);
 
-      await tester.tap(find.text('→ 350 m'));
+      await tester.tap(find.text('→ 1,2 km'));
       await tester.pumpAndSettle();
 
       expect(
@@ -425,7 +431,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ExplorationNavigationView), findsOneWidget);
 
-      await tester.tap(find.text('→ 350 m'));
+      await tester.tap(find.text('→ 1,2 km'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Lanjut ke Check-in'));
