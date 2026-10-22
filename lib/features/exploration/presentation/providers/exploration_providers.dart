@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
@@ -172,6 +173,8 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
             awarded: result.xpAwarded,
             newTotalXp: result.newTotalXp,
           );
+      // A check-in can start or extend today's streak.
+      ref.read(serverStreakProvider.notifier).refresh();
       return CheckInOutcome.success(result);
     } on CheckInFailure catch (failure) {
       return CheckInOutcome.failure(failure.message);

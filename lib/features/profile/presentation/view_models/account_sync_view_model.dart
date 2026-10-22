@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/data/repositories/check_in_repository.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
@@ -49,7 +50,11 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
     }
     // Server ids map to local ids through the overlay, so wait for it.
     await directory;
-    if (ref.mounted) await _restoreTodayCheckIns();
+    if (!ref.mounted) return;
+    await (
+      _restoreTodayCheckIns(),
+      ref.read(serverStreakProvider.notifier).refresh(),
+    ).wait;
   }
 
   Future<void> _restoreTodayCheckIns() async {
