@@ -4,6 +4,44 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 18:00:00
+
+## Current Task
+Riwayat check-in, streak, jarak tempuh, dan liga dari server (Flutter features/checkin-history + features/progress-stats; Laravel branch dengan nama sama)
+
+## Completed
+- Riwayat check-in: GET /api/gamification/check-ins memulihkan status "sudah check-in" + XP per destinasi saat sinkron; dikosongkan saat logout.
+- Streak: backend XpService (satu jalur XP + ledger), StreakService (hari aktif WIB dari ledger, perisai 1 per 7 hari maks 3), GET /api/gamification/streak (+ xp_today). Batas klaim: misi harian 1x/hari, ulasan 1x/destinasi, kunci event 1x/lokasi, bonus event 1x/event; XP waypoint masuk ke user. Flutter serverStreakProvider.
+- Jarak tempuh: JourneyService (jarak antar check-in berurutan), GET /api/gamification/journey, distance_km profil asli. Flutter serverJourneyProvider untuk layar Journey dan lencana jarak.
+- Liga: users.league_tier + league_week_results, LeagueService, GET /api/gamification/league, command league:close-week (Senin 00:05 WIB). Flutter serverLeagueProvider untuk layar Liga dan Hub Misi.
+- Semua data diperbarui saat sinkron akun dan setelah check-in; fallback data contoh saat offline.
+- Verifikasi: Laravel 79/79 test; Flutter analyze 0 issues, 773/773 test; endpoint diuji langsung ke server lokal (check-ins, streak).
+
+## In Progress
+None.
+
+## Remaining
+- PR backend: features/checkin-history dan features/progress-stats (bertumpuk di atas fase0-data-koordinat) perlu review Yusuf.
+- Cron produksi: php artisan schedule:run tiap menit agar league:close-week berjalan.
+- Klasemen dibatasi 50 teratas; zona turun di app dihitung dari baris yang terlihat.
+- Data dummy tampil sebentar sebelum sinkron; jam demo tetap di currentTimeProvider.
+
+## Decisions
+- Hari aktif streak = ada XP masuk hari itu (WIB), dari ledger xp_transactions.
+- Jarak tempuh = garis lurus antar check-in berurutan, dicatat pada hari check-in yang lebih baru.
+- Liga = tier per user; klasemen satu tier per minggu; 7 naik, 5 turun.
+
+## Issues / Blockers
+- Test Flutter sesekali "did not complete" saat beban tinggi (lolos saat diulang).
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 15:00:00
 
 ## Current Task

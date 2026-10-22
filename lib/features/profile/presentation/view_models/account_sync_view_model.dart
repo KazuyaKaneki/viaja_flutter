@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -56,6 +57,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       _restoreTodayCheckIns(),
       ref.read(serverStreakProvider.notifier).refresh(),
       ref.read(serverJourneyProvider.notifier).refresh(),
+      ref.read(serverLeagueProvider.notifier).refresh(),
     ).wait;
   }
 
