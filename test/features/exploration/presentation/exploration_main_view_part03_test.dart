@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_briefing_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -14,7 +16,6 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_popup.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_near.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_near_destinations_pill.dart';
-import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 
@@ -568,7 +569,7 @@ void main() {
   );
 
   testWidgets(
-    'T77: ExplorationDetailSheet mission lock states (locked vs at-location HomeVariation.secondaryV2) and destination without mission',
+    'T77: ExplorationDetailSheet mission lock states (locked vs at-location arrival) and destination without mission',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -626,8 +627,8 @@ void main() {
       await tester.pumpAndSettle();
 
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
       await tester.pumpAndSettle();
 
       expect(find.text('Kamu sudah tiba di Candi Borobudur'), findsOneWidget);

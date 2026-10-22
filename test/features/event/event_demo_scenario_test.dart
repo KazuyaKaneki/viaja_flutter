@@ -241,7 +241,7 @@ void main() {
         await tester.tap(find.byIcon(Icons.layers_rounded));
         await tester.pumpAndSettle();
 
-        expect(find.text('VARIASI HOME'), findsOneWidget);
+        expect(find.text('SIMULASI LOKASI'), findsOneWidget);
         expect(find.text('DEMO EVENT'), findsOneWidget);
         expect(find.text('4. Tiga Kunci (Lengkap)'), findsOneWidget);
         expect(find.text('↺ Reset Event ke Awal'), findsOneWidget);

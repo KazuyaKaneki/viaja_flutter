@@ -6,7 +6,6 @@ import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
-import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
@@ -141,30 +140,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(homeViewModelProvider).selectedNavIndex, 2);
-  });
-
-  testWidgets('HomeSecondaryView navigasi ke lokasi switches nav index to 1', (
-    WidgetTester tester,
-  ) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: Scaffold(body: HomeSecondaryView())),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.byKey(const ValueKey('home-navigating-card')), findsOneWidget);
-    expect(find.text('Lawang Sewu hanya 1,2 km darimu'), findsOneWidget);
-    final navButton = find.byKey(const ValueKey('home-navigating-button'));
-    expect(navButton, findsOneWidget);
-    await tester.tap(navButton);
-    await tester.pump();
-
-    expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
   });
 
   testWidgets('HomeNearbyMapWidget opens map exploration', (

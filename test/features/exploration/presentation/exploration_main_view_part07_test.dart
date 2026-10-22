@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
@@ -14,8 +16,6 @@ import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_c
 import 'package:viaja_app/features/exploration/presentation/views/exploration_navigation_view.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_near.dart';
-import 'package:viaja_app/features/home/domain/models/home_state.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 
 void main() {
   testWidgets(
@@ -116,8 +116,8 @@ void main() {
       expect(find.text('Di lokasi · akurasi 5 m'), findsNothing);
 
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
       await tester.pumpAndSettle();
 
       expect(find.text('Di lokasi · akurasi 5 m'), findsOneWidget);
@@ -186,8 +186,8 @@ void main() {
     await tester.pumpAndSettle();
 
     container
-        .read(homeViewModelProvider.notifier)
-        .setVariation(HomeVariation.secondaryV2);
+        .read(homeArrivalViewModelProvider.notifier)
+        .arriveAt(DestinationCatalog.candiBorobudur);
     await tester.pumpAndSettle();
 
     await tester.tap(
@@ -456,8 +456,8 @@ void main() {
           .read(explorationViewModelProvider.notifier)
           .selectDestination(borobudur);
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -643,8 +643,8 @@ void main() {
       addTearDown(container.dispose);
 
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
 
       final pawon = container
           .read(explorationViewModelProvider)

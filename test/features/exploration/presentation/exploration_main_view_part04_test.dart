@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
@@ -14,8 +16,6 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_near_destinations_pill.dart';
-import 'package:viaja_app/features/home/domain/models/home_state.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 
 import 'exploration_test_harness.dart';
 
@@ -474,8 +474,8 @@ void main() {
       expect(mockRoute.called, isTrue);
 
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
       await tester.pumpAndSettle();
 
       expect(mockMission.called, isFalse);

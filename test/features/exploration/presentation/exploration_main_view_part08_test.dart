@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
@@ -15,8 +17,6 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_navigation_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
-import 'package:viaja_app/features/home/domain/models/home_state.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 
 import 'exploration_test_harness.dart';
 
@@ -34,8 +34,8 @@ void main() {
       addTearDown(container.dispose);
 
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
 
       final borobudur = container
           .read(explorationViewModelProvider)
@@ -79,8 +79,8 @@ void main() {
       addTearDown(container.dispose);
 
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
 
       final borobudur = container
           .read(explorationViewModelProvider)
@@ -161,8 +161,8 @@ void main() {
       addTearDown(container.dispose);
 
       container
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
 
       final borobudur = container
           .read(explorationViewModelProvider)

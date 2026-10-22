@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -10,7 +13,6 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_view_mo
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_state.dart';
-import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 
 class ExplorationViewModel extends Notifier<ExplorationState> {
@@ -32,8 +34,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       state = state.copyWith(isGpsEnabled: next);
     });
 
-    ref.listen<HomeVariation>(
-      homeViewModelProvider.select((s) => s.variation),
+    ref.listen<bool>(
+      homeArrivalViewModelProvider.select(_isAtBorobudurArrival),
       (previous, next) {
         _refresh();
       },
@@ -54,7 +56,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     const initialTab = ExplorationTab.nearest;
     const initialSortBy = ExplorationSortBy.distance;
 
-    final isAtLocation = homeState.variation == HomeVariation.secondaryV2;
+    final isAtLocation = _isAtBorobudur();
     final userLat = isAtLocation
         ? ExplorationRepositoryImpl.atLocationUserLatitude
         : ExplorationRepositoryImpl.defaultUserLatitude;
@@ -92,6 +94,13 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     );
   }
 
+  static bool _isAtBorobudurArrival(HomeArrival arrival) =>
+      arrival.isAtDestination &&
+      arrival.destinationId == DestinationCatalog.candiBorobudurId;
+
+  bool _isAtBorobudur() =>
+      _isAtBorobudurArrival(ref.read(homeArrivalViewModelProvider));
+
   void setListSheetOpen(bool isOpen) {
     state = state.copyWith(isListSheetOpen: isOpen);
   }
@@ -107,16 +116,10 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
   }
 
   void markArrivedAtDestination(String destinationId) {
-    if (destinationId == 'candi-borobudur') {
-      state = state.copyWith(
-        activeArrivedDestinationId: () => 'candi-borobudur',
-      );
-      ref
-          .read(homeViewModelProvider.notifier)
-          .setVariation(HomeVariation.secondaryV2);
-    } else {
-      state = state.copyWith(activeArrivedDestinationId: () => destinationId);
-      ref.read(homeViewModelProvider.notifier).setVariation(HomeVariation.main);
+    state = state.copyWith(activeArrivedDestinationId: () => destinationId);
+    final destination = DestinationCatalog.byId(destinationId);
+    if (destination != null) {
+      ref.read(homeArrivalViewModelProvider.notifier).arriveAt(destination);
     }
     _refresh();
   }
@@ -210,7 +213,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
   void selectBorobudurRecommendation() {
     final repo = ref.read(explorationRepositoryProvider);
     final clock = ref.read(currentTimeProvider);
-    final isAtLocation = ref.read(isAtLocationProvider);
+    final isAtLocation = _isAtBorobudur();
     final userLat = isAtLocation
         ? ExplorationRepositoryImpl.atLocationUserLatitude
         : ExplorationRepositoryImpl.defaultUserLatitude;
@@ -264,7 +267,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final clock = ref.read(currentTimeProvider);
     final homeState = ref.read(homeViewModelProvider);
     final isGpsEnabled = homeState.isGpsEnabled;
-    final isAtLocation = homeState.variation == HomeVariation.secondaryV2;
+    final isAtLocation = _isAtBorobudur();
     final userLat = isAtLocation
         ? ExplorationRepositoryImpl.atLocationUserLatitude
         : ExplorationRepositoryImpl.defaultUserLatitude;

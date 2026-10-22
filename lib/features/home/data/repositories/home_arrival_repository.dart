@@ -5,6 +5,8 @@ import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
 
 abstract class HomeArrivalRepository {
   HomeArrival getCurrentArrival();
+
+  HomeArrival arrivalAt(CatalogDestination destination);
 }
 
 class MockHomeArrivalRepository implements HomeArrivalRepository {
@@ -18,6 +20,18 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       destinationName: destination.name,
       photoAsset: destination.imagePath,
       xpReward: scanQrXpReward,
+      isAtDestination: false,
+    );
+  }
+
+  @override
+  HomeArrival arrivalAt(CatalogDestination destination) {
+    return HomeArrival(
+      destinationId: destination.id,
+      destinationName: destination.name,
+      photoAsset: destination.imagePath,
+      xpReward: scanQrXpReward,
+      openUntilLabel: 'Buka sampai ${destination.openingHours.split('–').last}',
     );
   }
 }

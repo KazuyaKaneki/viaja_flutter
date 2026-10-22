@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
@@ -18,8 +19,6 @@ import 'package:viaja_app/features/home/presentation/view_models/home_arrival_vi
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_missing_permission_view.dart';
-import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_v2_view.dart';
-import 'package:viaja_app/features/home/presentation/views/home_states/home_secondary_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
@@ -49,12 +48,6 @@ class MainNavigationScaffold extends ConsumerWidget {
       switch (homeState.variation) {
         case HomeVariation.main:
           currentBody = const HomeMainView();
-          break;
-        case HomeVariation.secondary:
-          currentBody = const HomeSecondaryView();
-          break;
-        case HomeVariation.secondaryV2:
-          currentBody = const HomeSecondaryV2View();
           break;
         case HomeVariation.missingPermission:
           currentBody = const HomeMissingPermissionView();
@@ -145,16 +138,10 @@ class MainNavigationScaffold extends ConsumerWidget {
     String stateLabel;
     switch (state.variation) {
       case HomeVariation.main:
-        stateLabel = 'Main';
-        break;
-      case HomeVariation.secondary:
-        stateLabel = 'Secondary';
-        break;
-      case HomeVariation.secondaryV2:
-        stateLabel = 'Secondary V2';
+        stateLabel = 'GPS Aktif';
         break;
       case HomeVariation.missingPermission:
-        stateLabel = 'GPS Off';
+        stateLabel = 'GPS Mati';
         break;
     }
 
@@ -186,7 +173,7 @@ class MainNavigationScaffold extends ConsumerWidget {
           enabled: false,
           height: 28,
           child: Text(
-            'VARIASI HOME',
+            'SIMULASI LOKASI',
             style: GoogleFonts.poppins(
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -195,23 +182,17 @@ class MainNavigationScaffold extends ConsumerWidget {
             ),
           ),
         ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.main,
-          child: Text('Home Main (Active Event)'),
+        PopupMenuItem<Object>(
+          key: const ValueKey('demo-gps-toggle'),
+          value: state.variation == HomeVariation.missingPermission
+              ? HomeVariation.main
+              : HomeVariation.missingPermission,
+          child: Text(
+            state.variation == HomeVariation.missingPermission
+                ? 'Aktifkan kembali GPS'
+                : 'Simulasikan GPS mati',
+          ),
         ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.secondary,
-          child: Text('Home Secondary (En Route)'),
-        ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.secondaryV2,
-          child: Text('Home Secondary V2 (Arrived)'),
-        ),
-        const PopupMenuItem<Object>(
-          value: HomeVariation.missingPermission,
-          child: Text('Home Missing Permission (GPS Off)'),
-        ),
-        const PopupMenuDivider(),
         const PopupMenuDivider(),
         PopupMenuItem<Object>(
           enabled: false,
@@ -302,9 +283,14 @@ class MainNavigationScaffold extends ConsumerWidget {
               .read(eventHeroVariantProvider.notifier)
               .setVariant(action.placement, action.variant);
         } else if (action == 'ARRIVAL_TOGGLE') {
-          ref
-              .read(homeArrivalViewModelProvider.notifier)
-              .setAtDestination(!arrival.isAtDestination);
+          final arrivalNotifier = ref.read(
+            homeArrivalViewModelProvider.notifier,
+          );
+          if (arrival.isAtDestination) {
+            arrivalNotifier.leaveDestination();
+          } else {
+            arrivalNotifier.arriveAt(DestinationCatalog.candiBorobudur);
+          }
         } else if (action == 'ARRIVAL_RESET') {
           ref.read(homeArrivalViewModelProvider.notifier).reset();
         } else if (action is HomeSectionStyle) {
@@ -336,8 +322,8 @@ class MainNavigationScaffold extends ConsumerWidget {
             value: 'ARRIVAL_TOGGLE',
             child: Text(
               arrival.isAtDestination
-                  ? 'Sembunyikan kartu Di lokasi'
-                  : 'Tampilkan kartu Di lokasi',
+                  ? 'Tinggalkan lokasi (kartu navigasi)'
+                  : 'Tiba di Candi Borobudur',
             ),
           ),
           const PopupMenuItem<Object>(

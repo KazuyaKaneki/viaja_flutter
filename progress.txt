@@ -4,6 +4,37 @@
 COMPLETED
 
 ## Last Updated
+2026-10-22 19:00:00
+
+## Current Task
+Home utama tunggal: kartu navigasi default, kartu check-in saat tiba; hapus varian Home lama
+
+## Completed
+- HomeVariation kini hanya main & missingPermission; home_secondary_view.dart dan home_secondary_v2_view.dart dihapus beserta pilihannya di menu debug (diganti toggle "Simulasikan GPS mati"/"Aktifkan kembali GPS").
+- Status "di lokasi" dipindah ke homeArrivalViewModelProvider: default pengguna belum tiba (kartu "Terdekat darimu" Lawang Sewu); HomeArrivalViewModel.arriveAt(destinasi) & leaveDestination(). markArrivedAtDestination (mis. simulasi tiba di Borobudur dari navigasi) kini mengisi kedatangan sehingga Home utama menampilkan kartu "Kamu sudah tiba di Candi Borobudur" + Check-in.
+- isAtLocationProvider & ExplorationViewModel membaca kedatangan Borobudur (bukan varian Home). Menu demo kartu event: "Tiba di Candi Borobudur" / "Tinggalkan lokasi".
+- Test diperbarui (setVariation secondaryV2 -> arriveAt Borobudur). Verifikasi: flutter analyze 0 issues; flutter test 664/664; dicek visual di build web (default & setelah tiba di Borobudur).
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- Status kedatangan menjadi satu-satunya sumber "di lokasi" untuk Home dan Eksplorasi.
+
+## Issues / Blockers
+- Working tree sempat berpindah ke branch features/league (22 Okt 06:08) sehingga fitur sesudah "pelindung streak" tidak terlihat. Dipulihkan dari branch lokal bugfixes/profile (07ad2f6) ke working tree tanpa commit; exploration_view_model.dart, main_navigation_scaffold.dart, dan progress.txt digabung 3 arah.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 17:30:00
 
 ## Current Task

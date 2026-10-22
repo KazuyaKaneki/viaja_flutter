@@ -210,6 +210,9 @@ void main() {
         useView(tester, Size(width, 1200));
         final container = ProviderContainer();
         addTearDown(container.dispose);
+        container
+            .read(homeArrivalViewModelProvider.notifier)
+            .setAtDestination(true);
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
@@ -261,6 +264,9 @@ void main() {
         overrides: scanQrTestOverrides(scanner),
       );
       addTearDown(container.dispose);
+      container
+          .read(homeArrivalViewModelProvider.notifier)
+          .setAtDestination(true);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -314,6 +320,9 @@ void main() {
         overrides: scanQrTestOverrides(FakeScanQrScanner()),
       );
       addTearDown(container.dispose);
+      container
+          .read(homeArrivalViewModelProvider.notifier)
+          .setAtDestination(true);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,

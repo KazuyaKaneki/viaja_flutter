@@ -45,11 +45,8 @@ void main() {
 
     container
         .read(homeViewModelProvider.notifier)
-        .setVariation(HomeVariation.secondaryV2);
-    expect(
-      container.read(homeViewModelProvider).variation,
-      HomeVariation.secondaryV2,
-    );
+        .setVariation(HomeVariation.main);
+    expect(container.read(homeViewModelProvider).variation, HomeVariation.main);
     expect(container.read(homeViewModelProvider).isGpsEnabled, true);
   });
 

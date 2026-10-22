@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
@@ -233,10 +235,12 @@ void main() {
 
       expect(container.read(isAtLocationProvider), isFalse);
 
-      homeVm.setVariation(HomeVariation.secondaryV2);
+      container
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
       expect(container.read(isAtLocationProvider), isTrue);
 
-      homeVm.setVariation(HomeVariation.main);
+      container.read(homeArrivalViewModelProvider.notifier).leaveDestination();
       expect(container.read(isAtLocationProvider), isFalse);
     });
 
@@ -306,7 +310,10 @@ void main() {
       expect(state.selectedDestination?.id, equals('candi-borobudur'));
       expect(state.viewMode, equals(ExplorationViewMode.list));
 
-      homeVm.setVariation(HomeVariation.secondaryV2);
+      homeVm.setVariation(HomeVariation.main);
+      container
+          .read(homeArrivalViewModelProvider.notifier)
+          .arriveAt(DestinationCatalog.candiBorobudur);
       userProgress.addXp(500);
       state = container.read(explorationViewModelProvider);
       expect(state.isGpsEnabled, isTrue);
