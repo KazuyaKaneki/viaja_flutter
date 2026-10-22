@@ -8,7 +8,6 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
-import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 class ExplorationMissionCompletedView extends ConsumerStatefulWidget {
   const ExplorationMissionCompletedView({super.key});
@@ -56,11 +55,11 @@ class _ExplorationMissionCompletedViewState
     setState(() {
       _hasSharedToFeeds = true;
     });
-    ref.read(userProgressProvider.notifier).addXp(50);
+    // XP for the post is given by the server (shown in the post dialog).
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Berhasil dibagikan ke Feeds! +50 XP',
+          'Berhasil dibagikan ke Feeds!',
           style: GoogleFonts.poppins(
             fontSize: 13,
             fontWeight: FontWeight.w600,

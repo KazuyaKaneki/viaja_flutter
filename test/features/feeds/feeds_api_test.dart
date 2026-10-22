@@ -112,9 +112,10 @@ void main() {
         final service = FeedsApiService(apiClient);
 
         final result = await service.createPost(
-          userId: '1',
-          destinationId: '2',
           caption: 'Post Baru #Test',
+          location: 'Magelang',
+          hashtags: const ['Test'],
+          missionId: 4,
           imageBytes: [1, 2, 3, 4],
           imageFileName: 'test.jpg',
         );
@@ -124,9 +125,12 @@ void main() {
         expect(capturedRequest, isA<http.MultipartRequest>());
 
         final multipart = capturedRequest as http.MultipartRequest;
-        expect(multipart.fields['user_id'], '1');
-        expect(multipart.fields['destination_id'], '2');
+        // The server takes the author from the token.
+        expect(multipart.fields.containsKey('user_id'), isFalse);
         expect(multipart.fields['caption'], 'Post Baru #Test');
+        expect(multipart.fields['location'], 'Magelang');
+        expect(multipart.fields['hashtags[0]'], 'Test');
+        expect(multipart.fields['mission_id'], '4');
         expect(multipart.files.length, 1);
         expect(multipart.files.first.field, 'image');
         expect(multipart.files.first.filename, 'test.jpg');
@@ -388,8 +392,6 @@ void main() {
       final repository = FeedsRemoteRepository(service);
 
       final created = await repository.createPost(
-        userId: '1',
-        destinationId: '3',
         caption: 'Post baru diunggah',
         imageBytes: [1, 2, 3],
       );

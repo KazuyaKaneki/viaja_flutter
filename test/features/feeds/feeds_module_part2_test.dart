@@ -131,33 +131,31 @@ void main() {
       expect(find.byIcon(Icons.favorite_rounded), findsWidgets);
     });
 
-    test(
-      'FeedsViewModel addPost prepends post with authorId kamu and awards XP',
-      () {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
+    test('FeedsViewModel addPost prepends a local post with authorId kamu and no local XP', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
-        final initialPostsCount = container
-            .read(feedsViewModelProvider)
-            .posts
-            .length;
-        final initialXp = container.read(userProgressProvider).currentXp;
+      final initialPostsCount = container
+          .read(feedsViewModelProvider)
+          .posts
+          .length;
+      final initialXp = container.read(userProgressProvider).currentXp;
 
-        container
-            .read(feedsViewModelProvider.notifier)
-            .addPost(
-              caption: 'Uji coba postingan baru',
-              location: 'Kawasan Danau Toba',
-              imagePath: 'assets/images/feeds/feed_danau_toba.png',
-            );
+      container
+          .read(feedsViewModelProvider.notifier)
+          .addPost(
+            caption: 'Uji coba postingan baru',
+            location: 'Kawasan Danau Toba',
+            imagePath: 'assets/images/feeds/feed_danau_toba.png',
+          );
 
-        final updatedState = container.read(feedsViewModelProvider);
-        expect(updatedState.posts.length, initialPostsCount + 1);
-        expect(updatedState.posts.first.authorId, 'kamu');
-        expect(updatedState.posts.first.caption, 'Uji coba postingan baru');
-        expect(container.read(userProgressProvider).currentXp, initialXp + 150);
-      },
-    );
+      final updatedState = container.read(feedsViewModelProvider);
+      expect(updatedState.posts.length, initialPostsCount + 1);
+      expect(updatedState.posts.first.authorId, 'kamu');
+      expect(updatedState.posts.first.caption, 'Uji coba postingan baru');
+      // XP for posts is given by the server (publishPost), never locally.
+      expect(container.read(userProgressProvider).currentXp, initialXp);
+    });
 
     testWidgets(
       'ProfileFeedSection renders Riwayat Suka, Simpan, and dynamically updates Postingan Saya',

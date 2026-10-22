@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -9,6 +8,10 @@ class FeedsRemoteRepository implements FeedsRepository {
   final FeedsRepository _fallback;
   List<FeedPost> _cachedPosts = [];
   final Map<String, List<FeedComment>> _cachedComments = {};
+
+  /// Liked and saved post ids from the last fetchPosts (server flags).
+  Set<String> likedPostIds = const {};
+  Set<String> savedPostIds = const {};
 
   FeedsRemoteRepository(
     this._apiService, {
@@ -142,26 +145,30 @@ class FeedsRemoteRepository implements FeedsRepository {
         '@${author.toLowerCase().replaceAll(' ', '')}';
     final level =
         userObj?['level']?.toString() ?? raw['level']?.toString() ?? 'Lvl 1';
-    final avatarPath =
-        userObj?['avatar_url']?.toString() ??
-        userObj?['avatar']?.toString() ??
-        raw['avatar_path']?.toString() ??
-        'assets/images/feeds/avatar_user.png';
+    final avatarPath = _apiService.resolveUrl(
+      userObj?['avatar_url']?.toString() ??
+          userObj?['avatar']?.toString() ??
+          raw['avatar_path']?.toString() ??
+          'assets/images/feeds/avatar_user.png',
+    );
 
     final location =
-        destinationObj?['name']?.toString() ??
         raw['location']?.toString() ??
+        destinationObj?['name']?.toString() ??
         'Indonesia';
 
-    final imagePath =
-        raw['image_url']?.toString() ??
-        raw['image']?.toString() ??
-        raw['image_path']?.toString() ??
-        '';
+    final imagePath = _apiService.resolveUrl(
+      raw['image_url']?.toString() ??
+          raw['image']?.toString() ??
+          raw['image_path']?.toString() ??
+          '',
+    );
 
     List<String> images = const [];
     if (raw['images'] is List) {
-      images = (raw['images'] as List).map((e) => e.toString()).toList();
+      images = [
+        for (final e in raw['images'] as List) _apiService.resolveUrl('$e'),
+      ];
     } else if (imagePath.isNotEmpty) {
       images = [imagePath];
     }
@@ -173,7 +180,10 @@ class FeedsRemoteRepository implements FeedsRepository {
 
     List<String> hashtags = const [];
     if (raw['hashtags'] is List) {
-      hashtags = (raw['hashtags'] as List).map((e) => e.toString()).toList();
+      hashtags = [
+        for (final e in raw['hashtags'] as List)
+          '$e'.startsWith('#') ? '$e' : '#$e',
+      ];
     } else {
       final matches = RegExp(r'#\w+').allMatches(caption);
       hashtags = matches.map((m) => m.group(0)!).toList();
@@ -283,6 +293,16 @@ class FeedsRemoteRepository implements FeedsRepository {
     final parsed = list.map((item) => _parsePost(item)).toList();
     if (page == 1 && (search == null || search.isEmpty)) {
       _cachedPosts = List.of(parsed);
+      likedPostIds = {
+        for (final item in list.whereType<Map<String, dynamic>>())
+          if (item['is_liked'] == true || item['is_liked'] == 1)
+            '${item['id']}',
+      };
+      savedPostIds = {
+        for (final item in list.whereType<Map<String, dynamic>>())
+          if (item['is_saved'] == true || item['is_saved'] == 1)
+            '${item['id']}',
+      };
     }
     return parsed;
   }
@@ -294,19 +314,19 @@ class FeedsRemoteRepository implements FeedsRepository {
   }
 
   Future<FeedPost> createPost({
-    required String userId,
-    required String destinationId,
     required String caption,
-    http.MultipartFile? imageFile,
+    String? location,
+    List<String> hashtags = const [],
+    int? missionId,
     String? imageFilePath,
     List<int>? imageBytes,
     String? imageFileName,
   }) async {
     final response = await _apiService.createPost(
-      userId: userId,
-      destinationId: destinationId,
       caption: caption,
-      imageFile: imageFile,
+      location: location,
+      hashtags: [for (final tag in hashtags) tag.replaceFirst('#', '')],
+      missionId: missionId,
       imageFilePath: imageFilePath,
       imageBytes: imageBytes,
       imageFileName: imageFileName,
@@ -315,6 +335,56 @@ class FeedsRemoteRepository implements FeedsRepository {
     final post = _parsePost(map);
     _cachedPosts.insert(0, post);
     return post;
+  }
+
+  /// Stories grouped per user, as returned by GET /api/stories.
+  Future<List<FeedStory>> fetchStories() async {
+    final response = await _apiService.getStories();
+    return [
+      for (final group in _extractList(
+        response,
+      ).whereType<Map<String, dynamic>>())
+        FeedStory(
+          id: 'story-${group['user_id']}',
+          userId: '${group['user_id']}',
+          name: group['name']?.toString() ?? 'Penjelajah',
+          avatarPath: _apiService.resolveUrl(
+            group['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+          ),
+          handle: group['handle']?.toString() ?? '',
+          level: group['level']?.toString() ?? '',
+          items: [
+            for (final item
+                in (group['items'] as List? ?? const [])
+                    .whereType<Map<String, dynamic>>())
+              FeedStoryItem(
+                id: '${item['id']}',
+                imagePath: _apiService.resolveUrl(
+                  item['image_path']?.toString() ?? '',
+                ),
+                caption: item['caption']?.toString() ?? '',
+                location: item['location']?.toString() ?? 'Indonesia',
+                timeAgo: item['time_ago']?.toString() ?? '',
+              ),
+          ],
+        ),
+    ];
+  }
+
+  Future<void> createStory({
+    required String caption,
+    String? location,
+    String? mediaFilePath,
+    List<int>? mediaBytes,
+    String? mediaFileName,
+  }) async {
+    await _apiService.createStory(
+      caption: caption,
+      location: location,
+      mediaFilePath: mediaFilePath,
+      mediaBytes: mediaBytes,
+      mediaFileName: mediaFileName,
+    );
   }
 
   Future<bool> likePost(String postId) async {

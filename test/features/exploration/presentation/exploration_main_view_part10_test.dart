@@ -79,7 +79,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(FeedCreatePostView), findsNothing);
       expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
-      expect(find.text('Berhasil dibagikan ke Feeds! +50 XP'), findsNothing);
+      expect(find.text('Berhasil dibagikan ke Feeds!'), findsNothing);
 
       await tester.ensureVisible(
         find.byKey(const ValueKey('share-to-feeds-button')),
@@ -95,11 +95,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(FeedCreatePostView), findsNothing);
-      expect(
-        container.read(userProgressProvider).weeklyXp,
-        equals(prevXp + 50),
-      );
-      expect(find.text('Berhasil dibagikan ke Feeds! +50 XP'), findsOneWidget);
+      // Not signed in: the post stays on the device and gives no local XP.
+      expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
+      expect(find.text('Berhasil dibagikan ke Feeds!'), findsOneWidget);
       expect(find.text('Dibagikan'), findsOneWidget);
       final sharedPost = container.read(feedsViewModelProvider).posts.first;
       expect(sharedPost.badge?.id, equals('borobudur-master-kuil'));
@@ -111,10 +109,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('share-to-feeds-button')));
       await tester.pumpAndSettle();
       expect(find.byType(FeedCreatePostView), findsNothing);
-      expect(
-        container.read(userProgressProvider).weeklyXp,
-        equals(prevXp + 50),
-      );
+      expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
 
       await tester.tap(
         find.byKey(const ValueKey('claim-mission-reward-button')),
