@@ -40,8 +40,12 @@ class LeagueRulesSheet extends StatelessWidget {
         iconColor: AppColors.streakOrangeText,
         background: AppColors.streakOrangePastel,
         title: '${state.demotionCount} terbawah turun liga',
-        body:
-            'Peringkat ${state.demotionStartRank}–${state.totalParticipants} turun ke $previousTier.',
+        body: state.hasDemotionZone
+            ? 'Peringkat ${state.demotionStartRank}–${state.totalParticipants} turun ke $previousTier.'
+            : state.previousTier == null
+            ? 'Tidak ada yang turun dari liga terendah.'
+            : 'Belum ada yang turun minggu ini: peserta hanya ${state.totalParticipants} '
+                  '(perlu lebih dari ${state.promotionCutoff}).',
       ),
       _LeagueRule(
         icon: Icons.restart_alt_rounded,

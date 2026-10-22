@@ -10,6 +10,8 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
     required this.onRecommendationTap,
     this.totalDestinationsCount = 8,
     this.showBottomPill = true,
+    this.regionName = 'Magelang',
+    this.recommendationName = 'Borobudur',
   });
 
   final VoidCallback onEnableGpsTap;
@@ -17,6 +19,12 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
   final VoidCallback onRecommendationTap;
   final int totalDestinationsCount;
   final bool showBottomPill;
+
+  /// Short name of the shown region, e.g. "Banyuwangi".
+  final String regionName;
+
+  /// Destination the recommendation button opens.
+  final String recommendationName;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +228,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Lihat Rekomendasi di Borobudur',
+                    'Lihat Rekomendasi di $recommendationName',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -268,7 +276,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '$totalDestinationsCount destinasi tersimpan di Magelang',
+                    '$totalDestinationsCount destinasi tersimpan di $regionName',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

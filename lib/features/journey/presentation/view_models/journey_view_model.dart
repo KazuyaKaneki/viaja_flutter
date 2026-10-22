@@ -51,7 +51,7 @@ class JourneyViewModel extends Notifier<JourneyState> {
       return JourneyState(
         totalDistanceKm: server.totalKm,
         destinationsVisited: server.destinationsVisited,
-        provincesExplored: _countProvinces(visits),
+        provincesExplored: server.provincesExplored ?? _countProvinces(visits),
         checkIns: server.checkInsCount,
         completedMissions: server.completedMissions,
         monthlyDistanceKm: server.monthlyKm,

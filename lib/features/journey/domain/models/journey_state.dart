@@ -44,7 +44,9 @@ class JourneyState {
 
   int get activeDaysThisWeek => weekDays.where((day) => day.km > 0).length;
 
-  String get totalKmValue => JourneyFormatters.wholeKm(totalDistanceKm);
+  String get totalKmValue => totalDistanceKm < 100
+      ? JourneyFormatters.decimal(totalDistanceKm)
+      : JourneyFormatters.wholeKm(totalDistanceKm);
 
   String get totalKmLabel => '$totalKmValue km';
 

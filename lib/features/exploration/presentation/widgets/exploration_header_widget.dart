@@ -118,11 +118,7 @@ class _ExplorationHeaderWidgetState
             keyPrefix: 'exploration-region',
             controller: widget.regionDropdownController,
             showTriggerBorder: false,
-            items: ref.watch(
-              explorationRegionOptionsProvider(
-                explorationState.destinations.length,
-              ),
-            ),
+            items: ref.watch(explorationRegionOptionsProvider),
             selectedId: selectedRegion.id,
             selectedLabel: selectedRegion.name,
             onSelected: (item) {

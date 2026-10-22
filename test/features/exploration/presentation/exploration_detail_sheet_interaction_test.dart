@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -256,44 +257,61 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Wilayah selector updates the header and shows an empty state for regions without destinations',
-    (tester) async {
-      await _setPhoneViewport(tester);
-      final container = _createContainer();
-      addTearDown(container.dispose);
-      await _pumpExploration(tester, container);
+  testWidgets('Wilayah selector shows the destinations of the picked region', (
+    tester,
+  ) async {
+    await _setPhoneViewport(tester);
+    final container = _createContainer();
+    addTearDown(container.dispose);
+    await _pumpExploration(tester, container);
 
-      await tester.tap(
-        find.byKey(const ValueKey('exploration-header-wilayah')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('exploration-region-dropdown')),
-        findsOneWidget,
-      );
+    await tester.tap(find.byKey(const ValueKey('exploration-header-wilayah')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('exploration-region-dropdown')),
+      findsOneWidget,
+    );
 
-      await tester.tap(
-        find.byKey(const ValueKey('exploration-region-option-semarang')),
-      );
-      await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('exploration-region-option-semarang')),
+    );
+    await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey('exploration-region-dropdown')),
-        findsNothing,
-      );
-      expect(container.read(explorationSelectedRegionProvider).id, 'semarang');
-      expect(find.text('Semarang, Jawa Tengah'), findsOneWidget);
-      expect(find.byType(ExplorationRegionEmptyCard), findsOneWidget);
-      expect(find.byType(ExplorationNearDestinationsPill), findsNothing);
+    expect(
+      find.byKey(const ValueKey('exploration-region-dropdown')),
+      findsNothing,
+    );
+    expect(container.read(explorationSelectedRegionProvider).id, 'semarang');
+    expect(find.text('Semarang, Jawa Tengah'), findsOneWidget);
+    expect(find.byType(ExplorationRegionEmptyCard), findsNothing);
+    final semarang = container.read(explorationViewModelProvider).destinations;
+    expect(
+      semarang.map((d) => d.id),
+      containsAll([
+        DestinationCatalog.lawangSewu.id,
+        DestinationCatalog.kotaLamaSemarang.id,
+      ]),
+    );
+    expect(
+      semarang.map((d) => d.id),
+      isNot(contains(DestinationCatalog.candiBorobudurId)),
+    );
+    // Distances stay measured from the user near Borobudur.
+    expect(semarang.first.distanceMeters, greaterThan(30000));
 
-      await tester.tap(find.byKey(const ValueKey('region-empty-back-button')));
-      await tester.pumpAndSettle();
-      expect(find.text('Magelang, Jawa Tengah'), findsOneWidget);
-      expect(find.byType(ExplorationRegionEmptyCard), findsNothing);
-      expect(find.byType(ExplorationNearDestinationsPill), findsOneWidget);
-    },
-  );
+    container
+        .read(explorationSelectedRegionProvider.notifier)
+        .selectById('magelang');
+    await tester.pumpAndSettle();
+    expect(find.text('Magelang, Jawa Tengah'), findsOneWidget);
+    expect(
+      container
+          .read(explorationViewModelProvider)
+          .destinations
+          .map((d) => d.id),
+      contains(DestinationCatalog.candiBorobudurId),
+    );
+  });
 
   testWidgets('Layers button switches the map style to satellite tiles', (
     tester,

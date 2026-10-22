@@ -53,6 +53,14 @@ class LeagueState {
 
   int get demotionStartRank => totalParticipants - demotionCount + 1;
 
+  /// Same rule as the server's weekly close: the top league has no
+  /// promotion; the lowest league, and a group no bigger than the
+  /// promotion zone, have no demotion.
+  bool get hasPromotionZone => nextTier != null;
+
+  bool get hasDemotionZone =>
+      previousTier != null && totalParticipants > promotionCutoff;
+
   int get userWeeklyXp => currentUserStanding.participant.weeklyXp;
 
   int get xpToNextLeague =>

@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/utils/level_formula.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
@@ -60,6 +61,19 @@ class FeedsRemoteRepository implements FeedsRepository {
     final post = buildFeedPostFromDraft(draft);
     _cachedPosts = [post, ..._cachedPosts];
     return post;
+  }
+
+  /// The author's level: the server's label when sent, else derived from
+  /// the author's total XP (posts carry the public user columns).
+  static String _levelLabel(
+    Map<String, dynamic>? user,
+    Map<String, dynamic> raw,
+  ) {
+    final label = user?['level'] ?? raw['level'];
+    if (label != null) return '$label';
+    final xp = user?['xp'];
+    if (xp is num) return 'Lvl ${LevelFormula.levelForXp(xp.toInt())}';
+    return 'Lvl 1';
   }
 
   List<dynamic> _extractList(dynamic response) {
@@ -143,8 +157,7 @@ class FeedsRemoteRepository implements FeedsRepository {
         userObj?['handle']?.toString() ??
         raw['handle']?.toString() ??
         '@${author.toLowerCase().replaceAll(' ', '')}';
-    final level =
-        userObj?['level']?.toString() ?? raw['level']?.toString() ?? 'Lvl 1';
+    final level = _levelLabel(userObj, raw);
     final avatarPath = _apiService.resolveUrl(
       userObj?['avatar_url']?.toString() ??
           userObj?['avatar']?.toString() ??
@@ -255,8 +268,7 @@ class FeedsRemoteRepository implements FeedsRepository {
         raw['avatar_path']?.toString() ??
         'assets/images/feeds/avatar_user.png';
     final text = raw['comment']?.toString() ?? raw['text']?.toString() ?? '';
-    final level =
-        userObj?['level']?.toString() ?? raw['level']?.toString() ?? 'Lvl 1';
+    final level = _levelLabel(userObj, raw);
     final timeAgo = _formatTimeAgo(
       raw['created_at']?.toString() ?? raw['time_ago']?.toString(),
     );

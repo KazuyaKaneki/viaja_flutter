@@ -407,6 +407,8 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     double? userLatitude,
     double? userLongitude,
     DateTime? currentTime,
+    double? centerLatitude,
+    double? centerLongitude,
   }) {
     var result = _attachComputedProperties(
       _destinations,
@@ -440,9 +442,18 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
           .toList();
     }
 
+    // Distances stay measured from the user; the radius is measured from
+    // the search center when one is given (another region).
     result = result.where((d) {
-      final km = (d.distanceMeters ?? 0.0) / 1000.0;
-      return km <= filters.maxRadiusKm;
+      final meters = centerLatitude != null && centerLongitude != null
+          ? HaversineDistanceCalculator.calculateDistanceMeters(
+              centerLatitude,
+              centerLongitude,
+              d.latitude,
+              d.longitude,
+            )
+          : (d.distanceMeters ?? 0.0);
+      return meters / 1000.0 <= filters.maxRadiusKm;
     }).toList();
 
     if (filters.onlyOpenNow) {

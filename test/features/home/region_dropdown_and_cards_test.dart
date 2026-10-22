@@ -494,9 +494,9 @@ void main() {
         await searchAndCheck(
           tester,
           prefix: 'exploration-region',
-          query: 'yogya',
-          visibleIds: ['yogyakarta'],
-          hiddenIds: ['magelang', 'semarang', 'dieng'],
+          query: 'banyu',
+          visibleIds: ['banyuwangi'],
+          hiddenIds: ['magelang', 'semarang', 'malang'],
         );
         await expectEmptyThenClear(
           tester,
@@ -520,34 +520,31 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.byType(ExplorationRegionEmptyCard), findsOneWidget);
+        // Real regions always have destinations.
+        expect(find.byType(ExplorationRegionEmptyCard), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('empty-region card reopens the dropdown', (tester) async {
+    testWidgets('lists regions built from the destinations', (tester) async {
       final container = await pumpExploration(
         tester,
         size: const Size(390, 844),
       );
-      container
-          .read(explorationSelectedRegionProvider.notifier)
-          .selectById('dieng');
-      await tester.pumpAndSettle();
-      expect(find.byType(ExplorationRegionEmptyCard), findsOneWidget);
+      final regions = container.read(explorationRegionOptionsProvider);
+      final magelang = regions.firstWhere((r) => r.id == 'magelang');
+      expect(magelang.count, greaterThanOrEqualTo(8));
+      expect(regions.map((r) => r.id), contains('banyuwangi'));
+      expect(regions.every((r) => r.count > 0), isTrue);
 
-      await tester.tap(
-        find.byKey(const ValueKey('region-empty-change-button')),
-      );
-      await tester.pumpAndSettle();
+      // A region that has no destination cannot be picked.
       expect(
-        find.byKey(const ValueKey('exploration-region-dropdown')),
-        findsOneWidget,
+        container
+            .read(explorationSelectedRegionProvider.notifier)
+            .selectById('dieng'),
+        isNull,
       );
-      expect(
-        find.byKey(const ValueKey('exploration-region-option-dieng')),
-        findsOneWidget,
-      );
+      expect(container.read(explorationSelectedRegionProvider).id, 'magelang');
     });
   });
 

@@ -155,9 +155,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final resolved =
         current.destinations.where((d) => d.id == destinationId).firstOrNull ??
         destination;
-    if (!ref.read(isExplorationRegionCoveredProvider)) {
-      ref.read(explorationSelectedRegionProvider.notifier).reset();
-    }
+    ref
+        .read(explorationSelectedRegionProvider.notifier)
+        .selectRegionOf(resolved);
     if (current.viewMode != ExplorationViewMode.map) {
       viewModel.setViewMode(ExplorationViewMode.map);
     }
@@ -254,11 +254,16 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
   void _openRegionDropdown() => _regionDropdownController.open();
 
   void _handleRegionSelected(RegionItem region) {
-    final viewModel = ref.read(explorationViewModelProvider.notifier);
-    viewModel.clearSelectedDestination();
-    if (region.id != explorationCoveredRegionId) {
-      viewModel.setListSheetOpen(false);
-    }
+    ref.read(explorationViewModelProvider.notifier).clearSelectedDestination();
+    // The user's own region centers on them, another region on its center.
+    final LatLng? regionCenter = ref.read(explorationSearchCenterProvider);
+    final LatLng user = ref.read(explorationUserLocationProvider);
+    try {
+      _mapController.move(
+        regionCenter ?? user,
+        ExplorationMapView.initialMapZoom,
+      );
+    } catch (_) {}
   }
 
   void _updateHeaderHeight() {
@@ -528,6 +533,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             isEstimatedPosition:
                                 !isDemoPosition &&
                                 !userLocation.effectiveFix.isLive,
+                            isDemoPosition: userLocation.isDemo,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -588,12 +594,29 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: ExplorationGpsDisabledCard(
                             totalDestinationsCount: state.destinations.length,
+                            regionName: selectedRegion.shortName,
+                            recommendationName: state.destinations.isEmpty
+                                ? 'Borobudur'
+                                : state.destinations.first.name,
                             onEnableGpsTap: viewModel.enableGps,
                             onSettingsTap: () => _showSnackBarMessage(
                               context,
                               'Buka pengaturan perangkat untuk mengaktifkan izin lokasi.',
                             ),
                             onRecommendationTap: () {
+                              // Another region: open its first destination.
+                              if (state.destinations.isNotEmpty &&
+                                  selectedRegion.id !=
+                                      explorationCoveredRegionId) {
+                                _handleDestinationSelected(
+                                  destination: state.destinations.first,
+                                  viewModel: viewModel,
+                                  screenHeight: screenHeight,
+                                  headerHeight: headerHeight,
+                                  openDetailSheet: true,
+                                );
+                                return;
+                              }
                               viewModel.selectBorobudurRecommendation();
                               final borobudur = ref
                                   .read(explorationRepositoryProvider)

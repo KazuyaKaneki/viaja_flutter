@@ -222,11 +222,13 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Matahari Terbit Tanjakan Cinta'), findsOneWidget);
+        // Opening it switches Exploration to its region, so it is listed
+        // (and pinned) like any destination there.
         expect(
-          find.byKey(
-            const ValueKey('mission-pin-${DestinationCatalog.ranuKumboloId}'),
+          container.read(explorationViewModelProvider).destinations.map(
+            (d) => d.id,
           ),
-          findsOneWidget,
+          contains(DestinationCatalog.ranuKumboloId),
         );
 
         container
