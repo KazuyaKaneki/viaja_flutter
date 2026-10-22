@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -199,6 +200,11 @@ class ProfileViewModel extends Notifier<ProfileState> {
       name: session.userName,
       email: session.userEmail,
     );
+  }
+
+  void applyRemoteProfile(RemoteProfile remote) {
+    _repository.applyRemoteProfile(remote);
+    state = state.copyWith(userProfile: _repository.getUserProfile());
   }
 
   Future<void> logout() async {

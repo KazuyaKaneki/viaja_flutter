@@ -10,24 +10,15 @@ class UserProgressNotifier extends Notifier<UserProgress> {
 
   void addXp(int xp) {
     if (xp <= 0) return;
-
-    int newCurrentXp = state.currentXp + xp;
-    final int newWeeklyXp = state.weeklyXp + xp;
-    int newLevel = state.level;
-    int currentNextLevelXp = state.nextLevelXp;
-
-    while (newCurrentXp >= currentNextLevelXp) {
-      newCurrentXp -= currentNextLevelXp;
-      newLevel += 1;
-      currentNextLevelXp = 5000 + (newLevel - 14) * xpPerLevelIncrement;
-    }
-
-    state = state.copyWith(
-      currentXp: newCurrentXp,
-      nextLevelXp: currentNextLevelXp,
-      weeklyXp: newWeeklyXp,
-      level: newLevel,
+    final next = UserProgress.fromTotalXp(
+      state.totalXp + xp,
+      weeklyXp: state.weeklyXp + xp,
     );
+    state = next.copyWith(isFromServer: state.isFromServer);
+  }
+
+  void applyServerProgress(UserProgress progress) {
+    state = progress;
   }
 
   void reset() {

@@ -318,7 +318,7 @@ void main() {
       state = container.read(explorationViewModelProvider);
       expect(state.isGpsEnabled, isTrue);
       expect(container.read(isAtLocationProvider), isTrue);
-      expect(container.read(userProgressProvider).currentXp, equals(4700));
+      expect(container.read(userProgressProvider).currentXp, equals(1700));
       expect(state.tab, equals(ExplorationTab.popular));
       expect(state.sortBy, equals(ExplorationSortBy.xp));
       expect(state.searchQuery, equals('Borobudur'));

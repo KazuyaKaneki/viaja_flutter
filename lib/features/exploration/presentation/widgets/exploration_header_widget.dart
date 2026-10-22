@@ -36,8 +36,7 @@ class _ExplorationHeaderWidgetState
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final topInset = MediaQuery.of(context).padding.top;
 
-    final xpFormatted =
-        '${(userProgress.currentXp / 1000).toStringAsFixed(1).replaceAll('.', ',')}k XP';
+    final xpFormatted = userProgress.compactTotalXp;
     final hasActiveFilters = explorationState.filters.activeFilterCount > 0;
     final selectedCategories = explorationState.filters.selectedCategories;
     final selectedRegion = ref.watch(explorationSelectedRegionProvider);

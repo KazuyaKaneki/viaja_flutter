@@ -29,6 +29,9 @@ class ApiConstants {
   static const String authVerifyOtp = '/api/auth/verify-otp';
   static const String authLogout = '/api/auth/logout';
 
+  static const String meProfile = '/api/me/profile';
+  static const String gamificationProgress = '/api/gamification/progress';
+
   static const String categories = '/api/categories';
   static const String destinations = '/api/destinations';
   static const String missions = '/api/missions';

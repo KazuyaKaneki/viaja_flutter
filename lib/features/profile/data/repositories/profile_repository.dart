@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
 class ProfileRepository {
@@ -778,6 +779,28 @@ class ProfileRepository {
           ? trimmedEmail
           : null,
       username: (handle != null && handle.isNotEmpty) ? handle : null,
+    );
+  }
+
+  void applyRemoteProfile(RemoteProfile remote) {
+    String? nonEmpty(String? value) =>
+        (value == null || value.trim().isEmpty) ? null : value.trim();
+    _userProfile = _userProfile.copyWith(
+      id: nonEmpty(remote.id),
+      name: nonEmpty(remote.name),
+      username: nonEmpty(remote.username),
+      email: nonEmpty(remote.email),
+      bio: nonEmpty(remote.bio),
+      phone: nonEmpty(remote.phone),
+      domicile: nonEmpty(remote.domicile),
+      level: remote.level > 0 ? remote.level : null,
+      levelTitle: nonEmpty(remote.levelTitle),
+      rankBadge: nonEmpty(remote.rankBadge),
+      xp: remote.xp,
+      destinationsCount: remote.destinationsCount,
+      followersCount: remote.followersCount,
+      followingCount: remote.followingCount,
+      isContributor: remote.isContributor,
     );
   }
 

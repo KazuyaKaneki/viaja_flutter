@@ -37,7 +37,7 @@ void main() {
 
       expect(find.text('Eksplorasi'), findsOneWidget);
       expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
-      expect(find.text('4,2k XP'), findsOneWidget);
+      expect(find.text('33,7k XP'), findsOneWidget);
       expect(find.text('WILAYAH'), findsOneWidget);
       expect(find.text('Magelang, Jawa Tengah'), findsOneWidget);
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);

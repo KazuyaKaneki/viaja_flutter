@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,8 +19,13 @@ class HomeHeaderWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userProgress = ref.watch(userProgressProvider);
     final session = ref.watch(sessionProvider).value;
-    final displayName = session?.userName ?? 'ArkansasPP';
-    final handle = session?.handle ?? 'arkangaming123';
+    final profile = ref.watch(
+      profileViewModelProvider.select((state) => state.userProfile),
+    );
+    final displayName = session?.userName ?? profile.name;
+    final handle = profile.username.isNotEmpty
+        ? profile.username
+        : (session?.handle ?? 'penjelajah');
     return Container(
       decoration: BoxDecoration(
         color: AppColors.brandBlue,
