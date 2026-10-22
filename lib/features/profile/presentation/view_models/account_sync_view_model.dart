@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/data/repositories/check_in_repository.dart';
@@ -54,6 +55,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
     await (
       _restoreTodayCheckIns(),
       ref.read(serverStreakProvider.notifier).refresh(),
+      ref.read(serverJourneyProvider.notifier).refresh(),
     ).wait;
   }
 

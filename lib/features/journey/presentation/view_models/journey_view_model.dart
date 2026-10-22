@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -36,6 +37,7 @@ class JourneyViewModel extends Notifier<JourneyState> {
     final liveCheckIns = ref.watch(checkedInDestinationsProvider);
     final now = ref.watch(journeyClockProvider)();
     final data = repository.getJourney();
+    final server = ref.watch(serverJourneyProvider);
 
     final visits = _buildVisits(
       repository: repository,
@@ -43,6 +45,22 @@ class JourneyViewModel extends Notifier<JourneyState> {
       visited: visited,
       liveCheckIns: liveCheckIns,
     );
+
+    if (server != null) {
+      // Server totals already include today's check-ins.
+      return JourneyState(
+        totalDistanceKm: server.totalKm,
+        destinationsVisited: server.destinationsVisited,
+        provincesExplored: _countProvinces(visits),
+        checkIns: server.checkInsCount,
+        completedMissions: server.completedMissions,
+        monthlyDistanceKm: server.monthlyKm,
+        weekDays: _buildServerWeek(now, server.lastSevenDays),
+        visits: visits,
+        milestones: data.milestones,
+        comparisons: data.comparisons,
+      );
+    }
 
     return JourneyState(
       totalDistanceKm: profile.distanceKm,
@@ -56,6 +74,24 @@ class JourneyViewModel extends Notifier<JourneyState> {
       milestones: data.milestones,
       comparisons: data.comparisons,
     );
+  }
+
+  /// The last 7 days ending today; days missing from the server count as 0.
+  static List<JourneyDayDistance> _buildServerWeek(
+    DateTime now,
+    List<ServerJourneyDay> days,
+  ) {
+    final kmByDate = {for (final day in days) day.date: day.km};
+    final today = DateTime(now.year, now.month, now.day);
+    return List.generate(7, (i) {
+      final date = DateTime(today.year, today.month, today.day - (6 - i));
+      return JourneyDayDistance(
+        date: date,
+        label: journeyWeekdayLabels[date.weekday - 1],
+        km: kmByDate[date] ?? 0,
+        isToday: i == 6,
+      );
+    });
   }
 
   static List<JourneyDayDistance> _buildWeek(

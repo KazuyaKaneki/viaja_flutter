@@ -15,6 +15,9 @@ class RemoteProfile {
   final int followingCount;
   final bool isContributor;
 
+  /// Total travel distance from check-ins (km); null when not sent.
+  final double? distanceKm;
+
   const RemoteProfile({
     required this.id,
     required this.name,
@@ -31,6 +34,7 @@ class RemoteProfile {
     required this.followersCount,
     required this.followingCount,
     required this.isContributor,
+    this.distanceKm,
   });
 
   factory RemoteProfile.fromJson(Map<String, dynamic> json) {
@@ -52,6 +56,8 @@ class RemoteProfile {
       return text.isEmpty ? null : text;
     }
 
+    final distance = data['distance_km'];
+
     return RemoteProfile(
       id: readText('id') ?? '',
       name: readText('name') ?? '',
@@ -68,6 +74,9 @@ class RemoteProfile {
       followersCount: readInt('followers_count'),
       followingCount: readInt('following_count'),
       isContributor: data['is_contributor'] == true,
+      distanceKm: distance is num
+          ? distance.toDouble()
+          : (distance is String ? double.tryParse(distance) : null),
     );
   }
 }

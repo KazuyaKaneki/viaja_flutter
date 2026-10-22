@@ -34,6 +34,7 @@ class ApiConstants {
   static const String gamificationCheckIn = '/api/gamification/check-in';
   static const String gamificationCheckIns = '/api/gamification/check-ins';
   static const String gamificationStreak = '/api/gamification/streak';
+  static const String gamificationJourney = '/api/gamification/journey';
 
   static const String categories = '/api/categories';
   static const String destinations = '/api/destinations';
