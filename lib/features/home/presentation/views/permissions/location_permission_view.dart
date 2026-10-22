@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
@@ -20,6 +21,11 @@ class LocationPermissionView extends ConsumerWidget {
   void _nextStep(BuildContext context) {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const CameraPermissionView()));
+  }
+
+  Future<void> _allowLocation(BuildContext context, WidgetRef ref) async {
+    await ref.read(userLocationProvider.notifier).requestAccess();
+    if (context.mounted) _nextStep(context);
   }
 
   @override
@@ -308,7 +314,7 @@ class LocationPermissionView extends ConsumerWidget {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: () => _nextStep(context),
+                      onPressed: () => _allowLocation(context, ref),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.buttonBlue,
                         foregroundColor: AppColors.white,
