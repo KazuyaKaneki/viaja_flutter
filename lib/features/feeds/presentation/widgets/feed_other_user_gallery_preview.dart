@@ -2,11 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
 class FeedOtherUserGalleryPreview extends StatefulWidget {
   final List<FeedOtherUserPhoto> photos;
 
-  const FeedOtherUserGalleryPreview({super.key, required this.photos});
+  /// Called with the photo and its new liked state (server photos sync the
+  /// like through this); null keeps the like on this screen only.
+  final void Function(FeedOtherUserPhoto photo, bool liked)? onLikeChanged;
+
+  const FeedOtherUserGalleryPreview({
+    super.key,
+    required this.photos,
+    this.onLikeChanged,
+  });
 
   static const List<String> categories = [
     'Gunung & Alam',
@@ -51,6 +60,7 @@ class _FeedOtherUserGalleryPreviewState
           if (index != -1) {
             final target = _currentPhotos[index];
             final wasLiked = target.isLikedByUser;
+            widget.onLikeChanged?.call(target, !wasLiked);
             _currentPhotos[index] = target.copyWith(
               isLikedByUser: !wasLiked,
               likesCount: wasLiked
@@ -241,11 +251,9 @@ class _FeedOtherUserGalleryPreviewState
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
+            feedPathImage(
               photo.imagePath,
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (ctx, err, stack) => Container(
+              fallback: Container(
                 color: AppColors.slateDivider,
                 child: const Icon(
                   Icons.image_rounded,
@@ -431,11 +439,9 @@ class _FeedOtherPhotoDetailSheetState
                 borderRadius: BorderRadius.circular(16),
                 child: AspectRatio(
                   aspectRatio: 4 / 3,
-                  child: Image.asset(
+                  child: feedPathImage(
                     widget.photo.imagePath,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (ctx, err, stack) => Container(
+                    fallback: Container(
                       color: AppColors.slateDivider,
                       child: const Center(
                         child: Icon(

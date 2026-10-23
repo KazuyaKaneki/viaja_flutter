@@ -3,6 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+
+/// One page of GET /api/posts with the caller's like/save flags.
+class FeedPostPage {
+  final List<FeedPost> posts;
+  final Set<String> likedIds;
+  final Set<String> savedIds;
+
+  const FeedPostPage({
+    required this.posts,
+    this.likedIds = const {},
+    this.savedIds = const {},
+  });
+}
 
 class FeedsRemoteRepository implements FeedsRepository {
   final FeedsApiService _apiService;
@@ -287,12 +301,21 @@ class FeedsRemoteRepository implements FeedsRepository {
     );
   }
 
-  Future<List<FeedPost>> fetchPosts({
+  static Set<String> _flaggedIds(List<dynamic> list, String flag) => {
+    for (final item in list.whereType<Map<String, dynamic>>())
+      if (item[flag] == true || item[flag] == 1) '${item['id']}',
+  };
+
+  /// GET /api/posts with the caller's like/save flags. Only the unfiltered
+  /// first page replaces the main feed cache; search, author, destination
+  /// and following fetches leave it as it is.
+  Future<FeedPostPage> fetchPostPage({
     int page = 1,
     int perPage = 15,
     String? search,
     String? userId,
     String? destinationId,
+    bool following = false,
   }) async {
     final response = await _apiService.getPosts(
       page: page,
@@ -300,23 +323,220 @@ class FeedsRemoteRepository implements FeedsRepository {
       search: search,
       userId: userId,
       destinationId: destinationId,
+      following: following,
     );
     final list = _extractList(response);
-    final parsed = list.map((item) => _parsePost(item)).toList();
-    if (page == 1 && (search == null || search.isEmpty)) {
-      _cachedPosts = List.of(parsed);
-      likedPostIds = {
-        for (final item in list.whereType<Map<String, dynamic>>())
-          if (item['is_liked'] == true || item['is_liked'] == 1)
-            '${item['id']}',
-      };
-      savedPostIds = {
-        for (final item in list.whereType<Map<String, dynamic>>())
-          if (item['is_saved'] == true || item['is_saved'] == 1)
-            '${item['id']}',
-      };
+    final result = FeedPostPage(
+      posts: list.map((item) => _parsePost(item)).toList(),
+      likedIds: _flaggedIds(list, 'is_liked'),
+      savedIds: _flaggedIds(list, 'is_saved'),
+    );
+    final isMainFeed =
+        page == 1 &&
+        (search == null || search.isEmpty) &&
+        (userId == null || userId.isEmpty) &&
+        (destinationId == null || destinationId.isEmpty) &&
+        !following;
+    if (isMainFeed) {
+      _cachedPosts = List.of(result.posts);
+      likedPostIds = result.likedIds;
+      savedPostIds = result.savedIds;
     }
-    return parsed;
+    return result;
+  }
+
+  Future<List<FeedPost>> fetchPosts({
+    int page = 1,
+    int perPage = 15,
+    String? search,
+    String? userId,
+    String? destinationId,
+    bool following = false,
+  }) async {
+    final result = await fetchPostPage(
+      page: page,
+      perPage: perPage,
+      search: search,
+      userId: userId,
+      destinationId: destinationId,
+      following: following,
+    );
+    return result.posts;
+  }
+
+  static int _readInt(Object? value) =>
+      value is num ? value.toInt() : int.tryParse('${value ?? ''}') ?? 0;
+
+  static String _levelText(Object? value) {
+    if (value is num) return 'Lvl ${value.toInt()}';
+    final text = value?.toString() ?? '';
+    return text.isEmpty ? 'Lvl 1' : text;
+  }
+
+  /// A traveler row (search, discovery) and whether the viewer follows it.
+  (FeedTraveler, bool) _parseTraveler(Map<String, dynamic> raw) {
+    final name = raw['name']?.toString() ?? 'Penjelajah';
+    return (
+      FeedTraveler(
+        id: '${raw['id']}',
+        name: name,
+        handle:
+            raw['handle']?.toString() ??
+            '@${name.toLowerCase().replaceAll(' ', '')}',
+        level: _levelText(raw['level']),
+        avatarPath: _apiService.resolveUrl(
+          raw['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+        ),
+      ),
+      raw['is_following'] == true,
+    );
+  }
+
+  FollowerUser _parseFollower(Map<String, dynamic> raw) {
+    final level = _readInt(raw['level']);
+    final name = raw['name']?.toString() ?? 'Penjelajah';
+    return FollowerUser(
+      id: '${raw['id']}',
+      name: name,
+      handle:
+          raw['handle']?.toString() ??
+          '@${name.toLowerCase().replaceAll(' ', '')}',
+      level: level,
+      avatarPath: _apiService.resolveUrl(
+        raw['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+      ),
+      visitedSpotsCount: _readInt(raw['visited_spots_count']),
+      isFollowing: raw['is_following'] == true,
+      isFollower: raw['is_follower'] == true,
+      isVerified: false,
+      bio:
+          raw['bio']?.toString() ??
+          'Penjelajah keindahan alam Nusantara bersama komunitas Viaja.',
+      title: 'Penjelajah • Level $level',
+    );
+  }
+
+  /// Toggles following [userId] on the server; returns the new state and
+  /// the target's followers count.
+  Future<({bool isFollowing, int? followersCount})> toggleFollow(
+    String userId,
+  ) async {
+    final data = _extractMap(await _apiService.toggleFollow(userId)) ?? {};
+    final count = data['followers_count'];
+    return (
+      isFollowing: data['is_following'] == true,
+      followersCount: count is num ? count.toInt() : null,
+    );
+  }
+
+  Future<List<FollowerUser>> fetchFollowers(String userId) async {
+    final list = _extractList(await _apiService.getFollowers(userId));
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>())
+        _parseFollower(item),
+    ];
+  }
+
+  Future<List<FollowerUser>> fetchFollowing(String userId) async {
+    final list = _extractList(await _apiService.getFollowing(userId));
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>())
+        _parseFollower(item),
+    ];
+  }
+
+  /// Ids of the travelers [userId] follows.
+  Future<Set<String>> fetchFollowingIds(String userId) async {
+    final following = await fetchFollowing(userId);
+    return {for (final user in following) user.id};
+  }
+
+  /// Another traveler's public profile (GET /api/users/{id}/profile).
+  Future<FeedOtherUserProfile> fetchUserProfile(String userId) async {
+    final raw = _extractMap(await _apiService.getUserProfile(userId)) ?? {};
+    final name = raw['name']?.toString() ?? 'Penjelajah';
+    final distance = raw['distance_km'];
+    return FeedOtherUserProfile(
+      id: '${raw['id'] ?? userId}',
+      name: name,
+      handle:
+          raw['handle']?.toString() ??
+          '@${name.toLowerCase().replaceAll(' ', '')}',
+      level: _levelText(raw['level']),
+      levelTitle: raw['level_title']?.toString() ?? '',
+      rankBadge: raw['rank_badge']?.toString() ?? '',
+      bio: raw['bio']?.toString() ?? '',
+      avatarPath: _apiService.resolveUrl(
+        raw['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+      ),
+      coverPath: _apiService.resolveUrl(
+        raw['cover_path']?.toString() ?? 'assets/images/backgrounduser.png',
+      ),
+      destinationsCount: _readInt(raw['destinations_count']),
+      followersCount: _readInt(raw['followers_count']),
+      followingCount: _readInt(raw['following_count']),
+      distanceKm: distance is num
+          ? distance.toDouble()
+          : double.tryParse('${distance ?? ''}') ?? 0,
+      viewerFollows: raw['is_following'] == true,
+      postsCount: _readInt(raw['posts_count']),
+      photos: [
+        for (final photo
+            in (raw['photos'] as List? ?? const [])
+                .whereType<Map<String, dynamic>>())
+          FeedOtherUserPhoto(
+            id: '${photo['id']}',
+            title: photo['title']?.toString() ?? 'Eksplorasi',
+            location: photo['location']?.toString() ?? 'Nusantara',
+            date: photo['date']?.toString() ?? '',
+            likesCount: _readInt(photo['likes_count']),
+            imagePath: _apiService.resolveUrl(
+              photo['image_path']?.toString() ?? '',
+            ),
+            categoryTag: photo['category_tag']?.toString() ?? 'Gunung & Alam',
+            caption: photo['caption']?.toString() ?? '',
+            isLikedByUser: photo['is_liked_by_user'] == true,
+          ),
+      ],
+      badges: [
+        for (final badge
+            in (raw['badges'] as List? ?? const [])
+                .whereType<Map<String, dynamic>>())
+          FeedOtherUserBadge(
+            id: '${badge['id']}',
+            title: badge['title']?.toString() ?? 'Lencana',
+            iconKey: badge['icon_key']?.toString() ?? 'star',
+            category: badge['category']?.toString() ?? 'rare',
+          ),
+      ],
+    );
+  }
+
+  /// Travelers whose name matches [keyword] (GET /api/search/users).
+  Future<List<(FeedTraveler, bool)>> searchUsers(String keyword) async {
+    final list = _extractList(await _apiService.searchUsers(keyword));
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>())
+        _parseTraveler(item),
+    ];
+  }
+
+  /// Popular hashtags and recommended travelers (GET /api/feeds/discovery).
+  Future<({List<String> hashtags, List<(FeedTraveler, bool)> travelers})>
+  fetchDiscovery() async {
+    final data = _extractMap(await _apiService.getDiscovery()) ?? {};
+    return (
+      hashtags: [
+        for (final tag in data['popular_hashtags'] as List? ?? const [])
+          '$tag'.startsWith('#') ? '$tag' : '#$tag',
+      ],
+      travelers: [
+        for (final item
+            in (data['recommended_travelers'] as List? ?? const [])
+                .whereType<Map<String, dynamic>>())
+          _parseTraveler(item),
+      ],
+    );
   }
 
   Future<FeedPost> fetchPostById(String id) async {
