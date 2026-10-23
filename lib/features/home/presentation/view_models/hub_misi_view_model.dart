@@ -1,8 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/home/data/repositories/mission_repository.dart';
+import 'package:viaja_app/features/home/data/repositories/quest_remote_repository.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
+import 'package:viaja_app/features/home/domain/models/user_progress.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 class HubMisiState {
   final int userLevel;
@@ -12,14 +20,37 @@ class HubMisiState {
   final MissionSortOption selectedSort;
   final List<QuestItem> regionalQuests;
 
+  /// True when the quests come from the server (signed in); false for the
+  /// sample quests shown signed out or offline.
+  final bool isServerBacked;
+
+  /// Every server quest, all regions (empty for the sample quests).
+  final List<QuestItem> serverQuests;
+
   const HubMisiState({
-    this.userLevel = 14,
+    this.userLevel = initialUserLevel,
     this.eventRank = '#18',
     required this.selectedRegion,
     required this.regions,
     this.selectedSort = MissionSortOption.nearest,
     required this.regionalQuests,
+    this.isServerBacked = false,
+    this.serverQuests = const [],
   });
+
+  /// The server quest being played: started, not finished, the one closest
+  /// to done first. Null for the sample quests or when none is started.
+  QuestItem? get ongoingQuest {
+    if (!isServerBacked) return null;
+    QuestItem? best;
+    for (final quest in serverQuests) {
+      if (!quest.isInProgress) continue;
+      if (best == null || quest.progressRatio > best.progressRatio) {
+        best = quest;
+      }
+    }
+    return best;
+  }
 
   List<RegionDropdownItem> get regionOptions => List.unmodifiable([
     for (final region in regions)
@@ -38,6 +69,8 @@ class HubMisiState {
     List<RegionItem>? regions,
     MissionSortOption? selectedSort,
     List<QuestItem>? regionalQuests,
+    bool? isServerBacked,
+    List<QuestItem>? serverQuests,
   }) {
     return HubMisiState(
       userLevel: userLevel ?? this.userLevel,
@@ -46,25 +79,40 @@ class HubMisiState {
       regions: regions ?? this.regions,
       selectedSort: selectedSort ?? this.selectedSort,
       regionalQuests: regionalQuests ?? this.regionalQuests,
+      isServerBacked: isServerBacked ?? this.isServerBacked,
+      serverQuests: serverQuests ?? this.serverQuests,
     );
   }
 }
 
+/// Hub Misi quests. Signed in, the quests, their regions and progress come
+/// from the server; signed out or offline, the sample quests are shown.
 class HubMisiViewModel extends Notifier<HubMisiState> {
-  late final MissionRepository _repository;
+  late MissionRepository _repository;
+
+  /// A region is the user's own when its nearest quest is this close.
+  static const double _ownRegionMaxKm = 50;
 
   @override
   HubMisiState build() {
     _repository = ref.watch(missionRepositoryProvider);
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final wasOnline = previous?.value?.hasAccessToken ?? false;
+      final isOnline = next.value?.hasAccessToken ?? false;
+      if (wasOnline != isOnline) Future.microtask(_load);
+    });
+    ref.listen<int>(userProgressProvider.select((p) => p.level), (_, level) {
+      state = state.copyWith(userLevel: level);
+    });
     final initialRegion = const RegionItem(
       id: 'magelang',
       name: 'Magelang, Jawa Tengah',
       shortName: 'Magelang',
       missionCount: 5,
     );
-    _initData();
+    _load();
     return HubMisiState(
-      userLevel: 14,
+      userLevel: ref.read(userProgressProvider).level,
       eventRank: '#18',
       selectedRegion: initialRegion,
       regions: [initialRegion],
@@ -73,22 +121,110 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
     );
   }
 
-  Future<void> _initData() async {
+  bool get _isOnline {
+    final session = ref.read(sessionProvider).value;
+    return session != null && session.isLoggedIn && session.hasAccessToken;
+  }
+
+  /// Re-reads the quests (e.g. after a waypoint is verified).
+  Future<void> refresh() => _load();
+
+  Future<void> _load() async {
+    if (_isOnline) {
+      try {
+        final quests = await ref.read(questRemoteRepositoryProvider).fetch();
+        if (!ref.mounted) return;
+        if (quests.isNotEmpty) {
+          _applyServerQuests(quests);
+          return;
+        }
+      } catch (_) {
+        // Offline or server error: fall back to the sample quests.
+      }
+      if (!ref.mounted) return;
+    }
+    await _loadSample();
+  }
+
+  Future<void> _loadSample() async {
     final regions = await _repository.getRegions();
+    if (!ref.mounted) return;
     final defaultRegion = regions.isNotEmpty
         ? regions.first
         : state.selectedRegion;
     final quests = await _repository.getQuestsByRegion(defaultRegion.id);
+    if (!ref.mounted) return;
     final sorted = _sortQuests(quests, state.selectedSort);
     state = state.copyWith(
       regions: regions,
       selectedRegion: defaultRegion,
       regionalQuests: sorted,
+      isServerBacked: false,
+      serverQuests: const [],
     );
   }
 
+  void _applyServerQuests(List<QuestItem> fetched) {
+    final position = ref.read(userLocationProvider).effectiveFix.latLng;
+    final quests = [
+      for (final quest in fetched) _withDistance(quest, position),
+    ];
+    final regions = QuestRemoteRepository.regionsOf(quests);
+    final previous = state.isServerBacked
+        ? regions.where((r) => r.id == state.selectedRegion.id).firstOrNull
+        : null;
+    final selected = previous ?? _ownRegion(quests, regions) ?? regions.first;
+    state = state.copyWith(
+      regions: regions,
+      selectedRegion: selected,
+      regionalQuests: _sortQuests(
+        quests.where((q) => q.regionId == selected.id).toList(),
+        state.selectedSort,
+      ),
+      isServerBacked: true,
+      serverQuests: quests,
+    );
+  }
+
+  /// Keeps the server distance (sample quests) when the quest has no position.
+  QuestItem _withDistance(QuestItem quest, LatLng position) {
+    if (!quest.hasCoordinates) return quest;
+    final meters = HaversineDistanceCalculator.calculateDistanceMeters(
+      position.latitude,
+      position.longitude,
+      quest.latitude!,
+      quest.longitude!,
+    );
+    return quest.copyWith(distanceKm: meters / 1000);
+  }
+
+  /// Region of the quest nearest to the user, when it is close enough.
+  RegionItem? _ownRegion(List<QuestItem> quests, List<RegionItem> regions) {
+    QuestItem? nearest;
+    for (final quest in quests) {
+      if (!quest.hasCoordinates) continue;
+      if (nearest == null || quest.distanceKm < nearest.distanceKm) {
+        nearest = quest;
+      }
+    }
+    if (nearest == null || nearest.distanceKm > _ownRegionMaxKm) return null;
+    final regionId = nearest.regionId;
+    return regions.where((r) => r.id == regionId).firstOrNull;
+  }
+
   Future<void> selectRegion(RegionItem region) async {
+    if (state.isServerBacked) {
+      final quests = state.serverQuests
+          .where((q) => q.regionId == region.id)
+          .toList();
+      state = state.copyWith(
+        selectedRegion: region,
+        regionalQuests: _sortQuests(quests, state.selectedSort),
+      );
+      return;
+    }
     final quests = await _repository.getQuestsByRegion(region.id);
+    if (!ref.mounted) return;
     final sorted = _sortQuests(quests, state.selectedSort);
     state = state.copyWith(selectedRegion: region, regionalQuests: sorted);
   }

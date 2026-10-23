@@ -38,6 +38,7 @@ class ApiConstants {
   static const String gamificationLeague = '/api/gamification/league';
   static const String gamificationDailyMissions =
       '/api/gamification/daily-missions';
+  static const String gamificationQuests = '/api/gamification/quests';
   static const String meBadges = '/api/me/badges';
 
   static const String categories = '/api/categories';
