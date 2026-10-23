@@ -302,7 +302,11 @@ void main() {
 
 class _TotalXpGateway implements CheckInGateway {
   @override
-  Future<CheckInResult> submit(ExplorationDestination destination) async {
+  Future<CheckInResult> submit(
+    ExplorationDestination destination, {
+    CheckInMethod method = CheckInMethod.gps,
+    String? code,
+  }) async {
     return CheckInResult.fromJson(_successBody()['data']);
   }
 }

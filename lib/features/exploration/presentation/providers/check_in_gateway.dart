@@ -47,7 +47,11 @@ class CheckInTarget {
 
 abstract class CheckInGateway {
   /// Throws [CheckInFailure] with a user-facing message when refused.
-  Future<CheckInResult> submit(ExplorationDestination destination);
+  Future<CheckInResult> submit(
+    ExplorationDestination destination, {
+    CheckInMethod method = CheckInMethod.gps,
+    String? code,
+  });
 }
 
 class ServerCheckInGateway implements CheckInGateway {
@@ -65,7 +69,11 @@ class ServerCheckInGateway implements CheckInGateway {
       'Kamu ${distance.round()} m dari titik check-in $name (maks $radius m).';
 
   @override
-  Future<CheckInResult> submit(ExplorationDestination destination) async {
+  Future<CheckInResult> submit(
+    ExplorationDestination destination, {
+    CheckInMethod method = CheckInMethod.gps,
+    String? code,
+  }) async {
     final session = ref.read(sessionProvider).value;
     if (session == null || !session.hasAccessToken) {
       throw const CheckInFailure(signInRequiredMessage);
@@ -95,7 +103,12 @@ class ServerCheckInGateway implements CheckInGateway {
 
     return ref
         .read(checkInRepositoryProvider)
-        .checkIn(destinationServerId: serverId, fix: fix);
+        .checkIn(
+          destinationServerId: serverId,
+          fix: fix,
+          method: method,
+          code: code,
+        );
   }
 }
 

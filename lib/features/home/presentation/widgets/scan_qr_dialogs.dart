@@ -9,6 +9,7 @@ class ScanQrDialogs {
   static Future<void> showSuccess({
     required BuildContext context,
     required String posName,
+    required int xpAwarded,
     required VoidCallback onBack,
   }) {
     return showDialog<void>(
@@ -79,7 +80,9 @@ class ScanQrDialogs {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        '+$scanQrXpReward XP',
+                        xpAwarded > 0
+                            ? '+$xpAwarded XP'
+                            : 'XP hari ini sudah diterima',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,

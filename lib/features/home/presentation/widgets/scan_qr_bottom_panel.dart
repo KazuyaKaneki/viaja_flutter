@@ -37,7 +37,8 @@ class ScanQrBottomPanel extends StatelessWidget {
       case ScanQrStatus.invalid:
         return state.errorMessage;
       case ScanQrStatus.success:
-        return '+$scanQrXpReward XP';
+        final xp = state.awardedXp ?? 0;
+        return xp > 0 ? '+$xp XP' : 'XP hari ini sudah diterima';
     }
   }
 
@@ -138,7 +139,7 @@ class ScanQrBottomPanel extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  'Pindai plakat untuk klaim +$scanQrXpReward XP',
+                  'Pindai plakat destinasi untuk check-in dan XP',
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 11,

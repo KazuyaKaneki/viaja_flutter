@@ -603,6 +603,13 @@ class _ExplorationWaypointVerificationViewState
         ElevatedButton(
           key: const ValueKey('verification-see-result-button'),
           onPressed: () {
+            // A server mission is verified with the plaque code.
+            if (ref
+                .read(explorationActiveMissionViewModelProvider)
+                .isServerBacked) {
+              _showManualCodeDialog();
+              return;
+            }
             ref
                 .read(explorationActiveMissionViewModelProvider.notifier)
                 .markCurrentWaypointVerified();
@@ -864,7 +871,12 @@ class _ExplorationWaypointVerificationViewState
                         color: AppColors.slateTextDark,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'BORO-0${widget.waypoint.number}',
+                        hintText:
+                            ref
+                                .read(explorationActiveMissionViewModelProvider)
+                                .isServerBacked
+                            ? 'Kode pada plakat'
+                            : 'BORO-0${widget.waypoint.number}',
                         hintStyle: GoogleFonts.poppins(
                           fontSize: 14,
                           color: AppColors.slateTextMuted,
@@ -904,7 +916,7 @@ class _ExplorationWaypointVerificationViewState
                     const SizedBox(height: 18),
                     ElevatedButton(
                       key: const ValueKey('plaque-code-verify-button'),
-                      onPressed: () {
+                      onPressed: () async {
                         final text = codeController.text.trim();
                         if (text.isEmpty) {
                           setDialogState(() {
@@ -918,14 +930,20 @@ class _ExplorationWaypointVerificationViewState
                           });
                           return;
                         }
-                        Navigator.of(dialogContext).pop();
-                        ref
+                        final error = await ref
                             .read(
                               explorationActiveMissionViewModelProvider
                                   .notifier,
                             )
-                            .markCurrentWaypointVerified();
-                        Navigator.of(context).pop();
+                            .verifyCurrentWaypointOnServer(text);
+                        if (error != null) {
+                          setDialogState(() => errorMessage = error);
+                          return;
+                        }
+                        if (dialogContext.mounted) {
+                          Navigator.of(dialogContext).pop();
+                        }
+                        if (mounted) Navigator.of(this.context).pop();
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.brandBlue,

@@ -193,6 +193,14 @@ class ExpeditionTicketCard extends StatelessWidget {
     required this.onPrizeTap,
   });
 
+  /// End time on the WIB clock (UTC+7); the demo event ends at 23.59.
+  static String _endTimeWib(EventState state) {
+    if (!state.isServerBacked) return '23.59';
+    final wib = state.eventEndsAt.toUtc().add(const Duration(hours: 7));
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(wib.hour)}.${two(wib.minute)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final babak = state.activeBabak;
@@ -231,7 +239,7 @@ class ExpeditionTicketCard extends StatelessWidget {
                 icon: Icons.event_rounded,
                 caption: 'Berlaku',
                 value: _compactPeriod(babak.periodText),
-                detail: 's/d 23.59 WIB',
+                detail: 's/d ${_endTimeWib(state)} WIB',
               ),
             ),
             const _TicketDivider(),

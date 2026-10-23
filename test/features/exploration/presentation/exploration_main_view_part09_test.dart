@@ -161,7 +161,7 @@ void main() {
   );
 
   testWidgets(
-    'T145: Tap tombol Scan QR Plakat menyelesaikan waypoint saat ini, menambah XP (+150 XP ke userProgress), dan memajukan navigasi ke WP #2',
+    'T145: Tap tombol Scan QR Plakat menyelesaikan waypoint saat ini (misi demo tanpa XP lokal) dan memajukan navigasi ke WP #2',
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -206,7 +206,7 @@ void main() {
       expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
       expect(
         container.read(userProgressProvider).currentXp,
-        equals(prevXp + 150),
+        equals(prevXp),
       );
 
       await tester.tap(find.byKey(const ValueKey('next-waypoint-button')));
@@ -714,12 +714,12 @@ void main() {
       expect(find.text('Misi Selesai'), findsOneWidget);
       expect(find.text('Tantangan Borobudur Tuntas!'), findsOneWidget);
       expect(find.text('Misi Selesai · 5/5 Waypoint'), findsOneWidget);
-      expect(find.text('+1.200 XP'), findsOneWidget);
+      expect(find.text('+1.000 XP'), findsOneWidget);
       expect(find.text('5 Waypoint Terverifikasi'), findsOneWidget);
       expect(find.text('+800 XP'), findsOneWidget);
       expect(find.text('Bonus Penyelesaian'), findsOneWidget);
       expect(find.text('+200 XP'), findsWidgets);
-      expect(find.text('Bonus Mode Tantangan'), findsOneWidget);
+      expect(find.text('Bonus Mode Tantangan'), findsNothing);
       expect(find.text('Lencana'), findsOneWidget);
       expect(find.text('Borobudur · 5/5'), findsOneWidget);
       expect(find.text('Legendary'), findsOneWidget);

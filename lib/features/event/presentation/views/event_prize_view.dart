@@ -263,9 +263,9 @@ class EventPrizeView extends ConsumerWidget {
     } else {
       buttonLabel = 'Klaim XP';
       isEnabled = true;
-      onPressed = () {
-        final result = viewModel.claimEventXpBonus();
-        _showClaimXpFeedback(context, result);
+      onPressed = () async {
+        final result = await viewModel.claimBonus();
+        if (context.mounted) _showClaimXpFeedback(context, result);
       };
     }
 

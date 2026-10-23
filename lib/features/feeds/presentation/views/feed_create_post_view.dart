@@ -24,6 +24,9 @@ class FeedCreatePostView extends ConsumerStatefulWidget {
   final FeedBadgeAttachment? initialBadge;
   final bool awardPostXp;
 
+  /// Server mission this post shares; the server gives the share XP once.
+  final int? missionServerId;
+
   const FeedCreatePostView({
     super.key,
     this.initialDestinationName,
@@ -35,6 +38,7 @@ class FeedCreatePostView extends ConsumerStatefulWidget {
     this.initialXp,
     this.initialBadge,
     this.awardPostXp = true,
+    this.missionServerId,
   });
 
   @override
@@ -1342,7 +1346,13 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     );
   }
 
-  void _publishPost() {
+  bool _isPublishing = false;
+
+  static const String _postLimitNote =
+      'Postingan terbit. Batas XP posting hari ini (3x) sudah tercapai.';
+
+  Future<void> _publishPost() async {
+    if (_isPublishing) return;
     final badge = _selectedBadge;
     if (_photos.isEmpty && badge == null) {
       _showInfoDialog(
@@ -1356,9 +1366,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final defaultCaption = badge != null
         ? 'Baru saja meraih lencana ${badge.displayName} bersama Viaja!'
         : 'Menikmati keindahan alam dan menyelesaikan waypoint petualangan bersama Viaja!';
-    ref
+    setState(() => _isPublishing = true);
+    final result = await ref
         .read(feedsViewModelProvider.notifier)
-        .addPost(
+        .publishPost(
           caption: _captionController.text.trim().isEmpty
               ? defaultCaption
               : _captionController.text.trim(),
@@ -1367,18 +1378,29 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           images: _photos.isNotEmpty ? List<String>.from(_photos) : const [],
           hashtags: _suggestedHashtags,
           badge: badge,
-          awardXp: widget.awardPostXp,
           completedMission: _isMissionBonusEnabled
               ? CompletedMission(name: _missionTitle, xp: _missionXp)
               : null,
+          missionId: widget.missionServerId,
         );
+    if (!mounted) return;
+    setState(() => _isPublishing = false);
+    if (!result.isSuccess) {
+      _showInfoDialog(
+        'Gagal Mempublikasikan',
+        result.error ?? 'Coba lagi.',
+        Icons.error_outline_rounded,
+        AppColors.badgeRed,
+      );
+      return;
+    }
 
     FeedDialogs.showSuccess(
       context: context,
       title: 'Postingan Terbit!',
-      message: widget.awardPostXp
-          ? 'Postingan petualanganmu berhasil dipublikasikan ke feeds. Kamu mendapatkan +$_missionXp XP!'
-          : 'Postingan petualanganmu berhasil dipublikasikan ke feeds.',
+      message:
+          'Postingan petualanganmu berhasil dipublikasikan ke feeds. '
+          '${result.xpMessage(limitNote: _postLimitNote)}',
       buttonText: 'Lanjutkan',
       onContinue: () {
         Navigator.of(context).pop(true);

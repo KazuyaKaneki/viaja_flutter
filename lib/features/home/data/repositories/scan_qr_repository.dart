@@ -3,21 +3,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+/// XP shown before the server answers (the default destination reward).
 const int scanQrXpReward = 150;
 const int scanManualCodeMinLength = 4;
 const int scanManualCodeMaxLength = 6;
+
+/// What a scanned code is for: a destination plakat (check-in), an
+/// artifact inside a mission, or a manual event post code.
+enum ScanCodeKind { destination, missionArtifact, eventPost }
 
 class ScanCodeValidation {
   final bool isValid;
   final String code;
   final String posName;
   final String message;
+  final ScanCodeKind kind;
+
+  /// Destination name for plakat codes (matched against Exploration data).
+  final String? destinationName;
+
+  /// XP the server awarded, once a check-in succeeded.
+  final int? xpAwarded;
 
   const ScanCodeValidation({
     required this.isValid,
     required this.code,
     this.posName = '',
     this.message = '',
+    this.kind = ScanCodeKind.destination,
+    this.destinationName,
+    this.xpAwarded,
   });
 }
 
@@ -44,6 +59,14 @@ class MockScanQrRepository implements ScanQrRepository {
     'VIAJA-PRASASTI01': 'QR Batu Prasasti Canggal',
   };
 
+  /// Destination plakat codes and the destination each one checks in to.
+  static const Map<String, String> plakatDestinationNames = {
+    'VIAJA-BOROBUDUR': 'Candi Borobudur',
+    'VIAJA-PRAMBANAN': 'Candi Prambanan',
+    'VIAJA-LAWANGSEWU': 'Lawang Sewu',
+    'VIAJA-KOTALAMA': 'Kota Lama Semarang',
+  };
+
   static final RegExp _manualCodePattern = RegExp(
     '^[A-Z0-9]{$scanManualCodeMinLength,$scanManualCodeMaxLength}\$',
   );
@@ -55,13 +78,23 @@ class MockScanQrRepository implements ScanQrRepository {
     final code = rawValue.trim().toUpperCase();
     final plakatName = knownPlakatCodes[code];
     if (plakatName != null) {
-      return ScanCodeValidation(isValid: true, code: code, posName: plakatName);
+      final destinationName = plakatDestinationNames[code];
+      return ScanCodeValidation(
+        isValid: true,
+        code: code,
+        posName: plakatName,
+        kind: destinationName == null
+            ? ScanCodeKind.missionArtifact
+            : ScanCodeKind.destination,
+        destinationName: destinationName,
+      );
     }
     if (_manualCodePattern.hasMatch(code)) {
       return ScanCodeValidation(
         isValid: true,
         code: code,
         posName: 'Kode Pos: $code',
+        kind: ScanCodeKind.eventPost,
       );
     }
     return ScanCodeValidation(

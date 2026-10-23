@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/home/presentation/view_models/scan_qr_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,8 +138,9 @@ void main() {
     await tester.tap(find.text('Validasi & Check-in'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Check-in Pos Berhasil!'), findsOneWidget);
-    expect(find.text('+150 XP'), findsWidgets);
+    // Manual codes are event post codes: they belong to the Event page.
+    expect(find.text('Check-in Pos Berhasil!'), findsNothing);
+    expect(find.text(ScanQrViewModel.eventPostMessage), findsOneWidget);
   });
 
   testWidgets('HomeQuickMenuWidget opens HubMisiView when Hadiah is tapped', (

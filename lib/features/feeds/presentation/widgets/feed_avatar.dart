@@ -1,3 +1,5 @@
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -32,6 +34,15 @@ class FeedAvatar extends StatelessWidget {
   }
 
   Widget _buildImage() {
+    if (FeedMediaPickerHelper.isNetworkPath(imagePath)) {
+      return Image.network(
+        imagePath,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+      );
+    }
     if (imagePath.startsWith('assets/')) {
       return Image.asset(
         imagePath,

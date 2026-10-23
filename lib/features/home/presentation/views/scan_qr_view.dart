@@ -26,6 +26,7 @@ class ScanQrView extends ConsumerWidget {
     await ScanQrDialogs.showSuccess(
       context: context,
       posName: result.posName,
+      xpAwarded: result.xpAwarded ?? 0,
       onBack: () => Navigator.of(context).maybePop(true),
     );
   }
@@ -37,13 +38,16 @@ class ScanQrView extends ConsumerWidget {
       validate: viewModel.validateManualCode,
     );
     if (code == null || !context.mounted) return;
-    await _showSuccess(context, viewModel.submitManualCode(code));
+    final result = await viewModel.submitManualCode(code);
+    if (!context.mounted) return;
+    await _showSuccess(context, result);
   }
 
   Future<void> _verify(BuildContext context, WidgetRef ref) async {
-    final result = ref
+    final result = await ref
         .read(scanQrViewModelProvider.notifier)
         .verifyDetectedCode();
+    if (!context.mounted) return;
     await _showSuccess(context, result);
   }
 

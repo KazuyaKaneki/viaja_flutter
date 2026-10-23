@@ -934,7 +934,7 @@ class _ExplorationActiveMissionViewState
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'Radius scan 10 m',
+                  'Radius scan ${currentWp.scanRadiusMeters} m',
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -1328,7 +1328,7 @@ class _ExplorationActiveMissionViewState
                                     ),
                                   ),
                                   Text(
-                                    '${completedCount + 1}/5 stempel',
+                                    '${completedCount + 1}/${state.totalWaypoints} stempel',
                                     style: GoogleFonts.poppins(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
@@ -1551,7 +1551,7 @@ class _ExplorationActiveMissionViewState
     ScrollController? scrollController,
   }) {
     final currentWp = state.currentWaypoint;
-    final isLastWaypoint = currentWp.number == 5;
+    final isLastWaypoint = currentWp.isLastWaypoint;
     final nextWpNumber = currentWp.number + 1;
 
     return Column(
@@ -1618,11 +1618,15 @@ class _ExplorationActiveMissionViewState
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              currentWp.verifiedLocationSubtitle,
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                color: AppColors.slateTextMuted,
+                            Flexible(
+                              child: Text(
+                                currentWp.verifiedLocationSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  color: AppColors.slateTextMuted,
+                                ),
                               ),
                             ),
                           ],
@@ -1803,7 +1807,7 @@ class _ExplorationActiveMissionViewState
             child: Column(
               children: [
                 Text(
-                  '${state.completedCount}/5',
+                  '${state.completedCount}/${state.totalWaypoints}',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -1843,7 +1847,7 @@ class _ExplorationActiveMissionViewState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  currentWp.number == 5 ? 'Total waypoint' : 'Total misi',
+                  currentWp.isLastWaypoint ? 'Total waypoint' : 'Total misi',
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     color: AppColors.slateTextMuted,

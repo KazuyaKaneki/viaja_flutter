@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,12 @@ import 'fakes/fake_scan_qr_scanner.dart';
 
 /// Without GPS the card shows the destination nearest to the simulated spot.
 final _nearest = const MockHomeArrivalRepository().getCurrentArrival();
+
+String _plakatFor(String destinationName) {
+  return MockScanQrRepository.plakatDestinationNames.entries
+      .firstWhere((entry) => entry.value == destinationName)
+      .key;
+}
 
 void main() {
   setUp(() {
@@ -242,7 +249,10 @@ void main() {
         container.read(homeArrivalViewModelProvider.notifier).markCheckedIn();
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('Sudah check-in · +150 XP'), findsOneWidget);
+        expect(
+          find.text('Sudah check-in · +${_nearest.xpReward} XP'),
+          findsOneWidget,
+        );
       },
     );
   }
@@ -287,7 +297,7 @@ void main() {
         find.text('Kamu sudah tiba di ${_nearest.destinationName}'),
         findsOneWidget,
       );
-      expect(find.text('+150 XP'), findsOneWidget);
+      expect(find.text('+${_nearest.xpReward} XP'), findsOneWidget);
       expect(find.text('Streak jadi 6 hari'), findsOneWidget);
       expect(
         tester.getTopLeft(checkInFinder).dy,
@@ -303,7 +313,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ScanQrView), findsOneWidget);
 
-      scanner.emit('VIAJA-LAWANGSEWU');
+      // The plakat of the card's own destination.
+      scanner.emit(_plakatFor(_nearest.destinationName));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Verifikasi'));
       await tester.pumpAndSettle();
@@ -312,9 +323,13 @@ void main() {
 
       expect(find.byType(ScanQrView), findsNothing);
       expect(container.read(homeArrivalViewModelProvider).isCheckedIn, isTrue);
-      expect(container.read(userProgressProvider).weeklyXp, startXp + 150);
+      // FakeCheckInGateway awards 50 XP.
+      expect(container.read(userProgressProvider).weeklyXp, startXp + 50);
       expect(find.byKey(const ValueKey('home-check-in-done')), findsOneWidget);
-      expect(find.text('Sudah check-in · +150 XP'), findsOneWidget);
+      expect(
+        find.text('Sudah check-in · +${_nearest.xpReward} XP'),
+        findsOneWidget,
+      );
       expect(find.text('Check-in'), findsNothing);
     },
   );

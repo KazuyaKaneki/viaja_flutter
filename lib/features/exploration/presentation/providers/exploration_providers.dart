@@ -173,9 +173,15 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
 
   /// Checks in through the server (location checks first), then records the
   /// time and the XP the server awarded.
-  Future<CheckInOutcome> submit(ExplorationDestination destination) async {
+  Future<CheckInOutcome> submit(
+    ExplorationDestination destination, {
+    CheckInMethod method = CheckInMethod.gps,
+    String? code,
+  }) async {
     try {
-      final result = await ref.read(checkInGatewayProvider).submit(destination);
+      final result = await ref
+          .read(checkInGatewayProvider)
+          .submit(destination, method: method, code: code);
       if (!ref.mounted) return CheckInOutcome.success(result);
       checkIn(destination.id, time: result.wibTimeLabel);
       ref

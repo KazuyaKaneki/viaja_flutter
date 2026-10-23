@@ -28,8 +28,9 @@ class EventScanView extends ConsumerWidget {
   Future<void> _handleResult(
     BuildContext context,
     WidgetRef ref,
-    EventValidationResult? result,
+    Future<EventValidationResult?> pending,
   ) async {
+    final result = await pending;
     if (result == null || !result.isSuccess || !context.mounted) return;
     HapticFeedback.mediumImpact();
     final eventState = ref.read(eventViewModelProvider);
@@ -62,10 +63,10 @@ class EventScanView extends ConsumerWidget {
       validate: viewModel.validateManualCode,
       title: 'Kode Rahasia Event',
       description:
-          'Ketik $eventCodeLength karakter kode rahasia pada plakat event jika QR sulit terbaca.',
+          'Ketik $eventCodeLengthLabel karakter kode rahasia pada plakat event jika QR sulit terbaca.',
       hint: 'Misal: BORO03',
       submitLabel: 'Validasi Kode',
-      maxLength: eventCodeLength,
+      maxLength: eventCodeMaxLength,
     );
     if (code == null || !context.mounted) return;
     await _handleResult(context, ref, viewModel.submitManualCode(code));

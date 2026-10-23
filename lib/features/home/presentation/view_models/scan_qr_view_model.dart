@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
-import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
+import 'package:viaja_app/features/exploration/domain/models/check_in_result.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 
 enum ScanQrStatus { waiting, detected, analyzing, invalid, success }
 
@@ -18,6 +21,12 @@ class ScanQrState {
   final String? errorMessage;
   final Set<String> claimedCodes;
 
+  /// True while a plakat check-in waits for the server.
+  final bool isSubmitting;
+
+  /// XP the server awarded for the last successful check-in.
+  final int? awardedXp;
+
   const ScanQrState({
     this.status = ScanQrStatus.waiting,
     this.cameraStatus = ScanCameraStatus.initializing,
@@ -29,6 +38,8 @@ class ScanQrState {
     this.successPosName,
     this.errorMessage,
     this.claimedCodes = const {},
+    this.isSubmitting = false,
+    this.awardedXp,
   });
 
   bool get isScanningPaused => status != ScanQrStatus.waiting;
@@ -44,7 +55,9 @@ class ScanQrState {
       case ScanQrStatus.detected:
         return 'Kode terdeteksi';
       case ScanQrStatus.analyzing:
-        return 'Membaca QR dari galeri...';
+        return isSubmitting
+            ? 'Memverifikasi lokasi...'
+            : 'Membaca QR dari galeri...';
       case ScanQrStatus.invalid:
         return 'Tidak valid';
       case ScanQrStatus.success:
@@ -63,6 +76,8 @@ class ScanQrState {
     String? Function()? successPosName,
     String? Function()? errorMessage,
     Set<String>? claimedCodes,
+    bool? isSubmitting,
+    int? Function()? awardedXp,
   }) {
     return ScanQrState(
       status: status ?? this.status,
@@ -77,6 +92,8 @@ class ScanQrState {
           : this.successPosName,
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
       claimedCodes: claimedCodes ?? this.claimedCodes,
+      isSubmitting: isSubmitting ?? this.isSubmitting,
+      awardedXp: awardedXp != null ? awardedXp() : this.awardedXp,
     );
   }
 }
@@ -134,7 +151,7 @@ class ScanQrViewModel extends Notifier<ScanQrState> {
     );
   }
 
-  ScanCodeValidation? verifyDetectedCode() {
+  Future<ScanCodeValidation?> verifyDetectedCode() async {
     final code = state.detectedCode;
     if (state.status != ScanQrStatus.detected || code == null) return null;
     return _claim(code);
@@ -152,7 +169,7 @@ class ScanQrViewModel extends Notifier<ScanQrState> {
     return null;
   }
 
-  ScanCodeValidation? submitManualCode(String rawValue) {
+  Future<ScanCodeValidation?> submitManualCode(String rawValue) async {
     if (validateManualCode(rawValue) != null) return null;
     return _claim(rawValue.trim());
   }
@@ -197,10 +214,41 @@ class ScanQrViewModel extends Notifier<ScanQrState> {
       detectedCode: () => null,
       successPosName: () => null,
       errorMessage: () => null,
+      awardedXp: () => null,
     );
   }
 
-  ScanCodeValidation _claim(String rawValue) {
+  static const String missionArtifactMessage =
+      'Kode ini milik misi. Pindai dari layar misi yang sedang berjalan.';
+  static const String eventPostMessage =
+      'Ini kode pos event. Masukkan lewat halaman Event.';
+  static const String unknownDestinationMessage =
+      'Destinasi untuk plakat ini belum tersedia.';
+
+  ScanCodeValidation _fail(String code, String message) {
+    state = state.copyWith(
+      status: ScanQrStatus.invalid,
+      detectedCode: () => code,
+      errorMessage: () => message,
+      isSubmitting: false,
+    );
+    return ScanCodeValidation(isValid: false, code: code, message: message);
+  }
+
+  ExplorationDestination? _destinationNamed(String name) {
+    final key = DestinationOverlay.normalizeName(name);
+    for (final destination
+        in ref.read(explorationRepositoryProvider).getAllDestinations()) {
+      if (DestinationOverlay.normalizeName(destination.name) == key) {
+        return destination;
+      }
+    }
+    return null;
+  }
+
+  /// Plakat codes check in through the server (GPS and radius are still
+  /// verified there); mission and event codes belong to their own screens.
+  Future<ScanCodeValidation> _claim(String rawValue) async {
     final validation = _repository.validate(rawValue);
     if (!validation.isValid) {
       state = state.copyWith(
@@ -223,15 +271,52 @@ class ScanQrViewModel extends Notifier<ScanQrState> {
       );
       return claimed;
     }
-    ref.read(userProgressProvider.notifier).addXp(scanQrXpReward);
+    switch (validation.kind) {
+      case ScanCodeKind.missionArtifact:
+        return _fail(validation.code, missionArtifactMessage);
+      case ScanCodeKind.eventPost:
+        return _fail(validation.code, eventPostMessage);
+      case ScanCodeKind.destination:
+        break;
+    }
+    final name = validation.destinationName;
+    final destination = name == null ? null : _destinationNamed(name);
+    if (destination == null) {
+      return _fail(validation.code, unknownDestinationMessage);
+    }
+
+    state = state.copyWith(
+      status: ScanQrStatus.analyzing,
+      detectedCode: () => validation.code,
+      errorMessage: () => null,
+      isSubmitting: true,
+    );
+    final outcome = await ref
+        .read(checkedInDestinationsProvider.notifier)
+        .submit(destination, method: CheckInMethod.qr, code: validation.code);
+    if (!ref.mounted) return validation;
+    final result = outcome.result;
+    if (result == null) {
+      return _fail(validation.code, outcome.error ?? 'Check-in gagal.');
+    }
+
     state = state.copyWith(
       status: ScanQrStatus.success,
       detectedCode: () => validation.code,
       successPosName: () => validation.posName,
       errorMessage: () => null,
       claimedCodes: {...state.claimedCodes, validation.code},
+      isSubmitting: false,
+      awardedXp: () => result.xpAwarded,
     );
-    return validation;
+    return ScanCodeValidation(
+      isValid: true,
+      code: validation.code,
+      posName: validation.posName,
+      kind: validation.kind,
+      destinationName: destination.name,
+      xpAwarded: result.xpAwarded,
+    );
   }
 }
 

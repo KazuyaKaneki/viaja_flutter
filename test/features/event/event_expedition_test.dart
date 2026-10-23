@@ -63,31 +63,34 @@ void main() {
   });
 
   group('Event geofence validation', () {
-    test('a scan away from the event location is rejected as out of range', () {
-      final container = _container();
-      addTearDown(container.dispose);
-      final sub = container.listen(
-        eventScanViewModelProvider('candi_borobudur'),
-        (_, _) {},
-      );
-      addTearDown(sub.close);
-      final viewModel = container.read(
-        eventScanViewModelProvider('candi_borobudur').notifier,
-      );
+    test(
+      'a scan away from the event location is rejected as out of range',
+      () async {
+        final container = _container();
+        addTearDown(container.dispose);
+        final sub = container.listen(
+          eventScanViewModelProvider('candi_borobudur'),
+          (_, _) {},
+        );
+        addTearDown(sub.close);
+        final viewModel = container.read(
+          eventScanViewModelProvider('candi_borobudur').notifier,
+        );
 
-      final result = viewModel.submitManualCode('BORO03');
+        final result = await viewModel.submitManualCode('BORO03');
 
-      expect(result?.status, EventValidationStatus.outOfRange);
-      expect(
-        container
-            .read(eventScanViewModelProvider('candi_borobudur'))
-            .isOutOfRange,
-        isTrue,
-      );
-      expect(container.read(eventViewModelProvider).userKeysCount, 0);
-    });
+        expect(result?.status, EventValidationStatus.outOfRange);
+        expect(
+          container
+              .read(eventScanViewModelProvider('candi_borobudur'))
+              .isOutOfRange,
+          isTrue,
+        );
+        expect(container.read(eventViewModelProvider).userKeysCount, 0);
+      },
+    );
 
-    test('a scan at the event location claims the key', () {
+    test('a scan at the event location claims the key', () async {
       final container = _container();
       addTearDown(container.dispose);
       container
@@ -104,7 +107,7 @@ void main() {
       )!;
       expect(stop.isInRange, isTrue);
 
-      final result = container
+      final result = await container
           .read(eventScanViewModelProvider('candi_borobudur').notifier)
           .submitManualCode('boro03');
 
@@ -130,7 +133,7 @@ void main() {
       );
     });
 
-    test('manual code must be 6 alphanumeric characters', () {
+    test('manual code must be 5-12 alphanumeric characters', () {
       final container = _container();
       addTearDown(container.dispose);
       final sub = container.listen(eventScanViewModelProvider(null), (_, _) {});
@@ -139,6 +142,8 @@ void main() {
         eventScanViewModelProvider(null).notifier,
       );
       expect(viewModel.validateManualCode('ABC'), isNotNull);
+      expect(viewModel.validateManualCode('ABCDEFGHIJ123'), isNotNull);
+      expect(viewModel.validateManualCode('CK01A'), isNull);
       expect(viewModel.validateManualCode('AB-C12'), isNotNull);
       expect(viewModel.validateManualCode('BORO03'), isNull);
     });

@@ -1,3 +1,7 @@
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+
+import '../../../helpers/fake_check_in_gateway.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
@@ -72,8 +76,12 @@ class FakeScanQrImageReader implements ScanQrImageReader {
 List<Override> scanQrTestOverrides(
   FakeScanQrScanner scanner, {
   ScanQrImageReader? imageReader,
+  CheckInGateway? checkInGateway,
 }) {
   return [
+    checkInGatewayProvider.overrideWithValue(
+      checkInGateway ?? FakeCheckInGateway(),
+    ),
     scanQrScannerBuilderProvider.overrideWithValue(scanner.build),
     scanQrImageReaderProvider.overrideWithValue(
       imageReader ??

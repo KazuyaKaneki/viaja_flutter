@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -36,7 +37,27 @@ class EventSimulatedPositionNotifier extends Notifier<String?> {
   @override
   String? build() => null;
 
-  void standAt(String? locationId) => state = locationId;
+  /// Debug demo: stands next to an event checkpoint. The demo GPS position
+  /// moves too, so a server key claim sees the player at the checkpoint.
+  void standAt(String? locationId) {
+    state = locationId;
+    final location = ref.read(userLocationProvider.notifier);
+    final match = ref
+        .read(eventViewModelProvider)
+        .locations
+        .where((loc) => loc.id == locationId && loc.hasCoordinates);
+    if (match.isEmpty) {
+      location.clearSimulation();
+      return;
+    }
+    location.simulateAt(
+      match.first.latitude + standOffsetDegrees,
+      match.first.longitude + standOffsetDegrees,
+    );
+  }
+
+  /// About 20 m from the checkpoint, inside every checkpoint radius.
+  static const double standOffsetDegrees = 0.00012;
 }
 
 final eventSimulatedPositionProvider =
@@ -53,7 +74,10 @@ final eventUserLocationProvider = Provider<LatLng>((ref) {
     final match = locations.where((loc) => loc.id == simulatedId);
     if (match.isNotEmpty && match.first.hasCoordinates) {
       final loc = match.first;
-      return LatLng(loc.latitude + 0.00018, loc.longitude + 0.00012);
+      return LatLng(
+        loc.latitude + EventSimulatedPositionNotifier.standOffsetDegrees,
+        loc.longitude + EventSimulatedPositionNotifier.standOffsetDegrees,
+      );
     }
   }
   return ref.watch(explorationUserLocationProvider);

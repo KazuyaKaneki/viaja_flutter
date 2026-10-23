@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
-import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
 
 abstract class HomeArrivalRepository {
@@ -91,7 +90,7 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       destinationId: destination.id,
       destinationName: destination.name,
       photoAsset: destination.imagePath,
-      xpReward: scanQrXpReward,
+      xpReward: destination.xpReward,
       distanceLabel: formatDistance(meters),
       travelLabel: travelLabelFor(meters),
       openUntilLabel: _openUntil(destination),
@@ -105,7 +104,7 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       destinationId: destination.id,
       destinationName: destination.name,
       photoAsset: destination.imagePath,
-      xpReward: scanQrXpReward,
+      xpReward: destination.xpReward,
       openUntilLabel: _openUntil(destination),
     );
   }

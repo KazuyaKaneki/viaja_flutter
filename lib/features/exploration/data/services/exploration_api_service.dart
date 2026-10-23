@@ -50,6 +50,60 @@ class ExplorationApiService {
     return const WaypointVerifyResponse();
   }
 
+  /// Id of the server mission at a destination, or null when it has none.
+  Future<int?> findMissionIdForDestination(int destinationServerId) async {
+    final response = await _client.get(
+      ApiConstants.missions,
+      queryParameters: {'destination_id': destinationServerId, 'per_page': 1},
+    );
+    final list = response is Map<String, dynamic> && response['data'] is List
+        ? response['data'] as List
+        : const [];
+    final first = list.whereType<Map<String, dynamic>>().firstOrNull;
+    final id = first?['id'];
+    return id is num ? id.toInt() : int.tryParse('${id ?? ''}');
+  }
+
+  /// GET /api/missions/{id}/progress: every waypoint with the user's status.
+  Future<Map<String, dynamic>> getMissionProgress(int missionId) async {
+    final response = await _client.get(
+      ApiConstants.missionProgress('$missionId'),
+    );
+    if (response is Map<String, dynamic> &&
+        response['data'] is Map<String, dynamic>) {
+      return response['data'] as Map<String, dynamic>;
+    }
+    return const <String, dynamic>{};
+  }
+
+  /// POST /api/missions/{id}/steps/verify with the plaque text; the server
+  /// hashes it, checks the position and gives the waypoint (and completion)
+  /// XP. Throws [ApiException] with the server message when refused.
+  Future<Map<String, dynamic>> verifyWaypointCode(
+    int missionId, {
+    required int stepId,
+    required String code,
+    required double latitude,
+    required double longitude,
+    bool isMocked = false,
+  }) async {
+    final response = await _client.post(
+      ApiConstants.missionVerifyStep('$missionId'),
+      body: {
+        'step_id': stepId,
+        'code': code,
+        'user_latitude': latitude,
+        'user_longitude': longitude,
+        'is_mocked': isMocked,
+      },
+    );
+    if (response is Map<String, dynamic> &&
+        response['data'] is Map<String, dynamic>) {
+      return response['data'] as Map<String, dynamic>;
+    }
+    return const <String, dynamic>{};
+  }
+
   Future<dynamic> getDestinations({
     int page = 1,
     int perPage = 15,

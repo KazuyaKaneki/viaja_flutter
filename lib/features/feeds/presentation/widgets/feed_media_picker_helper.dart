@@ -175,6 +175,26 @@ class FeedMediaPickerHelper {
     BoxFit fit = BoxFit.cover,
     Widget? errorPlaceholder,
   }) {
+    if (isNetworkPath(path)) {
+      return Image.network(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (context, error, stackTrace) =>
+            errorPlaceholder ??
+            Container(
+              width: width,
+              height: height,
+              color: AppColors.pageBackgroundAlt,
+              child: const Icon(
+                Icons.broken_image_rounded,
+                color: AppColors.slateTextLight,
+                size: 24,
+              ),
+            ),
+      );
+    }
     if (path.startsWith('assets/')) {
       return Image.asset(
         path,
@@ -216,7 +236,12 @@ class FeedMediaPickerHelper {
     );
   }
 
+  /// Images uploaded to the server come back as http(s) URLs.
+  static bool isNetworkPath(String path) =>
+      path.startsWith('http://') || path.startsWith('https://');
+
   static ImageProvider getImageProvider(String path) {
+    if (isNetworkPath(path)) return NetworkImage(path);
     if (path.startsWith('assets/')) {
       return AssetImage(path);
     }

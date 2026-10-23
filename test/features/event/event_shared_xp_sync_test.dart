@@ -68,7 +68,7 @@ void main() {
       expect(state.formattedXpSummary, '200/4.500 XP');
     });
 
-    test('EventViewModel key claim awards +400 XP to userProgressProvider only once per location', () {
+    test('demo event key claim gives no local XP (XP comes from the server)', () {
       final vm = container.read(eventViewModelProvider.notifier);
       final xpNotifier = container.read(userProgressProvider.notifier);
       xpNotifier.reset();
@@ -77,15 +77,15 @@ void main() {
 
       final res1 = vm.simulateQrScan('kawah_ijen');
       expect(res1.status, EventValidationStatus.success);
-      expect(container.read(userProgressProvider).currentXp, 1600);
-      expect(container.read(userProgressProvider).weeklyXp, 1280);
+      expect(res1.xpAwarded, 0);
+      expect(container.read(userProgressProvider).currentXp, 1200);
 
       final res2 = vm.simulateQrScan('kawah_ijen');
       expect(res2.status, EventValidationStatus.alreadyClaimed);
-      expect(container.read(userProgressProvider).currentXp, 1600);
+      expect(container.read(userProgressProvider).currentXp, 1200);
     });
 
-    test('EventViewModel claimEventXpBonus awards role bonus XP to userProgressProvider', () {
+    test('demo event bonus reports the role bonus without adding local XP', () {
       final vm = container.read(eventViewModelProvider.notifier);
       final xpNotifier = container.read(userProgressProvider.notifier);
       xpNotifier.reset();
@@ -98,11 +98,11 @@ void main() {
       expect(bonusRes.isSuccess, isTrue);
       expect(bonusRes.xpAwarded, 500);
       expect(container.read(userProgressProvider).level, 14);
-      expect(container.read(userProgressProvider).currentXp, 2900);
+      expect(container.read(userProgressProvider).currentXp, 2400);
 
       final duplicateRes = vm.claimEventXpBonus();
       expect(duplicateRes.isSuccess, isFalse);
-      expect(container.read(userProgressProvider).currentXp, 2900);
+      expect(container.read(userProgressProvider).currentXp, 2400);
     });
 
     testWidgets(

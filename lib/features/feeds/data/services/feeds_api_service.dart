@@ -32,38 +32,93 @@ class FeedsApiService {
     return _client.get('${ApiConstants.posts}/$id');
   }
 
+  /// Absolute URL for a server file path such as `/storage/posts/a.jpg`.
+  String resolveUrl(String path) {
+    if (path.startsWith('/storage/')) return '${_client.baseUrl}$path';
+    return path;
+  }
+
+  static Future<http.MultipartFile?> _file(
+    String field, {
+    http.MultipartFile? file,
+    String? filePath,
+    List<int>? bytes,
+    String? fileName,
+  }) async {
+    if (file != null) return file;
+    if (bytes != null) {
+      return http.MultipartFile.fromBytes(
+        field,
+        bytes,
+        filename: fileName ?? '$field.jpg',
+      );
+    }
+    if (filePath != null && filePath.isNotEmpty) {
+      return http.MultipartFile.fromPath(field, filePath);
+    }
+    return null;
+  }
+
+  /// POST /api/posts (multipart). The server takes the author from the token
+  /// and awards post XP (and mission share XP when [missionId] is set).
   Future<dynamic> createPost({
-    required String userId,
-    required String destinationId,
     required String caption,
+    String? location,
+    List<String> hashtags = const [],
+    int? missionId,
+    String? destinationId,
     http.MultipartFile? imageFile,
     String? imageFilePath,
     List<int>? imageBytes,
     String? imageFileName,
   }) async {
     final fields = <String, String>{
-      'user_id': userId,
-      'destination_id': destinationId,
       'caption': caption,
+      if (location != null && location.isNotEmpty) 'location': location,
+      for (var i = 0; i < hashtags.length; i++) 'hashtags[$i]': hashtags[i],
+      if (missionId != null) 'mission_id': '$missionId',
+      if (destinationId != null && destinationId.isNotEmpty)
+        'destination_id': destinationId,
     };
-    final files = <http.MultipartFile>[];
-    if (imageFile != null) {
-      files.add(imageFile);
-    } else if (imageBytes != null) {
-      files.add(
-        http.MultipartFile.fromBytes(
-          'image',
-          imageBytes,
-          filename: imageFileName ?? 'post.jpg',
-        ),
-      );
-    } else if (imageFilePath != null && imageFilePath.isNotEmpty) {
-      files.add(await http.MultipartFile.fromPath('image', imageFilePath));
-    }
+    final image = await _file(
+      'image',
+      file: imageFile,
+      filePath: imageFilePath,
+      bytes: imageBytes,
+      fileName: imageFileName,
+    );
     return _client.postMultipart(
       ApiConstants.posts,
       fields: fields,
-      files: files.isNotEmpty ? files : null,
+      files: image == null ? null : [image],
+    );
+  }
+
+  Future<dynamic> getStories() async {
+    return _client.get(ApiConstants.stories);
+  }
+
+  /// POST /api/stories (multipart); story XP is awarded by the server.
+  Future<dynamic> createStory({
+    required String caption,
+    String? location,
+    String? mediaFilePath,
+    List<int>? mediaBytes,
+    String? mediaFileName,
+  }) async {
+    final media = await _file(
+      'media',
+      filePath: mediaFilePath,
+      bytes: mediaBytes,
+      fileName: mediaFileName,
+    );
+    return _client.postMultipart(
+      ApiConstants.stories,
+      fields: {
+        'caption': caption,
+        if (location != null && location.isNotEmpty) 'location': location,
+      },
+      files: media == null ? null : [media],
     );
   }
 

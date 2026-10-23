@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,7 +15,11 @@ Future<void> startHomeCheckIn(BuildContext context, WidgetRef ref) async {
   final checkedIn = await Navigator.of(context)
       .push<bool>(MaterialPageRoute(builder: (_) => const ScanQrView()));
   if (checkedIn != true || !context.mounted) return;
-  ref.read(homeArrivalViewModelProvider.notifier).markCheckedIn();
+  // Only the destination of this card counts (the plakat may be another one).
+  final arrival = ref.read(homeArrivalViewModelProvider);
+  if (ref.read(isDestinationCheckedInProvider(arrival.destinationId))) {
+    ref.read(homeArrivalViewModelProvider.notifier).markCheckedIn();
+  }
 }
 
 class HomeCheckInCard extends ConsumerWidget {

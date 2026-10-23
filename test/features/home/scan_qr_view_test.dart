@@ -7,6 +7,10 @@ import 'package:viaja_app/features/home/presentation/view_models/scan_qr_view_mo
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
 
+import 'package:viaja_app/features/exploration/domain/models/check_in_result.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+
+import '../../helpers/fake_check_in_gateway.dart';
 import 'fakes/fake_scan_qr_scanner.dart';
 
 void main() {
@@ -61,44 +65,98 @@ void main() {
   });
 
   group('ScanQrViewModel', () {
-    test('valid detected code claims +150 XP once', () {
-      final container = ProviderContainer();
+    test('a destination plakat checks in through the server once', () async {
+      final gateway = FakeCheckInGateway(xp: 120);
+      final container = ProviderContainer(
+        overrides: [checkInGatewayProvider.overrideWithValue(gateway)],
+      );
       addTearDown(container.dispose);
       final sub = container.listen(scanQrViewModelProvider, (_, _) {});
       addTearDown(sub.close);
       final viewModel = container.read(scanQrViewModelProvider.notifier);
       final startXp = container.read(userProgressProvider).weeklyXp;
 
-      viewModel.onCodeDetected('VIAJA-PRAMBANAN');
+      viewModel.onCodeDetected('VIAJA-BOROBUDUR');
       expect(container.read(scanQrViewModelProvider).isScanningPaused, true);
       viewModel.onCodeDetected('POS999');
       expect(
         container.read(scanQrViewModelProvider).detectedCode,
-        'VIAJA-PRAMBANAN',
+        'VIAJA-BOROBUDUR',
       );
 
-      final result = viewModel.verifyDetectedCode();
+      final result = await viewModel.verifyDetectedCode();
       expect(result?.isValid, true);
+      expect(result?.xpAwarded, 120);
+      expect(gateway.submitted.single.id, 'candi-borobudur');
+      expect(gateway.methods.single, CheckInMethod.qr);
+      expect(gateway.codes.single, 'VIAJA-BOROBUDUR');
       expect(
         container.read(scanQrViewModelProvider).status,
         ScanQrStatus.success,
       );
-      expect(
-        container.read(userProgressProvider).weeklyXp,
-        startXp + scanQrXpReward,
-      );
+      expect(container.read(userProgressProvider).weeklyXp, startXp + 120);
 
       viewModel.rescan();
-      viewModel.onCodeDetected('VIAJA-PRAMBANAN');
-      final again = viewModel.verifyDetectedCode();
+      viewModel.onCodeDetected('VIAJA-BOROBUDUR');
+      final again = await viewModel.verifyDetectedCode();
       expect(again?.isValid, false);
       expect(
         container.read(scanQrViewModelProvider).errorMessage,
         'Kode ini sudah diklaim',
       );
+      expect(gateway.submitted, hasLength(1));
+      expect(container.read(userProgressProvider).weeklyXp, startXp + 120);
+    });
+
+    test('mission and event codes give no XP here', () async {
+      final gateway = FakeCheckInGateway();
+      final container = ProviderContainer(
+        overrides: [checkInGatewayProvider.overrideWithValue(gateway)],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(scanQrViewModelProvider, (_, _) {});
+      addTearDown(sub.close);
+      final viewModel = container.read(scanQrViewModelProvider.notifier);
+      final startXp = container.read(userProgressProvider).weeklyXp;
+
+      viewModel.onCodeDetected('VIAJA-RELIEF01');
+      final artifact = await viewModel.verifyDetectedCode();
+      expect(artifact?.isValid, false);
+      expect(artifact?.message, ScanQrViewModel.missionArtifactMessage);
+
+      viewModel.rescan();
+      final manual = await viewModel.submitManualCode('POS123');
+      expect(manual?.isValid, false);
+      expect(manual?.message, ScanQrViewModel.eventPostMessage);
+
+      expect(gateway.submitted, isEmpty);
+      expect(container.read(userProgressProvider).weeklyXp, startXp);
+    });
+
+    test('a refused check-in shows the server message', () async {
+      final container = ProviderContainer(
+        overrides: [
+          checkInGatewayProvider.overrideWithValue(
+            FakeCheckInGateway(failure: 'Kamu 900 m dari titik check-in'),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(scanQrViewModelProvider, (_, _) {});
+      addTearDown(sub.close);
+      final viewModel = container.read(scanQrViewModelProvider.notifier);
+
+      viewModel.onCodeDetected('VIAJA-BOROBUDUR');
+      final result = await viewModel.verifyDetectedCode();
+
+      expect(result?.isValid, false);
       expect(
-        container.read(userProgressProvider).weeklyXp,
-        startXp + scanQrXpReward,
+        container.read(scanQrViewModelProvider).errorMessage,
+        'Kamu 900 m dari titik check-in',
+      );
+      expect(
+        container.read(scanQrViewModelProvider).status,
+        ScanQrStatus.invalid,
       );
     });
 
@@ -131,7 +189,10 @@ void main() {
     expect(find.text('Galeri'), findsOneWidget);
     expect(find.text('Kode Manual'), findsOneWidget);
     expect(find.text('Masukkan Kode Manual'), findsOneWidget);
-    expect(find.text('Pindai plakat untuk klaim +150 XP'), findsOneWidget);
+    expect(
+      find.text('Pindai plakat destinasi untuk check-in dan XP'),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.close_rounded), findsOneWidget);
     expect(find.byIcon(Icons.flip_camera_ios_rounded), findsOneWidget);
   });
@@ -148,7 +209,9 @@ void main() {
     expect(scanner.config!.isTorchOn, true);
   });
 
-  testWidgets('detected valid QR verifies and grants +150 XP', (tester) async {
+  testWidgets('detected plakat checks in and shows the server XP', (
+    tester,
+  ) async {
     final scanner = FakeScanQrScanner();
     final container = await pumpScanQr(tester, scanner);
     final startXp = container.read(userProgressProvider).weeklyXp;
@@ -165,11 +228,9 @@ void main() {
 
     expect(find.text('Check-in Pos Berhasil!'), findsOneWidget);
     expect(find.text('QR Plakat Candi Borobudur'), findsOneWidget);
-    expect(find.text('+150 XP'), findsWidgets);
-    expect(
-      container.read(userProgressProvider).weeklyXp,
-      startXp + scanQrXpReward,
-    );
+    // FakeCheckInGateway awards 50 XP.
+    expect(find.text('+50 XP'), findsWidgets);
+    expect(container.read(userProgressProvider).weeklyXp, startXp + 50);
   });
 
   testWidgets('invalid QR shows invalid status and allows rescanning', (
@@ -195,7 +256,7 @@ void main() {
     expect(scanner.config!.isPaused, false);
   });
 
-  testWidgets('manual code flow validates input and checks in', (tester) async {
+  testWidgets('manual event code is sent to the Event page', (tester) async {
     final container = await pumpScanQr(tester, FakeScanQrScanner());
     final startXp = container.read(userProgressProvider).weeklyXp;
 
@@ -212,12 +273,9 @@ void main() {
     await tester.tap(find.text('Validasi & Check-in'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Check-in Pos Berhasil!'), findsOneWidget);
-    expect(find.text('Kode Pos: POS123'), findsOneWidget);
-    expect(
-      container.read(userProgressProvider).weeklyXp,
-      startXp + scanQrXpReward,
-    );
+    expect(find.text('Check-in Pos Berhasil!'), findsNothing);
+    expect(find.text(ScanQrViewModel.eventPostMessage), findsOneWidget);
+    expect(container.read(userProgressProvider).weeklyXp, startXp);
   });
 
   testWidgets('permission denied shows fallback with retry and manual code', (

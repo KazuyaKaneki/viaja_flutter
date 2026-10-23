@@ -41,12 +41,14 @@ class ApiConstants {
   static const String destinations = '/api/destinations';
   static const String missions = '/api/missions';
   static const String posts = '/api/posts';
+  static const String stories = '/api/stories';
   static const String users = '/api/users';
   static const String postComments = '/api/post-comments';
 
   static const String events = '/api/events';
   static const String activeEvent = '/api/events/active';
   static const String activeEventLeaderboard = '/api/events/leaderboard';
+  static const String eventValidateCode = '/api/events/validate-code';
 
   static const String likedPosts = '/api/me/liked-posts';
   static const String savedPosts = '/api/me/saved-posts';
@@ -56,11 +58,14 @@ class ApiConstants {
   static String eventDestinations(String id) => '/api/events/$id/destinations';
   static String eventCollect(String id) => '/api/events/$id/collect';
   static String eventLeaderboard(String id) => '/api/events/$id/leaderboard';
+  static String eventClaimBonus(String id) => '/api/events/$id/claim-bonus';
 
   static String missionCurrentStep(String missionId) =>
       '/api/missions/$missionId/steps/current';
   static String missionVerifyStep(String missionId) =>
       '/api/missions/$missionId/steps/verify';
+  static String missionProgress(String missionId) =>
+      '/api/missions/$missionId/progress';
 
   static String postLike(String postId) => '/api/posts/$postId/like';
   static String postSave(String postId) => '/api/posts/$postId/save';

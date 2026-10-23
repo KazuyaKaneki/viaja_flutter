@@ -79,7 +79,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(FeedCreatePostView), findsNothing);
       expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
-      expect(find.text('Berhasil dibagikan ke Feeds! +50 XP'), findsNothing);
+      expect(find.text('Berhasil dibagikan ke Feeds!'), findsNothing);
 
       await tester.ensureVisible(
         find.byKey(const ValueKey('share-to-feeds-button')),
@@ -95,11 +95,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(FeedCreatePostView), findsNothing);
-      expect(
-        container.read(userProgressProvider).weeklyXp,
-        equals(prevXp + 50),
-      );
-      expect(find.text('Berhasil dibagikan ke Feeds! +50 XP'), findsOneWidget);
+      // Not signed in: the post stays on the device and gives no local XP.
+      expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
+      expect(find.text('Berhasil dibagikan ke Feeds!'), findsOneWidget);
       expect(find.text('Dibagikan'), findsOneWidget);
       final sharedPost = container.read(feedsViewModelProvider).posts.first;
       expect(sharedPost.badge?.id, equals('borobudur-master-kuil'));
@@ -111,10 +109,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('share-to-feeds-button')));
       await tester.pumpAndSettle();
       expect(find.byType(FeedCreatePostView), findsNothing);
-      expect(
-        container.read(userProgressProvider).weeklyXp,
-        equals(prevXp + 50),
-      );
+      expect(container.read(userProgressProvider).weeklyXp, equals(prevXp));
 
       await tester.tap(
         find.byKey(const ValueKey('claim-mission-reward-button')),
@@ -291,7 +286,7 @@ void main() {
   );
 
   testWidgets(
-    'T159: XP duplicate exploit prevention across mission reset/cancel',
+    'T159: demo mission gives no local XP, also across reset/cancel',
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -316,7 +311,7 @@ void main() {
           .markCurrentWaypointVerified();
 
       final xpAfterFirst = container.read(userProgressProvider).currentXp;
-      expect(xpAfterFirst, equals(initialXp + 150));
+      expect(xpAfterFirst, equals(initialXp));
 
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
@@ -333,7 +328,7 @@ void main() {
           .markCurrentWaypointVerified();
 
       final xpAfterRestart = container.read(userProgressProvider).currentXp;
-      expect(xpAfterRestart, equals(initialXp + 150));
+      expect(xpAfterRestart, equals(initialXp));
     },
   );
 

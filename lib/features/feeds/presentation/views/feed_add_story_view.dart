@@ -475,9 +475,9 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     }
 
     final caption = _captionController.text.trim();
-    ref
+    final result = await ref
         .read(feedsViewModelProvider.notifier)
-        .addStory(
+        .publishStory(
           imagePath: finalPath,
           caption: caption.isEmpty
               ? 'Petualangan baru 🎒 #ViajaQuest'
@@ -487,10 +487,18 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
         );
 
     if (!mounted) return;
+    if (!result.isSuccess) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.error ?? 'Story gagal dibagikan.')),
+      );
+      return;
+    }
     await FeedDialogs.showSuccess(
       context: context,
       title: 'Sukses',
-      message: 'Story berhasil dibagikan! +50 XP',
+      message:
+          'Story berhasil dibagikan! '
+          '${result.xpMessage(limitNote: 'XP story hari ini sudah diterima.')}',
       buttonText: 'Selesai',
       onContinue: () {
         Navigator.of(context).pop();

@@ -1,3 +1,9 @@
+import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -8,6 +14,37 @@ import 'package:viaja_app/features/profile/presentation/view_models/profile_view
 final feedsRepositoryProvider = Provider<FeedsRepository>(
   (ref) => const MockFeedsRepository(),
 );
+
+/// Outcome of publishing a post or story.
+class FeedPublishResult {
+  final bool isSuccess;
+  final bool isOnline;
+  final int xpGained;
+  final String? error;
+
+  const FeedPublishResult.online(this.xpGained)
+    : isSuccess = true,
+      isOnline = true,
+      error = null;
+
+  const FeedPublishResult.offline()
+    : isSuccess = true,
+      isOnline = false,
+      xpGained = 0,
+      error = null;
+
+  const FeedPublishResult.failure(String this.error)
+    : isSuccess = false,
+      isOnline = true,
+      xpGained = 0;
+
+  /// Message for the success dialog, with the XP the server gave.
+  String xpMessage({required String limitNote}) {
+    if (!isOnline) return 'Tersimpan di perangkat. XP diberikan saat online.';
+    if (xpGained > 0) return 'Kamu mendapatkan +$xpGained XP!';
+    return limitNote;
+  }
+}
 
 class FeedsState {
   final List<FeedUser> users;
@@ -129,9 +166,27 @@ class FeedsViewModel extends Notifier<FeedsState> {
             .where((post) => !state.blockedUserIds.contains(post.authorId))
             .toList();
 
+  UserSession? get _session => ref.read(sessionProvider).value;
+
+  bool get _isOnline {
+    final session = _session;
+    return session != null && session.isLoggedIn && session.hasAccessToken;
+  }
+
+  FeedsRemoteRepository get _remote => ref.read(feedsRemoteRepositoryProvider);
+
+  /// Server posts use numeric ids; sample posts do not exist on the server.
+  static bool isServerPostId(String id) => int.tryParse(id) != null;
+
   @override
   FeedsState build() {
     _repository = ref.watch(feedsRepositoryProvider);
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final wasOnline = previous?.value?.hasAccessToken ?? false;
+      final isOnline = next.value?.hasAccessToken ?? false;
+      if (isOnline && !wasOnline) Future.microtask(refreshFromServer);
+    });
+    if (_isOnline) Future.microtask(refreshFromServer);
     final profileState = ref.watch(profileViewModelProvider);
     final userProfile = profileState.userProfile;
 
@@ -190,6 +245,60 @@ class FeedsViewModel extends Notifier<FeedsState> {
       followedTravelerIds: const {'rakhuy'},
       viewedStoryUserIds: const {},
     );
+  }
+
+  /// Loads posts and stories from the server; keeps the current feed when
+  /// offline. The signed-in user's items are mapped to the local "kamu" id
+  /// so ownership actions keep working.
+  Future<void> refreshFromServer() async {
+    if (!_isOnline) return;
+    final myId = _session?.userId;
+    try {
+      final (posts, stories) = await (
+        _remote.fetchPosts(),
+        _remote.fetchStories(),
+      ).wait;
+      if (!ref.mounted) return;
+      final profile = ref.read(profileViewModelProvider).userProfile;
+      final mappedPosts = [
+        for (final post in posts)
+          post.authorId == myId
+              ? post.copyWith(
+                  authorId: 'kamu',
+                  author: profile.name,
+                  handle: '@${profile.username}',
+                  avatarPath: profile.avatarPath,
+                )
+              : post,
+      ];
+      final ownItems = [
+        for (final story in stories)
+          if (story.userId == myId) ...story.items,
+      ];
+      final yourStory = state.stories.where(
+        (story) => story.userId == 'kamu' || story.id == 'your-story',
+      );
+      state = state.copyWith(
+        posts: mappedPosts,
+        likedPostIds: _remote.likedPostIds,
+        savedPostIds: _remote.savedPostIds,
+        stories: [
+          for (final story in yourStory)
+            FeedStory(
+              id: story.id,
+              userId: story.userId,
+              name: story.name,
+              avatarPath: profile.avatarPath,
+              handle: story.handle,
+              level: story.level,
+              items: ownItems,
+            ),
+          ...stories.where((story) => story.userId != myId),
+        ],
+      );
+    } catch (_) {
+      // Offline or server error: keep the current feed.
+    }
   }
 
   void _syncUserProfile(UserProfile profile) {
@@ -294,8 +403,64 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return story;
     }).toList();
 
-    ref.read(userProgressProvider.notifier).addXp(50);
     state = state.copyWith(stories: updatedStories);
+  }
+
+  /// Uploads a story when signed in (the server gives story XP), otherwise
+  /// keeps it on the device only.
+  Future<FeedPublishResult> publishStory({
+    required String imagePath,
+    required String caption,
+    String location = 'Labuan Bajo',
+    bool isVideo = false,
+    int videoDurationSeconds = 15,
+  }) async {
+    if (!_isOnline) {
+      addStory(
+        imagePath: imagePath,
+        caption: caption,
+        location: location,
+        isVideo: isVideo,
+        videoDurationSeconds: videoDurationSeconds,
+      );
+      return const FeedPublishResult.offline();
+    }
+    try {
+      final media = await _mediaFor(imagePath);
+      await _remote.createStory(
+        caption: caption,
+        location: location,
+        mediaFilePath: media.$1,
+        mediaBytes: media.$2,
+        mediaFileName: media.$3,
+      );
+      if (!ref.mounted) return const FeedPublishResult.online(0);
+      addStory(
+        imagePath: imagePath,
+        caption: caption,
+        location: location,
+        isVideo: isVideo,
+        videoDurationSeconds: videoDurationSeconds,
+      );
+      final xp = await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      return FeedPublishResult.online(xp);
+    } catch (error) {
+      return FeedPublishResult.failure(_errorText(error));
+    }
+  }
+
+  /// File path, or bytes for bundled sample photos (assets).
+  Future<(String?, List<int>?, String?)> _mediaFor(String path) async {
+    if (path.startsWith('assets/')) {
+      final data = await rootBundle.load(path);
+      return (null, data.buffer.asUint8List(), path.split('/').last);
+    }
+    return (path.isEmpty ? null : path, null, null);
+  }
+
+  static String _errorText(Object error) {
+    if (error is ApiException) return error.message;
+    return 'Tidak dapat terhubung ke server. Coba lagi.';
   }
 
   void deleteStoryItem(String storyId, String itemId) {
@@ -346,11 +511,70 @@ class FeedsViewModel extends Notifier<FeedsState> {
       ),
     );
     state = state.copyWith(posts: [newPost, ...state.posts]);
-    if (awardXp) {
-      ref.read(userProgressProvider.notifier).addXp(150);
-    }
     return newPost;
   }
+
+  /// Publishes a post through the server when signed in (post XP with a
+  /// daily limit, plus mission share XP for [missionId]); otherwise keeps it
+  /// on the device only.
+  Future<FeedPublishResult> publishPost({
+    String imagePath = '',
+    required String caption,
+    required String location,
+    List<String> images = const [],
+    List<String> hashtags = const [],
+    CompletedMission? completedMission,
+    FeedBadgeAttachment? badge,
+    int? missionId,
+  }) async {
+    if (!_isOnline) {
+      addPost(
+        imagePath: imagePath,
+        caption: caption,
+        location: location,
+        images: images,
+        hashtags: hashtags,
+        completedMission: completedMission,
+        badge: badge,
+      );
+      return const FeedPublishResult.offline();
+    }
+    try {
+      final media = await _mediaFor(
+        imagePath.isNotEmpty
+            ? imagePath
+            : (images.isNotEmpty ? images.first : badgeImagePlaceholder),
+      );
+      final created = await _remote.createPost(
+        caption: caption,
+        location: location,
+        hashtags: hashtags,
+        missionId: missionId,
+        imageFilePath: media.$1,
+        imageBytes: media.$2,
+        imageFileName: media.$3,
+      );
+      if (!ref.mounted) return const FeedPublishResult.online(0);
+      final profile = ref.read(profileViewModelProvider).userProfile;
+      final mine = created.copyWith(
+        authorId: 'kamu',
+        author: profile.name,
+        handle: '@${profile.username}',
+        avatarPath: profile.avatarPath,
+        completedMission: completedMission,
+        badge: badge,
+      );
+      state = state.copyWith(posts: [mine, ...state.posts]);
+      final xp = await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      return FeedPublishResult.online(xp);
+    } catch (error) {
+      return FeedPublishResult.failure(_errorText(error));
+    }
+  }
+
+  /// The server requires an image; badge-only posts upload this one.
+  static const String badgeImagePlaceholder =
+      'assets/images/destination_borobudur.png';
 
   void deletePost(String postId) {
     final updatedPosts = state.posts.where((p) => p.id != postId).toList();
@@ -421,12 +645,29 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }).toList();
 
     state = state.copyWith(likedPostIds: liked, posts: updatedPosts);
+    _sendToServer(
+      postId,
+      () => isCurrentlyLiked
+          ? _remote.unlikePost(postId)
+          : _remote.likePost(postId),
+    );
   }
 
   void toggleSaved(String postId) {
     final saved = {...state.savedPostIds};
-    if (!saved.add(postId)) saved.remove(postId);
+    final wasSaved = !saved.add(postId);
+    if (wasSaved) saved.remove(postId);
     state = state.copyWith(savedPostIds: saved);
+    _sendToServer(
+      postId,
+      () => wasSaved ? _remote.unsavePost(postId) : _remote.savePost(postId),
+    );
+  }
+
+  /// Fire-and-forget sync of an optimistic change for server posts.
+  void _sendToServer(String postId, Future<Object?> Function() request) {
+    if (!_isOnline || !isServerPostId(postId)) return;
+    request().catchError((Object _) => null);
   }
 
   void toggleSave(String postId) => toggleSaved(postId);
@@ -464,6 +705,13 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }).toList();
 
     state = state.copyWith(commentsByPost: comments, posts: updatedPosts);
+    final userId = _session?.userId;
+    if (userId != null) {
+      _sendToServer(
+        postId,
+        () => _remote.addComment(postId, userId: userId, comment: trimmed),
+      );
+    }
   }
 
   void toggleShareTarget(String targetId) {

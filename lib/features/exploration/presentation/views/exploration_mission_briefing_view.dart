@@ -305,7 +305,7 @@ class _ExplorationMissionBriefingViewState
                 child: _buildPlayModeOption(
                   mode: ExplorationMissionPlayMode.challenge,
                   title: 'Tantangan',
-                  subtitle: 'Timer 02:00:00 · +200 XP',
+                  subtitle: 'Timer 02:00:00 · uji kecepatan',
                   keyStr: 'mission-mode-challenge',
                 ),
               ),
