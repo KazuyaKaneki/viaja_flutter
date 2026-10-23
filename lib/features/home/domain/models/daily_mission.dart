@@ -6,6 +6,9 @@ class DailyMission {
   final String subtitle;
   final int xpReward;
   final bool isCompleted;
+
+  /// Finished on the server but its XP not claimed yet.
+  final bool isClaimable;
   final int? currentProgress;
   final int? targetProgress;
   final String? actionText;
@@ -17,6 +20,7 @@ class DailyMission {
     required this.subtitle,
     required this.xpReward,
     this.isCompleted = false,
+    this.isClaimable = false,
     this.currentProgress,
     this.targetProgress,
     this.actionText,
@@ -29,6 +33,7 @@ class DailyMission {
     String? subtitle,
     int? xpReward,
     bool? isCompleted,
+    bool? isClaimable,
     int? currentProgress,
     int? targetProgress,
     String? actionText,
@@ -40,6 +45,7 @@ class DailyMission {
       subtitle: subtitle ?? this.subtitle,
       xpReward: xpReward ?? this.xpReward,
       isCompleted: isCompleted ?? this.isCompleted,
+      isClaimable: isClaimable ?? this.isClaimable,
       currentProgress: currentProgress ?? this.currentProgress,
       targetProgress: targetProgress ?? this.targetProgress,
       actionText: actionText ?? this.actionText,
@@ -56,6 +62,7 @@ class DailyMission {
         other.subtitle == subtitle &&
         other.xpReward == xpReward &&
         other.isCompleted == isCompleted &&
+        other.isClaimable == isClaimable &&
         other.currentProgress == currentProgress &&
         other.targetProgress == targetProgress &&
         other.actionText == actionText &&
@@ -69,6 +76,7 @@ class DailyMission {
     subtitle,
     xpReward,
     isCompleted,
+    isClaimable,
     currentProgress,
     targetProgress,
     actionText,

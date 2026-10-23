@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -162,6 +163,10 @@ class ProfileViewModel extends Notifier<ProfileState> {
       _applySession(session);
       state = state.copyWith(userProfile: _repository.getUserProfile());
     });
+    // Server badges (after sync or a check-in) replace the sample ones.
+    ref.listen<List<ProfileBadge>?>(serverBadgesProvider, (previous, next) {
+      state = state.copyWith(badges: _allBadges());
+    });
     return ProfileState(
       userProfile: _repository.getUserProfile(),
       badges: _allBadges(),
@@ -178,7 +183,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
         .read(streakRepositoryProvider)
         .getStreak(today: ref.read(streakClockProvider)());
     final journey = ref.read(journeyRepositoryProvider).getJourney();
-    final base = _repository.getBadges();
+    final base = ref.read(serverBadgesProvider) ?? _repository.getBadges();
     final baseIds = base.map((b) => b.id).toSet();
     final missions = ref
         .read(missionHistoryRepositoryProvider)

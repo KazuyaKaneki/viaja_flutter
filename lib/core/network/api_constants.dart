@@ -36,6 +36,9 @@ class ApiConstants {
   static const String gamificationStreak = '/api/gamification/streak';
   static const String gamificationJourney = '/api/gamification/journey';
   static const String gamificationLeague = '/api/gamification/league';
+  static const String gamificationDailyMissions =
+      '/api/gamification/daily-missions';
+  static const String meBadges = '/api/me/badges';
 
   static const String categories = '/api/categories';
   static const String destinations = '/api/destinations';
@@ -64,6 +67,8 @@ class ApiConstants {
       '/api/missions/$missionId/steps/current';
   static String missionVerifyStep(String missionId) =>
       '/api/missions/$missionId/steps/verify';
+  static String dailyMissionClaim(String id) =>
+      '/api/gamification/daily-missions/$id/claim';
   static String missionProgress(String missionId) =>
       '/api/missions/$missionId/progress';
 

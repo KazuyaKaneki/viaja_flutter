@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
@@ -194,10 +195,11 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
             newTotalXp: result.newTotalXp,
           );
       // A check-in can extend the streak, adds travel distance and
-      // weekly XP for the league.
+      // weekly XP for the league, and can open category badges.
       ref.read(serverStreakProvider.notifier).refresh();
       ref.read(serverJourneyProvider.notifier).refresh();
       ref.read(serverLeagueProvider.notifier).refresh();
+      ref.read(serverBadgesProvider.notifier).refresh();
       return CheckInOutcome.success(result);
     } on CheckInFailure catch (failure) {
       return CheckInOutcome.failure(failure.message);
