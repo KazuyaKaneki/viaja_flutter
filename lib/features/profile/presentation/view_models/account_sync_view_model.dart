@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/data/repositories/check_in_repository.dart';
@@ -63,11 +64,13 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       ref.read(serverJourneyProvider.notifier).refresh(),
       ref.read(serverLeagueProvider.notifier).refresh(),
       ref.read(serverBadgesProvider.notifier).refresh(),
+      ref.read(serverMissionHistoryProvider.notifier).refresh(),
       ref.read(profileViewModelProvider.notifier).refreshServerPhotos(),
     ).wait;
   }
 
-  /// Re-reads progress, streak, journey and league after an action whose XP
+  /// Re-reads progress, streak, journey, league and mission history after an
+  /// action whose XP
   /// the server decides (post, story, ...). Returns the XP gained since the
   /// last known total, or 0 when offline.
   Future<int> refreshXpStats() async {
@@ -82,6 +85,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       ref.read(serverJourneyProvider.notifier).refresh();
       ref.read(serverLeagueProvider.notifier).refresh();
       ref.read(serverBadgesProvider.notifier).refresh();
+      ref.read(serverMissionHistoryProvider.notifier).refresh();
       return math.max(0, progress.totalXp - before);
     } catch (_) {
       return 0;

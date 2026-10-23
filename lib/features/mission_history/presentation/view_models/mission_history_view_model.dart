@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 
@@ -63,8 +64,11 @@ class MissionHistoryState {
 class MissionHistoryViewModel extends Notifier<MissionHistoryState> {
   @override
   MissionHistoryState build() {
+    final server = ref.watch(serverMissionHistoryProvider);
     final missions = [
-      ...ref.watch(missionHistoryRepositoryProvider).getCompletedMissions(),
+      ...?server,
+      if (server == null)
+        ...ref.watch(missionHistoryRepositoryProvider).getCompletedMissions(),
     ]..sort((a, b) => b.completedAt.compareTo(a.completedAt));
     return MissionHistoryState(missions: missions);
   }
