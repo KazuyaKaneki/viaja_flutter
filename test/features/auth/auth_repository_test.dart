@@ -58,6 +58,119 @@ void main() {
       expect(result.role, 'user');
     });
 
+    test('register without a token waits for email verification', () async {
+      final repository = AuthRepository(
+        _client(
+          (_) async => _json(201, {
+            'data': {
+              'email': 'budi@viaja.id',
+              'requires_verification': true,
+              'expires_in_minutes': 10,
+              'user': {'id': '9', 'name': 'Budi', 'email': 'budi@viaja.id'},
+            },
+            'message': 'Pendaftaran berhasil!',
+          }),
+        ),
+      );
+
+      final result = await repository.register(
+        name: 'Budi',
+        email: 'budi@viaja.id',
+        password: 'Rahasia123',
+        passwordConfirmation: 'Rahasia123',
+      );
+
+      expect(result.requiresVerification, isTrue);
+      expect(result.accessToken, isEmpty);
+      expect(result.email, 'budi@viaja.id');
+    });
+
+    test(
+      'verify otp sends the register purpose and returns the token',
+      () async {
+        late http.Request captured;
+        final repository = AuthRepository(
+          _client((request) async {
+            captured = request;
+            return _json(200, {
+              'data': {
+                'access_token': 'tok',
+                'token_type': 'Bearer',
+                'is_verified': true,
+                'user': {'id': '9', 'email': 'budi@viaja.id', 'role': 'user'},
+              },
+            });
+          }),
+        );
+
+        final result = await repository.verifyOtp(
+          email: 'budi@viaja.id',
+          otp: '482913',
+        );
+
+        expect(captured.url.path, '/api/auth/verify-otp');
+        expect(jsonDecode(captured.body), {
+          'email': 'budi@viaja.id',
+          'otp': '482913',
+          'purpose': 'register',
+          'device_name': AuthRepository.deviceName,
+        });
+        expect(result.accessToken, 'tok');
+      },
+    );
+
+    test('reset password posts the email code and new password', () async {
+      late http.Request captured;
+      final repository = AuthRepository(
+        _client((request) async {
+          captured = request;
+          return _json(200, {'data': null, 'message': 'ok'});
+        }),
+      );
+
+      await repository.resetPassword(
+        email: ' lupa@viaja.id ',
+        otp: '482913',
+        password: 'Baru12345',
+        passwordConfirmation: 'Baru12345',
+      );
+
+      expect(captured.url.path, '/api/auth/reset-password');
+      expect(jsonDecode(captured.body), {
+        'email': 'lupa@viaja.id',
+        'otp': '482913',
+        'password': 'Baru12345',
+        'password_confirmation': 'Baru12345',
+      });
+    });
+
+    test(
+      'maps a wrong otp to a validation failure with the server text',
+      () async {
+        final repository = AuthRepository(
+          _client(
+            (_) async => _json(422, {
+              'status': 422,
+              'error': 'Kode OTP salah atau sudah kedaluwarsa.',
+            }),
+          ),
+        );
+
+        await expectLater(
+          repository.verifyResetOtp(email: 'lupa@viaja.id', otp: '000000'),
+          throwsA(
+            isA<AuthFailure>()
+                .having((f) => f.kind, 'kind', AuthFailureKind.validation)
+                .having(
+                  (f) => f.message,
+                  'message',
+                  'Kode OTP salah atau sudah kedaluwarsa.',
+                ),
+          ),
+        );
+      },
+    );
+
     test('maps 401 to an invalid credentials failure', () async {
       final repository = AuthRepository(
         _client(

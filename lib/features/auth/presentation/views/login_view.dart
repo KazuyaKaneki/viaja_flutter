@@ -5,6 +5,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
+import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_header_widget.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/custom_text_field.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/success_dialog.dart';
@@ -32,12 +33,22 @@ class _LoginViewState extends ConsumerState<LoginView> {
   void _handleLogin() async {
     FocusScope.of(context).unfocus();
     final authNotifier = ref.read(authViewModelProvider.notifier);
-    final success = await authNotifier.login(
+    final result = await authNotifier.login(
       _emailController.text,
       _passwordController.text,
     );
+    if (!mounted) return;
 
-    if (success && mounted) {
+    if (result == LoginResult.needsVerification) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => VerifyEmailView(email: _emailController.text.trim()),
+        ),
+      );
+      return;
+    }
+
+    if (result == LoginResult.signedIn) {
       final showPermissions = authNotifier.shouldShowPermissionFlow;
       SuccessDialog.show(
         context: context,

@@ -88,7 +88,11 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
     }
   }
 
-  void _handleResend() {
+  void _handleResend() async {
+    final sent = await ref
+        .read(authViewModelProvider.notifier)
+        .resendVerificationOtp(email: widget.email);
+    if (!sent || !mounted) return;
     setState(_startTimer);
     SuccessDialog.show(
       context: context,

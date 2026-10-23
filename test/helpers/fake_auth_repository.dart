@@ -3,12 +3,23 @@ import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/domain/models/auth_result.dart';
 
 class FakeAuthRepository extends AuthRepository {
+  /// The only code the fake server accepts.
+  static const String validOtp = '123456';
+
   final AuthFailure? loginFailure;
   final AuthFailure? registerFailure;
-  int logoutCalls = 0;
 
-  FakeAuthRepository({this.loginFailure, this.registerFailure})
-    : super(ApiClient(baseUrl: 'http://fake.local'));
+  /// Emails whose login answers "verify your email first".
+  final Set<String> unverifiedEmails;
+  int logoutCalls = 0;
+  final List<String> resentOtps = [];
+  String? resetPasswordTo;
+
+  FakeAuthRepository({
+    this.loginFailure,
+    this.registerFailure,
+    this.unverifiedEmails = const {},
+  }) : super(ApiClient(baseUrl: 'http://fake.local'));
 
   static AuthResult resultFor(String email, {String name = ''}) {
     return AuthResult(
@@ -20,6 +31,22 @@ class FakeAuthRepository extends AuthRepository {
     );
   }
 
+  static AuthResult pendingFor(String email, {String name = ''}) {
+    return AuthResult(
+      accessToken: '',
+      userId: '42',
+      name: name,
+      email: email,
+      role: 'user',
+      requiresVerification: true,
+    );
+  }
+
+  static const AuthFailure _invalidOtp = AuthFailure(
+    AuthFailureKind.validation,
+    'Kode OTP salah atau sudah kedaluwarsa.',
+  );
+
   @override
   Future<AuthResult> login({
     required String email,
@@ -27,7 +54,9 @@ class FakeAuthRepository extends AuthRepository {
   }) async {
     final failure = loginFailure;
     if (failure != null) throw failure;
-    return resultFor(email.trim());
+    final trimmed = email.trim();
+    if (unverifiedEmails.contains(trimmed)) return pendingFor(trimmed);
+    return resultFor(trimmed);
   }
 
   @override
@@ -39,11 +68,47 @@ class FakeAuthRepository extends AuthRepository {
   }) async {
     final failure = registerFailure;
     if (failure != null) throw failure;
-    return resultFor(email.trim(), name: name.trim());
+    return pendingFor(email.trim(), name: name.trim());
   }
 
   @override
-  Future<void> verifyOtp({required String email, required String otp}) async {}
+  Future<AuthResult> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    if (otp != validOtp) throw _invalidOtp;
+    return resultFor(email.trim());
+  }
+
+  @override
+  Future<void> verifyResetOtp({
+    required String email,
+    required String otp,
+  }) async {
+    if (otp != validOtp) throw _invalidOtp;
+  }
+
+  @override
+  Future<void> resendOtp({
+    required String email,
+    required String purpose,
+  }) async {
+    resentOtps.add('$purpose:$email');
+  }
+
+  @override
+  Future<void> requestPasswordReset({required String email}) async {}
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    if (otp != validOtp) throw _invalidOtp;
+    resetPasswordTo = password;
+  }
 
   @override
   Future<void> logout() async {

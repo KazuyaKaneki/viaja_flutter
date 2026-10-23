@@ -45,6 +45,9 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
 
   void _handleStep1Submit() {
     FocusScope.of(context).unfocus();
+    for (final c in _otpControllers) {
+      c.clear();
+    }
     ref
         .read(authViewModelProvider.notifier)
         .requestPasswordReset(_emailController.text);
@@ -54,6 +57,23 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     FocusScope.of(context).unfocus();
     final otp = _otpControllers.map((c) => c.text).join();
     ref.read(authViewModelProvider.notifier).verifyResetOtp(otp);
+  }
+
+  void _handleResendResetOtp() async {
+    final sent = await ref
+        .read(authViewModelProvider.notifier)
+        .resendResetOtp();
+    if (!sent || !mounted) return;
+    for (final c in _otpControllers) {
+      c.clear();
+    }
+    SuccessDialog.show(
+      context: context,
+      title: 'Berhasil',
+      message: 'Kode baru telah dikirim ke email anda!',
+      buttonText: 'Lanjutkan',
+      onContinue: () {},
+    );
   }
 
   void _handleStep3Submit() async {
@@ -132,6 +152,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
         _buildActionButton(
           label: 'Kirim Instruksi',
           onPressed: _handleStep1Submit,
+          isLoading: authState.isLoading,
         ),
         _buildDividerAndBackToLogin(),
       ],
@@ -164,7 +185,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
         ),
         const SizedBox(height: 28),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 300),
+          constraints: const BoxConstraints(maxWidth: 340),
           child: Row(
             children: List.generate(otpLength, (index) {
               return Expanded(
@@ -246,7 +267,23 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           ),
         ],
         const SizedBox(height: 28),
-        _buildActionButton(label: 'Verifikasi', onPressed: _handleStep2Submit),
+        _buildActionButton(
+          label: 'Verifikasi',
+          onPressed: _handleStep2Submit,
+          isLoading: authState.isLoading,
+        ),
+        const SizedBox(height: 20),
+        GestureDetector(
+          onTap: authState.isLoading ? null : _handleResendResetOtp,
+          child: Text(
+            'Kirim Ulang Kode',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryBlue,
+            ),
+          ),
+        ),
         _buildDividerAndBackToLogin(),
       ],
     );

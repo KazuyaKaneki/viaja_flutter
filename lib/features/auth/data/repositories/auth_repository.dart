@@ -6,6 +6,8 @@ import 'package:viaja_app/features/auth/domain/models/auth_result.dart';
 
 class AuthRepository {
   static const String deviceName = 'viaja-mobile';
+  static const String otpPurposeRegister = 'register';
+  static const String otpPurposeReset = 'reset';
 
   final ApiClient _client;
 
@@ -34,11 +36,66 @@ class AuthRepository {
     });
   }
 
-  Future<void> verifyOtp({required String email, required String otp}) async {
+  /// Confirms the account email; the server answers with the login token.
+  Future<AuthResult> verifyOtp({required String email, required String otp}) {
+    return _authRequest(ApiConstants.authVerifyOtp, {
+      'email': email.trim(),
+      'otp': otp,
+      'purpose': otpPurposeRegister,
+      'device_name': deviceName,
+    });
+  }
+
+  /// Checks a password reset code without using it up.
+  Future<void> verifyResetOtp({
+    required String email,
+    required String otp,
+  }) async {
     await _guard(
       () => _client.post(
         ApiConstants.authVerifyOtp,
-        body: {'email': email.trim(), 'otp': otp},
+        body: {'email': email.trim(), 'otp': otp, 'purpose': otpPurposeReset},
+      ),
+    );
+  }
+
+  /// [purpose] is [otpPurposeRegister] or [otpPurposeReset].
+  Future<void> resendOtp({
+    required String email,
+    required String purpose,
+  }) async {
+    await _guard(
+      () => _client.post(
+        ApiConstants.authResendOtp,
+        body: {'email': email.trim(), 'purpose': purpose},
+      ),
+    );
+  }
+
+  Future<void> requestPasswordReset({required String email}) async {
+    await _guard(
+      () => _client.post(
+        ApiConstants.authForgotPassword,
+        body: {'email': email.trim()},
+      ),
+    );
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    await _guard(
+      () => _client.post(
+        ApiConstants.authResetPassword,
+        body: {
+          'email': email.trim(),
+          'otp': otp,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
       ),
     );
   }
@@ -63,7 +120,7 @@ class AuthRepository {
       );
     }
     final result = AuthResult.fromJson(response);
-    if (result.accessToken.isEmpty) {
+    if (result.accessToken.isEmpty && !result.requiresVerification) {
       throw const AuthFailure(
         AuthFailureKind.server,
         'Server tidak mengirim token login',
@@ -113,6 +170,12 @@ class AuthRepository {
       return const AuthFailure(
         AuthFailureKind.server,
         'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+      );
+    }
+    if (e.statusCode == 503) {
+      return const AuthFailure(
+        AuthFailureKind.server,
+        'Email kode OTP gagal dikirim. Coba lagi nanti.',
       );
     }
     return const AuthFailure(

@@ -27,6 +27,9 @@ class ApiConstants {
   static const String authLogin = '/api/auth/login';
   static const String authRegister = '/api/auth/register';
   static const String authVerifyOtp = '/api/auth/verify-otp';
+  static const String authResendOtp = '/api/auth/resend-otp';
+  static const String authForgotPassword = '/api/auth/forgot-password';
+  static const String authResetPassword = '/api/auth/reset-password';
   static const String authLogout = '/api/auth/logout';
 
   static const String meProfile = '/api/me/profile';
