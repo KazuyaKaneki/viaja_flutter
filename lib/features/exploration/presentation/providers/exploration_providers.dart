@@ -165,9 +165,7 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
     final now = clock();
     final timeStr =
         time ??
-        ((now.hour == 10 && now.minute == 0)
-            ? '09:12'
-            : '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}');
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
     final updated = Map<String, String>.from(state)..[destinationId] = timeStr;
     state = Map.unmodifiable(updated);
   }

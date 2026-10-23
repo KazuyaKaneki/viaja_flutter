@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
@@ -88,6 +89,9 @@ void main() {
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
+          currentTimeProvider.overrideWithValue(
+            () => DateTime(2026, 10, 13, 10),
+          ),
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
           ),

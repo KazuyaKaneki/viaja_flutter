@@ -681,7 +681,7 @@ void main() {
   );
 
   testWidgets(
-    'T155: Layar ExplorationMissionCompletedView menampilkan medali emas, judul tuntas, rincian reward amber, lencana Legendary, dan statistik',
+    'T155: Layar ExplorationMissionCompletedView menampilkan medali emas, judul tuntas, rincian reward amber, lencana misi, dan statistik',
     (WidgetTester tester) async {
       // Started 09:00, last waypoint verified 09:19:30: 01:40:30 left.
       var now = DateTime(2026, 10, 23, 9);
@@ -728,7 +728,9 @@ void main() {
       expect(find.text('Bonus Mode Tantangan'), findsNothing);
       expect(find.text('Lencana'), findsOneWidget);
       expect(find.text('Borobudur · 5/5'), findsOneWidget);
-      expect(find.text('Legendary'), findsOneWidget);
+      // Same rarity as the Borobudur mission card.
+      expect(find.text('Epic'), findsOneWidget);
+      expect(find.text('Legendary'), findsNothing);
       expect(find.text('01:40:30'), findsOneWidget);
       expect(find.text('5/5'), findsOneWidget);
       expect(
@@ -738,4 +740,41 @@ void main() {
       expect(find.byKey(const ValueKey('back-to-home-button')), findsOneWidget);
     },
   );
+
+  testWidgets('the completed screen follows the finished mission', (
+    WidgetTester tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final ijen = container
+        .read(explorationRepositoryProvider)
+        .getAllDestinations()
+        .firstWhere((d) => d.mission?.id == 'ijen-blue-fire');
+    final notifier = container.read(
+      explorationActiveMissionViewModelProvider.notifier,
+    );
+    notifier.startMission(ijen);
+    final total = container
+        .read(explorationActiveMissionViewModelProvider)
+        .totalWaypoints;
+    for (var i = 0; i < total; i++) {
+      notifier.markCurrentWaypointVerified();
+      if (i < total - 1) notifier.advanceToNextWaypoint();
+    }
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: ExplorationMissionCompletedView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('${ijen.mission!.title} Tuntas!'), findsOneWidget);
+    expect(find.textContaining('di kawasan ${ijen.name}.'), findsOneWidget);
+    expect(find.text('Kawah Ijen · $total/$total'), findsOneWidget);
+    expect(find.text('Epic'), findsOneWidget);
+    expect(find.textContaining('Borobudur'), findsNothing);
+  });
 }

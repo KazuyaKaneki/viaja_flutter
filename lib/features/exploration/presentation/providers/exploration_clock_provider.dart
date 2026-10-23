@@ -5,6 +5,7 @@ final missionClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
 
-final currentTimeProvider = Provider<DateTime Function()>((ref) {
-  return () => DateTime(2026, 10, 13, 10, 0);
-});
+/// Clock for opening hours and check-in times (overridable in tests).
+final currentTimeProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);

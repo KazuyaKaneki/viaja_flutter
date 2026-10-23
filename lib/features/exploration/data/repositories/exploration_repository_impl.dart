@@ -541,7 +541,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     double? userLongitude,
     Set<String> checkedInIds = const {},
   }) {
-    final now = currentTime ?? DateTime(2026, 10, 13, 10, 0);
+    final now = currentTime ?? DateTime.now();
     final effLat = userLatitude ?? this.userLatitude;
     final effLon = userLongitude ?? this.userLongitude;
 
