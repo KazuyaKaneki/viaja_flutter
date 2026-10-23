@@ -54,6 +54,14 @@ class SessionNotifier extends AsyncNotifier<UserSession> {
     );
   }
 
+  /// Display name after the user renamed themselves on the server.
+  Future<void> updateUserName(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || !current.isLoggedIn) return;
+    if (trimmed == current.userName) return;
+    await _update(current.copyWith(userName: trimmed));
+  }
+
   Future<void> completePermissions() async {
     if (current.hasCompletedPermissions) return;
     await _update(current.copyWith(hasCompletedPermissions: true));

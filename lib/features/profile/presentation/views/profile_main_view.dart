@@ -179,10 +179,21 @@ class ProfileMainView extends ConsumerWidget {
                     onAddTap: () {
                       BadgeSelectionSheet.show(
                         context,
-                        allBadges: state.badges,
+                        allBadges: viewModel.selectableFeaturedBadges(),
                         currentSelectedIds: state.selectedBadgeIds,
-                        onSave: (newIds) {
-                          viewModel.updateSelectedBadgeIds(newIds);
+                        onSave: (newIds) async {
+                          final saved = await viewModel.saveFeaturedBadges(
+                            newIds,
+                          );
+                          if (saved || !context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                viewModel.errorMessage ??
+                                    'Gagal menyimpan lencana terpilih',
+                              ),
+                            ),
+                          );
                         },
                       );
                     },
@@ -201,12 +212,7 @@ class ProfileMainView extends ConsumerWidget {
                       );
                     },
                     onUploadTap: () {
-                      PhotoUploadSheet.show(
-                        context,
-                        onPhotoUploaded: (newPhoto) {
-                          viewModel.addPhoto(newPhoto);
-                        },
-                      );
+                      PhotoUploadSheet.showForProfile(context, viewModel);
                     },
                     onPhotoTap: (photo) {
                       PhotoDetailSheet.show(

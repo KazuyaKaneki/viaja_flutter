@@ -5,6 +5,13 @@ class ProfileRepository {
   static const String jawaTengahExplorerBadgeId = 'penjelajah-jawa-tengah';
 
   UserProfile _userProfile = const UserProfile(photosCount: 20);
+
+  /// True once GET /api/me/profile was applied: counts and username then
+  /// come from the server instead of the sample data.
+  bool _hasServerProfile = false;
+
+  /// Gallery of the signed-in user (GET /api/me/photos); null offline.
+  List<ProfilePhoto>? _serverPhotos;
   String _currentPassword = 'ViajaDemo123';
 
   final List<ProfileBadge> _badges = const [
@@ -762,8 +769,13 @@ class ProfileRepository {
     ),
   ];
 
-  UserProfile getUserProfile() =>
-      _userProfile.copyWith(photosCount: _photos.length);
+  bool get hasServerProfile => _hasServerProfile;
+
+  bool get hasServerPhotos => _serverPhotos != null;
+
+  UserProfile getUserProfile() => _hasServerProfile
+      ? _userProfile
+      : _userProfile.copyWith(photosCount: _photos.length);
 
   void applySessionIdentity({String? name, String? email}) {
     final trimmedName = name?.trim();
@@ -778,7 +790,9 @@ class ProfileRepository {
       email: (trimmedEmail != null && trimmedEmail.isNotEmpty)
           ? trimmedEmail
           : null,
-      username: (handle != null && handle.isNotEmpty) ? handle : null,
+      username: (!_hasServerProfile && handle != null && handle.isNotEmpty)
+          ? handle
+          : null,
     );
   }
 
@@ -802,7 +816,31 @@ class ProfileRepository {
       followingCount: remote.followingCount,
       isContributor: remote.isContributor,
       distanceKm: remote.distanceKm,
+      photosCount: remote.photosCount ?? _serverPhotos?.length,
     );
+    // The server is the source of truth: empty fields stay empty instead
+    // of falling back to the sample values.
+    const defaults = UserProfile();
+    _userProfile = _userProfile.copyWith(
+      bio: remote.bio ?? '',
+      phone: remote.phone ?? '',
+      domicile: remote.domicile ?? '',
+      avatarPath: remote.avatarPath ?? defaults.avatarPath,
+      coverPath: remote.coverPath ?? defaults.coverPath,
+    );
+    _hasServerProfile = true;
+  }
+
+  /// Gallery from GET /api/me/photos; the photo count follows it.
+  void applyServerPhotos(List<ProfilePhoto> photos) {
+    _serverPhotos = List.of(photos);
+    _userProfile = _userProfile.copyWith(photosCount: photos.length);
+  }
+
+  /// Back to the sample data after signing out.
+  void clearServerData() {
+    _hasServerProfile = false;
+    _serverPhotos = null;
   }
 
   Future<bool> updateUserProfile(UserProfile updated) async {
@@ -829,6 +867,8 @@ class ProfileRepository {
       List.unmodifiable(_badgeCatalogExtras);
 
   List<ProfilePhoto> getPhotos() {
+    final server = _serverPhotos;
+    if (server != null) return List.unmodifiable(server);
     _photos.removeWhere((p) => p.title == 'Borobudur Sunrise Spot');
     return List.unmodifiable(_photos);
   }
@@ -851,14 +891,15 @@ class ProfileRepository {
   }
 
   void togglePhotoLike(String photoId) {
-    final idx = _photos.indexWhere((p) => p.id == photoId);
+    final photos = _serverPhotos ?? _photos;
+    final idx = photos.indexWhere((p) => p.id == photoId);
     if (idx != -1) {
-      final photo = _photos[idx];
+      final photo = photos[idx];
       final newLiked = !photo.isLikedByUser;
       final newLikes = newLiked
           ? photo.likesCount + 1
           : (photo.likesCount - 1).clamp(0, 999999);
-      _photos[idx] = photo.copyWith(
+      photos[idx] = photo.copyWith(
         isLikedByUser: newLiked,
         likesCount: newLikes,
       );

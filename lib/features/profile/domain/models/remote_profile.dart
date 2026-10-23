@@ -18,6 +18,16 @@ class RemoteProfile {
   /// Total travel distance from check-ins (km); null when not sent.
   final double? distanceKm;
 
+  /// Profile photo / cover URL; null when the user has none.
+  final String? avatarPath;
+  final String? coverPath;
+
+  /// Unblocked posts of the user; null when not sent.
+  final int? photosCount;
+
+  /// Server ids of the chosen badges (max 4), e.g. `['3', '7']`.
+  final List<String> featuredBadgeIds;
+
   const RemoteProfile({
     required this.id,
     required this.name,
@@ -35,7 +45,36 @@ class RemoteProfile {
     required this.followingCount,
     required this.isContributor,
     this.distanceKm,
+    this.avatarPath,
+    this.coverPath,
+    this.photosCount,
+    this.featuredBadgeIds = const [],
   });
+
+  RemoteProfile copyWith({String? avatarPath, String? coverPath}) {
+    return RemoteProfile(
+      id: id,
+      name: name,
+      username: username,
+      email: email,
+      bio: bio,
+      phone: phone,
+      domicile: domicile,
+      level: level,
+      levelTitle: levelTitle,
+      rankBadge: rankBadge,
+      xp: xp,
+      destinationsCount: destinationsCount,
+      followersCount: followersCount,
+      followingCount: followingCount,
+      isContributor: isContributor,
+      distanceKm: distanceKm,
+      avatarPath: avatarPath ?? this.avatarPath,
+      coverPath: coverPath ?? this.coverPath,
+      photosCount: photosCount,
+      featuredBadgeIds: featuredBadgeIds,
+    );
+  }
 
   factory RemoteProfile.fromJson(Map<String, dynamic> json) {
     final data = json['data'] is Map<String, dynamic>
@@ -57,6 +96,8 @@ class RemoteProfile {
     }
 
     final distance = data['distance_km'];
+    final photos = data['photos_count'];
+    final featured = data['featured_badge_ids'];
 
     return RemoteProfile(
       id: readText('id') ?? '',
@@ -77,6 +118,17 @@ class RemoteProfile {
       distanceKm: distance is num
           ? distance.toDouble()
           : (distance is String ? double.tryParse(distance) : null),
+      avatarPath: readText('avatar_path'),
+      coverPath: readText('cover_path'),
+      photosCount: photos is num
+          ? photos.toInt()
+          : (photos is String ? int.tryParse(photos) : null),
+      featuredBadgeIds: featured is List
+          ? [
+              for (final id in featured)
+                if (id != null && '$id'.trim().isNotEmpty) '$id'.trim(),
+            ]
+          : const [],
     );
   }
 }

@@ -1,3 +1,6 @@
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/features/profile/data/repositories/account_remote_repository.dart';
 import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +20,13 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
 );
 
 class ProfileState {
+  /// Featured badges of the offline sample profile.
+  static const List<String> sampleSelectedBadgeIds = [
+    'borobudur-master-kuil',
+    'suhu-dingin-puncak-es',
+    'waypoint-penjejak-30',
+  ];
+
   final UserProfile userProfile;
   final List<ProfileBadge> badges;
   final List<BadgeCatalogExtra> badgeCatalogExtras;
@@ -51,11 +61,7 @@ class ProfileState {
     this.selectedSort = 'Terbaru',
     this.activeFollowTab = FollowTab.following,
     this.searchQuery = '',
-    this.selectedBadgeIds = const [
-      'borobudur-master-kuil',
-      'suhu-dingin-puncak-es',
-      'waypoint-penjejak-30',
-    ],
+    this.selectedBadgeIds = sampleSelectedBadgeIds,
     this.isLoading = false,
     this.isSuccess = false,
     this.errorMessage,
@@ -160,6 +166,14 @@ class ProfileViewModel extends Notifier<ProfileState> {
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final session = next.value;
       if (session == null) return;
+      final wasSignedIn = previous?.value?.isLoggedIn ?? false;
+      if (wasSignedIn && !session.isLoggedIn) {
+        _repository.clearServerData();
+        state = state.copyWith(
+          photos: _repository.getPhotos(),
+          selectedBadgeIds: ProfileState.sampleSelectedBadgeIds,
+        );
+      }
       _applySession(session);
       state = state.copyWith(userProfile: _repository.getUserProfile());
     });
@@ -207,9 +221,80 @@ class ProfileViewModel extends Notifier<ProfileState> {
     );
   }
 
+  bool get _isSignedIn {
+    final session = ref.read(sessionProvider).value;
+    return session != null && session.isLoggedIn && session.hasAccessToken;
+  }
+
+  AccountRemoteRepository get _remote =>
+      ref.read(accountRemoteRepositoryProvider);
+
+  static const String _serverBadgePrefix = 'server-badge-';
+
+  static List<String> _localBadgeIds(List<String> serverIds) => [
+    for (final id in serverIds) '$_serverBadgePrefix$id',
+  ];
+
   void applyRemoteProfile(RemoteProfile remote) {
     _repository.applyRemoteProfile(remote);
-    state = state.copyWith(userProfile: _repository.getUserProfile());
+    state = state.copyWith(
+      userProfile: _repository.getUserProfile(),
+      selectedBadgeIds: _localBadgeIds(remote.featuredBadgeIds),
+    );
+  }
+
+  /// Signed in: loads the gallery from GET /api/me/photos.
+  Future<bool> refreshServerPhotos() async {
+    if (!_isSignedIn) return false;
+    try {
+      final photos = await _remote.fetchPhotos();
+      if (!ref.mounted) return false;
+      _repository.applyServerPhotos(photos);
+      state = state.copyWith(
+        userProfile: _repository.getUserProfile(),
+        photos: _repository.getPhotos(),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Badges that may be featured: signed in, only the user's server badges
+  /// (the sheet keeps the unlocked ones); offline, every local badge.
+  List<ProfileBadge> selectableFeaturedBadges() {
+    if (_isSignedIn && ref.read(serverBadgesProvider) != null) {
+      return state.badges
+          .where((b) => b.id.startsWith(_serverBadgePrefix))
+          .toList();
+    }
+    return state.badges;
+  }
+
+  /// Saves the featured badges; signed in through PUT me/badges/featured.
+  Future<bool> saveFeaturedBadges(List<String> ids) async {
+    final selected = ids.take(4).toList();
+    if (!_isSignedIn || ref.read(serverBadgesProvider) == null) {
+      updateSelectedBadgeIds(selected);
+      return true;
+    }
+    final serverIds = [
+      for (final id in selected)
+        if (id.startsWith(_serverBadgePrefix))
+          id.substring(_serverBadgePrefix.length),
+    ];
+    try {
+      final remote = await _remote.setFeaturedBadges(serverIds);
+      if (!ref.mounted) return false;
+      applyRemoteProfile(remote);
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(errorMessage: 'Gagal menyimpan lencana terpilih');
+      return false;
+    }
   }
 
   Future<void> logout() async {
@@ -228,12 +313,63 @@ class ProfileViewModel extends Notifier<ProfileState> {
     );
   }
 
+  static String? _newLocalImage(String updated, String current) {
+    if (updated == current || updated.trim().isEmpty) return null;
+    if (AppImagePath.isNetwork(updated) || AppImagePath.isAsset(updated)) {
+      return null;
+    }
+    return updated;
+  }
+
+  /// Signed in: saves name, username, bio, phone and domicile with
+  /// PUT me/profile and uploads a newly picked avatar / cover.
+  Future<bool> _updateProfileOnServer(UserProfile updated) async {
+    final current = _repository.getUserProfile();
+    final avatarFile = _newLocalImage(updated.avatarPath, current.avatarPath);
+    final coverFile = _newLocalImage(updated.coverPath, current.coverPath);
+    try {
+      var remote = await _remote.updateProfile(
+        name: updated.name,
+        username: updated.username,
+        bio: updated.bio,
+        phone: updated.phone,
+        domicile: updated.domicile,
+      );
+      if (avatarFile != null) {
+        remote = await _remote.uploadAvatar(filePath: avatarFile);
+      }
+      if (coverFile != null) {
+        remote = await _remote.uploadCover(filePath: coverFile);
+      }
+      if (!ref.mounted) return false;
+      applyRemoteProfile(remote);
+      await ref.read(sessionProvider.notifier).updateUserName(remote.name);
+      if (!ref.mounted) return false;
+      state = state.copyWith(
+        userProfile: _repository.getUserProfile(),
+        isLoading: false,
+        isSuccess: true,
+      );
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Gagal memperbarui profil',
+      );
+      return false;
+    }
+  }
+
   Future<bool> updateProfile(UserProfile updated) async {
     state = state.copyWith(
       isLoading: true,
       isSuccess: false,
       errorMessage: null,
     );
+    if (_isSignedIn) return _updateProfileOnServer(updated);
     try {
       final success = await _repository.updateUserProfile(updated);
       if (success) {
@@ -348,12 +484,52 @@ class ProfileViewModel extends Notifier<ProfileState> {
     );
   }
 
-  void deletePhoto(String photoId) {
+  /// Last error of a profile action, for snackbars.
+  String? get errorMessage => state.errorMessage;
+
+  /// Signed in: profile, gallery and featured badges are saved on the server.
+  bool get isServerAccount => _isSignedIn;
+
+  /// Signed in: uploads the picked files with POST me/photos, then reloads
+  /// the gallery. Returns false (with [ProfileState.errorMessage]) on error.
+  Future<bool> uploadPhotos(List<String> filePaths) async {
+    if (filePaths.isEmpty) return false;
+    try {
+      for (final path in filePaths) {
+        await _remote.uploadPhoto(filePath: path);
+      }
+      await refreshServerPhotos();
+      return true;
+    } on ApiException catch (e) {
+      await refreshServerPhotos();
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(errorMessage: 'Gagal mengunggah foto');
+      return false;
+    }
+  }
+
+  Future<bool> deletePhoto(String photoId) async {
+    if (_isSignedIn) {
+      try {
+        await _remote.deletePhoto(photoId);
+        await refreshServerPhotos();
+        return true;
+      } on ApiException catch (e) {
+        state = state.copyWith(errorMessage: e.message);
+        return false;
+      } catch (_) {
+        state = state.copyWith(errorMessage: 'Gagal menghapus foto');
+        return false;
+      }
+    }
     _repository.deletePhoto(photoId);
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
       photos: _repository.getPhotos(),
     );
+    return true;
   }
 
   void updateSelectedBadgeIds(List<String> newIds) {
