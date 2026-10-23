@@ -11,6 +11,7 @@ import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class HomeHeaderWidget extends ConsumerWidget {
   const HomeHeaderWidget({super.key});
@@ -23,6 +24,11 @@ class HomeHeaderWidget extends ConsumerWidget {
       profileViewModelProvider.select((state) => state.userProfile),
     );
     final displayName = session?.userName ?? profile.name;
+    // Server avatar (URL) or a picked file; the bundled header art otherwise.
+    const defaultAvatar = 'assets/images/avatar_user.png';
+    final avatarPath = AppImagePath.isAsset(profile.avatarPath)
+        ? defaultAvatar
+        : profile.avatarPath;
     final handle = profile.username.isNotEmpty
         ? profile.username
         : (session?.handle ?? 'penjelajah');
@@ -73,14 +79,18 @@ class HomeHeaderWidget extends ConsumerWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Container(
+                    key: const ValueKey('home-header-avatar'),
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.cardWhite, width: 2),
-                      image: const DecorationImage(
-                        image: AssetImage('assets/images/avatar_user.png'),
-                        fit: BoxFit.cover,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: AppPathImage(
+                        path: avatarPath,
+                        fallback: Image.asset(defaultAvatar, fit: BoxFit.cover),
                       ),
                     ),
                   ),

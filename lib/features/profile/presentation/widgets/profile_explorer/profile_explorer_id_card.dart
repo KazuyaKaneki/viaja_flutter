@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class ProfilePathImage extends StatelessWidget {
   final String path;
@@ -17,13 +16,7 @@ class ProfilePathImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget error(BuildContext context, Object error, StackTrace? stack) =>
-        fallback;
-    if (path.trim().isEmpty) return fallback;
-    if (path.startsWith('assets/')) {
-      return Image.asset(path, fit: BoxFit.cover, errorBuilder: error);
-    }
-    return Image.file(File(path), fit: BoxFit.cover, errorBuilder: error);
+    return AppPathImage(path: path, fallback: fallback);
   }
 }
 

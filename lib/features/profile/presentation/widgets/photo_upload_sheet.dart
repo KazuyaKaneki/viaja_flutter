@@ -5,15 +5,37 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+
+/// Uploads picked files; returns null on success or an error message.
+typedef PhotoFilesUploader = Future<String?> Function(List<String> filePaths);
 
 class PhotoUploadSheet extends StatefulWidget {
+  static const List<String> sampleSlotPaths = [
+    'assets/images/search/coban_rondo_hd.jpg',
+    'assets/images/search/kawah_ijen_hd.jpg',
+  ];
+
   final ValueChanged<ProfilePhoto>? onPhotoUploaded;
 
-  const PhotoUploadSheet({super.key, this.onPhotoUploaded});
+  /// Signed in: every picked file goes to the server through this.
+  final PhotoFilesUploader? onUploadFiles;
+
+  /// Slots shown when the sheet opens (sample photos offline).
+  final List<String> initialSlotPaths;
+
+  const PhotoUploadSheet({
+    super.key,
+    this.onPhotoUploaded,
+    this.onUploadFiles,
+    this.initialSlotPaths = sampleSlotPaths,
+  });
 
   static Future<void> show(
     BuildContext context, {
     ValueChanged<ProfilePhoto>? onPhotoUploaded,
+    PhotoFilesUploader? onUploadFiles,
+    List<String> initialSlotPaths = sampleSlotPaths,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -22,7 +44,30 @@ class PhotoUploadSheet extends StatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => PhotoUploadSheet(onPhotoUploaded: onPhotoUploaded),
+      builder: (context) => PhotoUploadSheet(
+        onPhotoUploaded: onPhotoUploaded,
+        onUploadFiles: onUploadFiles,
+        initialSlotPaths: initialSlotPaths,
+      ),
+    );
+  }
+
+  /// Signed in: uploads to the server gallery (empty slots); offline: adds
+  /// a local sample photo.
+  static Future<void> showForProfile(
+    BuildContext context,
+    ProfileViewModel viewModel,
+  ) {
+    if (!viewModel.isServerAccount) {
+      return show(context, onPhotoUploaded: viewModel.addPhoto);
+    }
+    return show(
+      context,
+      initialSlotPaths: const [],
+      onUploadFiles: (paths) async {
+        final ok = await viewModel.uploadPhotos(paths);
+        return ok ? null : (viewModel.errorMessage ?? 'Gagal mengunggah foto');
+      },
     );
   }
 
@@ -31,10 +76,28 @@ class PhotoUploadSheet extends StatefulWidget {
 }
 
 class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
-  final List<String> _slotImagePaths = [
-    'assets/images/search/coban_rondo_hd.jpg',
-    'assets/images/search/kawah_ijen_hd.jpg',
-  ];
+  late final List<String> _slotImagePaths = List.of(widget.initialSlotPaths);
+  bool _isUploading = false;
+
+  Future<void> _uploadToServer(PhotoFilesUploader upload) async {
+    setState(() => _isUploading = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final error = await upload(List.of(_slotImagePaths));
+    if (!mounted) return;
+    setState(() => _isUploading = false);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    navigator.pop();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Foto berhasil diunggah!'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     if (_slotImagePaths.length >= 4) {
@@ -203,9 +266,14 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _slotImagePaths.isEmpty
+                  onPressed: _slotImagePaths.isEmpty || _isUploading
                       ? null
                       : () {
+                          final upload = widget.onUploadFiles;
+                          if (upload != null) {
+                            _uploadToServer(upload);
+                            return;
+                          }
                           if (widget.onPhotoUploaded != null &&
                               _slotImagePaths.isNotEmpty) {
                             final latestPath = _slotImagePaths.first;

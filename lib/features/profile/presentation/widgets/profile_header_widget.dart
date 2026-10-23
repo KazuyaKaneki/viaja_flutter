@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class ProfileHeaderWidget extends StatelessWidget {
   final UserProfile profile;
@@ -22,39 +21,18 @@ class ProfileHeaderWidget extends StatelessWidget {
   });
 
   Widget _buildCoverImage(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) =>
-            Container(color: AppColors.brandBlue),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
+    return AppPathImage(
+      path: path,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) => Container(color: AppColors.brandBlue),
+      fallback: Container(color: AppColors.brandBlue),
     );
   }
 
   Widget _buildAvatarImage(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) =>
-            const Icon(Icons.person, size: 60, color: AppColors.brandBlue),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
+    return AppPathImage(
+      path: path,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) =>
-          const Icon(Icons.person, size: 60, color: AppColors.brandBlue),
+      fallback: const Icon(Icons.person, size: 60, color: AppColors.brandBlue),
     );
   }
 

@@ -63,6 +63,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       ref.read(serverJourneyProvider.notifier).refresh(),
       ref.read(serverLeagueProvider.notifier).refresh(),
       ref.read(serverBadgesProvider.notifier).refresh(),
+      ref.read(profileViewModelProvider.notifier).refreshServerPhotos(),
     ).wait;
   }
 

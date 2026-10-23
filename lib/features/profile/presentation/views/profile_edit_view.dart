@@ -1,16 +1,19 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class ProfileEditView extends ConsumerStatefulWidget {
   const ProfileEditView({super.key});
@@ -25,51 +28,24 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   late final TextEditingController _bioController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
-  String _selectedDomicile = 'Kota Semarang';
-  late bool _isContributor;
+  late final TextEditingController _domicileController;
   String? _newAvatarPath;
   String? _newCoverPath;
 
-  final List<String> _domicileOptions = const [
-    'Kota Semarang',
-    'Kota Surakarta',
-    'Kota Magelang',
-    'Kota Yogyakarta',
-    'Kota Surabaya',
-    'Kota Bandung',
-    'DKI Jakarta',
-  ];
+  /// Same limit as the server (`bio` max 150).
+  static const int _bioMaxLength = 150;
 
   Widget _buildCoverImage(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        errorBuilder: (ctx, err, stack) =>
-            Container(color: AppColors.brandBlue),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
-      errorBuilder: (ctx, err, stack) => Container(color: AppColors.brandBlue),
+    return AppPathImage(
+      path: path,
+      fallback: Container(color: AppColors.brandBlue),
     );
   }
 
   Widget _buildAvatarImage(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        errorBuilder: (ctx, err, stack) =>
-            const Icon(Icons.person, size: 50, color: AppColors.brandBlue),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
-      errorBuilder: (ctx, err, stack) =>
-          const Icon(Icons.person, size: 50, color: AppColors.brandBlue),
+    return AppPathImage(
+      path: path,
+      fallback: const Icon(Icons.person, size: 50, color: AppColors.brandBlue),
     );
   }
 
@@ -209,12 +185,12 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     _bioController = TextEditingController(text: profile.bio);
     _emailController = TextEditingController(text: profile.email);
     _phoneController = TextEditingController(text: profile.phone);
-    _selectedDomicile = profile.domicile;
-    _isContributor = profile.isContributor;
+    _domicileController = TextEditingController(text: profile.domicile);
     for (final controller in [
       _nameController,
       _usernameController,
       _bioController,
+      _domicileController,
     ]) {
       controller.addListener(_refreshPreview);
     }
@@ -231,6 +207,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     _bioController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _domicileController.dispose();
     super.dispose();
   }
 
@@ -238,6 +215,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   Widget build(BuildContext context) {
     final state = ref.watch(profileViewModelProvider);
     final profile = state.userProfile;
+    final isContributor = profile.isContributor;
 
     final currentCoverPath = _newCoverPath ?? profile.coverPath;
     final currentAvatarPath = _newAvatarPath ?? profile.avatarPath;
@@ -277,7 +255,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     ? profile.username
                     : _usernameController.text.trim(),
                 levelTitle: profile.levelTitle,
-                domicile: _selectedDomicile,
+                domicile: _domicileController.text.trim(),
                 bio: _bioController.text.trim(),
                 avatarPath: currentAvatarPath,
                 coverPath: currentCoverPath,
@@ -505,7 +483,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                       children: [
                         _buildFieldLabel(label: 'Bio Petualang'),
                         Text(
-                          '${_bioController.text.length}/150',
+                          '${_bioController.text.length}/$_bioMaxLength',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             color: AppColors.slateTextLight,
@@ -519,6 +497,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                       icon: Icons.edit_note_rounded,
                       hint: 'Tulis bio petualang Anda...',
                       maxLines: 3,
+                      maxLength: _bioMaxLength,
                       onChanged: (val) => setState(() {}),
                     ),
                     const SizedBox(height: 16),
@@ -528,6 +507,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                       controller: _emailController,
                       icon: Icons.mail_outline_rounded,
                       hint: 'email@example.com',
+                      readOnly: true,
                       suffixIcon: const Icon(
                         Icons.verified_rounded,
                         color: AppColors.successGreen,
@@ -546,51 +526,12 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     const SizedBox(height: 16),
                     _buildFieldLabel(label: 'Alamat Domisili'),
                     const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.slateBorder),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _selectedDomicile,
-                          isExpanded: true,
-                          icon: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: AppColors.slateTextMuted,
-                          ),
-                          items: _domicileOptions.map((domicile) {
-                            return DropdownMenuItem<String>(
-                              value: domicile,
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    size: 18,
-                                    color: AppColors.brandBlue,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    domicile,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.slateTextDark,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() => _selectedDomicile = val);
-                            }
-                          },
-                        ),
-                      ),
+                    _buildTextInput(
+                      key: const ValueKey('profile-edit-domicile'),
+                      controller: _domicileController,
+                      icon: Icons.location_on_outlined,
+                      hint: 'Kota atau alamat domisili',
+                      maxLines: 2,
                     ),
                     const SizedBox(height: 20),
                     Container(
@@ -609,7 +550,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: _isContributor
+                              color: isContributor
                                   ? AppColors.brandBluePastel
                                   : AppColors.slateDivider,
                               borderRadius: BorderRadius.circular(10),
@@ -617,7 +558,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                             child: Icon(
                               Icons.verified_user_rounded,
                               size: 20,
-                              color: _isContributor
+                              color: isContributor
                                   ? AppColors.brandBlue
                                   : AppColors.slateTextLight,
                             ),
@@ -645,13 +586,12 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                               ],
                             ),
                           ),
+                          // Read-only: the role is decided by the server.
                           Switch(
-                            value: _isContributor,
+                            value: isContributor,
                             activeThumbColor: AppColors.brandBlue,
                             activeTrackColor: AppColors.brandBluePastel,
-                            onChanged: (val) {
-                              setState(() => _isContributor = val);
-                            },
+                            onChanged: null,
                           ),
                         ],
                       ),
@@ -664,22 +604,30 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                         onPressed: state.isLoading
                             ? null
                             : () async {
+                                final viewModel = ref.read(
+                                  profileViewModelProvider.notifier,
+                                );
                                 final updated = profile.copyWith(
                                   name: _nameController.text.trim(),
                                   username: _usernameController.text.trim(),
                                   bio: _bioController.text.trim(),
-                                  email: _emailController.text.trim(),
                                   phone: _phoneController.text.trim(),
-                                  domicile: _selectedDomicile,
-                                  isContributor: _isContributor,
+                                  domicile: _domicileController.text.trim(),
                                   avatarPath:
                                       _newAvatarPath ?? profile.avatarPath,
                                   coverPath: _newCoverPath ?? profile.coverPath,
                                 );
-                                final success = await ref
-                                    .read(profileViewModelProvider.notifier)
-                                    .updateProfile(updated);
+                                final success = await viewModel.updateProfile(
+                                  updated,
+                                );
                                 if (!context.mounted) return;
+                                if (success && viewModel.isServerAccount) {
+                                  unawaited(
+                                    ref
+                                        .read(accountSyncProvider.notifier)
+                                        .refresh(),
+                                  );
+                                }
                                 if (success) {
                                   await ProfileDialogs.showSuccess(
                                     context: context,
@@ -691,7 +639,11 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                 } else {
                                   ProfileDialogs.showError(
                                     context: context,
-                                    message: 'Profil Gagal Di update',
+                                    message:
+                                        ref
+                                            .read(profileViewModelProvider)
+                                            .errorMessage ??
+                                        'Profil Gagal Di update',
                                   );
                                 }
                               },
@@ -766,29 +718,38 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   }
 
   Widget _buildTextInput({
+    Key? key,
     required TextEditingController controller,
     required IconData icon,
     required String hint,
     int maxLines = 1,
+    int? maxLength,
+    bool readOnly = false,
     Widget? suffixIcon,
     TextInputType? keyboardType,
     ValueChanged<String>? onChanged,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: readOnly ? AppColors.pageBackground : AppColors.cardWhite,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.slateBorder),
       ),
       child: TextField(
+        key: key,
         controller: controller,
         maxLines: maxLines,
+        minLines: 1,
+        readOnly: readOnly,
         keyboardType: keyboardType,
         onChanged: onChanged,
+        inputFormatters: maxLength == null
+            ? null
+            : [LengthLimitingTextInputFormatter(maxLength)],
         style: GoogleFonts.poppins(
           fontSize: 13,
           fontWeight: FontWeight.w500,
-          color: AppColors.slateTextDark,
+          color: readOnly ? AppColors.slateTextMuted : AppColors.slateTextDark,
         ),
         decoration: InputDecoration(
           prefixIcon: Icon(icon, size: 20, color: AppColors.brandBlue),

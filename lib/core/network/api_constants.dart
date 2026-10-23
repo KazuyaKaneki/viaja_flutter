@@ -30,6 +30,9 @@ class ApiConstants {
   static const String authLogout = '/api/auth/logout';
 
   static const String meProfile = '/api/me/profile';
+  static const String meAvatar = '/api/me/avatar';
+  static const String meCover = '/api/me/cover';
+  static const String mePhotos = '/api/me/photos';
   static const String gamificationProgress = '/api/gamification/progress';
   static const String gamificationCheckIn = '/api/gamification/check-in';
   static const String gamificationCheckIns = '/api/gamification/check-ins';
@@ -40,6 +43,7 @@ class ApiConstants {
       '/api/gamification/daily-missions';
   static const String gamificationQuests = '/api/gamification/quests';
   static const String meBadges = '/api/me/badges';
+  static const String meFeaturedBadges = '/api/me/badges/featured';
 
   static const String categories = '/api/categories';
   static const String destinations = '/api/destinations';
@@ -72,6 +76,8 @@ class ApiConstants {
       '/api/gamification/daily-missions/$id/claim';
   static String missionProgress(String missionId) =>
       '/api/missions/$missionId/progress';
+
+  static String mePhoto(String photoId) => '/api/me/photos/$photoId';
 
   static String postLike(String postId) => '/api/posts/$postId/like';
   static String postSave(String postId) => '/api/posts/$postId/save';
