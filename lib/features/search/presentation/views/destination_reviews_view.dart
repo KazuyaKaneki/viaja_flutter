@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/widgets/destination_review_card.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
@@ -131,17 +132,7 @@ class _RatingSummary extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    5,
-                    (index) => const Icon(
-                      Icons.star_rounded,
-                      color: AppColors.rewardAmber,
-                      size: 13,
-                    ),
-                  ),
-                ),
+                RatingStars(rating: rating, size: 13),
                 const SizedBox(height: 5),
                 Text(
                   '$total ulasan',

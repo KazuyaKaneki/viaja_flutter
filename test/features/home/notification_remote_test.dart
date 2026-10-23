@@ -213,4 +213,42 @@ void main() {
       'POST /api/me/notifications/read-all',
     ]);
   });
+
+  test('items split into today, yesterday and older groups', () {
+    ServerNotification at(String id, DateTime time) =>
+        ServerNotification.fromJson({
+          'id': id,
+          'type': 'like',
+          'title': id,
+          'message': '',
+          'created_at': time.toUtc().toIso8601String(),
+        });
+    final items = [
+      at('today', DateTime(2026, 10, 23, 1)),
+      at('yesterday', DateTime(2026, 10, 22, 23)),
+      at('older', DateTime(2026, 10, 19, 9)),
+    ];
+    final state = NotificationState(
+      items: [
+        for (final n in items)
+          NotificationServerMapper.homeItem(
+            n,
+            now: _now,
+            overlay: const DestinationOverlay.empty(),
+          ),
+      ],
+    );
+
+    expect(state.todayItems.map((i) => i.id), ['today']);
+    expect(state.yesterdayItems.map((i) => i.id), ['yesterday']);
+    expect(state.olderItems.map((i) => i.id), ['older']);
+
+    final feed = NotificationServerMapper.feedItem(
+      items.last,
+      now: _now,
+      postImageFor: (_) => null,
+    )!;
+    expect(feed.isOlder, isTrue);
+    expect(feed.isYesterday, isFalse);
+  });
 }

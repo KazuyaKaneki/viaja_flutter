@@ -22,8 +22,13 @@ class FeedsNotificationsView extends ConsumerWidget {
     final notifications = ref.watch(
       feedsViewModelProvider.select((state) => state.notifications),
     );
-    final today = notifications.where((item) => !item.isYesterday).toList();
-    final yesterday = notifications.where((item) => item.isYesterday).toList();
+    final today = notifications
+        .where((item) => !item.isYesterday && !item.isOlder)
+        .toList();
+    final yesterday = notifications
+        .where((item) => item.isYesterday && !item.isOlder)
+        .toList();
+    final older = notifications.where((item) => item.isOlder).toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -68,6 +73,16 @@ class FeedsNotificationsView extends ConsumerWidget {
                     const SizedBox(height: 10),
                     _NotificationGroup(
                       items: yesterday,
+                      onTap: (item) =>
+                          _handleNotificationTap(context, ref, item),
+                    ),
+                  ],
+                  if (older.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const _NotificationGroupTitle(title: 'LEBIH LAMA'),
+                    const SizedBox(height: 10),
+                    _NotificationGroup(
+                      items: older,
                       onTap: (item) =>
                           _handleNotificationTap(context, ref, item),
                     ),

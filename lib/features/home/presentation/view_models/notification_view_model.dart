@@ -30,11 +30,15 @@ class NotificationState {
     return items.where((item) => item.category == category).toList();
   }
 
-  List<NotificationItem> get todayItems =>
-      filteredItems.where((item) => !item.isYesterday).toList();
+  List<NotificationItem> get todayItems => filteredItems
+      .where((item) => !item.isYesterday && !item.isOlder)
+      .toList();
 
   List<NotificationItem> get yesterdayItems =>
-      filteredItems.where((item) => item.isYesterday).toList();
+      filteredItems.where((item) => item.isYesterday && !item.isOlder).toList();
+
+  List<NotificationItem> get olderItems =>
+      filteredItems.where((item) => item.isOlder).toList();
 
   NotificationItem? itemById(String id) {
     for (final item in items) {

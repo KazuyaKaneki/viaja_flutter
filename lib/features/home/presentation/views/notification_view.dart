@@ -35,6 +35,7 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
     final viewModel = ref.read(notificationViewModelProvider.notifier);
     final today = state.todayItems;
     final yesterday = state.yesterdayItems;
+    final older = state.olderItems;
 
     final categories = [
       'Semua (${state.unreadCount})',
@@ -71,7 +72,7 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
               onSelected: viewModel.selectCategory,
             ),
             Expanded(
-              child: today.isEmpty && yesterday.isEmpty
+              child: today.isEmpty && yesterday.isEmpty && older.isEmpty
                   ? const _EmptyNotifications()
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
@@ -91,6 +92,17 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
                           const SizedBox(height: 10),
                           NotificationGroupCard(
                             items: yesterday,
+                            onTap: (item) =>
+                                _openNotification(context, ref, item),
+                          ),
+                        ],
+                        if (older.isNotEmpty) ...[
+                          if (today.isNotEmpty || yesterday.isNotEmpty)
+                            const SizedBox(height: 24),
+                          const NotificationGroupTitle(title: 'LEBIH LAMA'),
+                          const SizedBox(height: 10),
+                          NotificationGroupCard(
+                            items: older,
                             onTap: (item) =>
                                 _openNotification(context, ref, item),
                           ),

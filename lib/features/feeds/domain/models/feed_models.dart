@@ -512,6 +512,9 @@ class FeedNotification {
   final bool isUnread;
   final bool isYesterday;
 
+  /// Before yesterday ("Lebih Lama").
+  final bool isOlder;
+
   /// Server post id the like or comment is about.
   final String? postId;
 
@@ -528,6 +531,7 @@ class FeedNotification {
     this.type = FeedNotificationType.like,
     this.isUnread = false,
     this.isYesterday = false,
+    this.isOlder = false,
     this.postId,
   });
 
@@ -558,6 +562,7 @@ class FeedNotification {
       type: type ?? this.type,
       isUnread: isUnread ?? this.isUnread,
       isYesterday: isYesterday ?? this.isYesterday,
+      isOlder: isOlder,
       postId: postId,
     );
   }

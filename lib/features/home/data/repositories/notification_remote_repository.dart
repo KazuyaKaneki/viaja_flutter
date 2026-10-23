@@ -138,9 +138,14 @@ class NotificationServerMapper {
 
   static const Set<String> socialTypes = {'like', 'comment', 'follow'};
 
-  static bool isToday(DateTime? time, DateTime now) =>
-      time == null ||
-      (time.year == now.year && time.month == now.month && time.day == now.day);
+  /// Whole local days between [time] and [now]: 0 today, 1 yesterday.
+  static int daysAgo(DateTime? time, DateTime now) {
+    if (time == null) return 0;
+    final day = DateTime(time.year, time.month, time.day);
+    final today = DateTime(now.year, now.month, now.day);
+    final days = today.difference(day).inDays;
+    return days < 0 ? 0 : days;
+  }
 
   /// "Baru saja", "10 mnt yang lalu", "2 jam yang lalu", "3 hari yang lalu".
   static String timeAgo(DateTime? time, DateTime now) {
@@ -194,7 +199,8 @@ class NotificationServerMapper {
       category: category,
       isUnread: !n.isRead,
       kind: kind,
-      isYesterday: !isToday(n.createdAt, now),
+      isYesterday: daysAgo(n.createdAt, now) == 1,
+      isOlder: daysAgo(n.createdAt, now) > 1,
       highlight: n.actorName ?? n.destinationName,
       destinationId: localDestinationId,
       placeName: catalog?.name ?? n.destinationName,
@@ -234,7 +240,8 @@ class NotificationServerMapper {
       level: n.actorLevel == null ? null : 'Level ${n.actorLevel}',
       type: type,
       isUnread: !n.isRead,
-      isYesterday: !isToday(n.createdAt, now),
+      isYesterday: daysAgo(n.createdAt, now) == 1,
+      isOlder: daysAgo(n.createdAt, now) > 1,
       postId: postId,
     );
   }

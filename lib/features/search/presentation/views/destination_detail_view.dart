@@ -8,6 +8,7 @@ import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
@@ -1352,19 +1353,7 @@ class _FeaturedReviewItem extends StatelessWidget {
                   ],
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(
-                  5,
-                  (starIndex) => Icon(
-                    starIndex < review.rating.round()
-                        ? Icons.star_rounded
-                        : Icons.star_border_rounded,
-                    color: AppColors.rewardAmber,
-                    size: 13,
-                  ),
-                ),
-              ),
+              RatingStars(rating: review.rating, size: 13),
             ],
           ),
           const SizedBox(height: 8),

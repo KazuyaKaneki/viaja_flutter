@@ -19,4 +19,14 @@ class ViajaMapLimits {
 
   static final CameraConstraint cameraConstraint =
       CameraConstraint.containCenter(bounds: indonesia);
+
+  /// [point] moved to the nearest spot inside [indonesia]. A map that starts
+  /// outside the constraint (GPS abroad or far off) fails flutter_map's
+  /// camera assertion on its next rebuild, so start points go through this.
+  static LatLng clampToIndonesia(LatLng point) {
+    return LatLng(
+      point.latitude.clamp(indonesia.south, indonesia.north),
+      point.longitude.clamp(indonesia.west, indonesia.east),
+    );
+  }
 }
