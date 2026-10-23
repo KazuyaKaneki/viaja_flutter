@@ -1,5 +1,6 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 
 /// Limits for the interactive maps. Without them the map can be zoomed out
 /// until the world repeats side by side; every marker is then drawn twice
@@ -20,9 +21,23 @@ class ViajaMapLimits {
   static final CameraConstraint cameraConstraint =
       CameraConstraint.containCenter(bounds: indonesia);
 
-  /// [point] moved to the nearest spot inside [indonesia]. A map that starts
-  /// outside the constraint (GPS abroad or far off) fails flutter_map's
-  /// camera assertion on its next rebuild, so start points go through this.
+  /// Default start when the user is outside Indonesia: the simulated
+  /// position near Borobudur.
+  static const LatLng defaultCenter = LatLng(
+    DestinationCatalog.simulatedUserLatitude,
+    DestinationCatalog.simulatedUserLongitude,
+  );
+
+  /// Start point for a map limited to [indonesia]: [point] when it is
+  /// inside, else [fallback] (or [defaultCenter]). A map that starts outside
+  /// the constraint (GPS abroad or far off) fails flutter_map's camera
+  /// assertion on its next rebuild.
+  static LatLng startCenter(LatLng point, {LatLng? fallback}) {
+    if (indonesia.contains(point)) return point;
+    return clampToIndonesia(fallback ?? defaultCenter);
+  }
+
+  /// [point] moved to the nearest spot inside [indonesia].
   static LatLng clampToIndonesia(LatLng point) {
     return LatLng(
       point.latitude.clamp(indonesia.south, indonesia.north),

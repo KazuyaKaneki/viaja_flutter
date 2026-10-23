@@ -52,14 +52,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('start points outside Indonesia are moved inside it', () {
-    final clamped = ViajaMapLimits.clampToIndonesia(
-      const LatLng(37.421998, -122.084),
-    );
-    expect(ViajaMapLimits.indonesia.contains(clamped), isTrue);
-
+  test('start points outside Indonesia fall back to a spot inside it', () {
+    const california = LatLng(37.421998, -122.084);
     const borobudur = LatLng(-7.6079, 110.2038);
-    expect(ViajaMapLimits.clampToIndonesia(borobudur), borobudur);
+    const komodo = LatLng(-8.55, 119.49);
+
+    expect(ViajaMapLimits.startCenter(borobudur), borobudur);
+    expect(
+      ViajaMapLimits.startCenter(california),
+      ViajaMapLimits.defaultCenter,
+    );
+    expect(ViajaMapLimits.startCenter(california, fallback: komodo), komodo);
+    expect(
+      ViajaMapLimits.indonesia.contains(
+        ViajaMapLimits.clampToIndonesia(california),
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('the Exploration map opens when the GPS is outside Indonesia', (

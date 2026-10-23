@@ -291,7 +291,7 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             mapController: _mapController,
             options: MapOptions(
               backgroundColor: AppColors.pageBackground,
-              initialCenter: ViajaMapLimits.clampToIndonesia(
+              initialCenter: ViajaMapLimits.startCenter(
                 ref.read(explorationUserLocationProvider),
               ),
               initialZoom: ExplorationMapView.initialMapZoom,

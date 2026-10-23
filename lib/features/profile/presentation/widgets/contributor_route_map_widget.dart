@@ -214,7 +214,7 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
               mapController: _mapController,
               options: MapOptions(
                 backgroundColor: AppColors.pageBackground,
-                initialCenter: ViajaMapLimits.clampToIndonesia(center),
+                initialCenter: ViajaMapLimits.startCenter(center),
                 initialZoom: 12.8,
                 minZoom: ViajaMapLimits.minZoom,
                 maxZoom: 18.0,

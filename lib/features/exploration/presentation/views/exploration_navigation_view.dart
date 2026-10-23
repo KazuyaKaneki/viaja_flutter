@@ -400,11 +400,12 @@ class _ExplorationNavigationViewState
               mapController: _mapController,
               options: MapOptions(
                 backgroundColor: AppColors.pageBackground,
-                initialCenter: ViajaMapLimits.clampToIndonesia(
+                initialCenter: ViajaMapLimits.startCenter(
                   LatLng(
                     (userLat + destLat) / 2 - 0.0015,
                     (userLon + destLon) / 2,
                   ),
+                  fallback: LatLng(destLat, destLon),
                 ),
                 initialZoom: 15.5,
                 minZoom: ViajaMapLimits.minZoom,
