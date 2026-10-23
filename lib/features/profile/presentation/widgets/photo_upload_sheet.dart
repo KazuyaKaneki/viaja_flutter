@@ -292,9 +292,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text(
-                                'Foto berhasil diunggah! +50 XP diperoleh.',
-                              ),
+                              content: Text('Foto berhasil diunggah!'),
                               duration: Duration(seconds: 2),
                             ),
                           );

@@ -376,15 +376,6 @@ class ProfileGalleryPreview extends StatelessWidget {
                 color: AppColors.cardWhite,
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              '+50 XP',
-              style: GoogleFonts.poppins(
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite.withValues(alpha: 0.85),
-              ),
-            ),
           ],
         ),
       ),
