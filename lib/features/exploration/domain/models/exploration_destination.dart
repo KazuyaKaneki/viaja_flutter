@@ -19,6 +19,10 @@ class ExplorationDestination {
   final bool isHiddenGem;
   final int photosCount;
   final String address;
+
+  /// "City, Province" for grouping into regions (server destinations);
+  /// null means the region is read from [address].
+  final String? regionLabel;
   final String description;
   final List<String> safetyRules;
   final String weatherText;
@@ -49,6 +53,7 @@ class ExplorationDestination {
     this.isHiddenGem = false,
     this.photosCount = 0,
     required this.address,
+    this.regionLabel,
     required this.description,
     this.safetyRules = const [],
     this.weatherText = '',
@@ -86,6 +91,7 @@ class ExplorationDestination {
     bool? isHiddenGem,
     int? photosCount,
     String? address,
+    String? regionLabel,
     String? description,
     List<String>? safetyRules,
     String? weatherText,
@@ -116,6 +122,7 @@ class ExplorationDestination {
       isHiddenGem: isHiddenGem ?? this.isHiddenGem,
       photosCount: photosCount ?? this.photosCount,
       address: address ?? this.address,
+      regionLabel: regionLabel ?? this.regionLabel,
       description: description ?? this.description,
       safetyRules: safetyRules ?? this.safetyRules,
       weatherText: weatherText ?? this.weatherText,
@@ -149,6 +156,7 @@ class ExplorationDestination {
       'isHiddenGem': isHiddenGem,
       'photosCount': photosCount,
       'address': address,
+      if (regionLabel != null) 'regionLabel': regionLabel,
       'description': description,
       'safetyRules': safetyRules,
       'weatherText': weatherText,
@@ -185,6 +193,7 @@ class ExplorationDestination {
       isHiddenGem: json['isHiddenGem'] as bool? ?? false,
       photosCount: (json['photosCount'] as num?)?.toInt() ?? 0,
       address: json['address'] as String? ?? '',
+      regionLabel: json['regionLabel'] as String?,
       description: json['description'] as String? ?? '',
       safetyRules:
           (json['safetyRules'] as List<dynamic>?)
@@ -231,6 +240,7 @@ class ExplorationDestination {
         other.isHiddenGem == isHiddenGem &&
         other.photosCount == photosCount &&
         other.address == address &&
+        other.regionLabel == regionLabel &&
         other.description == description &&
         other.weatherText == weatherText &&
         other.uvIndexText == uvIndexText &&
@@ -257,6 +267,7 @@ class ExplorationDestination {
     isHiddenGem,
     photosCount,
     address,
+    regionLabel,
     mission,
   );
 }

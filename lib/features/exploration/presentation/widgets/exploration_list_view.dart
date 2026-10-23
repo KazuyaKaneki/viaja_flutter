@@ -236,7 +236,8 @@ class ExplorationListView extends ConsumerWidget {
                             ),
                             const SizedBox(width: 8),
                             ViajaChip(
-                              label: '${destinations.length}',
+                              label:
+                                  '${destinations.length + otherRegion.length}',
                               backgroundColor: AppColors.brandBluePastel,
                               textColor: AppColors.brandBlueDark,
                               fontSize: 11,
@@ -378,7 +379,8 @@ class ExplorationListView extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (!state.isGpsEnabled)
+                // A text search needs no GPS: it shows its results anyway.
+                if (!state.isGpsEnabled && query.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: ExplorationGpsDisabledCard(
@@ -464,7 +466,7 @@ class ExplorationListView extends ConsumerWidget {
                       onDetailTap: () => onDestinationSelected(destinations[i]),
                     ),
                   ],
-                if (state.isGpsEnabled && otherRegion.isNotEmpty)
+                if (otherRegion.isNotEmpty)
                   ExplorationOtherRegionResults(destinations: otherRegion),
               ],
             ),

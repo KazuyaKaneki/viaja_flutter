@@ -64,6 +64,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         xpReward: remote.xpReward,
         serverId: remote.id,
         checkInRadiusMeters: remote.checkInRadiusMeters,
+        regionLabel: remote.city == null ? null : remote.locationLabel,
       );
     }).toList();
     return [...merged, ...overlay.extras.map(_fromRemote)];
@@ -101,6 +102,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       openingHours: '',
       ticketPrice: 'Info di lokasi',
       address: remote.address ?? remote.locationLabel,
+      regionLabel: remote.city == null ? null : remote.locationLabel,
       description: remote.description ?? '',
       serverId: remote.id,
       checkInRadiusMeters: remote.checkInRadiusMeters,

@@ -123,7 +123,8 @@ class ExplorationMissionCard extends StatelessWidget {
                   _leadChipSlot(
                     ViajaChip(
                       icon: Icons.check_circle_rounded,
-                      label: '✓ Misi Tuntas (+1.200 XP)',
+                      label:
+                          '✓ Misi Tuntas (+${formatXp(mission.xpReward)} XP)',
                       backgroundColor: AppColors.successGreen,
                       textColor: AppColors.cardWhite,
                       fontSize: 10,
@@ -135,7 +136,7 @@ class ExplorationMissionCard extends StatelessWidget {
                   ),
                   _xpChipSlot(
                     ViajaChip(
-                      label: '+1.200 XP',
+                      label: '+${formatXp(mission.xpReward)} XP',
                       backgroundColor: AppColors.rewardAmberPastel,
                       textColor: AppColors.rewardAmberText,
                       fontSize: 11,

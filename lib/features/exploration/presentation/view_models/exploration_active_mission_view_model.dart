@@ -6,6 +6,7 @@ import 'package:viaja_app/features/exploration/data/mappers/mission_server_mappe
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 
@@ -18,7 +19,11 @@ class ExplorationActiveMissionState {
   final Set<String> completedWaypointIds;
   final int earnedWaypointXp;
   final bool isPaused;
-  final String remainingTimerText;
+
+  /// When the challenge timer started (pressing the start button), and
+  /// when every waypoint of this run was verified.
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
   final bool hasTimer;
   final bool isFinalRewardClaimed;
   final bool isMissionCompleted;
@@ -40,7 +45,8 @@ class ExplorationActiveMissionState {
     this.completedWaypointIds = const {},
     this.earnedWaypointXp = 0,
     this.isPaused = false,
-    this.remainingTimerText = '14:59',
+    this.startedAt,
+    this.finishedAt,
     this.hasTimer = true,
     this.isFinalRewardClaimed = false,
     this.isMissionCompleted = false,
@@ -58,6 +64,26 @@ class ExplorationActiveMissionState {
   bool get isSessionPaused => isPaused;
 
   int get completedCount => completedWaypointIds.length;
+
+  /// Time allowed in challenge mode.
+  static const Duration challengeLimit = Duration(hours: 2);
+
+  /// Challenge time left at [now]; it stops counting once the run is done.
+  Duration remainingAt(DateTime now) {
+    final start = startedAt;
+    if (start == null) return challengeLimit;
+    final left = challengeLimit - (finishedAt ?? now).difference(start);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// "01:40:30".
+  static String formatClock(Duration duration) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(duration.inHours)}:'
+        '${two(duration.inMinutes.remainder(60))}:'
+        '${two(duration.inSeconds.remainder(60))}';
+  }
+
   int get totalWaypoints => waypoints.length;
   int get completionPercentage =>
       waypoints.isEmpty ? 0 : ((completedCount / totalWaypoints) * 100).round();
@@ -83,7 +109,7 @@ class ExplorationActiveMissionState {
     Set<String>? completedWaypointIds,
     int? earnedWaypointXp,
     bool? isPaused,
-    String? remainingTimerText,
+    DateTime? Function()? finishedAt,
     bool? hasTimer,
     bool? isFinalRewardClaimed,
     bool? isMissionCompleted,
@@ -100,7 +126,8 @@ class ExplorationActiveMissionState {
       completedWaypointIds: completedWaypointIds ?? this.completedWaypointIds,
       earnedWaypointXp: earnedWaypointXp ?? this.earnedWaypointXp,
       isPaused: isPaused ?? this.isPaused,
-      remainingTimerText: remainingTimerText ?? this.remainingTimerText,
+      startedAt: startedAt,
+      finishedAt: finishedAt != null ? finishedAt() : this.finishedAt,
       hasTimer: hasTimer ?? this.hasTimer,
       isFinalRewardClaimed: isFinalRewardClaimed ?? this.isFinalRewardClaimed,
       isMissionCompleted: isMissionCompleted ?? this.isMissionCompleted,
@@ -164,9 +191,7 @@ class ExplorationActiveMissionViewModel
       completedWaypointIds: const {},
       earnedWaypointXp: 0,
       isPaused: false,
-      remainingTimerText: playMode == ExplorationMissionPlayMode.challenge
-          ? '14:59'
-          : '',
+      startedAt: ref.read(missionClockProvider)(),
       hasTimer: playMode == ExplorationMissionPlayMode.challenge,
       isFinalRewardClaimed: false,
       isMissionCompleted: wasAlreadyCompleted,
@@ -263,6 +288,9 @@ class ExplorationActiveMissionViewModel
         stage: ExplorationActiveMissionStage.waypointVerified,
         isMissionCompleted:
             progress['mission_complete'] == true || state.isMissionCompleted,
+        finishedAt: progress['mission_complete'] == true
+            ? () => state.finishedAt ?? ref.read(missionClockProvider)()
+            : null,
       );
       await ref.read(accountSyncProvider.notifier).refreshXpStats();
       return null;
@@ -297,9 +325,7 @@ class ExplorationActiveMissionViewModel
       completedWaypointIds: const {},
       earnedWaypointXp: 0,
       isPaused: false,
-      remainingTimerText: playMode == ExplorationMissionPlayMode.challenge
-          ? '14:59'
-          : '',
+      startedAt: ref.read(missionClockProvider)(),
       hasTimer: playMode == ExplorationMissionPlayMode.challenge,
       isFinalRewardClaimed: false,
       isMissionCompleted: true,
@@ -333,6 +359,9 @@ class ExplorationActiveMissionViewModel
       earnedWaypointXp: newEarnedXp,
       stage: ExplorationActiveMissionStage.waypointVerified,
       isMissionCompleted: isAllCompleted || state.isMissionCompleted,
+      finishedAt: isAllCompleted
+          ? () => state.finishedAt ?? ref.read(missionClockProvider)()
+          : null,
     );
   }
 

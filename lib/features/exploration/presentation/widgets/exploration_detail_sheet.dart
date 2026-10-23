@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
@@ -539,7 +540,7 @@ class _ExplorationDetailSheetState
     );
     final ratingText =
         '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
-    final mission = destination.mission;
+    final mission = ref.watch(destinationMissionProvider(destination));
     final isCheckedIn = ref.watch(
       isDestinationCheckedInProvider(destination.id),
     );
@@ -906,7 +907,7 @@ class _ExplorationDetailSheetState
                         isMissionCompleted
                             ? 'Ulangi Misi'
                             : (isResuming
-                                  ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+                                  ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
                                   : 'Mulai Misi'),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
@@ -944,7 +945,7 @@ class _ExplorationDetailSheetState
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              '✓ Misi Tuntas (+1.200 XP)',
+                              '✓ Misi Tuntas (+${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP)',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -955,7 +956,7 @@ class _ExplorationDetailSheetState
                         ),
                       )
                     : Text(
-                        '5 waypoint · ±1j 20m · hingga +1.200 XP',
+                        '${mission?.waypointCount ?? 0} waypoint · ${ExplorationMissionCard.formatDuration(mission?.durationMinutes ?? 0)} · hingga +${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -1430,7 +1431,7 @@ class _ExplorationDetailSheetState
     final categoryLabel = destination.id == 'candi-borobudur'
         ? 'Cagar Budaya'
         : destination.category.label;
-    final mission = destination.mission;
+    final mission = ref.watch(destinationMissionProvider(destination));
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
     );
@@ -2174,7 +2175,7 @@ class _ExplorationDetailSheetState
     BuildContext context,
     ExplorationDestination destination,
   ) {
-    final mission = destination.mission;
+    final mission = ref.watch(destinationMissionProvider(destination));
     final explorationState = ref.watch(explorationViewModelProvider);
     final activeArrivedId = explorationState.activeArrivedDestinationId;
     final bool isUserArrivedAtDifferentDestination =
@@ -2313,7 +2314,7 @@ class _ExplorationDetailSheetState
                               isMissionCompleted
                                   ? 'Ulangi Misi'
                                   : (isResuming
-                                        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+                                        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
                                         : 'Mulai Misi'),
                               style: GoogleFonts.poppins(
                                 fontSize: 13,

@@ -1,3 +1,5 @@
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -30,7 +32,9 @@ class _ExplorationMissionBriefingViewState
 
   @override
   Widget build(BuildContext context) {
-    final mission = widget.mission ?? widget.destination.mission;
+    final mission =
+        widget.mission ??
+        ref.watch(destinationMissionProvider(widget.destination));
     final missionTitle = mission?.title ?? widget.destination.name;
 
     return Scaffold(
@@ -176,7 +180,7 @@ class _ExplorationMissionBriefingViewState
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '+1.200 XP',
+                      '+${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -195,7 +199,7 @@ class _ExplorationMissionBriefingViewState
                 Expanded(
                   child: _buildMetricChip(
                     icon: Icons.flag_rounded,
-                    label: '5 waypoint',
+                    label: '${mission?.waypointCount ?? 0} waypoint',
                     bgColor: AppColors.brandBluePastel,
                     textColor: AppColors.brandBlueDark,
                   ),
@@ -204,7 +208,9 @@ class _ExplorationMissionBriefingViewState
                 Expanded(
                   child: _buildMetricChip(
                     icon: Icons.timer_outlined,
-                    label: '±1j 20m',
+                    label: ExplorationMissionCard.formatDuration(
+                      mission?.durationMinutes ?? 0,
+                    ),
                     bgColor: AppColors.pageBackground,
                     textColor: AppColors.slateTextDark,
                   ),
@@ -581,7 +587,7 @@ class _ExplorationMissionBriefingViewState
         activeMissionState.destination?.id == widget.destination.id;
 
     final buttonLabel = isResuming
-        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
         : (isMissionCompleted ? 'Ulangi Misi' : 'Mulai Misi');
 
     final subtext = _selectedMode == ExplorationMissionPlayMode.challenge

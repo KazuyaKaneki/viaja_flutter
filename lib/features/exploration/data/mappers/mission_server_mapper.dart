@@ -4,6 +4,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_waypoin
 class ServerMissionRun {
   final int missionId;
   final String title;
+  final int durationMinutes;
   final int completionBonusXp;
   final bool completionBonusAwarded;
   final bool isCompleted;
@@ -15,6 +16,7 @@ class ServerMissionRun {
   const ServerMissionRun({
     required this.missionId,
     required this.title,
+    this.durationMinutes = 0,
     required this.completionBonusXp,
     required this.completionBonusAwarded,
     required this.isCompleted,
@@ -23,6 +25,10 @@ class ServerMissionRun {
     required this.currentWaypointIndex,
     required this.accumulatedXp,
   });
+
+  /// All the XP the mission can give: every waypoint plus the bonus.
+  int get totalXp =>
+      waypoints.fold<int>(completionBonusXp, (sum, wp) => sum + wp.xpReward);
 }
 
 /// Maps GET /api/missions/{id}/progress to the active mission's models.
@@ -114,6 +120,7 @@ class MissionServerMapper {
     return ServerMissionRun(
       missionId: missionId,
       title: _text(mission['title'], 'Misi'),
+      durationMinutes: _int(mission['estimated_duration_mins']),
       completionBonusXp: _int(mission['completion_bonus_xp']),
       completionBonusAwarded: progress['completion_bonus_awarded'] == true,
       isCompleted: progress['status'] == 'completed',

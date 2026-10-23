@@ -10,6 +10,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_list_view.dart';
+import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -348,6 +349,37 @@ void main() {
         find.byType(DestinationDetailView),
       );
       expect(detail.destinationId, DestinationCatalog.pantaiPinkId);
+    });
+
+    testWidgets('a search with GPS off still lists other regions', (
+      tester,
+    ) async {
+      final container = await pumpApp(tester);
+      container
+          .read(homeViewModelProvider.notifier)
+          .setVariation(HomeVariation.missingPermission);
+      container.read(homeViewModelProvider.notifier).setNavIndex(1);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('exploration-header-search')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Pantai Pink');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(container.read(homeViewModelProvider).isGpsEnabled, isFalse);
+      expect(find.text('Lokasi Dinonaktifkan'), findsNothing);
+      expect(find.text('Hasil "Pantai Pink"'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('exploration-other-region-results')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey('other-region-${DestinationCatalog.pantaiPinkId}'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Home filter applies to the exploration list', (tester) async {

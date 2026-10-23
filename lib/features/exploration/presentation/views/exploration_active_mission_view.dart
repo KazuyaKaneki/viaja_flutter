@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
@@ -36,6 +37,9 @@ class _ExplorationActiveMissionViewState
   static const ScrollPhysics _sheetScrollPhysics =
       AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics());
   Timer? _preparingRouteTimer;
+  Timer? _countdownTimer;
+  String? _timerText;
+  bool _isTimeUpShown = false;
   bool _isMissionSheetOpen = true;
   late final DraggableScrollableController _sheetController;
 
@@ -44,6 +48,10 @@ class _ExplorationActiveMissionViewState
     super.initState();
     _sheetController = DraggableScrollableController();
     _sheetController.addListener(_handleSheetChanged);
+    _countdownTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _tickTimer(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startPreparingRouteTimerIfNeeded();
     });
@@ -84,6 +92,7 @@ class _ExplorationActiveMissionViewState
     _sheetController.removeListener(_handleSheetChanged);
     _sheetController.dispose();
     _preparingRouteTimer?.cancel();
+    _countdownTimer?.cancel();
     super.dispose();
   }
 
@@ -241,16 +250,26 @@ class _ExplorationActiveMissionViewState
     );
   }
 
-  String _getDisplayTimerText(ExplorationActiveMissionState state) {
-    if (state.stage == ExplorationActiveMissionStage.preparingRoute) {
-      return '02:00:00';
+  String _getDisplayTimerText(ExplorationActiveMissionState state) =>
+      ExplorationActiveMissionState.formatClock(
+        state.remainingAt(ref.read(missionClockProvider)()),
+      );
+
+  /// Redraws the countdown each second and shows the time-up dialog once
+  /// the challenge time runs out.
+  void _tickTimer() {
+    if (!mounted) return;
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    if (!state.hasTimer || state.isPaused) return;
+    final text = _getDisplayTimerText(state);
+    if (text != _timerText) setState(() => _timerText = text);
+    final isTimeUp =
+        state.finishedAt == null &&
+        state.remainingAt(ref.read(missionClockProvider)()) == Duration.zero;
+    if (isTimeUp && !_isTimeUpShown) {
+      _isTimeUpShown = true;
+      _handleTimeUp();
     }
-    final wpNum = state.currentWaypoint.number;
-    if (wpNum == 1) return '01:59:45';
-    if (wpNum == 2 || wpNum == 3) return '01:58:10';
-    if (wpNum == 4) return '01:48:00';
-    if (wpNum == 5) return '01:43:30';
-    return state.remainingTimerText;
   }
 
   Widget _buildLiveProgressCard(ExplorationActiveMissionState state) {
@@ -1996,6 +2015,7 @@ class _ExplorationActiveMissionViewState
     showExplorationCancelMissionDialog(
       context,
       completedCount: state.completedCount,
+      totalCount: state.totalWaypoints,
       earnedXp: state.earnedWaypointXp,
       onConfirmCancel: () {
         ref

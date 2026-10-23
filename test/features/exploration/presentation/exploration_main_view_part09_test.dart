@@ -8,6 +8,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_waypoin
 import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
@@ -20,6 +21,9 @@ void main() {
         overrides: [
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
+          ),
+          missionClockProvider.overrideWithValue(
+            () => DateTime(2026, 10, 23, 9),
           ),
         ],
       );
@@ -679,7 +683,11 @@ void main() {
   testWidgets(
     'T155: Layar ExplorationMissionCompletedView menampilkan medali emas, judul tuntas, rincian reward amber, lencana Legendary, dan statistik',
     (WidgetTester tester) async {
-      final container = ProviderContainer();
+      // Started 09:00, last waypoint verified 09:19:30: 01:40:30 left.
+      var now = DateTime(2026, 10, 23, 9);
+      final container = ProviderContainer(
+        overrides: [missionClockProvider.overrideWithValue(() => now)],
+      );
       addTearDown(container.dispose);
 
       final borobudur = const ExplorationRepositoryImpl()
@@ -688,6 +696,7 @@ void main() {
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
           .startMission(borobudur);
+      now = DateTime(2026, 10, 23, 9, 19, 30);
 
       for (int i = 0; i < 5; i++) {
         container

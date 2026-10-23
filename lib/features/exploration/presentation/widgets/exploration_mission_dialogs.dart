@@ -143,6 +143,7 @@ Future<void> showExplorationPauseMissionDialog(
 Future<void> showExplorationCancelMissionDialog(
   BuildContext context, {
   required int completedCount,
+  int totalCount = 5,
   required int earnedXp,
   required VoidCallback onConfirmCancel,
 }) {
@@ -188,7 +189,7 @@ Future<void> showExplorationCancelMissionDialog(
               ),
               const SizedBox(height: 8),
               Text(
-                'Progres $completedCount/5 waypoint akan direset. XP waypoint yang sudah kamu raih ($earnedXp XP) tetap aman.',
+                'Progres $completedCount/$totalCount waypoint akan direset. XP waypoint yang sudah kamu raih ($earnedXp XP) tetap aman.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 13,

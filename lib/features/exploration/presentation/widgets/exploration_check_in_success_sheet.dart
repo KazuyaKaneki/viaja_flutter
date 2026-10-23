@@ -1,9 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 
-class ExplorationCheckInSuccessSheet extends StatelessWidget {
+class ExplorationCheckInSuccessSheet extends ConsumerWidget {
   final ExplorationDestination destination;
   final String checkInTime;
   final int xpAwarded;
@@ -20,8 +23,9 @@ class ExplorationCheckInSuccessSheet extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final missionTitle = destination.mission?.title ?? 'Tantangan Borobudur';
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mission = ref.watch(destinationMissionProvider(destination));
+    final missionTitle = mission?.title ?? 'Tantangan Borobudur';
 
     return Container(
       decoration: const BoxDecoration(
@@ -141,7 +145,7 @@ class ExplorationCheckInSuccessSheet extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _buildMetricCard(
-                      value: '${destination.mission?.xpReward ?? xpAwarded} XP',
+                      value: '${mission?.xpReward ?? xpAwarded} XP',
                       label: 'Total misi',
                       bgColor: AppColors.difficultyMediumPastel,
                       valueColor: AppColors.difficultyMediumText,
@@ -204,7 +208,9 @@ class ExplorationCheckInSuccessSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '5 waypoint · ±1j 20m · +1.200 XP',
+                            mission == null
+                                ? 'Misi tersedia di destinasi ini'
+                                : '${mission.waypointCount} waypoint · ${ExplorationMissionCard.formatDuration(mission.durationMinutes)} · +${ExplorationMissionCard.formatXp(mission.xpReward)} XP',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -500,7 +501,11 @@ class _ExplorationMissionCompletedViewState
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  state.hasTimer ? '01:40:30' : 'Tanpa Timer',
+                  state.hasTimer
+                      ? ExplorationActiveMissionState.formatClock(
+                          state.remainingAt(ref.read(missionClockProvider)()),
+                        )
+                      : 'Tanpa Timer',
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
