@@ -71,7 +71,9 @@ class HomeStreakWidget extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              'Jaga streak-mu hari ini',
+                              streak.isActiveToday
+                                  ? 'Streak hari ini sudah aman'
+                                  : 'Jaga streak-mu hari ini',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(

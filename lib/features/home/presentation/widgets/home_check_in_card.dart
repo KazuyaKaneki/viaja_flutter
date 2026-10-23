@@ -123,7 +123,9 @@ class HomeNavigatingCard extends StatelessWidget {
                   children: [
                     ViajaChip(
                       label: travelLabel,
-                      icon: Icons.directions_walk_rounded,
+                      icon: travelLabel.startsWith('Berkendara')
+                          ? Icons.directions_car_rounded
+                          : Icons.directions_walk_rounded,
                       backgroundColor: AppColors.slateDivider,
                       textColor: AppColors.slateTextMuted,
                       fontSize: 9,

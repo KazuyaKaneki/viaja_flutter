@@ -155,6 +155,16 @@ void main() {
       expect(find.text('GPS aktif · akurasi 12 m'), findsOneWidget);
     });
 
+    testWidgets('says demo instead of GPS for the demo position', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(const ExplorationGpsStatusChip(isDemoPosition: true)),
+      );
+      expect(find.text('Posisi demo · akurasi 5 m'), findsOneWidget);
+      expect(find.textContaining('GPS aktif'), findsNothing);
+    });
+
     testWidgets('shows the estimated label without a live fix', (tester) async {
       await tester.pumpWidget(
         wrap(const ExplorationGpsStatusChip(isEstimatedPosition: true)),

@@ -1,3 +1,5 @@
+import 'package:viaja_app/core/map/viaja_map_limits.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -214,7 +216,9 @@ class _ContributorRouteMapWidgetState extends State<ContributorRouteMapWidget> {
                 backgroundColor: AppColors.pageBackground,
                 initialCenter: center,
                 initialZoom: 12.8,
+                minZoom: ViajaMapLimits.minZoom,
                 maxZoom: 18.0,
+                cameraConstraint: ViajaMapLimits.cameraConstraint,
                 onTap: (tapPosition, point) {
                   if (_isDrawMode) {
                     widget.onMapTap?.call(point);

@@ -340,15 +340,20 @@ class _LeagueLadder extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = league.totalParticipants;
     if (total <= 1) return const SizedBox.shrink();
-    final promotion = league.promotionCutoff.clamp(0, total);
-    final demotionStart = league.demotionStartRank.clamp(1, total + 1);
+    final promotion = league.hasPromotionZone
+        ? league.promotionCutoff.clamp(0, total)
+        : 0;
+    final demotionStart = league.hasDemotionZone
+        ? league.demotionStartRank.clamp(promotion + 1, total + 1)
+        : total + 1;
     final safe = (demotionStart - 1 - promotion).clamp(0, total);
     final demotion = (total - demotionStart + 1).clamp(0, total);
     final position = (league.currentRank - 1) / (total - 1);
 
     return Semantics(
-      label:
-          'Peringkat ${league.currentRank} dari $total, zona naik sampai peringkat $promotion',
+      label: promotion > 0
+          ? 'Peringkat ${league.currentRank} dari $total, zona naik sampai peringkat $promotion'
+          : 'Peringkat ${league.currentRank} dari $total',
       child: Column(
         key: const ValueKey('hub-league-ladder'),
         children: [
@@ -435,16 +440,22 @@ class _LeagueLadder extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _LadderLabel(
-                  color: AppColors.successGreenText,
-                  label: 'Zona naik 1–$promotion',
-                ),
+                child: promotion > 0
+                    ? _LadderLabel(
+                        color: AppColors.successGreenText,
+                        label: 'Zona naik 1–$promotion',
+                      )
+                    : const SizedBox.shrink(),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _LadderLabel(
-                  color: AppColors.streakOrangeText,
-                  label: 'Zona turun $demotionStart–$total',
+                  color: demotionStart <= total
+                      ? AppColors.streakOrangeText
+                      : AppColors.slateTextMuted,
+                  label: demotionStart <= total
+                      ? 'Zona turun $demotionStart–$total'
+                      : 'Tidak ada zona turun',
                   alignEnd: true,
                 ),
               ),

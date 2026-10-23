@@ -20,6 +20,10 @@ class ServerJourney {
   final int destinationsVisited;
   final int completedMissions;
 
+  /// Distinct provinces of the check-in and visited destinations; null
+  /// when the server does not send it yet.
+  final int? provincesExplored;
+
   const ServerJourney({
     required this.totalKm,
     required this.monthlyKm,
@@ -27,6 +31,7 @@ class ServerJourney {
     required this.checkInsCount,
     required this.destinationsVisited,
     required this.completedMissions,
+    this.provincesExplored,
   });
 
   static double _readDouble(dynamic value) {
@@ -61,6 +66,9 @@ class ServerJourney {
       checkInsCount: _readInt(json['check_ins_count']),
       destinationsVisited: _readInt(json['destinations_visited']),
       completedMissions: _readInt(json['completed_missions']),
+      provincesExplored: json.containsKey('provinces_explored')
+          ? _readInt(json['provinces_explored'])
+          : null,
     );
   }
 }

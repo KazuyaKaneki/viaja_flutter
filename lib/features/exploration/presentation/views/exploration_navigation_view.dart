@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/map/viaja_map_limits.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -404,7 +405,9 @@ class _ExplorationNavigationViewState
                   (userLon + destLon) / 2,
                 ),
                 initialZoom: 15.5,
+                minZoom: ViajaMapLimits.minZoom,
                 maxZoom: 18.0,
+                cameraConstraint: ViajaMapLimits.cameraConstraint,
                 onPositionChanged: (camera, hasGesture) {
                   if (hasGesture) _userPannedMap = true;
                 },

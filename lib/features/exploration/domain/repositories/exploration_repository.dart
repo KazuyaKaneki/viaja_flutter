@@ -27,6 +27,8 @@ abstract class ExplorationRepository {
     double? userLatitude,
     double? userLongitude,
     DateTime? currentTime,
+    double? centerLatitude,
+    double? centerLongitude,
   });
 
   ExplorationDestination? getDestinationById(

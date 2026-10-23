@@ -10,6 +10,7 @@ class ExplorationGpsStatusChip extends StatelessWidget {
     this.radiusKm = 10.0,
     this.accuracyMeters = 5,
     this.isEstimatedPosition = false,
+    this.isDemoPosition = false,
   });
 
   final bool isGpsEnabled;
@@ -20,6 +21,9 @@ class ExplorationGpsStatusChip extends StatelessWidget {
   /// True while no live GPS fix is available and distances use the last
   /// known or simulated position.
   final bool isEstimatedPosition;
+
+  /// True while the debug demo position replaces the real GPS fix.
+  final bool isDemoPosition;
 
   static const String estimatedLabel = 'Posisi perkiraan · mencari GPS';
 
@@ -129,6 +133,8 @@ class ExplorationGpsStatusChip extends StatelessWidget {
         ? estimatedLabel
         : isAtLocation
         ? 'Di lokasi · $accuracyText'
+        : isDemoPosition
+        ? 'Posisi demo · $accuracyText'
         : 'GPS aktif · $accuracyText';
 
     return Container(

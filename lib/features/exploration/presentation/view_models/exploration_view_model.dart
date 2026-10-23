@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
@@ -51,6 +52,11 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       (previous, next) => _refresh(),
     );
 
+    ref.listen<LatLng?>(
+      explorationSearchCenterProvider,
+      (previous, next) => _refresh(),
+    );
+
     ref.listen<Map<String, String>>(checkedInDestinationsProvider, (
       previous,
       next,
@@ -74,6 +80,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     const initialSortBy = ExplorationSortBy.distance;
 
     final user = ref.read(explorationUserLocationProvider);
+    final center = ref.read(explorationSearchCenterProvider);
     final checkedInMap = ref.read(checkedInDestinationsProvider);
 
     final destinations = repository.queryDestinations(
@@ -87,6 +94,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       userLatitude: user.latitude,
       userLongitude: user.longitude,
       currentTime: clock(),
+      centerLatitude: center?.latitude,
+      centerLongitude: center?.longitude,
     );
 
     return ExplorationState(
@@ -266,6 +275,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final homeState = ref.read(homeViewModelProvider);
     final isGpsEnabled = homeState.isGpsEnabled;
     final user = ref.read(explorationUserLocationProvider);
+    final center = ref.read(explorationSearchCenterProvider);
     final effectiveCheckedInIds =
         checkedInIds ?? ref.read(checkedInDestinationsProvider).keys.toSet();
 
@@ -280,6 +290,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       userLatitude: user.latitude,
       userLongitude: user.longitude,
       currentTime: clock(),
+      centerLatitude: center?.latitude,
+      centerLongitude: center?.longitude,
     );
 
     final currentSelected = selectedDestination != null

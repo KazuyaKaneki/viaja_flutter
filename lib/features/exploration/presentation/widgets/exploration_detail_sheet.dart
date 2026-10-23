@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
@@ -1129,8 +1130,10 @@ class _ExplorationDetailSheetState
               ),
               const SizedBox(width: 8),
               ViajaChip(
-                icon: Icons.directions_walk_rounded,
-                label: 'Jalan kaki ±${destination.walkingMinutes} mnt',
+                icon: _isDriving(destination)
+                    ? Icons.directions_car_rounded
+                    : Icons.directions_walk_rounded,
+                label: _travelLabel(destination),
                 backgroundColor: AppColors.pageBackground,
                 textColor: AppColors.slateTextMuted,
                 fontSize: 10,
@@ -1736,6 +1739,16 @@ class _ExplorationDetailSheetState
     );
   }
 
+  /// Beyond walking distance the time is shown by car, as on Home.
+  static bool _isDriving(ExplorationDestination destination) =>
+      (destination.distanceMeters ?? 0) >
+      MockHomeArrivalRepository.maxWalkingMeters;
+
+  static String _travelLabel(ExplorationDestination destination) =>
+      _isDriving(destination)
+      ? MockHomeArrivalRepository.travelLabelFor(destination.distanceMeters!)
+      : 'Jalan kaki ±${destination.walkingMinutes} mnt';
+
   Widget _buildThreeMetricCards(ExplorationDestination destination) {
     return Row(
       children: [
@@ -1850,7 +1863,9 @@ class _ExplorationDetailSheetState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$distanceText · ±${destination.walkingMinutes} mnt jalan kaki',
+                  _isDriving(destination)
+                      ? '$distanceText · ${_travelLabel(destination).toLowerCase()}'
+                      : '$distanceText · ±${destination.walkingMinutes} mnt jalan kaki',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
