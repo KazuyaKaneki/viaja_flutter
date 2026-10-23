@@ -5,6 +5,8 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/utils/opening_hours_parser.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
@@ -13,12 +15,28 @@ class HomeRecommendationRepository {
   /// Position distances are measured from (simulated spot by default).
   final LatLng origin;
 
+  /// Server data (review rating and count) laid over the catalog.
+  final DestinationOverlay overlay;
+
   const HomeRecommendationRepository({
     this.origin = const LatLng(
       DestinationCatalog.simulatedUserLatitude,
       DestinationCatalog.simulatedUserLongitude,
     ),
+    this.overlay = const DestinationOverlay.empty(),
   });
+
+  CatalogDestination? _catalog(String id) {
+    final destination = DestinationCatalog.byId(id);
+    return destination == null ? null : overlay.apply(destination);
+  }
+
+  /// [item] with the server's review rating when the server sent one.
+  DestinationItem withServerRating(DestinationItem item) {
+    final destination = _catalog(item.id);
+    if (destination == null || destination.rating == item.rating) return item;
+    return item.copyWith(rating: destination.rating);
+  }
 
   static const int hiddenGemMaxReviews = 500;
   static const double hiddenGemMinRating = 4.6;
@@ -57,13 +75,13 @@ class HomeRecommendationRepository {
 
   List<DestinationItem> destinationsInRegion(RegionItem region) {
     return [
-      for (final destination in DestinationCatalog.all)
+      for (final destination in DestinationCatalog.all.map(overlay.apply))
         if (isInRegion(destination.location, region.id))
           itemFromCatalog(destination),
     ];
   }
 
-  int reviewCountOf(String id) => DestinationCatalog.byId(id)?.reviewCount ?? 0;
+  int reviewCountOf(String id) => _catalog(id)?.reviewCount ?? 0;
 
   double distanceKmOf(String id) {
     final destination = DestinationCatalog.byId(id);
@@ -109,5 +127,6 @@ final homeRecommendationRepositoryProvider =
     Provider<HomeRecommendationRepository>(
       (ref) => HomeRecommendationRepository(
         origin: ref.watch(coarseUserLocationProvider),
+        overlay: ref.watch(destinationDirectoryProvider),
       ),
     );

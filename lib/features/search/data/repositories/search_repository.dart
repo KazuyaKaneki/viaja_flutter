@@ -556,8 +556,8 @@ class SearchRepository {
       location: remote.locationLabel,
       description: description,
       about: description,
-      rating: 0,
-      reviewCount: 0,
+      rating: remote.rating ?? 0,
+      reviewCount: remote.reviewCount ?? 0,
       distanceKm: HaversineDistanceCalculator.calculateDistanceKm(
         origin.latitude,
         origin.longitude,

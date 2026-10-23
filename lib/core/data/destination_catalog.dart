@@ -49,6 +49,8 @@ class CatalogDestination {
     double? latitude,
     double? longitude,
     int? xpReward,
+    double? rating,
+    int? reviewCount,
   }) {
     return CatalogDestination(
       id: id,
@@ -57,8 +59,8 @@ class CatalogDestination {
       category: category,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
-      rating: rating,
-      reviewCount: reviewCount,
+      rating: rating ?? this.rating,
+      reviewCount: reviewCount ?? this.reviewCount,
       xpReward: xpReward ?? this.xpReward,
       openingHours: openingHours,
       ticketPrice: ticketPrice,

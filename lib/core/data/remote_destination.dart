@@ -14,6 +14,11 @@ class RemoteDestination {
   final int xpReward;
   final String? coverImageUrl;
 
+  /// Average review rating and number of reviews; null when the server
+  /// does not send them (the catalog numbers are kept then).
+  final double? rating;
+  final int? reviewCount;
+
   const RemoteDestination({
     required this.id,
     required this.name,
@@ -29,7 +34,11 @@ class RemoteDestination {
     this.checkInRadiusMeters = 100,
     this.xpReward = 150,
     this.coverImageUrl,
+    this.rating,
+    this.reviewCount,
   });
+
+  bool get hasReviewStats => reviewCount != null;
 
   bool get hasCoordinates => latitude != null && longitude != null;
 
@@ -80,6 +89,8 @@ class RemoteDestination {
       checkInRadiusMeters: _readInt(json['checkin_radius_m']) ?? 100,
       xpReward: _readInt(json['xp_reward']) ?? 150,
       coverImageUrl: _readText(json['cover_image_url']),
+      rating: _readDouble(json['reviews_avg_rating']),
+      reviewCount: _readInt(json['reviews_count']),
     );
   }
 }

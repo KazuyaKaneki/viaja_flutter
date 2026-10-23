@@ -51,12 +51,22 @@ class DestinationOverlay {
 
   CatalogDestination apply(CatalogDestination catalog) {
     final remote = byCatalogId[catalog.id];
-    if (remote == null || !remote.hasCoordinates) return catalog;
-    return catalog.copyWith(
-      latitude: remote.latitude,
-      longitude: remote.longitude,
-      xpReward: remote.xpReward,
-    );
+    if (remote == null) return catalog;
+    var result = catalog;
+    if (remote.hasCoordinates) {
+      result = result.copyWith(
+        latitude: remote.latitude,
+        longitude: remote.longitude,
+        xpReward: remote.xpReward,
+      );
+    }
+    if (remote.hasReviewStats) {
+      result = result.copyWith(
+        rating: remote.rating ?? 0,
+        reviewCount: remote.reviewCount,
+      );
+    }
+    return result;
   }
 
   static String normalizeName(String name) =>

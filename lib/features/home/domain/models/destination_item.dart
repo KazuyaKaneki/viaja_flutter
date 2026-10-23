@@ -18,4 +18,17 @@ class DestinationItem {
     required this.category,
     this.tag,
   });
+
+  DestinationItem copyWith({double? rating}) {
+    return DestinationItem(
+      id: id,
+      title: title,
+      location: location,
+      rating: rating ?? this.rating,
+      xpReward: xpReward,
+      imagePath: imagePath,
+      category: category,
+      tag: tag,
+    );
+  }
 }

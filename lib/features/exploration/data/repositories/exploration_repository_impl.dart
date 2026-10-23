@@ -65,6 +65,8 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         serverId: remote.id,
         checkInRadiusMeters: remote.checkInRadiusMeters,
         regionLabel: remote.city == null ? null : remote.locationLabel,
+        rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
+        reviewCount: remote.reviewCount,
       );
     }).toList();
     return [...merged, ...overlay.extras.map(_fromRemote)];
@@ -95,8 +97,8 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       category: categoryForRemote(remote.categoryName),
       latitude: remote.latitude!,
       longitude: remote.longitude!,
-      rating: 0,
-      reviewCount: 0,
+      rating: remote.rating ?? 0,
+      reviewCount: remote.reviewCount ?? 0,
       xpReward: remote.xpReward,
       isOpen: true,
       openingHours: '',

@@ -170,7 +170,7 @@ final homeRecommendationResultsProvider =
 
       final region = filters.selectedRegion;
       final pool = region == null
-          ? query.items
+          ? query.items.map(repository.withServerRating).toList()
           : repository.destinationsInRegion(region);
 
       final filtered = pool.where((item) {
