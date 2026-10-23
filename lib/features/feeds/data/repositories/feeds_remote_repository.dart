@@ -167,10 +167,13 @@ class FeedsRemoteRepository implements FeedsRepository {
         userObj?['name']?.toString() ??
         raw['author']?.toString() ??
         'Penjelajah';
+    final username = userObj?['username']?.toString() ?? '';
     final handle =
         userObj?['handle']?.toString() ??
         raw['handle']?.toString() ??
-        '@${author.toLowerCase().replaceAll(' ', '')}';
+        (username.isNotEmpty
+            ? '@$username'
+            : '@${author.toLowerCase().replaceAll(' ', '')}');
     final level = _levelLabel(userObj, raw);
     final avatarPath = _apiService.resolveUrl(
       userObj?['avatar_url']?.toString() ??
