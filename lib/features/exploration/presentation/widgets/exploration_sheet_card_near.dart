@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -61,8 +62,8 @@ class ExplorationSheetCardNear extends StatelessWidget {
                   ExplorationSheetCardDimensions.thumbnailRadius,
                 ),
                 child: destination.assetPath != null
-                    ? Image.asset(
-                        destination.assetPath!,
+                    ? Image(
+                        image: destinationImageProvider(destination.assetPath!),
                         width: ExplorationSheetCardDimensions.thumbnailSize,
                         height: ExplorationSheetCardDimensions.thumbnailSize,
                         fit: BoxFit.cover,

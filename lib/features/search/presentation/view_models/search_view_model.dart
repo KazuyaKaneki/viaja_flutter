@@ -23,12 +23,8 @@ class SearchState {
   const SearchState({
     required this.destinations,
     required this.reviews,
-    this.searchHistory = const [
-      'Candi Borobudur, Magelang',
-      'Kawah Ijen, Banyuwangi',
-      'Pantai Pink, Komodo NTT',
-      'Ranu Kumbolo & Semeru',
-    ],
+    // Starts empty: only what the user actually searched is shown.
+    this.searchHistory = const [],
     this.favorites = const {},
     this.reviewDraft,
     this.serverReviews = const {},

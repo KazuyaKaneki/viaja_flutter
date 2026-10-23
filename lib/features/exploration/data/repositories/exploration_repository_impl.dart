@@ -134,6 +134,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       description: remote.description ?? '',
       serverId: remote.id,
       checkInRadiusMeters: remote.checkInRadiusMeters,
+      assetPath: remote.coverImageUrl,
     );
   }
 

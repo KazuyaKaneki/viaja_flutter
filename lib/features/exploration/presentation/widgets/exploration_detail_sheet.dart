@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
@@ -404,14 +405,19 @@ class _ExplorationDetailSheetState
   }
 
   void _handleStartMissionTap(BuildContext context) {
-    final mission = widget.destination.mission;
+    // The shown mission: the catalog one, or the server mission of a
+    // destination that only exists on the server.
+    final mission = ref.read(destinationMissionProvider(widget.destination));
     if (mission == null) return;
+    final destination = widget.destination.mission == null
+        ? widget.destination.copyWith(mission: mission)
+        : widget.destination;
     if (widget.onStartMissionTap != null) {
       widget.onStartMissionTap!();
     } else {
       ref
           .read(explorationMissionLauncherProvider)
-          .startMission(context, widget.destination, mission);
+          .startMission(context, destination, mission);
     }
   }
 
@@ -1020,8 +1026,8 @@ class _ExplorationDetailSheetState
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: destination.assetPath != null
-                    ? Image.asset(
-                        destination.assetPath!,
+                    ? Image(
+                        image: destinationImageProvider(destination.assetPath!),
                         width: 72,
                         height: 72,
                         fit: BoxFit.cover,
@@ -1287,8 +1293,8 @@ class _ExplorationDetailSheetState
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: destination.assetPath != null
-              ? Image.asset(
-                  destination.assetPath!,
+              ? Image(
+                  image: destinationImageProvider(destination.assetPath!),
                   width: 72,
                   height: 72,
                   fit: BoxFit.cover,
@@ -1574,8 +1580,8 @@ class _ExplorationDetailSheetState
             width: double.infinity,
             color: AppColors.pageBackground,
             child: destination.assetPath != null
-                ? Image.asset(
-                    destination.assetPath!,
+                ? Image(
+                    image: destinationImageProvider(destination.assetPath!),
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) =>
                         _buildHeroPlaceholder(),
@@ -2125,9 +2131,11 @@ class _ExplorationDetailSheetState
                 ),
                 const SizedBox(height: 2),
                 Text(
+                  // Straight-line distance; the route itself (shown in
+                  // navigation) is usually longer.
                   _isDriving(destination)
-                      ? '$distanceText · ${_travelLabel(destination).toLowerCase()}'
-                      : '$distanceText · ±${destination.walkingMinutes} mnt jalan kaki',
+                      ? '$distanceText garis lurus · ${_travelLabel(destination).toLowerCase()}'
+                      : '$distanceText garis lurus · ±${destination.walkingMinutes} mnt jalan kaki',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -2277,8 +2285,18 @@ class _ExplorationDetailSheetState
   /// UV text is shown; the card is left out when the time is unknown.
   Widget? _buildBestTimeCard(ExplorationDestination destination) {
     final bestTime = destination.bestTimeText.trim();
-    final duration = destination.info?.visitDurationMinutes;
-    if (bestTime.isEmpty && duration == null) return null;
+    final info = destination.info;
+    final duration = info?.visitDurationMinutes;
+    final routeTime = info?.routeTime;
+    final elevation = info?.elevationMeters;
+    final difficulty = info?.difficulty;
+    if (bestTime.isEmpty &&
+        duration == null &&
+        routeTime == null &&
+        elevation == null &&
+        difficulty == null) {
+      return null;
+    }
     return _buildInfoCard(
       key: const ValueKey('detail-best-time-card'),
       icon: Icons.wb_twilight_rounded,
@@ -2289,6 +2307,9 @@ class _ExplorationDetailSheetState
         if (bestTime.isNotEmpty) _buildInfoRow('Waktu terbaik', bestTime),
         if (duration != null)
           _buildInfoRow('Lama di lokasi', _durationText(duration)),
+        if (routeTime != null) _buildInfoRow('Waktu tempuh rute', routeTime),
+        if (difficulty != null) _buildInfoRow('Tingkat kesulitan', difficulty),
+        if (elevation != null) _buildInfoRow('Elevasi', '$elevation mdpl'),
       ],
     );
   }

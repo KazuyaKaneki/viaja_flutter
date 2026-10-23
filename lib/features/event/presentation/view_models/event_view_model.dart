@@ -91,12 +91,13 @@ class EventState {
     final days = diff.inDays;
     final hours = diff.inHours.remainder(24);
     final minutes = diff.inMinutes.remainder(60);
+    // Whole words: "1h" reads as one hour, not one day.
     if (days > 0) {
-      return '${days}h ${hours}j';
+      return '$days hari $hours jam';
     } else if (hours > 0) {
-      return '${hours}j ${minutes}m';
+      return '$hours jam $minutes mnt';
     } else {
-      return '${minutes}m';
+      return '$minutes mnt';
     }
   }
 

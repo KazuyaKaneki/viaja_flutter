@@ -648,6 +648,7 @@ class EventPrizeView extends ConsumerWidget {
                   EventKetentuanDialog.show(
                     context,
                     terms: state.activeBabak.terms,
+                    eventTitle: state.activeBabak.title,
                   );
                 },
               ),

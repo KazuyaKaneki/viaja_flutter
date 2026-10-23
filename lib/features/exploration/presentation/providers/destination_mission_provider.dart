@@ -34,7 +34,22 @@ final serverMissionRunProvider = FutureProvider.autoDispose
 final destinationMissionProvider = Provider.autoDispose
     .family<ExplorationMission?, ExplorationDestination>((ref, destination) {
       final mission = destination.mission;
-      if (mission == null) return null;
+      if (mission == null) {
+        // Server-only destinations have no catalog mission; show the
+        // server mission when there is one with waypoints.
+        final serverId = destination.serverId;
+        if (serverId == null) return null;
+        final run = ref.watch(serverMissionRunProvider(serverId)).value;
+        if (run == null) return null;
+        return ExplorationMission(
+          id: 'srv-mission-${run.missionId}',
+          title: run.title,
+          xpReward: run.totalXp,
+          waypointCount: run.waypoints.length,
+          durationMinutes: run.durationMinutes,
+          difficulty: '',
+        );
+      }
       final hasLocalWaypoints = ref
           .watch(explorationRepositoryProvider)
           .getMissionWaypoints(mission.id)

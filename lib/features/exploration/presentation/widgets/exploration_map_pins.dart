@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -170,8 +171,8 @@ class ExplorationTrendingMarker extends StatelessWidget {
               ),
               child: ClipOval(
                 child: destination.assetPath != null
-                    ? Image.asset(
-                        destination.assetPath!,
+                    ? Image(
+                        image: destinationImageProvider(destination.assetPath!),
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           color: AppColors.cardWhite,

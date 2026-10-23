@@ -253,9 +253,34 @@ class _StopCard extends StatelessWidget {
     required this.onClue,
   });
 
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  /// "21.05" for today, "23 Okt 21.05" for another day, so a claim time
+  /// is never ambiguous across a multi-day event.
   String _formatTime(DateTime time) {
     String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(time.hour)}.${two(time.minute)}';
+    final local = time.toLocal();
+    final now = DateTime.now();
+    final clock = '${two(local.hour)}.${two(local.minute)}';
+    final isToday =
+        local.year == now.year &&
+        local.month == now.month &&
+        local.day == now.day;
+    if (isToday) return clock;
+    return '${local.day} ${_months[local.month - 1]} $clock';
   }
 
   @override

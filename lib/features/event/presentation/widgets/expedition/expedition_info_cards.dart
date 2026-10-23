@@ -112,7 +112,7 @@ class ExpeditionHowToWinCard extends StatelessWidget {
                 child: _WinStep(
                   icon: Icons.timer_outlined,
                   title: 'Waktu dicatat',
-                  detail: 'Dari kode pertama ke terakhir',
+                  detail: 'Saat kunci terakhir dipindai',
                 ),
               ),
               const _WinArrow(),
@@ -136,8 +136,8 @@ class ExpeditionHowToWinCard extends StatelessWidget {
             ),
             child: Text(
               totalDestinations == 1
-                  ? 'Grand Prize hanya untuk penjelajah yang memindai kode di lokasi event. Klasemen diurutkan dari waktu tercepat menemukan kode.'
-                  : 'Grand Prize hanya untuk penjelajah yang memindai semua $totalDestinations destinasi. Klasemen diurutkan dari jumlah kode, lalu waktu tercepat.',
+                  ? 'Grand Prize hanya untuk penjelajah yang memindai kode di lokasi event. Bila sama, yang lebih dulu memindai menang.'
+                  : 'Grand Prize hanya untuk penjelajah yang memindai semua $totalDestinations destinasi. Urutan pos bebas. Klasemen diurutkan dari poin dan jumlah kunci; bila sama, yang lebih dulu memindai kunci terakhir menang.',
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
                 height: 1.5,

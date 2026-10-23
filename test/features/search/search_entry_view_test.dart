@@ -30,7 +30,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  ProviderContainer createContainer() {
+  ProviderContainer createContainer({bool withHistory = true}) {
     final container = ProviderContainer(
       overrides: [
         tileLayerBuilderProvider.overrideWithValue(
@@ -39,6 +39,18 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    if (withHistory) {
+      // History starts empty; record searches like a user would.
+      final viewModel = container.read(searchViewModelProvider.notifier);
+      for (final query in const [
+        'Ranu Kumbolo & Semeru',
+        'Pantai Pink, Komodo NTT',
+        'Kawah Ijen, Banyuwangi',
+        'Candi Borobudur, Magelang',
+      ]) {
+        viewModel.recordSearch(query);
+      }
+    }
     return container;
   }
 
@@ -55,6 +67,11 @@ void main() {
   }
 
   group('SearchViewModel discover sections', () {
+    test('a new user has no search history', () {
+      final container = createContainer(withHistory: false);
+      expect(container.read(searchViewModelProvider).searchHistory, isEmpty);
+    });
+
     test('trending ranks destinations by review volume and rating', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);

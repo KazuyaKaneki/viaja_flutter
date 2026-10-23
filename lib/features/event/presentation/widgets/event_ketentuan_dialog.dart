@@ -6,16 +6,25 @@ import 'package:viaja_app/features/event/domain/models/event_info.dart';
 class EventKetentuanDialog extends StatelessWidget {
   final List<EventKetentuanItem> terms;
 
-  const EventKetentuanDialog({super.key, required this.terms});
+  /// Name of the event the terms belong to, shown under the title.
+  final String eventTitle;
+
+  const EventKetentuanDialog({
+    super.key,
+    required this.terms,
+    this.eventTitle = '',
+  });
 
   static Future<void> show(
     BuildContext context, {
     required List<EventKetentuanItem> terms,
+    String eventTitle = '',
   }) {
     return showDialog<void>(
       context: context,
       barrierColor: AppColors.eventModalOverlay,
-      builder: (ctx) => EventKetentuanDialog(terms: terms),
+      builder: (ctx) =>
+          EventKetentuanDialog(terms: terms, eventTitle: eventTitle),
     );
   }
 
@@ -117,30 +126,31 @@ class EventKetentuanDialog extends StatelessWidget {
                     height: 1.25,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.infoCyan,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Babak 01 · Berburu Cahaya Timur',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextLight,
+                if (eventTitle.isNotEmpty) const SizedBox(height: 4),
+                if (eventTitle.isNotEmpty)
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: AppColors.infoCyan,
+                          shape: BoxShape.circle,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          eventTitle,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.slateTextLight,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

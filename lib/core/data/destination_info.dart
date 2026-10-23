@@ -419,6 +419,12 @@ class DestinationInfo {
   final String? checkInLabel;
   final DateTime? infoVerifiedAt;
 
+  /// Route facts already on the server: difficulty ("Sedang"), time on the
+  /// route ("3-4 Jam") and elevation in metres above sea level.
+  final String? difficulty;
+  final String? routeTime;
+  final int? elevationMeters;
+
   const DestinationInfo({
     this.slug,
     this.timezone = 'Asia/Jakarta',
@@ -433,6 +439,9 @@ class DestinationInfo {
     this.visitDurationMinutes,
     this.checkInLabel,
     this.infoVerifiedAt,
+    this.difficulty,
+    this.routeTime,
+    this.elevationMeters,
   });
 
   bool get isFree => ticketPriceMin == 0;
@@ -489,6 +498,11 @@ class DestinationInfo {
       visitDurationMinutes: duration is num ? duration.toInt() : null,
       checkInLabel: _text(json['checkin_label']),
       infoVerifiedAt: DateTime.tryParse('${json['info_verified_at'] ?? ''}'),
+      difficulty: _text(json['difficulty']),
+      routeTime: _text(json['estimated_time']),
+      elevationMeters: json['elevation'] is num
+          ? (json['elevation'] as num).toInt()
+          : int.tryParse('${json['elevation'] ?? ''}'),
     );
   }
 
@@ -506,6 +520,9 @@ class DestinationInfo {
     'visit_duration_minutes': visitDurationMinutes,
     'checkin_label': checkInLabel,
     'info_verified_at': infoVerifiedAt?.toIso8601String(),
+    'difficulty': difficulty,
+    'estimated_time': routeTime,
+    'elevation': elevationMeters,
   };
 }
 

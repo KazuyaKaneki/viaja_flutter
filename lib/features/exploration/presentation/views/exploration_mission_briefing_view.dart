@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:flutter/material.dart';
@@ -138,8 +139,10 @@ class _ExplorationMissionBriefingViewState
                   width: double.infinity,
                   color: AppColors.slateBorder,
                   child: widget.destination.assetPath != null
-                      ? Image.asset(
-                          widget.destination.assetPath!,
+                      ? Image(
+                          image: destinationImageProvider(
+                            widget.destination.assetPath!,
+                          ),
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => _buildHeroPlaceholder(),
                         )
