@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -250,8 +251,8 @@ class _SummaryImage extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: path == null
           ? _fallback()
-          : Image.asset(
-              path,
+          : Image(
+              image: AppImagePath.provider(path) ?? AssetImage(path),
               height: 140,
               width: double.infinity,
               fit: BoxFit.cover,
@@ -603,8 +604,8 @@ class _MissionSummary extends StatelessWidget {
       child: const Icon(Icons.flag_rounded, color: AppColors.rewardAmber),
     );
     if (path == null) return fallback;
-    return Image.asset(
-      path,
+    return Image(
+      image: AppImagePath.provider(path) ?? AssetImage(path),
       width: 64,
       height: 64,
       fit: BoxFit.cover,

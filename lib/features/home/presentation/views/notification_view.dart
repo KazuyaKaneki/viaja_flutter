@@ -13,11 +13,24 @@ import 'package:viaja_app/features/home/presentation/widgets/notification_detail
 import 'package:viaja_app/features/home/presentation/widgets/notification_list_widgets.dart';
 import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
 
-class NotificationView extends ConsumerWidget {
+class NotificationView extends ConsumerStatefulWidget {
   const NotificationView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationView> createState() => _NotificationViewState();
+}
+
+class _NotificationViewState extends ConsumerState<NotificationView> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(notificationViewModelProvider.notifier).refresh(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(notificationViewModelProvider);
     final viewModel = ref.read(notificationViewModelProvider.notifier);
     final today = state.todayItems;

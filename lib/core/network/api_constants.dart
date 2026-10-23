@@ -42,6 +42,8 @@ class ApiConstants {
   static const String gamificationStreak = '/api/gamification/streak';
   static const String gamificationJourney = '/api/gamification/journey';
   static const String meMissionHistory = '/api/me/mission-history';
+  static const String meNotifications = '/api/me/notifications';
+  static const String meNotificationsReadAll = '/api/me/notifications/read-all';
   static const String gamificationLeague = '/api/gamification/league';
   static const String gamificationDailyMissions =
       '/api/gamification/daily-missions';
@@ -96,6 +98,8 @@ class ApiConstants {
   static String userProfile(String userId) => '/api/users/$userId/profile';
   static String destinationFavorite(String destinationId) =>
       '/api/destinations/$destinationId/favorite';
+  static String meNotificationRead(String notificationId) =>
+      '/api/me/notifications/$notificationId/read';
   static String destinationReviews(String destinationId) =>
       '/api/destinations/$destinationId/reviews';
 }

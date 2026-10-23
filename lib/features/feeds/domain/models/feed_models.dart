@@ -512,6 +512,9 @@ class FeedNotification {
   final bool isUnread;
   final bool isYesterday;
 
+  /// Server post id the like or comment is about.
+  final String? postId;
+
   const FeedNotification({
     required this.id,
     required this.actor,
@@ -525,6 +528,7 @@ class FeedNotification {
     this.type = FeedNotificationType.like,
     this.isUnread = false,
     this.isYesterday = false,
+    this.postId,
   });
 
   FeedNotification copyWith({
@@ -554,6 +558,7 @@ class FeedNotification {
       type: type ?? this.type,
       isUnread: isUnread ?? this.isUnread,
       isYesterday: isYesterday ?? this.isYesterday,
+      postId: postId,
     );
   }
 }

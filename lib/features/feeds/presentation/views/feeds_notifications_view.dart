@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -476,8 +477,10 @@ class _NotificationTile extends StatelessWidget {
               if (item.thumbnailPath != null) ...[
                 const SizedBox(width: 10),
                 ClipOval(
-                  child: Image.asset(
-                    item.thumbnailPath!,
+                  child: Image(
+                    image:
+                        AppImagePath.provider(item.thumbnailPath!) ??
+                        AssetImage(item.thumbnailPath!),
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,

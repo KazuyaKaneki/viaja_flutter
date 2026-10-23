@@ -3,6 +3,7 @@ import 'package:viaja_app/features/profile/data/repositories/badge_remote_reposi
 import 'dart:math' as math;
 
 import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
+import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
@@ -66,6 +67,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       ref.read(serverBadgesProvider.notifier).refresh(),
       ref.read(serverMissionHistoryProvider.notifier).refresh(),
       ref.read(explorationFavoritesProvider.notifier).restoreFromServer(),
+      ref.read(serverNotificationsProvider.notifier).refresh(),
       ref.read(profileViewModelProvider.notifier).refreshServerPhotos(),
     ).wait;
   }
@@ -87,6 +89,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       ref.read(serverLeagueProvider.notifier).refresh();
       ref.read(serverBadgesProvider.notifier).refresh();
       ref.read(serverMissionHistoryProvider.notifier).refresh();
+      ref.read(serverNotificationsProvider.notifier).refresh();
       return math.max(0, progress.totalXp - before);
     } catch (_) {
       return 0;

@@ -1,3 +1,6 @@
+import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
+import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
+
 import 'dart:async';
 
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
@@ -291,6 +294,16 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return p;
     }).toList();
 
+    ref.listen<ServerNotificationFeed?>(serverNotificationsProvider, (
+      previous,
+      next,
+    ) {
+      final notifications = _serverNotifications(next, state.posts);
+      if (notifications != null) {
+        state = state.copyWith(notifications: notifications);
+      }
+    });
+
     return FeedsState(
       users: baseUsers,
       posts: basePosts,
@@ -300,7 +313,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
       recommendedTravelers: _repository.getRecommendedTravelers(),
       popularDestinations: _repository.getPopularDestinations(),
       commentsByPost: _repository.getInitialComments(),
-      notifications: _repository.getNotifications(),
+      notifications:
+          _serverNotifications(
+            ref.read(serverNotificationsProvider),
+            basePosts,
+          ) ??
+          _repository.getNotifications(),
       followingOnly: false,
       followedTravelerIds: const {'rakhuy'},
       viewedStoryUserIds: const {},
@@ -1147,7 +1165,43 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(commentsByPost: comments, posts: updatedPosts);
   }
 
+  /// Likes and comments on the user's posts from the server list; null
+  /// until the first sync.
+  List<FeedNotification>? _serverNotifications(
+    ServerNotificationFeed? feed,
+    List<FeedPost> posts,
+  ) {
+    if (feed == null) return null;
+    final now = NotificationViewModel.clock();
+    String? postImage(String postId) {
+      for (final post in posts) {
+        if (post.id == postId && post.allImages.isNotEmpty) {
+          return post.allImages.first;
+        }
+      }
+      return null;
+    }
+
+    return [
+      for (final item in feed.items)
+        ?NotificationServerMapper.feedItem(
+          item,
+          now: now,
+          postImageFor: postImage,
+        ),
+    ];
+  }
+
+  bool get _hasServerNotifications =>
+      ref.read(serverNotificationsProvider) != null;
+
   void markAllNotificationsAsRead() {
+    if (_hasServerNotifications) {
+      for (final n in state.notifications.where((n) => n.isUnread)) {
+        ref.read(serverNotificationsProvider.notifier).markRead(n.id);
+      }
+      return;
+    }
     final updated = state.notifications
         .map((n) => n.copyWith(isUnread: false))
         .toList();
@@ -1155,6 +1209,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
   }
 
   void markNotificationAsRead(String notificationId) {
+    if (_hasServerNotifications) {
+      ref.read(serverNotificationsProvider.notifier).markRead(notificationId);
+      return;
+    }
     final updated = state.notifications.map((n) {
       if (n.id == notificationId) {
         return n.copyWith(isUnread: false);
