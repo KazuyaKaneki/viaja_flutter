@@ -107,6 +107,42 @@ void main() {
     });
   });
 
+  test('server file URLs on 127.0.0.1 load from the app base URL', () async {
+    final repository = DestinationReviewRemoteRepository(
+      ApiClient(
+        baseUrl: 'http://10.0.2.2:8000',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'data': _summary([
+                {
+                  ..._review(),
+                  'author_avatar':
+                      'http://127.0.0.1:8000/storage/avatars/r.jpg',
+                  'photos': ['http://127.0.0.1:8000/storage/reviews/a.jpg'],
+                },
+              ]),
+            }),
+            200,
+          ),
+        ),
+      ),
+    );
+
+    final summary = await repository.fetch(
+      serverDestinationId: 5,
+      destinationId: _borobudur,
+    );
+
+    expect(
+      summary.reviews.single.avatarPath,
+      'http://10.0.2.2:8000/storage/avatars/r.jpg',
+    );
+    expect(summary.reviews.single.photos, [
+      'http://10.0.2.2:8000/storage/reviews/a.jpg',
+    ]);
+  });
+
   test('server reviews replace the sample, rating and count', () async {
     final container = _container((request) async {
       expect(request.url.path, '/api/destinations/5/reviews');

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 
@@ -58,10 +59,14 @@ class DestinationReviewServerMapper {
     return '${time.day} ${_months[time.month - 1]} ${time.year}';
   }
 
+  static String _same(String url) => url;
+
+  /// [resolveUrl] turns server file URLs into ones the phone can load.
   static DestinationReview review(
     Map<String, dynamic> json, {
     required String destinationId,
     required DateTime now,
+    String Function(String url) resolveUrl = _same,
   }) {
     final createdAt = DateTime.tryParse(_text(json['created_at']))?.toLocal();
     final avatar = _text(json['author_avatar']);
@@ -70,13 +75,13 @@ class DestinationReviewServerMapper {
       id: _text(json['id']),
       destinationId: destinationId,
       author: author.isEmpty ? 'Penjelajah' : author,
-      avatarPath: avatar.isEmpty ? defaultAvatar : avatar,
+      avatarPath: avatar.isEmpty ? defaultAvatar : resolveUrl(avatar),
       dateLabel: createdAt == null ? '' : relativeDate(createdAt, now),
       rating: _double(json['rating']),
       message: _text(json['comment']),
       photos: [
         for (final photo in (json['photos'] as List? ?? const []))
-          if (_text(photo).isNotEmpty) _text(photo),
+          if (_text(photo).isNotEmpty) resolveUrl(_text(photo)),
       ],
       isCurrentUser: json['is_mine'] == true,
       authorLevel: _text(json['author_level']),
@@ -87,6 +92,7 @@ class DestinationReviewServerMapper {
     Map<String, dynamic> json, {
     required String destinationId,
     required DateTime now,
+    String Function(String url) resolveUrl = _same,
   }) {
     final average = json['average_rating'];
     final mine = json['my_review'];
@@ -96,10 +102,20 @@ class DestinationReviewServerMapper {
       reviews: [
         for (final item in (json['reviews'] as List? ?? const []))
           if (item is Map<String, dynamic>)
-            review(item, destinationId: destinationId, now: now),
+            review(
+              item,
+              destinationId: destinationId,
+              now: now,
+              resolveUrl: resolveUrl,
+            ),
       ],
       myReview: mine is Map<String, dynamic>
-          ? review(mine, destinationId: destinationId, now: now)
+          ? review(
+              mine,
+              destinationId: destinationId,
+              now: now,
+              resolveUrl: resolveUrl,
+            )
           : null,
     );
   }
@@ -127,6 +143,7 @@ class DestinationReviewRemoteRepository {
       data,
       destinationId: destinationId,
       now: _now(),
+      resolveUrl: _resolveUrl,
     );
   }
 
@@ -159,8 +176,11 @@ class DestinationReviewRemoteRepository {
       data,
       destinationId: destinationId,
       now: _now(),
+      resolveUrl: _resolveUrl,
     );
   }
+
+  String _resolveUrl(String url) => resolveServerUrl(url, _client.baseUrl);
 
   static Future<http.MultipartFile> _photoFile(String photo) async {
     if (AppImagePath.isAsset(photo)) {

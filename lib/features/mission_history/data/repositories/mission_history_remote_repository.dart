@@ -5,6 +5,7 @@ import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
@@ -45,10 +46,14 @@ class MissionHistoryServerMapper {
     return MissionHistoryCategory.alam;
   }
 
+  static String _same(String url) => url;
+
+  /// [resolveUrl] turns server file URLs into ones the phone can load.
   static CompletedMission? mission(
     Map<String, dynamic> json,
-    DestinationOverlay overlay,
-  ) {
+    DestinationOverlay overlay, {
+    String Function(String url) resolveUrl = _same,
+  }) {
     final completedAt = _date(json['completed_at']);
     if (completedAt == null) return null;
 
@@ -87,7 +92,8 @@ class MissionHistoryServerMapper {
           ? MockMissionHistoryRepository.categoryOf(catalog.category)
           : categoryForServer(category),
       imagePath:
-          catalog?.imagePath ?? (cover.isNotEmpty ? cover : imagePlaceholder),
+          catalog?.imagePath ??
+          (cover.isNotEmpty ? resolveUrl(cover) : imagePlaceholder),
       completedAt: completedAt,
       duration: Duration(seconds: _int(json['duration_seconds'])),
       distanceKm: _double(json['distance_km']),
@@ -123,7 +129,11 @@ class MissionHistoryRemoteRepository {
     return [
       for (final item in data)
         if (item is Map<String, dynamic>)
-          ?MissionHistoryServerMapper.mission(item, overlay),
+          ?MissionHistoryServerMapper.mission(
+            item,
+            overlay,
+            resolveUrl: (url) => resolveServerUrl(url, _client.baseUrl),
+          ),
     ];
   }
 }

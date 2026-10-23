@@ -1,6 +1,7 @@
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
@@ -19,6 +20,9 @@ class HomeHeaderWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userProgress = ref.watch(userProgressProvider);
+    final unreadNotifications = ref.watch(
+      notificationViewModelProvider.select((state) => state.unreadCount),
+    );
     final session = ref.watch(sessionProvider).value;
     final profile = ref.watch(
       profileViewModelProvider.select((state) => state.userProfile),
@@ -244,26 +248,29 @@ class HomeHeaderWidget extends ConsumerWidget {
                             color: AppColors.cardWhite,
                             size: 22,
                           ),
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: Container(
-                              padding: const EdgeInsets.all(3.5),
-                              decoration: const BoxDecoration(
-                                color: AppColors.badgeRed,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(
-                                '4',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.cardWhite,
-                                  height: 1,
+                          if (unreadNotifications > 0)
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: Container(
+                                padding: const EdgeInsets.all(3.5),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.badgeRed,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  unreadNotifications > 9
+                                      ? '9+'
+                                      : '$unreadNotifications',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.cardWhite,
+                                    height: 1,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),

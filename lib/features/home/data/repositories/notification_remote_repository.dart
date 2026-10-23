@@ -3,6 +3,7 @@ import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -57,7 +58,18 @@ class ServerNotification {
   static int? _int(Object? value) =>
       value is num ? value.toInt() : int.tryParse('${value ?? ''}');
 
-  factory ServerNotification.fromJson(Map<String, dynamic> json) {
+  static String _same(String url) => url;
+
+  /// [resolveUrl] turns server file URLs into ones the phone can load.
+  factory ServerNotification.fromJson(
+    Map<String, dynamic> json, {
+    String Function(String url) resolveUrl = _same,
+  }) {
+    String? file(Object? value) {
+      final url = _text(value);
+      return url == null ? null : resolveUrl(url);
+    }
+
     final actor = json['actor'] is Map<String, dynamic>
         ? json['actor'] as Map<String, dynamic>
         : const <String, dynamic>{};
@@ -80,12 +92,12 @@ class ServerNotification {
       actorId: _text(actor['id']),
       actorName: _text(actor['name']),
       actorUsername: _text(actor['username']),
-      actorAvatarUrl: _text(actor['avatar_url']),
+      actorAvatarUrl: file(actor['avatar_url']),
       actorLevel: _int(actor['level']),
       destinationServerId: _int(destination['id']),
       destinationName: _text(destination['name']),
       destinationLocation: location.isEmpty ? null : location,
-      destinationCoverUrl: _text(destination['cover_image_url']),
+      destinationCoverUrl: file(destination['cover_image_url']),
     );
   }
 
@@ -242,7 +254,11 @@ class NotificationRemoteRepository {
     }
     return ServerNotificationFeed([
       for (final item in items)
-        if (item is Map<String, dynamic>) ServerNotification.fromJson(item),
+        if (item is Map<String, dynamic>)
+          ServerNotification.fromJson(
+            item,
+            resolveUrl: (url) => resolveServerUrl(url, _client.baseUrl),
+          ),
     ]);
   }
 
