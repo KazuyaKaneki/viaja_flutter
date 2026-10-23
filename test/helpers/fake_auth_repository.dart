@@ -11,6 +11,10 @@ class FakeAuthRepository extends AuthRepository {
 
   /// Emails whose login answers "verify your email first".
   final Set<String> unverifiedEmails;
+
+  /// Register returns a token at once, like a server with
+  /// AUTH_REQUIRE_EMAIL_VERIFICATION=false.
+  final bool verificationOff;
   int logoutCalls = 0;
   final List<String> resentOtps = [];
   String? resetPasswordTo;
@@ -19,6 +23,7 @@ class FakeAuthRepository extends AuthRepository {
     this.loginFailure,
     this.registerFailure,
     this.unverifiedEmails = const {},
+    this.verificationOff = false,
   }) : super(ApiClient(baseUrl: 'http://fake.local'));
 
   static AuthResult resultFor(String email, {String name = ''}) {
@@ -68,6 +73,7 @@ class FakeAuthRepository extends AuthRepository {
   }) async {
     final failure = registerFailure;
     if (failure != null) throw failure;
+    if (verificationOff) return resultFor(email.trim(), name: name.trim());
     return pendingFor(email.trim(), name: name.trim());
   }
 

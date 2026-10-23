@@ -104,7 +104,7 @@ void main() {
         password: 'pendek',
         confirmPassword: 'beda',
       );
-      expect(ok, isFalse);
+      expect(ok, AuthOutcome.failed);
       var errors = container.read(authViewModelProvider).fieldErrors;
       expect(
         errors.keys,
@@ -119,7 +119,7 @@ void main() {
         password: 'rahasia123',
         confirmPassword: 'rahasia123',
       );
-      expect(ok, isFalse);
+      expect(ok, AuthOutcome.failed);
       errors = container.read(authViewModelProvider).fieldErrors;
       expect(errors.keys, [AuthField.registerTerms]);
 
@@ -130,9 +130,42 @@ void main() {
         password: 'rahasia123',
         confirmPassword: 'rahasia123',
       );
-      expect(ok, isTrue);
+      expect(ok, AuthOutcome.needsVerification);
       expect(container.read(authViewModelProvider).pendingFullName, 'Budi');
+      expect(
+        (await container.read(sessionProvider.future)).isLoggedIn,
+        isFalse,
+      );
     });
+
+    test(
+      'register logs in at once when the server skips verification',
+      () async {
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(
+              FakeAuthRepository(verificationOff: true),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(sessionProvider.future);
+        final notifier = container.read(authViewModelProvider.notifier);
+        notifier.toggleAgreeTerms();
+
+        final result = await notifier.register(
+          fullName: 'Sari',
+          email: 'sari@viaja.id',
+          password: 'Rahasia123',
+          confirmPassword: 'Rahasia123',
+        );
+
+        expect(result, AuthOutcome.signedIn);
+        final session = container.read(sessionProvider).value!;
+        expect(session.isLoggedIn, isTrue);
+        expect(session.userEmail, 'sari@viaja.id');
+      },
+    );
 
     test(
       'login requires valid email and password then saves session',
@@ -142,14 +175,14 @@ void main() {
         await container.read(sessionProvider.future);
         final notifier = container.read(authViewModelProvider.notifier);
 
-        expect(await notifier.login('salah', ''), LoginResult.failed);
+        expect(await notifier.login('salah', ''), AuthOutcome.failed);
         final errors = container.read(authViewModelProvider).fieldErrors;
         expect(errors.containsKey(AuthField.loginEmail), isTrue);
         expect(errors.containsKey(AuthField.loginPassword), isTrue);
 
         expect(
           await notifier.login('andi@viaja.id', 'apa saja'),
-          LoginResult.signedIn,
+          AuthOutcome.signedIn,
         );
         final session = container.read(sessionProvider).value!;
         expect(session.isLoggedIn, isTrue);
@@ -186,7 +219,7 @@ void main() {
 
       expect(
         await notifier.login('baru@viaja.id', 'Rahasia123'),
-        LoginResult.needsVerification,
+        AuthOutcome.needsVerification,
       );
       expect(container.read(sessionProvider).value!.isLoggedIn, isFalse);
       expect(

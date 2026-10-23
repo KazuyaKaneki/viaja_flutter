@@ -7,6 +7,9 @@ import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_header_widget.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/custom_text_field.dart';
+import 'package:viaja_app/features/auth/presentation/widgets/success_dialog.dart';
+import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
+import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 
 class RegisterView extends ConsumerStatefulWidget {
   const RegisterView({super.key});
@@ -34,18 +37,37 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
   void _handleRegister() async {
     FocusScope.of(context).unfocus();
     final authNotifier = ref.read(authViewModelProvider.notifier);
-    final success = await authNotifier.register(
+    final result = await authNotifier.register(
       fullName: _nameController.text,
       email: _emailController.text,
       password: _passwordController.text,
       confirmPassword: _confirmPasswordController.text,
     );
+    if (!mounted) return;
 
-    if (success && mounted) {
+    if (result == AuthOutcome.needsVerification) {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => VerifyEmailView(email: _emailController.text.trim()),
         ),
+      );
+    } else if (result == AuthOutcome.signedIn) {
+      final showPermissions = authNotifier.shouldShowPermissionFlow;
+      SuccessDialog.show(
+        context: context,
+        title: 'Berhasil',
+        message: 'Akun anda telah terdaftar',
+        buttonText: 'Lanjutkan',
+        onContinue: () {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => showPermissions
+                  ? const LocationPermissionView()
+                  : const MainNavigationScaffold(),
+            ),
+            (route) => false,
+          );
+        },
       );
     }
   }

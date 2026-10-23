@@ -39,7 +39,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
     );
     if (!mounted) return;
 
-    if (result == LoginResult.needsVerification) {
+    if (result == AuthOutcome.needsVerification) {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => VerifyEmailView(email: _emailController.text.trim()),
@@ -48,7 +48,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
       return;
     }
 
-    if (result == LoginResult.signedIn) {
+    if (result == AuthOutcome.signedIn) {
       final showPermissions = authNotifier.shouldShowPermissionFlow;
       SuccessDialog.show(
         context: context,

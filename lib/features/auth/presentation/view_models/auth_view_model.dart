@@ -18,9 +18,10 @@ enum AuthField {
   resetConfirmPassword,
 }
 
-/// [needsVerification]: the password was right but the email is not
-/// verified yet; the server sent a new OTP to [AuthState.pendingEmail].
-enum LoginResult { signedIn, needsVerification, failed }
+/// Result of login or register. [needsVerification]: the server sent an
+/// email OTP to [AuthState.pendingEmail] and gave no token yet. Register
+/// gives [signedIn] when the server has email verification switched off.
+enum AuthOutcome { signedIn, needsVerification, failed }
 
 class AuthState {
   final bool isLoading;
@@ -189,14 +190,14 @@ class AuthNotifier extends Notifier<AuthState> {
     return errors.isEmpty;
   }
 
-  Future<LoginResult> login(String email, String password) async {
+  Future<AuthOutcome> login(String email, String password) async {
     final isValid = _applyErrors({
       AuthField.loginEmail: validateEmail(email),
       AuthField.loginPassword: password.isEmpty
           ? 'Kata sandi wajib diisi'
           : null,
     });
-    if (!isValid) return LoginResult.failed;
+    if (!isValid) return AuthOutcome.failed;
 
     state = state.copyWith(isLoading: true);
     try {
@@ -209,11 +210,11 @@ class AuthNotifier extends Notifier<AuthState> {
           pendingEmail: email.trim(),
           pendingFullName: auth.name,
         );
-        return LoginResult.needsVerification;
+        return AuthOutcome.needsVerification;
       }
       await ref.read(sessionProvider.notifier).signIn(auth);
       state = state.copyWith(isLoading: false);
-      return LoginResult.signedIn;
+      return AuthOutcome.signedIn;
     } on AuthFailure catch (failure) {
       final field =
           failure.kind == AuthFailureKind.invalidCredentials ||
@@ -225,11 +226,11 @@ class AuthNotifier extends Notifier<AuthState> {
         errorMessage: failure.message,
         fieldErrors: {field: failure.message},
       );
-      return LoginResult.failed;
+      return AuthOutcome.failed;
     }
   }
 
-  Future<bool> register({
+  Future<AuthOutcome> register({
     required String fullName,
     required String email,
     required String password,
@@ -249,11 +250,11 @@ class AuthNotifier extends Notifier<AuthState> {
           ? null
           : 'Anda harus menyetujui Syarat Layanan dan Kebijakan Privasi',
     });
-    if (!isValid) return false;
+    if (!isValid) return AuthOutcome.failed;
 
     state = state.copyWith(isLoading: true);
     try {
-      await ref
+      final auth = await ref
           .read(authRepositoryProvider)
           .register(
             name: fullName,
@@ -261,12 +262,19 @@ class AuthNotifier extends Notifier<AuthState> {
             password: password,
             passwordConfirmation: confirmPassword,
           );
+      if (!auth.requiresVerification) {
+        await ref
+            .read(sessionProvider.notifier)
+            .signIn(auth, name: fullName.trim());
+        state = const AuthState();
+        return AuthOutcome.signedIn;
+      }
       state = state.copyWith(
         isLoading: false,
         pendingFullName: fullName.trim(),
         pendingEmail: email.trim(),
       );
-      return true;
+      return AuthOutcome.needsVerification;
     } on AuthFailure catch (failure) {
       final field = switch (failure.kind) {
         AuthFailureKind.emailTaken => AuthField.registerEmail,
@@ -279,7 +287,7 @@ class AuthNotifier extends Notifier<AuthState> {
         errorMessage: failure.message,
         fieldErrors: {field: failure.message},
       );
-      return false;
+      return AuthOutcome.failed;
     }
   }
 
