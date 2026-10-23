@@ -134,8 +134,18 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
       },
     );
 
+    // A selected destination outside the current filters (for example a
+    // far destination opened from its detail page) still gets a pin.
+    final visibleIds = {for (final d in destinations) d.id};
+    final selectedOffList =
+        selected != null && !visibleIds.contains(selected.id) ? selected : null;
+
     final missionMarkers = ExplorationMissionPins.markers(
-      destinations: ref.watch(explorationMissionPinDestinationsProvider),
+      destinations: [
+        ...ref.watch(explorationMissionPinDestinationsProvider),
+        if (selectedOffList != null && selectedOffList.mission != null)
+          selectedOffList,
+      ],
       selectedId: selected?.id,
       onTap: (destination) {
         ref.read(explorationSelectedEventPinProvider.notifier).clear();
@@ -229,6 +239,24 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
           ),
         );
       }
+    }
+
+    if (selectedOffList != null && selectedOffList.mission == null) {
+      markers.add(
+        Marker(
+          point: LatLng(selectedOffList.latitude, selectedOffList.longitude),
+          width: 50,
+          height: 50,
+          alignment: Alignment.center,
+          child: ExplorationZoomScaledPin(
+            child: ExplorationCategoryMarker(
+              destination: selectedOffList,
+              isSelected: true,
+              onTap: () => _handlePinTap(viewModel, selectedOffList),
+            ),
+          ),
+        ),
+      );
     }
 
     final screenWidth = MediaQuery.of(context).size.width;

@@ -285,12 +285,18 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final currentSelected = selectedDestination != null
         ? selectedDestination()
         : state.selectedDestination;
+    // Keep a selection that was already outside the list (opened from a
+    // detail page or a pin); drop one that the new filters just hid.
+    final bool wasOffList =
+        currentSelected != null &&
+        !state.destinations.any((d) => d.id == currentSelected.id);
     final ExplorationDestination? matchedSelected = currentSelected == null
         ? null
         : newDestinations
                   .where((d) => d.id == currentSelected.id)
                   .firstOrNull ??
-              (repository.getDestinationById(currentSelected.id) == null
+              (wasOffList ||
+                      repository.getDestinationById(currentSelected.id) == null
                   ? currentSelected
                   : null);
 

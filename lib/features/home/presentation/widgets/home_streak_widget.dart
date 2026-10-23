@@ -110,7 +110,8 @@ class HomeStreakWidget extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: days.map((d) {
-                final isFlame = d.status == StreakWeekDayStatus.today;
+                // Today keeps the flame, whether or not it is already active.
+                final isFlame = streak.isToday(d.date);
                 final isActive =
                     isFlame || d.status == StreakWeekDayStatus.done;
                 final label = d.label;

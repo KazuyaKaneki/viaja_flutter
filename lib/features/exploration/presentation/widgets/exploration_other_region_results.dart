@@ -1,8 +1,8 @@
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
@@ -11,11 +11,16 @@ import 'package:viaja_app/features/search/presentation/widgets/search_discover_w
 final explorationOtherRegionResultsProvider =
     Provider.family<List<Destination>, String>((ref, query) {
       ref.watch(searchViewModelProvider.select((s) => s.destinations));
-      final repository = ref.watch(explorationRepositoryProvider);
+      // Only hide what the nearby results already show; far destinations
+      // filtered out by the radius are offered here.
+      final shown = ref.watch(
+        explorationViewModelProvider.select((s) => s.destinations),
+      );
+      final shownIds = {for (final d in shown) d.id};
       return ref
           .read(searchViewModelProvider.notifier)
           .destinationsMatching(query)
-          .where((d) => repository.getDestinationById(d.id) == null)
+          .where((d) => !shownIds.contains(d.id))
           .toList(growable: false);
     });
 
