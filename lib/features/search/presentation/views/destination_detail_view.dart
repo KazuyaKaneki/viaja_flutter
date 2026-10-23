@@ -1,7 +1,5 @@
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +8,7 @@ import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
@@ -19,13 +18,30 @@ import 'package:viaja_app/features/search/presentation/views/destination_reviews
 import 'package:viaja_app/features/search/presentation/views/write_review_view.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 
-class DestinationDetailView extends ConsumerWidget {
+class DestinationDetailView extends ConsumerStatefulWidget {
   final String destinationId;
 
   const DestinationDetailView({required this.destinationId, super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DestinationDetailView> createState() =>
+      _DestinationDetailViewState();
+}
+
+class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref
+          .read(searchViewModelProvider.notifier)
+          .loadReviews(widget.destinationId),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final destinationId = widget.destinationId;
     final viewModel = ref.read(searchViewModelProvider.notifier);
     final destination = viewModel.destinationById(destinationId);
     if (destination == null) return const _DestinationNotFoundView();
@@ -51,9 +67,7 @@ class DestinationDetailView extends ConsumerWidget {
                   _MainInfoCard(
                     destination: destination,
                     rating: currentRating,
-                    reviewCount:
-                        destination.reviewCount +
-                        reviews.where((review) => review.isCurrentUser).length,
+                    reviewCount: viewModel.reviewCountFor(destinationId),
                   ),
                   _MissionCard(destination: destination),
                   _WeatherCard(destination: destination),
@@ -1306,7 +1320,7 @@ class _FeaturedReviewItem extends StatelessWidget {
               CircleAvatar(
                 radius: 17,
                 backgroundColor: AppColors.brandBluePastel,
-                backgroundImage: AssetImage(review.avatarPath),
+                backgroundImage: AppImagePath.provider(review.avatarPath),
                 onBackgroundImageError: (_, _) {},
               ),
               const SizedBox(width: 9),
@@ -1370,21 +1384,17 @@ class _FeaturedReviewItem extends StatelessWidget {
               children: review.photos.take(4).map((photo) {
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: photo.startsWith('assets/')
-                      ? Image.asset(
-                          photo,
-                          width: 44,
-                          height: 44,
-                          fit: BoxFit.cover,
-                          filterQuality: FilterQuality.medium,
-                        )
-                      : Image.file(
-                          File(photo),
-                          width: 44,
-                          height: 44,
-                          fit: BoxFit.cover,
-                          filterQuality: FilterQuality.medium,
-                        ),
+                  child: AppPathImage(
+                    path: photo,
+                    width: 44,
+                    height: 44,
+                    filterQuality: FilterQuality.medium,
+                    fallback: Container(
+                      width: 44,
+                      height: 44,
+                      color: AppColors.slateDivider,
+                    ),
+                  ),
                 );
               }).toList(),
             ),

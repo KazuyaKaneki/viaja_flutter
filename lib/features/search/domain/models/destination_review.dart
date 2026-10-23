@@ -1,4 +1,6 @@
 class DestinationReview {
+  /// Server id; empty for the bundled sample reviews.
+  final String id;
   final String destinationId;
   final String author;
   final String avatarPath;
@@ -10,6 +12,7 @@ class DestinationReview {
   final String authorLevel;
 
   const DestinationReview({
+    this.id = '',
     required this.destinationId,
     required this.author,
     required this.avatarPath,

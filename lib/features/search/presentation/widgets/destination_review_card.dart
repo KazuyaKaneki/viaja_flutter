@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 
 class DestinationReviewCard extends StatelessWidget {
@@ -25,12 +24,11 @@ class DestinationReviewCard extends StatelessWidget {
           Row(
             children: [
               ClipOval(
-                child: Image.asset(
-                  review.avatarPath,
+                child: AppPathImage(
+                  path: review.avatarPath,
                   width: 38,
                   height: 38,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+                  fallback: Container(
                     width: 38,
                     height: 38,
                     color: AppColors.brandBluePastel,
@@ -97,19 +95,16 @@ class DestinationReviewCard extends StatelessWidget {
                 separatorBuilder: (context, index) => const SizedBox(width: 8),
                 itemBuilder: (context, index) => ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: review.photos[index].startsWith('assets/')
-                      ? Image.asset(
-                          review.photos[index],
-                          width: 86,
-                          height: 72,
-                          fit: BoxFit.cover,
-                        )
-                      : Image.file(
-                          File(review.photos[index]),
-                          width: 86,
-                          height: 72,
-                          fit: BoxFit.cover,
-                        ),
+                  child: AppPathImage(
+                    path: review.photos[index],
+                    width: 86,
+                    height: 72,
+                    fallback: Container(
+                      width: 86,
+                      height: 72,
+                      color: AppColors.slateDivider,
+                    ),
+                  ),
                 ),
               ),
             ),

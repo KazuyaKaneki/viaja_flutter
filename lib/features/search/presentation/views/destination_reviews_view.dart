@@ -6,27 +6,49 @@ import 'package:viaja_app/features/search/presentation/view_models/search_view_m
 import 'package:viaja_app/features/search/presentation/widgets/destination_review_card.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 
-class DestinationReviewsView extends ConsumerWidget {
+class DestinationReviewsView extends ConsumerStatefulWidget {
   final String destinationId;
 
   const DestinationReviewsView({required this.destinationId, super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DestinationReviewsView> createState() =>
+      _DestinationReviewsViewState();
+}
+
+class _DestinationReviewsViewState
+    extends ConsumerState<DestinationReviewsView> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref
+          .read(searchViewModelProvider.notifier)
+          .loadReviews(widget.destinationId),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final destinationId = widget.destinationId;
     ref.watch(searchViewModelProvider);
     final viewModel = ref.read(searchViewModelProvider.notifier);
     final destination = viewModel.destinationById(destinationId);
     if (destination == null) return const _ReviewsNotFoundView();
     final reviews = viewModel.reviewsFor(destinationId);
     final rating = viewModel.averageRatingFor(destinationId);
-    final total =
-        destination.reviewCount +
-        reviews.where((review) => review.isCurrentUser).length;
+    final total = viewModel.reviewCountFor(destinationId);
+    // Sample data spreads the catalog count on its rating; server data
+    // counts the listed reviews only.
+    final fromServer = viewModel.hasServerReviews(destinationId);
     final distribution = List.generate(5, (index) {
       final star = 5 - index;
       final matching = reviews
           .where((review) => review.rating.round() == star)
           .length;
+      if (fromServer) {
+        return reviews.isEmpty ? 0.0 : matching / reviews.length;
+      }
       return (matching +
               (star == destination.rating.round()
                   ? total - reviews.length

@@ -96,4 +96,6 @@ class ApiConstants {
   static String userProfile(String userId) => '/api/users/$userId/profile';
   static String destinationFavorite(String destinationId) =>
       '/api/destinations/$destinationId/favorite';
+  static String destinationReviews(String destinationId) =>
+      '/api/destinations/$destinationId/reviews';
 }
