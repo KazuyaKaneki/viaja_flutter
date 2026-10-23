@@ -593,12 +593,6 @@ class SearchRepository {
     _reviews.insert(0, review);
   }
 
-  /// Server id of a destination: `srv-<id>` ids or catalog ids the overlay
-  /// matched; null when the server does not know it.
-  int? serverIdFor(String destinationId) {
-    if (destinationId.startsWith('srv-')) {
-      return int.tryParse(destinationId.substring(4));
-    }
-    return overlay.serverIdFor(destinationId);
-  }
+  int? serverIdFor(String destinationId) =>
+      overlay.serverIdForLocalId(destinationId);
 }

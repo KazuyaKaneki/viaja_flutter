@@ -21,6 +21,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_view_mo
 
 export 'package:viaja_app/features/exploration/data/repositories/exploration_remote_repository.dart';
 export 'package:viaja_app/features/exploration/data/services/exploration_api_service.dart';
+export 'package:viaja_app/features/exploration/presentation/providers/favorite_destinations_provider.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_active_mission_launcher.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_mission_launcher.dart';
@@ -46,30 +47,6 @@ final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
     ],
   );
 });
-
-class ExplorationFavoritesNotifier extends Notifier<Set<String>> {
-  @override
-  Set<String> build() => const {};
-
-  void toggle(String id) {
-    if (state.contains(id)) {
-      final updated = Set<String>.from(state)..remove(id);
-      state = Set.unmodifiable(updated);
-    } else {
-      final updated = Set<String>.from(state)..add(id);
-      state = Set.unmodifiable(updated);
-    }
-  }
-
-  bool isFavorite(String id) => state.contains(id);
-
-  void clear() => state = const {};
-}
-
-final explorationFavoritesProvider =
-    NotifierProvider<ExplorationFavoritesNotifier, Set<String>>(
-      ExplorationFavoritesNotifier.new,
-    );
 
 final isDetailSheetOpenProvider = Provider<bool>((ref) {
   return ref.watch(

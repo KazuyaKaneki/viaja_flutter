@@ -3,6 +3,7 @@ import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/favorite_destinations_provider.dart';
 import 'package:viaja_app/features/search/data/repositories/destination_review_remote_repository.dart';
 import 'package:viaja_app/features/search/data/repositories/search_repository.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
@@ -69,9 +70,14 @@ class SearchViewModel extends Notifier<SearchState> {
   @override
   SearchState build() {
     _repository = ref.watch(searchRepositoryProvider);
+    // Favorites are shared with Home and Eksplorasi.
+    ref.listen<Set<String>>(explorationFavoritesProvider, (previous, next) {
+      state = state.copyWith(favorites: next);
+    });
     return SearchState(
       destinations: _repository.getDestinations(),
       reviews: _repository.getReviews(),
+      favorites: ref.read(explorationFavoritesProvider),
     );
   }
 
@@ -202,9 +208,7 @@ class SearchViewModel extends Notifier<SearchState> {
   }
 
   void toggleFavorite(String destinationId) {
-    final updated = {...state.favorites};
-    if (!updated.add(destinationId)) updated.remove(destinationId);
-    state = state.copyWith(favorites: updated);
+    ref.read(explorationFavoritesProvider.notifier).toggle(destinationId);
   }
 
   void beginReview(String destinationId) {
