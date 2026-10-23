@@ -66,6 +66,15 @@ class DestinationOverlay {
         reviewCount: remote.reviewCount,
       );
     }
+    final info = remote.info;
+    if (info != null) {
+      result = result.copyWith(
+        info: info,
+        openingHours: info.hoursText(DateTime.now()),
+        ticketPrice: info.ticketSummary,
+        ticketPriceValue: info.ticketPriceMin,
+      );
+    }
     return result;
   }
 
@@ -82,10 +91,24 @@ class DestinationOverlay {
     final matched = <String, RemoteDestination>{};
     final used = <int>{};
 
+    // A server slug equal to the catalog id is the reliable link; names are
+    // only a fallback for servers that do not send slugs yet.
     for (final entry in catalog) {
+      for (final candidate in usable) {
+        if (candidate.slug == entry.id && !used.contains(candidate.id)) {
+          matched[entry.id] = candidate;
+          used.add(candidate.id);
+          break;
+        }
+      }
+    }
+
+    for (final entry in catalog) {
+      if (matched.containsKey(entry.id)) continue;
       final key = normalizeName(entry.name);
       RemoteDestination? match;
       for (final candidate in usable) {
+        if (candidate.slug != null && candidate.slug != entry.id) continue;
         if (!used.contains(candidate.id) &&
             normalizeName(candidate.name) == key) {
           match = candidate;
@@ -95,6 +118,7 @@ class DestinationOverlay {
       if (match == null) {
         for (final candidate in usable) {
           if (used.contains(candidate.id)) continue;
+          if (candidate.slug != null && candidate.slug != entry.id) continue;
           final other = normalizeName(candidate.name);
           if (other.length >= 6 &&
               key.length >= 6 &&

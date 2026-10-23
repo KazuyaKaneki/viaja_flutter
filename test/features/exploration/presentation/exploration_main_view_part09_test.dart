@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
@@ -744,7 +747,11 @@ void main() {
   testWidgets('the completed screen follows the finished mission', (
     WidgetTester tester,
   ) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        explorationRepositoryProvider.overrideWithValue(_IjenRepository()),
+      ],
+    );
     addTearDown(container.dispose);
 
     final ijen = container
@@ -758,6 +765,7 @@ void main() {
     final total = container
         .read(explorationActiveMissionViewModelProvider)
         .totalWaypoints;
+    expect(total, 2);
     for (var i = 0; i < total; i++) {
       notifier.markCurrentWaypointVerified();
       if (i < total - 1) notifier.advanceToNextWaypoint();
@@ -777,4 +785,97 @@ void main() {
     expect(find.text('Epic'), findsOneWidget);
     expect(find.textContaining('Borobudur'), findsNothing);
   });
+
+  test('a mission without its own waypoints neither shows nor starts', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final ijen = container
+        .read(explorationRepositoryProvider)
+        .getAllDestinations()
+        .firstWhere((d) => d.mission?.id == 'ijen-blue-fire');
+
+    expect(container.read(destinationMissionProvider(ijen)), isNull);
+    container
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .startMission(ijen);
+    expect(
+      container.read(explorationActiveMissionViewModelProvider).destination,
+      isNull,
+    );
+  });
+}
+
+/// Ijen with two waypoints of its own, so the mission does not need the
+/// server (the catalog alone has none).
+class _IjenRepository extends ExplorationRepositoryImpl {
+  _IjenRepository()
+    : super(
+        catalogExtras: [
+          ExplorationCatalogMapper.fromCatalog(
+            DestinationCatalog.kawahIjen,
+            null,
+          ),
+        ],
+      );
+
+  static const _waypoints = [
+    ExplorationWaypointTask(
+      id: 'ijen-1',
+      missionId: 'ijen-blue-fire',
+      number: 1,
+      title: 'Pos Paltuding',
+      subtitle: 'Gerbang pendakian Kawah Ijen',
+      listDescription: 'Titik awal pendakian',
+      xpReward: 100,
+      instructionTitle: 'Menuju Pos Paltuding',
+      instructionSubtitle: 'Loket pendakian',
+      distanceText: '0 m',
+      durationText: '1 mnt',
+      autoOpenHint: 'Pindai plakat di loket',
+      nearDistanceMeters: 30,
+      latitude: -8.0583,
+      longitude: 114.2425,
+      targetTitle: 'Plakat Paltuding',
+      targetSubtitle: 'Di samping loket',
+      aiAnalyzingText: 'Memeriksa plakat',
+      aiMatchedSubtitle: 'Plakat terverifikasi',
+      verifiedLocationSubtitle: 'Kawah Ijen',
+      isQrVerifiedBadge: true,
+      nextPreviewText: '',
+      nextDistanceDurationText: '',
+    ),
+    ExplorationWaypointTask(
+      id: 'ijen-2',
+      missionId: 'ijen-blue-fire',
+      number: 2,
+      title: 'Bibir Kawah',
+      subtitle: 'Titik pandang api biru',
+      listDescription: 'Puncak jalur',
+      xpReward: 150,
+      instructionTitle: 'Menuju bibir kawah',
+      instructionSubtitle: '3 km menanjak',
+      distanceText: '3 km',
+      durationText: '90 mnt',
+      autoOpenHint: 'Pindai plakat di pagar pandang',
+      nearDistanceMeters: 30,
+      latitude: -8.0583,
+      longitude: 114.2425,
+      targetTitle: 'Plakat Bibir Kawah',
+      targetSubtitle: 'Pagar titik pandang',
+      aiAnalyzingText: 'Memeriksa plakat',
+      aiMatchedSubtitle: 'Plakat terverifikasi',
+      verifiedLocationSubtitle: 'Kawah Ijen',
+      isQrVerifiedBadge: true,
+      nextPreviewText: '',
+      nextDistanceDurationText: '',
+      isLastWaypoint: true,
+    ),
+  ];
+
+  @override
+  List<ExplorationWaypointTask> getMissionWaypoints(String missionId) {
+    if (missionId == 'ijen-blue-fire') return _waypoints;
+    return super.getMissionWaypoints(missionId);
+  }
 }

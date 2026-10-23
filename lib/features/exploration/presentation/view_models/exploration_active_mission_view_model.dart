@@ -6,6 +6,7 @@ import 'package:viaja_app/features/exploration/data/mappers/mission_server_mappe
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
@@ -155,6 +156,23 @@ class ExplorationActiveMissionViewModel
     return const ExplorationActiveMissionState();
   }
 
+  /// The destination's own waypoints: built in (Borobudur demo) or from
+  /// its server mission when that is already loaded; empty otherwise.
+  List<ExplorationWaypointTask> _waypointsFor(
+    ExplorationDestination destination,
+  ) {
+    final mission = destination.mission;
+    if (mission == null) return const [];
+    final local = ref
+        .read(explorationRepositoryProvider)
+        .getMissionWaypoints(mission.id);
+    if (local.isNotEmpty) return local;
+    final serverId = destination.serverId;
+    if (serverId == null) return const [];
+    return ref.read(serverMissionRunProvider(serverId)).value?.waypoints ??
+        const [];
+  }
+
   void startMission(
     ExplorationDestination destination, {
     ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
@@ -170,14 +188,10 @@ class ExplorationActiveMissionViewModel
       return;
     }
 
-    final missionWaypoints = ref
-        .read(explorationRepositoryProvider)
-        .getMissionWaypoints(
-          destination.mission?.id ?? 'mgl-borobudur-challenge',
-        );
-    final waypoints = missionWaypoints.isNotEmpty
-        ? missionWaypoints
-        : borobudurWaypointTasks;
+    final waypoints = _waypointsFor(destination);
+    // Never borrow another destination's waypoints: a mission without its
+    // own (built-in or server) waypoints does not start.
+    if (waypoints.isEmpty) return;
 
     final wasAlreadyCompleted =
         state.isMissionCompleted && state.destination?.id == destination.id;
@@ -307,14 +321,10 @@ class ExplorationActiveMissionViewModel
     ExplorationDestination destination, {
     ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
   }) {
-    final missionWaypoints = ref
-        .read(explorationRepositoryProvider)
-        .getMissionWaypoints(
-          destination.mission?.id ?? 'mgl-borobudur-challenge',
-        );
-    final waypoints = missionWaypoints.isNotEmpty
-        ? missionWaypoints
-        : borobudurWaypointTasks;
+    final waypoints = _waypointsFor(destination);
+    // Never borrow another destination's waypoints: a mission without its
+    // own (built-in or server) waypoints does not start.
+    if (waypoints.isEmpty) return;
 
     state = ExplorationActiveMissionState(
       destination: destination,

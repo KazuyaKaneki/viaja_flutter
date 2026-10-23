@@ -58,15 +58,18 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     final merged = _baseDestinations.map((destination) {
       final remote = overlay.forCatalogId(destination.id);
       if (remote == null) return destination;
-      return destination.copyWith(
-        latitude: remote.latitude,
-        longitude: remote.longitude,
-        xpReward: remote.xpReward,
-        serverId: remote.id,
-        checkInRadiusMeters: remote.checkInRadiusMeters,
-        regionLabel: remote.city == null ? null : remote.locationLabel,
-        rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
-        reviewCount: remote.reviewCount,
+      return _withInfo(
+        destination.copyWith(
+          latitude: remote.latitude,
+          longitude: remote.longitude,
+          xpReward: remote.xpReward,
+          serverId: remote.id,
+          checkInRadiusMeters: remote.checkInRadiusMeters,
+          regionLabel: remote.city == null ? null : remote.locationLabel,
+          rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
+          reviewCount: remote.reviewCount,
+        ),
+        remote,
       );
     }).toList();
     return [...merged, ...overlay.extras.map(_fromRemote)];
@@ -90,7 +93,30 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     return ExplorationCategory.gunungAlam;
   }
 
+  /// Replaces catalog hours, price, safety and best-time text with the
+  /// server's structured info; text without a server value is kept.
+  static ExplorationDestination _withInfo(
+    ExplorationDestination destination,
+    RemoteDestination remote,
+  ) {
+    final info = remote.info;
+    if (info == null) return destination;
+    return destination.copyWith(
+      info: info,
+      openingHours: info.hoursText(DateTime.now()),
+      ticketPrice: info.ticketSummary,
+      safetyRules: info.safetyRules.isEmpty ? null : info.safetyRules,
+      bestTimeText: info.bestTime,
+      weatherText: '',
+      uvIndexText: '',
+    );
+  }
+
   static ExplorationDestination _fromRemote(RemoteDestination remote) {
+    return _withInfo(_fromRemoteBase(remote), remote);
+  }
+
+  static ExplorationDestination _fromRemoteBase(RemoteDestination remote) {
     return ExplorationDestination(
       id: remote.catalogStyleId,
       name: remote.name,
@@ -100,9 +126,9 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       rating: remote.rating ?? 0,
       reviewCount: remote.reviewCount ?? 0,
       xpReward: remote.xpReward,
-      isOpen: true,
+      isOpen: false,
       openingHours: '',
-      ticketPrice: 'Info di lokasi',
+      ticketPrice: 'Belum ada info',
       address: remote.address ?? remote.locationLabel,
       regionLabel: remote.city == null ? null : remote.locationLabel,
       description: remote.description ?? '',
@@ -468,6 +494,14 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       result = result.where((d) => d.rating >= filters.minRating).toList();
     }
 
+    final maxTicketPrice = filters.maxTicketPrice;
+    if (maxTicketPrice != null) {
+      result = result.where((d) {
+        final price = d.ticketPriceValue;
+        return price != null && price <= maxTicketPrice;
+      }).toList();
+    }
+
     if (subFilters.contains(ExplorationSubFilter.favorite)) {
       result = result.where((d) => favoriteIds.contains(d.id)).toList();
     }
@@ -508,6 +542,19 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
           result.sort((a, b) {
             final comp = b.xpReward.compareTo(a.xpReward);
             if (comp != 0) return comp;
+            return (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0);
+          });
+          break;
+        case ExplorationSortBy.cheapest:
+          // Unknown prices go last, never guessed as cheap.
+          result.sort((a, b) {
+            final aPrice = a.ticketPriceValue;
+            final bPrice = b.ticketPriceValue;
+            if (aPrice != bPrice) {
+              if (aPrice == null) return 1;
+              if (bPrice == null) return -1;
+              return aPrice.compareTo(bPrice);
+            }
             return (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0);
           });
           break;
@@ -554,7 +601,8 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         d.latitude,
         d.longitude,
       );
-      final isOpen = _isDestinationOpen(d.openingHours, now);
+      // Unknown hours count as not open, so "Buka sekarang" never guesses.
+      final isOpen = d.schedule?.isOpenAt(now) ?? false;
       final isVisited = d.isVisited || checkedInIds.contains(d.id);
       return d.copyWith(
         distanceMeters: distance,
@@ -562,22 +610,6 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         isVisited: isVisited,
       );
     }).toList();
-  }
-
-  bool _isDestinationOpen(String openingHours, DateTime currentTime) {
-    try {
-      final parts = openingHours.split('–');
-      if (parts.length != 2) return true;
-      final startParts = parts[0].trim().split(':');
-      final endParts = parts[1].trim().split(':');
-      final startMinutes =
-          int.parse(startParts[0]) * 60 + int.parse(startParts[1]);
-      final endMinutes = int.parse(endParts[0]) * 60 + int.parse(endParts[1]);
-      final currentMinutes = currentTime.hour * 60 + currentTime.minute;
-      return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-    } catch (_) {
-      return true;
-    }
   }
 
   @override

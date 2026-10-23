@@ -293,6 +293,11 @@ class _ExplorationNavigationViewState
     final eta = DateTime.now().add(Duration(minutes: remainingMinutes));
     final etaText =
         '${eta.hour.toString().padLeft(2, '0')}:${eta.minute.toString().padLeft(2, '0')}';
+    // Warn before the trip when the place is closed at the arrival time.
+    final schedule = widget.destination.schedule;
+    final closedOnArrival =
+        !_hasArrivedInRoute && schedule?.isOpenAt(eta) == false;
+    final reopenText = closedOnArrival ? schedule!.nextChangeText(eta) : null;
 
     final routeSteps = ExplorationRoadGraph.instance.buildRouteSteps(
       _bfsPath,
@@ -580,6 +585,46 @@ class _ExplorationNavigationViewState
                                             text: routeSteps[1].instruction,
                                           ),
                                         ],
+                                        if (closedOnArrival) ...[
+                                          const SizedBox(height: 14),
+                                          Container(
+                                            key: const ValueKey(
+                                              'navigation-closed-on-arrival',
+                                            ),
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  AppColors.rewardAmberPastel,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.schedule_rounded,
+                                                  size: 18,
+                                                  color:
+                                                      AppColors.rewardAmberText,
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Text(
+                                                    reopenText == null
+                                                        ? 'Kamu tiba $etaText saat tempat ini tutup.'
+                                                        : 'Kamu tiba $etaText saat tempat ini tutup · $reopenText.',
+                                                    style: GoogleFonts.poppins(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: AppColors
+                                                          .rewardAmberText,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                         if (hasMission) ...[
                                           const SizedBox(height: 14),
                                           Container(
@@ -599,7 +644,7 @@ class _ExplorationNavigationViewState
                                                 const SizedBox(width: 10),
                                                 Expanded(
                                                   child: Text(
-                                                    'Check-in aktif saat kamu berada dalam radius 100 m',
+                                                    'Check-in aktif saat kamu berada dalam radius ${widget.destination.checkInRadiusMeters} m',
                                                     style: GoogleFonts.poppins(
                                                       fontSize: 12,
                                                       fontWeight:

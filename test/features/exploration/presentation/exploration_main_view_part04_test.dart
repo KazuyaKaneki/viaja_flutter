@@ -199,7 +199,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Rute ke lokasi'), findsOneWidget);
-      expect(find.text('Info di lokasi'), findsOneWidget);
+      expect(find.text('Belum ada info'), findsOneWidget);
       expect(find.byType(ExplorationMissionCard), findsNothing);
       expect(
         find.text(

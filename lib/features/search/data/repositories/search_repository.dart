@@ -569,9 +569,9 @@ class SearchRepository {
       tags: [remote.categoryName].where((tag) => tag.isNotEmpty).toList(),
       xpReward: remote.xpReward,
       coordinates: _formatCoordinates(latitude, longitude),
-      ticketPriceValue: 0,
-      openingHours: '',
-      ticketPrice: 'Info di lokasi',
+      ticketPriceValue: remote.info?.ticketPriceMin ?? 0,
+      openingHours: remote.info?.hoursText(DateTime.now()) ?? '',
+      ticketPrice: remote.info?.ticketSummary ?? 'Belum ada info',
       facilities: const [],
       fullAddress: remote.address ?? remote.locationLabel,
     );

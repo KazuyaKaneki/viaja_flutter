@@ -28,14 +28,21 @@ final serverMissionRunProvider = FutureProvider.autoDispose
 
 /// The destination's mission as the cards show it: waypoint count,
 /// duration and XP from the server mission when there is one, otherwise
-/// from the catalog.
+/// from the catalog. A catalog mission without real waypoints (neither
+/// built in nor on the server) is not shown, so no card promises
+/// "4 waypoint" that do not exist.
 final destinationMissionProvider = Provider.autoDispose
     .family<ExplorationMission?, ExplorationDestination>((ref, destination) {
       final mission = destination.mission;
+      if (mission == null) return null;
+      final hasLocalWaypoints = ref
+          .watch(explorationRepositoryProvider)
+          .getMissionWaypoints(mission.id)
+          .isNotEmpty;
       final serverId = destination.serverId;
-      if (mission == null || serverId == null) return mission;
+      if (serverId == null) return hasLocalWaypoints ? mission : null;
       final run = ref.watch(serverMissionRunProvider(serverId)).value;
-      if (run == null) return mission;
+      if (run == null) return hasLocalWaypoints ? mission : null;
       return mission.copyWith(
         waypointCount: run.waypoints.length,
         durationMinutes: run.durationMinutes > 0

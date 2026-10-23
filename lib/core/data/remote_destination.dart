@@ -1,6 +1,11 @@
+import 'package:viaja_app/core/data/destination_info.dart';
+
 class RemoteDestination {
   final int id;
   final String name;
+
+  /// Stable key shared with the Flutter catalog ids (e.g. `lawang-sewu`).
+  final String? slug;
   final String categoryName;
   final String? city;
   final String? province;
@@ -19,9 +24,14 @@ class RemoteDestination {
   final double? rating;
   final int? reviewCount;
 
+  /// Opening hours, prices, access and safety info; null when the server
+  /// does not send structured info.
+  final DestinationInfo? info;
+
   const RemoteDestination({
     required this.id,
     required this.name,
+    this.slug,
     this.categoryName = '',
     this.city,
     this.province,
@@ -36,6 +46,7 @@ class RemoteDestination {
     this.coverImageUrl,
     this.rating,
     this.reviewCount,
+    this.info,
   });
 
   bool get hasReviewStats => reviewCount != null;
@@ -75,6 +86,7 @@ class RemoteDestination {
     return RemoteDestination(
       id: _readInt(json['id']) ?? 0,
       name: _readText(json['name']) ?? '',
+      slug: _readText(json['slug']),
       categoryName: category is Map<String, dynamic>
           ? (_readText(category['name']) ?? '')
           : '',
@@ -91,6 +103,10 @@ class RemoteDestination {
       coverImageUrl: _readText(json['cover_image_url']),
       rating: _readDouble(json['reviews_avg_rating']),
       reviewCount: _readInt(json['reviews_count']),
+      info:
+          json.containsKey('opening_hours') || json.containsKey('ticket_prices')
+          ? DestinationInfo.fromJson(json)
+          : null,
     );
   }
 }

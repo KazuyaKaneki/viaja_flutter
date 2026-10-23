@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 
@@ -35,6 +36,9 @@ class ExplorationDestination {
   final int? serverId;
   final int checkInRadiusMeters;
 
+  /// Structured hours, prices, access and safety info from the server.
+  final DestinationInfo? info;
+
   const ExplorationDestination({
     required this.id,
     required this.name,
@@ -65,7 +69,27 @@ class ExplorationDestination {
     this.assetPath,
     this.serverId,
     this.checkInRadiusMeters = 100,
+    this.info,
   });
+
+  /// Weekly hours from the server, or read from the [openingHours] text.
+  WeeklySchedule? get schedule =>
+      info?.schedule ?? WeeklySchedule.parseText(openingHours);
+
+  /// Whether any opening hours are known, so Buka/Tutup can be shown.
+  bool get hasKnownHours => schedule != null;
+
+  /// Cheapest entry price in rupiah (0 = free) from the server, or read
+  /// from the [ticketPrice] text; null when unknown.
+  int? get ticketPriceValue {
+    final known = info?.ticketPriceMin;
+    if (known != null) return known;
+    final text = ticketPrice.toLowerCase();
+    if (text.contains('gratis')) return 0;
+    final match = RegExp(r'rp\s*([\d.]+)').firstMatch(text);
+    if (match == null) return null;
+    return int.tryParse(match.group(1)!.replaceAll('.', ''));
+  }
 
   int get walkingMinutes {
     final meters = distanceMeters ?? 0.0;
@@ -103,6 +127,7 @@ class ExplorationDestination {
     String? assetPath,
     int? serverId,
     int? checkInRadiusMeters,
+    DestinationInfo? info,
   }) {
     return ExplorationDestination(
       id: id ?? this.id,
@@ -134,6 +159,7 @@ class ExplorationDestination {
       assetPath: assetPath ?? this.assetPath,
       serverId: serverId ?? this.serverId,
       checkInRadiusMeters: checkInRadiusMeters ?? this.checkInRadiusMeters,
+      info: info ?? this.info,
     );
   }
 
@@ -168,6 +194,7 @@ class ExplorationDestination {
       if (assetPath != null) 'assetPath': assetPath,
       if (serverId != null) 'serverId': serverId,
       'checkInRadiusMeters': checkInRadiusMeters,
+      if (info != null) 'info': info!.toJson(),
     };
   }
 
@@ -216,6 +243,9 @@ class ExplorationDestination {
       serverId: (json['serverId'] as num?)?.toInt(),
       checkInRadiusMeters:
           (json['checkInRadiusMeters'] as num?)?.toInt() ?? 100,
+      info: json['info'] is Map<String, dynamic>
+          ? DestinationInfo.fromJson(json['info'] as Map<String, dynamic>)
+          : null,
     );
   }
 

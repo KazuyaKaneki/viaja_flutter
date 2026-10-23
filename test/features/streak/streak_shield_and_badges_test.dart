@@ -216,12 +216,13 @@ void main() {
         );
         expect(selected.isCompactSheetOpen, isTrue);
         expect(find.byType(ExplorationDetailSheet), findsOneWidget);
-        expect(find.byType(ExplorationMissionCard), findsOneWidget);
+        // Ranu Kumbolo's catalog mission has no waypoints of its own (not
+        // built in, no server mission), so no mission card promises one.
+        expect(find.byType(ExplorationMissionCard), findsNothing);
         expect(
           find.byKey(const ValueKey('mission-card-badge-compact')),
-          findsOneWidget,
+          findsNothing,
         );
-        expect(find.text('Matahari Terbit Tanjakan Cinta'), findsOneWidget);
         // Opening it switches Exploration to its region, so it is listed
         // (and pinned) like any destination there.
         expect(

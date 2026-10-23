@@ -346,7 +346,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Buka'), findsOneWidget);
-      expect(find.text(' · Tutup 17:00'), findsOneWidget);
+      expect(find.text(' · Tutup 17.00'), findsOneWidget);
       expect(find.text('Jalan kaki ±5 mnt'), findsOneWidget);
       expect(find.byType(ExplorationMissionCard), findsOneWidget);
 
@@ -586,6 +586,9 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          currentTimeProvider.overrideWithValue(
+            () => DateTime(2026, 10, 13, 10),
+          ),
           checkInGatewayProvider.overrideWithValue(FakeCheckInGateway()),
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),

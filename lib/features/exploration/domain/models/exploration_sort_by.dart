@@ -1,7 +1,8 @@
 enum ExplorationSortBy {
   distance,
   rating,
-  xp;
+  xp,
+  cheapest;
 
   String get label {
     switch (this) {
@@ -11,6 +12,8 @@ enum ExplorationSortBy {
         return 'Urutkan: Rating';
       case ExplorationSortBy.xp:
         return 'Urutkan: XP';
+      case ExplorationSortBy.cheapest:
+        return 'Urutkan: Termurah';
     }
   }
 }
