@@ -62,6 +62,9 @@ class ApiConstants {
   static const String savedPosts = '/api/me/saved-posts';
   static const String favoriteDestinations = '/api/me/favorite-destinations';
 
+  static const String searchUsers = '/api/search/users';
+  static const String feedsDiscovery = '/api/feeds/discovery';
+
   static String eventDetail(String id) => '/api/events/$id';
   static String eventDestinations(String id) => '/api/events/$id/destinations';
   static String eventCollect(String id) => '/api/events/$id/collect';
@@ -83,6 +86,10 @@ class ApiConstants {
   static String postSave(String postId) => '/api/posts/$postId/save';
   static String postCommentsList(String postId) =>
       '/api/posts/$postId/comments';
+  static String userFollow(String userId) => '/api/users/$userId/follow';
+  static String userFollowers(String userId) => '/api/users/$userId/followers';
+  static String userFollowing(String userId) => '/api/users/$userId/following';
+  static String userProfile(String userId) => '/api/users/$userId/profile';
   static String destinationFavorite(String destinationId) =>
       '/api/destinations/$destinationId/favorite';
 }

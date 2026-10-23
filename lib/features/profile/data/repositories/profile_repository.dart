@@ -906,16 +906,84 @@ class ProfileRepository {
     }
   }
 
-  List<FollowerUser> getFollowers() =>
-      List.unmodifiable(_followers.where((u) => u.isFollower).toList());
+  /// Signed in: the follow lists from the server replace the sample ones.
+  List<FollowerUser>? _serverFollowers;
+  List<FollowerUser>? _serverFollowing;
 
-  List<FollowerUser> getFollowing() =>
-      List.unmodifiable(_followers.where((u) => u.isFollowing).toList());
+  bool get hasServerFollowLists => _serverFollowers != null;
+
+  List<FollowerUser> getFollowers() {
+    final server = _serverFollowers;
+    if (server != null) return List.unmodifiable(server);
+    return List.unmodifiable(_followers.where((u) => u.isFollower).toList());
+  }
+
+  List<FollowerUser> getFollowing() {
+    final server = _serverFollowing;
+    if (server != null) return List.unmodifiable(server);
+    return List.unmodifiable(_followers.where((u) => u.isFollowing).toList());
+  }
+
+  void setServerFollowLists({
+    required List<FollowerUser> followers,
+    required List<FollowerUser> following,
+  }) {
+    _serverFollowers = List.of(followers);
+    _serverFollowing = List.of(following);
+  }
+
+  /// Back to the sample lists (signed out).
+  void clearServerFollowLists() {
+    _serverFollowers = null;
+    _serverFollowing = null;
+  }
+
+  /// Applies a follow change confirmed (or optimistically made) elsewhere.
+  /// [user] fills the following list when the traveler is not listed yet.
+  void applyFollowState(String userId, bool isFollowing, {FollowerUser? user}) {
+    final followers = _serverFollowers;
+    final following = _serverFollowing;
+    if (followers == null || following == null) {
+      final index = _followers.indexWhere((u) => u.id == userId);
+      if (index != -1 && _followers[index].isFollowing != isFollowing) {
+        toggleFollow(userId);
+      }
+      return;
+    }
+    final wasFollowing = following.any((u) => u.id == userId);
+    for (var i = 0; i < followers.length; i++) {
+      if (followers[i].id == userId) {
+        followers[i] = followers[i].copyWith(isFollowing: isFollowing);
+      }
+    }
+    if (isFollowing && !wasFollowing) {
+      final known = [
+        ...followers,
+        ?user,
+        ..._followers,
+      ].where((u) => u.id == userId).firstOrNull;
+      if (known != null) following.insert(0, known.copyWith(isFollowing: true));
+    } else if (!isFollowing && wasFollowing) {
+      following.removeWhere((u) => u.id == userId);
+    }
+    if (wasFollowing != isFollowing) {
+      _userProfile = _userProfile.copyWith(
+        followingCount: isFollowing
+            ? _userProfile.followingCount + 1
+            : (_userProfile.followingCount - 1).clamp(0, 999999),
+      );
+    }
+  }
 
   List<VisitedDestinationItem> getVisitedDestinations() =>
       List.unmodifiable(_destinations);
 
   void toggleFollow(String userId) {
+    final following = _serverFollowing;
+    if (following != null) {
+      applyFollowState(userId, !following.any((u) => u.id == userId));
+      return;
+    }
     final index = _followers.indexWhere((u) => u.id == userId);
     if (index != -1) {
       final user = _followers[index];

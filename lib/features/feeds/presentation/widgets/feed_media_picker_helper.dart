@@ -248,3 +248,19 @@ class FeedMediaPickerHelper {
     return FileImage(File(path));
   }
 }
+
+/// An asset, network URL or file image; [fallback] when the path is empty
+/// or the image fails to load.
+Widget feedPathImage(
+  String path, {
+  required Widget fallback,
+  BoxFit fit = BoxFit.cover,
+}) {
+  if (path.trim().isEmpty) return fallback;
+  return Image(
+    image: FeedMediaPickerHelper.getImageProvider(path),
+    fit: fit,
+    filterQuality: FilterQuality.high,
+    errorBuilder: (context, error, stack) => fallback,
+  );
+}

@@ -309,6 +309,13 @@ class FeedOtherUserProfile {
   final List<FeedOtherUserPhoto> photos;
   final List<FeedOtherUserBadge> badges;
 
+  /// Server profiles only: whether the viewer followed this traveler when
+  /// the profile loaded (followersCount then includes the viewer).
+  final bool? viewerFollows;
+
+  /// Server profiles only: number of visible posts.
+  final int? postsCount;
+
   const FeedOtherUserProfile({
     required this.id,
     required this.name,
@@ -324,6 +331,8 @@ class FeedOtherUserProfile {
     required this.followingCount,
     required this.distanceKm,
     required this.photos,
+    this.viewerFollows,
+    this.postsCount,
     this.badges = const [
       FeedOtherUserBadge(
         id: 'b-borobudur',

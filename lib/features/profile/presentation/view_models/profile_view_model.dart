@@ -2,6 +2,7 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/profile/data/repositories/account_remote_repository.dart';
 import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -177,6 +178,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
       _applySession(session);
       state = state.copyWith(userProfile: _repository.getUserProfile());
     });
+    _listenFollowSession();
     // Server badges (after sync or a check-in) replace the sample ones.
     ref.listen<List<ProfileBadge>?>(serverBadgesProvider, (previous, next) {
       state = state.copyWith(badges: _allBadges());
@@ -467,13 +469,97 @@ class ProfileViewModel extends Notifier<ProfileState> {
     state = state.copyWith(searchQuery: query);
   }
 
-  void toggleFollow(String userId) {
-    _repository.toggleFollow(userId);
+  bool get _hasServerSession {
+    final session = ref.read(sessionProvider).value;
+    return session != null &&
+        session.isLoggedIn &&
+        session.hasAccessToken &&
+        session.userId != null;
+  }
+
+  /// Signed in: follow lists come from the server; signed out: sample lists.
+  void _listenFollowSession() {
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final wasOnline = previous?.value?.hasAccessToken ?? false;
+      final isOnline = next.value?.hasAccessToken ?? false;
+      if (isOnline && !wasOnline) {
+        Future.microtask(loadFollowLists);
+      } else if (!isOnline && wasOnline) {
+        _repository.clearServerFollowLists();
+        _emitFollowLists();
+      }
+    });
+    if (_hasServerSession) Future.microtask(loadFollowLists);
+  }
+
+  void _emitFollowLists() {
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
       followers: _repository.getFollowers(),
       following: _repository.getFollowing(),
     );
+  }
+
+  /// Loads the signed-in user's followers and following from the server;
+  /// keeps the current lists when offline.
+  Future<void> loadFollowLists() async {
+    if (!_hasServerSession) return;
+    final myId = ref.read(sessionProvider).value!.userId!;
+    final remote = ref.read(feedsRemoteRepositoryProvider);
+    final version = _followVersion;
+    try {
+      final (followers, following) = await (
+        remote.fetchFollowers(myId),
+        remote.fetchFollowing(myId),
+      ).wait;
+      // A follow change made meanwhile is newer than this response.
+      if (!ref.mounted || version != _followVersion) return;
+      _repository.setServerFollowLists(
+        followers: followers,
+        following: following,
+      );
+      _emitFollowLists();
+    } catch (_) {
+      // Offline or server error: keep the current lists.
+    }
+  }
+
+  /// Signed in, server travelers (numeric ids) are followed on the server:
+  /// optimistic, then reconciled with is_following. The feeds follow state
+  /// mirrors these lists (FeedsViewModel listens to this provider).
+  void toggleFollow(String userId) {
+    if (_hasServerSession && int.tryParse(userId) != null) {
+      _toggleServerFollow(userId);
+      return;
+    }
+    _repository.toggleFollow(userId);
+    _emitFollowLists();
+  }
+
+  Future<void> _toggleServerFollow(String userId) async {
+    final follow = !state.following.any((u) => u.id == userId);
+    applyFollowState(userId, follow);
+    try {
+      final result = await ref
+          .read(feedsRemoteRepositoryProvider)
+          .toggleFollow(userId);
+      if (!ref.mounted) return;
+      if (result.isFollowing != follow) {
+        applyFollowState(userId, result.isFollowing);
+      }
+    } catch (_) {
+      if (ref.mounted) applyFollowState(userId, !follow);
+    }
+  }
+
+  /// Counts follow changes so an older list response does not undo them.
+  int _followVersion = 0;
+
+  /// Applies a follow change (also one made through the feeds follow).
+  void applyFollowState(String userId, bool isFollowing, {FollowerUser? user}) {
+    _followVersion++;
+    _repository.applyFollowState(userId, isFollowing, user: user);
+    _emitFollowLists();
   }
 
   Future<void> addPhoto(ProfilePhoto photo) async {
