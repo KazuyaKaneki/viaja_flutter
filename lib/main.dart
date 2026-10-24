@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/widgets/config_error_app.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
@@ -8,6 +10,11 @@ import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dar
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final configError = ApiConstants.releaseConfigError();
+  if (configError != null) {
+    runApp(ConfigErrorApp(message: configError));
+    return;
+  }
   final container = ProviderContainer();
   await container.read(sessionProvider.future);
   runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
@@ -39,7 +46,7 @@ class MyApp extends ConsumerWidget {
     });
 
     return MaterialApp(
-      title: 'Viaja App',
+      title: 'Viaja',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       navigatorKey: appNavigatorKey,

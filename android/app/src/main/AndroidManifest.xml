@@ -6,7 +6,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <application
-        android:label="viaja_app"
+        android:label="Viaja"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,4 +1,4 @@
-package com.example.viaja_app
+package com.vivid.viaja
 
 import io.flutter.embedding.android.FlutterActivity
 

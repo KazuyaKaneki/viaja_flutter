@@ -40,6 +40,6 @@ final tileLayerBuilderProvider = Provider<TileLayerBuilder>((ref) {
     key: ValueKey('exploration-tile-layer-${style.name}'),
     urlTemplate: urlTemplate,
     maxZoom: 18,
-    userAgentPackageName: 'com.example.viaja_app',
+    userAgentPackageName: 'com.vivid.viaja',
   );
 });

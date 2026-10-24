@@ -20,6 +20,27 @@ class ApiConstants {
 
   static String baseUrl = resolveBaseUrl();
 
+  /// Why a release build cannot talk to the server, or null when it can.
+  /// Release APKs must be built with
+  /// `--dart-define=API_BASE_URL=https://…`; the local fallbacks above only
+  /// make sense on a developer machine.
+  static String? releaseConfigError({
+    String defined = definedBaseUrl,
+    bool isRelease = kReleaseMode,
+  }) {
+    if (!isRelease) return null;
+    final value = defined.trim();
+    if (value.isEmpty) {
+      return 'Alamat server belum diatur. Build ulang APK dengan '
+          '--dart-define=API_BASE_URL=https://alamat-server.';
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      return 'Alamat server harus memakai https (sekarang: $value).';
+    }
+    return null;
+  }
+
   static const String dashboard = '/api/dashboard';
   static const String dashboardSummary = '/api/dashboard/summary';
   static const String featuresSummary = '/api/dashboard/features-summary';
