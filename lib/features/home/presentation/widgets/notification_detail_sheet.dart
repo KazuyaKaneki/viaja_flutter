@@ -399,6 +399,7 @@ class _EventSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final eventState = ref.watch(eventViewModelProvider);
+    if (!eventState.hasEvent) return const SizedBox.shrink();
     final babak = eventState.activeBabak;
 
     return _SummaryCard(

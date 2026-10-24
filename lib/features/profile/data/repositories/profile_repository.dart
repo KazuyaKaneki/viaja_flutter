@@ -1,8 +1,23 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
 class ProfileRepository {
   static const String jawaTengahExplorerBadgeId = 'penjelajah-jawa-tengah';
+
+  /// [sampleData] defaults to [SampleData.enabled]. Without sample content
+  /// the profile starts blank (no sample person, photos, followers, badges
+  /// or visited places) until the server data arrives.
+  ProfileRepository({bool? sampleData})
+    : _sample = sampleData ?? SampleData.enabled {
+    if (!_sample) {
+      _userProfile = UserProfile.blank;
+      _photos.clear();
+      _followers.clear();
+    }
+  }
+
+  final bool _sample;
 
   UserProfile _userProfile = const UserProfile(photosCount: 20);
 
@@ -825,7 +840,9 @@ class ProfileRepository {
       bio: remote.bio ?? '',
       phone: remote.phone ?? '',
       domicile: remote.domicile ?? '',
-      avatarPath: remote.avatarPath ?? defaults.avatarPath,
+      avatarPath:
+          remote.avatarPath ??
+          (_sample ? defaults.avatarPath : UserProfile.neutralAvatarPath),
       coverPath: remote.coverPath ?? defaults.coverPath,
     );
     _hasServerProfile = true;
@@ -861,7 +878,8 @@ class ProfileRepository {
     return true;
   }
 
-  List<ProfileBadge> getBadges() => List.unmodifiable(_badges);
+  List<ProfileBadge> getBadges() =>
+      _sample ? List.unmodifiable(_badges) : const [];
 
   List<BadgeCatalogExtra> getBadgeCatalogExtras() =>
       List.unmodifiable(_badgeCatalogExtras);
@@ -976,7 +994,7 @@ class ProfileRepository {
   }
 
   List<VisitedDestinationItem> getVisitedDestinations() =>
-      List.unmodifiable(_destinations);
+      _sample ? List.unmodifiable(_destinations) : const [];
 
   void toggleFollow(String userId) {
     final following = _serverFollowing;

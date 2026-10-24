@@ -74,6 +74,32 @@ class UserProfile {
     this.isContributor = false,
   });
 
+  /// Avatar for accounts without a photo when sample content is off.
+  static const String neutralAvatarPath = 'assets/images/avatar_default.png';
+
+  /// An empty profile shown until the server profile arrives (release
+  /// builds have no sample person).
+  static const UserProfile blank = UserProfile(
+    id: '',
+    name: '',
+    username: '',
+    bio: '',
+    email: '',
+    phone: '',
+    domicile: '',
+    avatarPath: neutralAvatarPath,
+    level: 1,
+    levelTitle: 'Level 1',
+    rankBadge: '',
+    destinationsCount: 0,
+    followersCount: 0,
+    followingCount: 0,
+    distanceKm: 0,
+    photosCount: 0,
+    activeExpeditionName: '',
+    activeExpeditionKm: 0,
+  );
+
   UserProfile copyWith({
     String? id,
     String? name,

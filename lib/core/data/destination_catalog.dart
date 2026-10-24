@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 
 class CatalogMission {
@@ -21,8 +22,11 @@ class CatalogDestination {
   final String category;
   final double latitude;
   final double longitude;
-  final double rating;
-  final int reviewCount;
+  final double _rating;
+  final int _reviewCount;
+
+  /// True once [rating] and [reviewCount] come from the server's reviews.
+  final bool hasServerStats;
   final int xpReward;
   final String openingHours;
   final String ticketPrice;
@@ -40,8 +44,9 @@ class CatalogDestination {
     required this.category,
     required this.latitude,
     required this.longitude,
-    required this.rating,
-    required this.reviewCount,
+    required this._rating,
+    required this._reviewCount,
+    this.hasServerStats = false,
     required this.xpReward,
     required this.openingHours,
     required this.ticketPrice,
@@ -50,6 +55,13 @@ class CatalogDestination {
     this.mission,
     this.info,
   });
+
+  /// The catalogue's own rating is sample content: shown only while sample
+  /// content is allowed (debug), otherwise 0 until server reviews arrive.
+  double get rating => hasServerStats || SampleData.enabled ? _rating : 0;
+
+  int get reviewCount =>
+      hasServerStats || SampleData.enabled ? _reviewCount : 0;
 
   CatalogDestination copyWith({
     double? latitude,
@@ -69,8 +81,9 @@ class CatalogDestination {
       category: category,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
-      rating: rating ?? this.rating,
-      reviewCount: reviewCount ?? this.reviewCount,
+      rating: rating ?? _rating,
+      reviewCount: reviewCount ?? _reviewCount,
+      hasServerStats: hasServerStats || rating != null || reviewCount != null,
       xpReward: xpReward ?? this.xpReward,
       openingHours: openingHours ?? this.openingHours,
       ticketPrice: ticketPrice ?? this.ticketPrice,

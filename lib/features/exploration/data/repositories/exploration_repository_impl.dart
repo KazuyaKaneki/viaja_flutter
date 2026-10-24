@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -615,6 +616,9 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
 
   @override
   List<ExplorationWaypointTask> getMissionWaypoints(String missionId) {
+    // The built-in Borobudur route is sample content; release builds only
+    // run missions whose waypoints come from the server.
+    if (!SampleData.enabled) return const [];
     if (missionId == 'mgl-borobudur-challenge' || missionId == 'm-borobudur') {
       return borobudurWaypointTasks;
     }

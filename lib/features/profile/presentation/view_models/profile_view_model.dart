@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/profile/data/repositories/account_remote_repository.dart';
@@ -23,6 +24,11 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
 
 class ProfileState {
   /// Featured badges of the offline sample profile.
+  /// Featured badges before the server's choice arrives: the sample set in
+  /// debug, none in release.
+  static List<String> get initialSelectedBadgeIds =>
+      SampleData.enabled ? sampleSelectedBadgeIds : const [];
+
   static const List<String> sampleSelectedBadgeIds = [
     'borobudur-master-kuil',
     'suhu-dingin-puncak-es',
@@ -173,7 +179,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
         _repository.clearServerData();
         state = state.copyWith(
           photos: _repository.getPhotos(),
-          selectedBadgeIds: ProfileState.sampleSelectedBadgeIds,
+          selectedBadgeIds: ProfileState.initialSelectedBadgeIds,
         );
       }
       _applySession(session);
@@ -186,6 +192,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
     });
     return ProfileState(
       userProfile: _repository.getUserProfile(),
+      selectedBadgeIds: ProfileState.initialSelectedBadgeIds,
       badges: _allBadges(),
       badgeCatalogExtras: _repository.getBadgeCatalogExtras(),
       photos: _repository.getPhotos(),
@@ -410,6 +417,16 @@ class ProfileViewModel extends Notifier<ProfileState> {
       isSuccess: false,
       errorMessage: null,
     );
+    if (_isSignedIn) {
+      return _changePasswordOnServer(currentPassword, newPassword);
+    }
+    if (!SampleData.enabled) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Masuk dulu untuk mengubah kata sandi.',
+      );
+      return false;
+    }
     try {
       final success = await _repository.changePassword(
         currentPassword,
@@ -427,6 +444,32 @@ class ProfileViewModel extends Notifier<ProfileState> {
       }
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> _changePasswordOnServer(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    try {
+      await _remote.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      if (!ref.mounted) return true;
+      state = state.copyWith(isLoading: false, isSuccess: true);
+      return true;
+    } on ApiException catch (e) {
+      if (!ref.mounted) return false;
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    } catch (_) {
+      if (!ref.mounted) return false;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Tidak dapat terhubung ke server. Coba lagi.',
+      );
       return false;
     }
   }

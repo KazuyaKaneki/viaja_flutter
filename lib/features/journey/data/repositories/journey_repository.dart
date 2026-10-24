@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 
 abstract class JourneyRepository {
   JourneyData getJourney();
@@ -84,6 +85,26 @@ class MockJourneyRepository implements JourneyRepository {
   }
 }
 
+/// Release builds: no sample distances or counts until the server's
+/// journey arrives; milestones, comparisons and place lookup stay.
+class EmptyJourneyRepository extends MockJourneyRepository {
+  @override
+  JourneyData getJourney() {
+    return const JourneyData(
+      lastSevenDaysKm: [0, 0, 0, 0, 0, 0, 0],
+      monthlyDistanceKm: 0,
+      recordedCheckIns: 0,
+      completedMissions: 0,
+      milestones: MockJourneyRepository._milestones,
+      comparisons: MockJourneyRepository._comparisons,
+      originLatitude: DestinationCatalog.simulatedUserLatitude,
+      originLongitude: DestinationCatalog.simulatedUserLongitude,
+    );
+  }
+}
+
 final journeyRepositoryProvider = Provider<JourneyRepository>((ref) {
-  return MockJourneyRepository();
+  return SampleData.enabled
+      ? MockJourneyRepository()
+      : EmptyJourneyRepository();
 });

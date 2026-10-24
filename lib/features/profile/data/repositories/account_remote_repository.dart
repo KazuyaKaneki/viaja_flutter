@@ -153,6 +153,18 @@ class AccountRemoteRepository {
   }
 
   /// GET /api/me/photos, newest first.
+  /// POST /api/me/change-password. Throws [ApiException] with the server's
+  /// message (for example a wrong current password).
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _client.post(
+      ApiConstants.meChangePassword,
+      body: {'current_password': currentPassword, 'new_password': newPassword},
+    );
+  }
+
   Future<List<ProfilePhoto>> fetchPhotos() async {
     final response = await _client.get(ApiConstants.mePhotos);
     final list = response is Map<String, dynamic> && response['data'] is List

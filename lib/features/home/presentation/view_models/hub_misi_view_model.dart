@@ -11,6 +11,7 @@ import 'package:viaja_app/features/home/domain/models/quest_item.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 
 class HubMisiState {
   final int userLevel;
@@ -104,12 +105,19 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
     ref.listen<int>(userProgressProvider.select((p) => p.level), (_, level) {
       state = state.copyWith(userLevel: level);
     });
-    final initialRegion = const RegionItem(
-      id: 'magelang',
-      name: 'Magelang, Jawa Tengah',
-      shortName: 'Magelang',
-      missionCount: 5,
-    );
+    final initialRegion = SampleData.enabled
+        ? const RegionItem(
+            id: 'magelang',
+            name: 'Magelang, Jawa Tengah',
+            shortName: 'Magelang',
+            missionCount: 5,
+          )
+        : const RegionItem(
+            id: '',
+            name: 'Belum ada misi',
+            shortName: 'Wilayah',
+            missionCount: 0,
+          );
     _load();
     return HubMisiState(
       userLevel: ref.read(userProgressProvider).level,

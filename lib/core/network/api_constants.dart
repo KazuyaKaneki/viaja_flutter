@@ -54,6 +54,7 @@ class ApiConstants {
   static const String authLogout = '/api/auth/logout';
 
   static const String meProfile = '/api/me/profile';
+  static const String meChangePassword = '/api/me/change-password';
   static const String meAvatar = '/api/me/avatar';
   static const String meCover = '/api/me/cover';
   static const String mePhotos = '/api/me/photos';

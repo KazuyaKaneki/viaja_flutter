@@ -28,10 +28,8 @@ class FeedsRemoteRepository implements FeedsRepository {
   Set<String> likedPostIds = const {};
   Set<String> savedPostIds = const {};
 
-  FeedsRemoteRepository(
-    this._apiService, {
-    this._fallback = const MockFeedsRepository(),
-  }) {
+  FeedsRemoteRepository(this._apiService, {FeedsRepository? fallback})
+    : _fallback = fallback ?? defaultFeedsRepository() {
     _cachedPosts = List.of(_fallback.getPosts());
     _cachedComments.addAll(_fallback.getInitialComments());
   }

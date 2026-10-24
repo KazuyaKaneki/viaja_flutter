@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
@@ -580,7 +581,13 @@ class SearchRepository {
   static const String remoteImagePlaceholder =
       'assets/images/foto_gallery_1.png';
 
-  List<DestinationReview> getReviews() => List.unmodifiable(_reviews);
+  /// Bundled sample reviews in debug; release builds only show reviews the
+  /// user wrote here and the server's reviews.
+  List<DestinationReview> getReviews() => List.unmodifiable(
+    SampleData.enabled
+        ? _reviews
+        : _reviews.where((review) => review.isCurrentUser),
+  );
 
   Destination? findDestination(String id) {
     for (final destination in _destinations) {

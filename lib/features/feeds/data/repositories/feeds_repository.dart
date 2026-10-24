@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 
 abstract class FeedsRepository {
@@ -71,6 +72,71 @@ FeedPost buildFeedPostFromDraft(FeedPostDraft draft) {
     badge: draft.badge,
   );
 }
+
+/// The feed without sample content (release builds): only the signed-in
+/// user's own entry and an empty "Your Story", so posting and ownership
+/// still work; everything else comes from the server.
+class EmptyFeedsRepository implements FeedsRepository {
+  const EmptyFeedsRepository();
+
+  static const String _defaultAvatar = 'assets/images/avatar_default.png';
+
+  @override
+  FeedPost createLocalPost(FeedPostDraft draft) =>
+      buildFeedPostFromDraft(draft);
+
+  @override
+  List<FeedUser> getUsers() => const [
+    FeedUser(
+      id: 'kamu',
+      name: 'Kamu',
+      handle: '@kamu',
+      level: '',
+      avatarPath: _defaultAvatar,
+    ),
+  ];
+
+  @override
+  List<FeedPost> getPosts() => const [];
+
+  @override
+  List<FeedStory> getStories() => const [
+    FeedStory(
+      id: 'your-story',
+      userId: 'kamu',
+      name: 'Your Story',
+      avatarPath: _defaultAvatar,
+      handle: '@kamu',
+      items: [],
+    ),
+  ];
+
+  @override
+  List<String> getSearchHistory() => const [];
+
+  @override
+  List<String> getPopularHashtags() => const [];
+
+  @override
+  List<FeedTraveler> getRecommendedTravelers() => const [];
+
+  @override
+  List<FeedDestination> getPopularDestinations() => const [];
+
+  @override
+  Map<String, List<FeedComment>> getInitialComments() => const {};
+
+  @override
+  List<FeedNotification> getNotifications() => const [];
+
+  @override
+  FeedOtherUserProfile? getTravelerProfile(String id) => null;
+}
+
+/// The feed for the given sample-content setting.
+FeedsRepository defaultFeedsRepository() => SampleData.enabled
+    ? const MockFeedsRepository()
+    : const EmptyFeedsRepository();
 
 class MockFeedsRepository implements FeedsRepository {
   const MockFeedsRepository();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/event/presentation/views/event_empty_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_expedition_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_speed_leaderboard_view.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -36,11 +37,14 @@ Widget eventLeaderboardPage(BuildContext context) {
 }
 
 void openEventView(BuildContext context) {
-  final variant = ProviderScope.containerOf(context)
-      .read(eventPageVariantProvider);
+  final container = ProviderScope.containerOf(context);
+  final variant = container.read(eventPageVariantProvider);
+  final hasEvent = container.read(eventViewModelProvider).hasEvent;
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => variant == EventPageVariant.expedition
+      builder: (_) => !hasEvent
+          ? const EventEmptyView()
+          : variant == EventPageVariant.expedition
           ? const EventExpeditionView()
           : const EventView(),
     ),

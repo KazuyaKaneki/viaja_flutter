@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
@@ -65,6 +66,11 @@ class NotificationState {
 }
 
 class NotificationViewModel extends Notifier<NotificationState> {
+  /// Before the first server sync: sample notifications in debug, none in
+  /// release.
+  static List<NotificationItem> _fallbackItems(String eventTitle) =>
+      SampleData.enabled ? _seedItems(eventTitle) : const [];
+
   static List<NotificationItem> _seedItems(String eventTitle) => [
     const NotificationItem(
       id: '1',
@@ -150,13 +156,13 @@ class NotificationViewModel extends Notifier<NotificationState> {
       next,
     ) {
       state = state.copyWith(
-        items: _serverItems(next) ?? _seedItems(eventTitle),
+        items: _serverItems(next) ?? _fallbackItems(eventTitle),
       );
     });
     return NotificationState(
       items:
           _serverItems(ref.read(serverNotificationsProvider)) ??
-          _seedItems(eventTitle),
+          _fallbackItems(eventTitle),
       followedBackIds: _followingIds(ref.read(profileViewModelProvider)),
     );
   }

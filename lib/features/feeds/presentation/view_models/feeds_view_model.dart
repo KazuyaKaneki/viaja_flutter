@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
 
@@ -17,7 +18,7 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 final feedsRepositoryProvider = Provider<FeedsRepository>(
-  (ref) => const MockFeedsRepository(),
+  (ref) => defaultFeedsRepository(),
 );
 
 /// Outcome of publishing a post or story.
@@ -320,7 +321,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
           ) ??
           _repository.getNotifications(),
       followingOnly: false,
-      followedTravelerIds: const {'rakhuy'},
+      followedTravelerIds: SampleData.enabled ? const {'rakhuy'} : const {},
       viewedStoryUserIds: const {},
     );
   }
