@@ -71,10 +71,12 @@ class MissionServerMapper {
       final title = _text(step['title'], 'Waypoint ${i + 1}');
       final place = _text(step['location_description'], title);
       final target = _text(step['target_title'], 'Plakat waypoint');
-      final hint = _text(
-        step['target_hint'],
-        'Cari plakat resmi Viaja di titik ini.',
-      );
+      final verification = _text(step['verification'], 'code');
+      final isPhoto = verification == 'photo';
+      final photoSubject = _text(step['photo_subject'], title);
+      final hint = isPhoto
+          ? 'Foto objek ini dengan jelas: $photoSubject'
+          : _text(step['target_hint'], 'Cari plakat resmi Viaja di titik ini.');
       waypoints.add(
         ExplorationWaypointTask(
           id: waypointId(step['id']),
@@ -92,21 +94,30 @@ class MissionServerMapper {
               'Verifikasi terbuka saat kamu berada dalam radius $radius m.',
           nearDistanceMeters: radius,
           scanRadiusMeters: radius,
-          verificationType: 'plaque_code',
+          verificationType: verification,
           latitude: _double(step['latitude']),
           longitude: _double(step['longitude']),
           targetTitle: target,
           targetSubtitle: hint,
           isLastWaypoint: next == null,
-          aiAnalyzingText: 'Menyiapkan verifikasi plakat...',
-          aiMatchedSubtitle:
-              'Masukkan kode pada plakat untuk diverifikasi server.',
+          aiAnalyzingText: isPhoto
+              ? 'AI sedang memeriksa foto...'
+              : 'Menyiapkan verifikasi plakat...',
+          aiMatchedSubtitle: isPhoto
+              ? 'Foto diperiksa AI di server.'
+              : 'Masukkan kode pada plakat untuk diverifikasi server.',
           verifiedLocationSubtitle: place,
           isQrVerifiedBadge: true,
           nextPreviewText: next == null
               ? 'Waypoint terakhir misi ini'
               : _text(next['title'], 'Waypoint berikutnya'),
           nextDistanceDurationText: '',
+          photoSubject: isPhoto ? photoSubject : '',
+          photoReferenceUrls: [
+            for (final url in step['photo_reference_urls'] as List? ?? const [])
+              if (url is String && url.isNotEmpty) url,
+          ],
+          hasPlaqueCode: step['has_plaque_code'] != false,
         ),
       );
     }

@@ -6,6 +6,7 @@ import 'package:viaja_app/features/exploration/data/mappers/mission_server_mappe
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -283,29 +284,7 @@ class ExplorationActiveMissionViewModel
             isMocked: fix.isMocked,
           );
       if (!ref.mounted) return null;
-      final rewards = json['rewards'] is Map<String, dynamic>
-          ? json['rewards'] as Map<String, dynamic>
-          : const <String, dynamic>{};
-      final progress = json['progress'] is Map<String, dynamic>
-          ? json['progress'] as Map<String, dynamic>
-          : const <String, dynamic>{};
-      int asInt(Object? value) => value is num ? value.toInt() : 0;
-      final updated = Set<String>.from(state.completedWaypointIds)
-        ..add(state.currentWaypoint.id);
-      state = state.copyWith(
-        isVerifying: false,
-        completedWaypointIds: Set.unmodifiable(updated),
-        earnedWaypointXp: asInt(rewards['accumulated_xp']),
-        awardedCompletionBonusXp:
-            state.awardedCompletionBonusXp +
-            asInt(rewards['completion_bonus_xp']),
-        stage: ExplorationActiveMissionStage.waypointVerified,
-        isMissionCompleted:
-            progress['mission_complete'] == true || state.isMissionCompleted,
-        finishedAt: progress['mission_complete'] == true
-            ? () => state.finishedAt ?? ref.read(missionClockProvider)()
-            : null,
-      );
+      _applyVerified(json);
       await ref.read(accountSyncProvider.notifier).refreshXpStats();
       return null;
     } on ApiException catch (error) {
@@ -314,6 +293,98 @@ class ExplorationActiveMissionViewModel
     } catch (_) {
       if (ref.mounted) state = state.copyWith(isVerifying: false);
       return networkErrorMessage;
+    }
+  }
+
+  /// Applies a server "waypoint verified" payload (code or photo).
+  void _applyVerified(Map<String, dynamic> json) {
+    final rewards = json['rewards'] is Map<String, dynamic>
+        ? json['rewards'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final progress = json['progress'] is Map<String, dynamic>
+        ? json['progress'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    int asInt(Object? value) => value is num ? value.toInt() : 0;
+    final updated = Set<String>.from(state.completedWaypointIds)
+      ..add(state.currentWaypoint.id);
+    state = state.copyWith(
+      isVerifying: false,
+      completedWaypointIds: Set.unmodifiable(updated),
+      earnedWaypointXp: asInt(rewards['accumulated_xp']),
+      awardedCompletionBonusXp:
+          state.awardedCompletionBonusXp +
+          asInt(rewards['completion_bonus_xp']),
+      stage: ExplorationActiveMissionStage.waypointVerified,
+      isMissionCompleted:
+          progress['mission_complete'] == true || state.isMissionCompleted,
+      finishedAt: progress['mission_complete'] == true
+          ? () => state.finishedAt ?? ref.read(missionClockProvider)()
+          : null,
+    );
+  }
+
+  /// Sends a photo of the current photo waypoint to the server, where an AI
+  /// checks it. Only an approved photo verifies the waypoint and opens the
+  /// next one. The demo mission (no server) accepts any photo.
+  Future<WaypointPhotoResult> verifyCurrentWaypointPhoto({
+    required List<int> photoBytes,
+    required String fileName,
+  }) async {
+    final missionId = state.serverMissionId;
+    final stepId = MissionServerMapper.stepIdOf(state.currentWaypoint);
+    if (missionId == null || stepId == null) {
+      markCurrentWaypointVerified();
+      return const WaypointPhotoResult(
+        status: WaypointPhotoStatus.approved,
+        message: 'Foto diterima (misi demo tanpa server).',
+      );
+    }
+    if (state.isVerifying) {
+      return WaypointPhotoResult.error('Verifikasi sedang berjalan.');
+    }
+    state = state.copyWith(isVerifying: true);
+    try {
+      final location = ref.read(userLocationProvider.notifier);
+      final fix = await location.refreshFix();
+      if (!ref.mounted) return WaypointPhotoResult.error('');
+      final issue = ref.read(userLocationProvider).checkInIssue(DateTime.now());
+      if (issue != null || fix == null) {
+        state = state.copyWith(isVerifying: false);
+        return WaypointPhotoResult.error(
+          (issue ?? CheckInLocationIssue.waitingForFix).message,
+        );
+      }
+      final json = await ref
+          .read(explorationApiServiceProvider)
+          .verifyWaypointPhoto(
+            missionId,
+            stepId: stepId,
+            photoBytes: photoBytes,
+            fileName: fileName,
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+            isMocked: fix.isMocked,
+          );
+      if (!ref.mounted) return WaypointPhotoResult.error('');
+      final result = WaypointPhotoResult.fromServer(json);
+      if (result.isApproved) {
+        _applyVerified(json);
+        await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      } else {
+        state = state.copyWith(isVerifying: false);
+      }
+      return result;
+    } on ApiException catch (error) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      // Too many photos (429): the plaque code is the way on, when there is one.
+      return WaypointPhotoResult.error(
+        error.message,
+        canUseCode:
+            error.statusCode == 429 && state.currentWaypoint.hasPlaqueCode,
+      );
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return WaypointPhotoResult.error(networkErrorMessage);
     }
   }
 

@@ -1451,15 +1451,23 @@ class _ExplorationActiveMissionViewState
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.qr_code_scanner_rounded,
+                      Icon(
+                        currentWp.isPhotoCheck
+                            ? Icons.photo_camera_rounded
+                            : currentWp.isGpsOnly
+                            ? Icons.my_location_rounded
+                            : Icons.qr_code_scanner_rounded,
                         size: 18,
                         color: AppColors.cardWhite,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          'Scan QR Plakat',
+                          currentWp.isPhotoCheck
+                              ? 'Foto Objek'
+                              : currentWp.isGpsOnly
+                              ? 'Check-in'
+                              : 'Scan QR Plakat',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,

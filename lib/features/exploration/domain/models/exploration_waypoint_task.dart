@@ -35,6 +35,15 @@ class ExplorationWaypointTask {
   final String nextPreviewText;
   final String nextDistanceDurationText;
 
+  /// Photo waypoints: what to photograph and the organiser's reference
+  /// photos (server paths or URLs).
+  final String photoSubject;
+  final List<String> photoReferenceUrls;
+
+  /// Whether the waypoint has a plaque code (for photo waypoints only a
+  /// fallback once the server allows it).
+  final bool hasPlaqueCode;
+
   const ExplorationWaypointTask({
     required this.id,
     this.missionId = 'mgl-borobudur-challenge',
@@ -64,7 +73,16 @@ class ExplorationWaypointTask {
     required this.isQrVerifiedBadge,
     required this.nextPreviewText,
     required this.nextDistanceDurationText,
+    this.photoSubject = '',
+    this.photoReferenceUrls = const [],
+    this.hasPlaqueCode = true,
   });
+
+  /// Server "photo": an AI checks a photo of [photoSubject].
+  bool get isPhotoCheck => verificationType == 'photo';
+
+  /// Server "gps": being inside the radius is enough, no code.
+  bool get isGpsOnly => verificationType == 'gps';
 
   Map<String, dynamic> toJson() {
     return {
@@ -96,6 +114,9 @@ class ExplorationWaypointTask {
       'isQrVerifiedBadge': isQrVerifiedBadge,
       'nextPreviewText': nextPreviewText,
       'nextDistanceDurationText': nextDistanceDurationText,
+      'photoSubject': photoSubject,
+      'photoReferenceUrls': photoReferenceUrls,
+      'hasPlaqueCode': hasPlaqueCode,
     };
   }
 
@@ -129,6 +150,12 @@ class ExplorationWaypointTask {
       isQrVerifiedBadge: json['isQrVerifiedBadge'] as bool? ?? false,
       nextPreviewText: json['nextPreviewText'] as String,
       nextDistanceDurationText: json['nextDistanceDurationText'] as String,
+      photoSubject: json['photoSubject'] as String? ?? '',
+      photoReferenceUrls: [
+        for (final url in json['photoReferenceUrls'] as List? ?? const [])
+          if (url is String) url,
+      ],
+      hasPlaqueCode: json['hasPlaqueCode'] as bool? ?? true,
     );
   }
 }

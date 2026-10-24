@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/features/exploration/data/models/waypoint_api_models.dart';
@@ -96,6 +97,37 @@ class ExplorationApiService {
         'user_longitude': longitude,
         'is_mocked': isMocked,
       },
+    );
+    if (response is Map<String, dynamic> &&
+        response['data'] is Map<String, dynamic>) {
+      return response['data'] as Map<String, dynamic>;
+    }
+    return const <String, dynamic>{};
+  }
+
+  /// POST /api/missions/{id}/steps/verify-photo (multipart `photo`). Returns
+  /// the server's `data`: a verified waypoint, or `verified: false` with the
+  /// AI's reason, `attempts_left` and `can_use_code`.
+  Future<Map<String, dynamic>> verifyWaypointPhoto(
+    int missionId, {
+    required int stepId,
+    required List<int> photoBytes,
+    required String fileName,
+    required double latitude,
+    required double longitude,
+    bool isMocked = false,
+  }) async {
+    final response = await _client.postMultipart(
+      ApiConstants.missionVerifyPhoto('$missionId'),
+      fields: {
+        'step_id': '$stepId',
+        'user_latitude': '$latitude',
+        'user_longitude': '$longitude',
+        'is_mocked': isMocked ? '1' : '0',
+      },
+      files: [
+        http.MultipartFile.fromBytes('photo', photoBytes, filename: fileName),
+      ],
     );
     if (response is Map<String, dynamic> &&
         response['data'] is Map<String, dynamic>) {

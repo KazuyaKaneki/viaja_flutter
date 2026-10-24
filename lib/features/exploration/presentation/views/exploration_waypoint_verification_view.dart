@@ -1,14 +1,21 @@
-import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/waypoint_photo_picker_provider.dart';
 
-enum VerificationViewState { analyzing, matched, mismatched }
-
+/// Verifies the current waypoint. Photo waypoints: the explorer takes a
+/// photo of the object and the server's AI checks it; only an approved
+/// photo opens the next waypoint. Other waypoints: the plaque code, or a
+/// plain check-in when the waypoint has no code.
 class ExplorationWaypointVerificationView extends ConsumerStatefulWidget {
   final ExplorationWaypointTask waypoint;
 
@@ -24,45 +31,52 @@ class ExplorationWaypointVerificationView extends ConsumerStatefulWidget {
 
 class _ExplorationWaypointVerificationViewState
     extends ConsumerState<ExplorationWaypointVerificationView> {
-  VerificationViewState _state = VerificationViewState.analyzing;
-  Timer? _autoTransitionTimer;
+  PickedWaypointPhoto? _photo;
+  bool _isChecking = false;
+  WaypointPhotoResult? _result;
+  bool _codeUnlocked = false;
+  String? _checkInError;
 
-  @override
-  void initState() {
-    super.initState();
-    _autoTransitionTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted && _state == VerificationViewState.analyzing) {
-        setState(() {
-          _state = VerificationViewState.matched;
-        });
-      }
-    });
-  }
+  ExplorationWaypointTask get _waypoint => widget.waypoint;
 
-  @override
-  void dispose() {
-    _autoTransitionTimer?.cancel();
-    super.dispose();
-  }
-
-  void _accelerateToMatched() {
-    _autoTransitionTimer?.cancel();
-    if (_state != VerificationViewState.matched) {
-      setState(() {
-        _state = VerificationViewState.matched;
-      });
-    }
-  }
-
-  void _toggleVisionMode() {
-    _autoTransitionTimer?.cancel();
+  Future<void> _takePhoto() async {
+    final picked = await ref.read(waypointPhotoPickerProvider)();
+    if (!mounted || picked == null) return;
     setState(() {
-      if (_state == VerificationViewState.matched) {
-        _state = VerificationViewState.mismatched;
-      } else {
-        _state = VerificationViewState.matched;
-      }
+      _photo = picked;
+      _result = null;
     });
+  }
+
+  Future<void> _sendPhoto() async {
+    final photo = _photo;
+    if (photo == null || _isChecking) return;
+    setState(() => _isChecking = true);
+    final result = await ref
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .verifyCurrentWaypointPhoto(
+          photoBytes: photo.bytes,
+          fileName: photo.fileName,
+        );
+    if (!mounted) return;
+    setState(() {
+      _isChecking = false;
+      _result = result;
+      if (result.canUseCode) _codeUnlocked = true;
+    });
+  }
+
+  Future<void> _checkInHere() async {
+    setState(() => _checkInError = null);
+    final error = await ref
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .verifyCurrentWaypointOnServer('CHECKIN');
+    if (!mounted) return;
+    if (error != null) {
+      setState(() => _checkInError = error);
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   @override
@@ -75,13 +89,9 @@ class _ExplorationWaypointVerificationViewState
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: Column(
-                children: [
-                  _buildPhotoFrame(),
-                  const SizedBox(height: 16),
-                  _buildStatusCard(),
-                ],
-              ),
+              child: _waypoint.isPhotoCheck
+                  ? _buildPhotoFlow()
+                  : _buildCodeFlow(),
             ),
           ),
         ],
@@ -100,6 +110,7 @@ class _ExplorationWaypointVerificationViewState
             children: [
               IconButton(
                 key: const ValueKey('verification-back-button'),
+                tooltip: 'Kembali',
                 icon: const Icon(
                   Icons.arrow_back_ios_new_rounded,
                   color: AppColors.cardWhite,
@@ -114,7 +125,9 @@ class _ExplorationWaypointVerificationViewState
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Verifikasi Foto',
+                      _waypoint.isPhotoCheck
+                          ? 'Verifikasi Foto'
+                          : 'Verifikasi Waypoint',
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -122,7 +135,7 @@ class _ExplorationWaypointVerificationViewState
                       ),
                     ),
                     Text(
-                      'WP #${widget.waypoint.number} · ${widget.waypoint.title}',
+                      'WP #${_waypoint.number} · ${_waypoint.title}',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -141,265 +154,557 @@ class _ExplorationWaypointVerificationViewState
     );
   }
 
-  Widget _buildPhotoFrame() {
-    final bracketColor = _state == VerificationViewState.mismatched
-        ? AppColors.badgeRed
-        : AppColors.infoCyan;
+  // ---------------------------------------------------------------------------
+  // Photo waypoints
+  // ---------------------------------------------------------------------------
 
-    return GestureDetector(
-      onTap: _accelerateToMatched,
-      child: SizedBox(
-        width: double.infinity,
-        height: 220,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shadowMedium,
-                blurRadius: 10,
-                offset: Offset(0, 4),
+  Widget _buildPhotoFlow() {
+    final result = _result;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSubjectCard(),
+        const SizedBox(height: 16),
+        _buildPhotoFrame(),
+        const SizedBox(height: 16),
+        if (_isChecking)
+          _buildCheckingCard()
+        else if (result != null)
+          _buildResultCard(result)
+        else
+          _buildPhotoActions(),
+        if (_codeUnlocked && result?.isApproved != true) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey('photo-code-fallback-button'),
+            onPressed: _showManualCodeDialog,
+            icon: const Icon(Icons.pin_outlined, size: 18),
+            label: const Text('Pakai Kode Plakat'),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Text(
+          'Foto dikirim ke layanan AI Google (Gemini) untuk diperiksa dan '
+          'disimpan di server Viaja.',
+          key: const ValueKey('photo-privacy-note'),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            color: AppColors.slateTextMuted,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSubjectCard() {
+    final references = _waypoint.photoReferenceUrls;
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.photo_camera_outlined,
+                size: 20,
+                color: AppColors.brandBlue,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Foto objek ini',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/images/destination_borobudur.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: AppColors.eventSurfaceDark,
-                      alignment: Alignment.center,
+          const SizedBox(height: 8),
+          Text(
+            _waypoint.photoSubject.isEmpty
+                ? _waypoint.title
+                : _waypoint.photoSubject,
+            key: const ValueKey('photo-subject-text'),
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppColors.brandBlueDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pastikan objek terlihat utuh, tidak gelap, dan menjadi fokus foto.',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          if (references.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Contoh dari kontributor',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 72,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: references.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) => ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: AppPathImage(
+                    path: resolveServerUrl(
+                      references[index],
+                      ApiConstants.baseUrl,
+                    ),
+                    width: 96,
+                    height: 72,
+                    fallback: Container(
+                      width: 96,
+                      height: 72,
+                      color: AppColors.slateBorder,
                       child: const Icon(
-                        Icons.image_rounded,
-                        size: 48,
+                        Icons.image_not_supported_outlined,
                         color: AppColors.slateTextLight,
-                      ),
-                    );
-                  },
-                ),
-                _buildCornerBracket(
-                  top: 16,
-                  left: 16,
-                  isTop: true,
-                  isLeft: true,
-                  color: bracketColor,
-                ),
-                _buildCornerBracket(
-                  top: 16,
-                  right: 16,
-                  isTop: true,
-                  isLeft: false,
-                  color: bracketColor,
-                ),
-                _buildCornerBracket(
-                  bottom: 16,
-                  left: 16,
-                  isTop: false,
-                  isLeft: true,
-                  color: bracketColor,
-                ),
-                _buildCornerBracket(
-                  bottom: 16,
-                  right: 16,
-                  isTop: false,
-                  isLeft: false,
-                  color: bracketColor,
-                ),
-                Positioned(top: 14, left: 14, child: _buildTopStatusPill()),
-                Positioned(
-                  bottom: 14,
-                  right: 14,
-                  child: GestureDetector(
-                    key: const ValueKey('ai-vision-badge-trigger'),
-                    onTap: _toggleVisionMode,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.photoOverlayDark,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.infoCyan, width: 1),
-                      ),
-                      child: Text(
-                        '✦ AI Vision · Borobudur',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.cardWhite,
-                        ),
                       ),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
+          ],
+        ],
       ),
     );
   }
 
-  Widget _buildCornerBracket({
-    double? top,
-    double? bottom,
-    double? left,
-    double? right,
-    required bool isTop,
-    required bool isLeft,
-    required Color color,
-  }) {
-    const length = 24.0;
-    const thickness = 3.0;
-
-    return Positioned(
-      top: top,
-      bottom: bottom,
-      left: left,
-      right: right,
-      child: SizedBox(
-        width: length,
-        height: length,
+  Widget _buildPhotoFrame() {
+    final photo = _photo;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: AspectRatio(
+        aspectRatio: 4 / 3,
         child: Stack(
+          fit: StackFit.expand,
           children: [
-            Positioned(
-              top: isTop ? 0 : null,
-              bottom: isTop ? null : 0,
-              left: 0,
-              right: 0,
-              height: thickness,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(thickness),
+            if (photo == null)
+              Container(
+                color: AppColors.slateBorder,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 40,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Belum ada foto',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Image.memory(
+                Uint8List.fromList(photo.bytes),
+                key: const ValueKey('photo-preview'),
+                fit: BoxFit.cover,
+              ),
+            if (_isChecking)
+              Container(
+                color: AppColors.black.withValues(alpha: 0.35),
+                child: const Center(
+                  child: CircularProgressIndicator(color: AppColors.cardWhite),
                 ),
               ),
-            ),
-            Positioned(
-              top: 0,
-              bottom: 0,
-              left: isLeft ? 0 : null,
-              right: isLeft ? null : 0,
-              width: thickness,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(thickness),
-                ),
-              ),
-            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildTopStatusPill() {
-    switch (_state) {
-      case VerificationViewState.analyzing:
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: AppColors.photoOverlayDark,
-            borderRadius: BorderRadius.circular(20),
+  Widget _buildPhotoActions() {
+    final hasPhoto = _photo != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasPhoto)
+          _PrimaryButton(
+            key: const ValueKey('photo-send-button'),
+            icon: Icons.auto_awesome_rounded,
+            label: 'Kirim untuk Diperiksa',
+            onPressed: _sendPhoto,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        if (hasPhoto) const SizedBox(height: 8),
+        hasPhoto
+            ? OutlinedButton.icon(
+                key: const ValueKey('photo-take-button'),
+                onPressed: _takePhoto,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Foto Ulang'),
+              )
+            : _PrimaryButton(
+                key: const ValueKey('photo-take-button'),
+                icon: Icons.photo_camera_rounded,
+                label: 'Ambil Foto',
+                onPressed: _takePhoto,
+              ),
+      ],
+    );
+  }
+
+  Widget _buildCheckingCard() {
+    return _Card(
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'AI sedang memeriksa foto...',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.brandBlueDark,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultCard(WaypointPhotoResult result) {
+    if (result.isApproved) {
+      final confidence = result.confidence;
+      return _Card(
+        key: const ValueKey('photo-result-approved'),
+        color: AppColors.successGreenPastel,
+        child: Column(
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              size: 44,
+              color: AppColors.successGreen,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Foto Cocok!',
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateTextDark,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              result.message,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                color: AppColors.successGreenText,
+              ),
+            ),
+            if (confidence != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Keyakinan AI ${(confidence * 100).round()}%',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.successGreenDark,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            _PrimaryButton(
+              key: const ValueKey('photo-continue-button'),
+              icon: Icons.arrow_forward_rounded,
+              label: _waypoint.isLastWaypoint
+                  ? 'Selesaikan Misi'
+                  : 'Lanjut ke Waypoint Berikutnya',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final isRejected = result.status == WaypointPhotoStatus.rejected;
+    final attemptsLeft = result.attemptsLeft;
+    return _Card(
+      key: ValueKey('photo-result-${result.status.name}'),
+      color: AppColors.rewardAmberPastel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              const SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    AppColors.cardWhite,
+              Icon(
+                isRejected
+                    ? Icons.image_search_rounded
+                    : Icons.cloud_off_rounded,
+                color: AppColors.rewardAmberDark,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isRejected
+                      ? 'Foto belum cocok'
+                      : result.status == WaypointPhotoStatus.unavailable
+                      ? 'Pemeriksaan AI tidak tersedia'
+                      : 'Foto belum bisa diperiksa',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              Text(
-                'Menganalisis',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.cardWhite,
-                ),
-              ),
             ],
           ),
-        );
-      case VerificationViewState.matched:
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: AppColors.successGreenPastel,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.successGreen, width: 1),
+          const SizedBox(height: 8),
+          Text(
+            result.message,
+            key: const ValueKey('photo-result-reason'),
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              color: AppColors.rewardAmberText,
+            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.check_circle_rounded,
-                size: 14,
-                color: AppColors.successGreen,
+          if (attemptsLeft != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Sisa percobaan jam ini: $attemptsLeft',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.slateTextMuted,
               ),
-              const SizedBox(width: 5),
-              Text(
-                '✓ Akurasi 98,4%',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.successGreenText,
-                ),
-              ),
-            ],
-          ),
-        );
-      case VerificationViewState.mismatched:
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: AppColors.errorRedPastel,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.badgeRed, width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.cancel_rounded,
-                size: 14,
-                color: AppColors.badgeRed,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                '✕ Tidak cocok',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.badgeRed,
-                ),
-              ),
-            ],
-          ),
-        );
-    }
+            ),
+          ],
+          if (attemptsLeft != 0) ...[
+            const SizedBox(height: 12),
+            _PrimaryButton(
+              key: const ValueKey('photo-retake-button'),
+              icon: Icons.photo_camera_rounded,
+              label: 'Foto Ulang',
+              onPressed: _takePhoto,
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
-  Widget _buildStatusCard() {
+  // ---------------------------------------------------------------------------
+  // Code and GPS waypoints
+  // ---------------------------------------------------------------------------
+
+  Widget _buildCodeFlow() {
+    final isVerifying = ref.watch(
+      explorationActiveMissionViewModelProvider.select((s) => s.isVerifying),
+    );
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                _waypoint.isGpsOnly
+                    ? Icons.my_location_rounded
+                    : Icons.pin_outlined,
+                color: AppColors.brandBlue,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _waypoint.isGpsOnly
+                      ? 'Check-in di lokasi'
+                      : _waypoint.targetTitle,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _waypoint.isGpsOnly
+                ? 'Waypoint ini cukup dengan berada di dalam radius '
+                      '${_waypoint.scanRadiusMeters} m.'
+                : _waypoint.targetSubtitle,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          if (_checkInError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _checkInError!,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.badgeRed,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          _waypoint.isGpsOnly
+              ? _PrimaryButton(
+                  key: const ValueKey('gps-checkin-button'),
+                  icon: Icons.check_rounded,
+                  label: isVerifying
+                      ? 'Memeriksa lokasi...'
+                      : 'Check-in di Sini',
+                  onPressed: isVerifying ? null : _checkInHere,
+                )
+              : _PrimaryButton(
+                  key: const ValueKey('plaque-code-open-button'),
+                  icon: Icons.pin_outlined,
+                  label: 'Masukkan Kode Plakat',
+                  onPressed: _showManualCodeDialog,
+                ),
+        ],
+      ),
+    );
+  }
+
+  void _showManualCodeDialog() {
+    final codeController = TextEditingController();
+    String? errorMessage;
+    final isServerBacked = ref
+        .read(explorationActiveMissionViewModelProvider)
+        .isServerBacked;
+
+    showDialog<void>(
+      context: context,
+      barrierColor: AppColors.black.withValues(alpha: 0.6),
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                'Masukkan Kode Plakat',
+                style: GoogleFonts.poppins(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Masukkan kode unik yang tertera pada plakat fisik '
+                    'Waypoint #${_waypoint.number}.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const ValueKey('plaque-code-input-field'),
+                    controller: codeController,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(
+                      hintText: isServerBacked
+                          ? 'Kode pada plakat'
+                          : 'BORO-0${_waypoint.number}',
+                      errorText: errorMessage,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  key: const ValueKey('plaque-code-verify-button'),
+                  onPressed: () async {
+                    final text = codeController.text.trim();
+                    if (text.isEmpty) {
+                      setDialogState(() {
+                        errorMessage = 'Kode plakat tidak boleh kosong';
+                      });
+                      return;
+                    }
+                    if (text.length < 4) {
+                      setDialogState(() {
+                        errorMessage = 'Format kode minimal 4 karakter';
+                      });
+                      return;
+                    }
+                    final error = await ref
+                        .read(
+                          explorationActiveMissionViewModelProvider.notifier,
+                        )
+                        .verifyCurrentWaypointOnServer(text);
+                    if (error != null) {
+                      setDialogState(() => errorMessage = error);
+                      return;
+                    }
+                    if (dialogContext.mounted) {
+                      Navigator.of(dialogContext).pop();
+                    }
+                    if (mounted) Navigator.of(this.context).pop();
+                  },
+                  child: const Text('Verifikasi'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+  final Color color;
+
+  const _Card({
+    super.key,
+    required this.child,
+    this.color = AppColors.cardWhite,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
+        color: color,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.slateBorder),
         boxShadow: const [
           BoxShadow(
@@ -409,566 +714,39 @@ class _ExplorationWaypointVerificationViewState
           ),
         ],
       ),
-      child: _buildStatusCardContent(),
+      child: child,
     );
   }
+}
 
-  Widget _buildStatusCardContent() {
-    switch (_state) {
-      case VerificationViewState.analyzing:
-        return _buildAnalyzingContent();
-      case VerificationViewState.matched:
-        return _buildMatchedContent();
-      case VerificationViewState.mismatched:
-        return _buildMismatchedContent();
-    }
-  }
+class _PrimaryButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
 
-  Widget _buildAnalyzingContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.check_circle_rounded,
-              size: 20,
-              color: AppColors.successGreen,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Lokasi GPS sesuai radius target (${widget.waypoint.nearDistanceMeters} m)',
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                widget.waypoint.aiAnalyzingText,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.brandBlueDark,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            const Icon(
-              Icons.radio_button_unchecked_rounded,
-              size: 20,
-              color: AppColors.slateTextLight,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Menyelesaikan ekspedisi...',
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  color: AppColors.slateTextMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        ElevatedButton(
-          key: const ValueKey('verification-wait-button'),
-          onPressed: _accelerateToMatched,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.brandBlue,
-            foregroundColor: AppColors.cardWhite,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Text(
-            'Mohon tunggu...',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(
-            'Batalkan',
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.slateTextMuted,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  const _PrimaryButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
 
-  Widget _buildMatchedContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: Container(
-            width: 58,
-            height: 58,
-            decoration: const BoxDecoration(
-              color: AppColors.successGreenPastel,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_rounded,
-              size: 34,
-              color: AppColors.successGreen,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            'Foto Cocok!',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Center(
-          child: Text(
-            widget.waypoint.aiMatchedSubtitle,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              color: AppColors.slateTextMuted,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppColors.successGreenPastel,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.successGreen, width: 0.8),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.bookmark_added_rounded,
-                size: 18,
-                color: AppColors.successGreenText,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Foto otomatis tersimpan ke Jurnal Perjalanan.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.successGreenText,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        ElevatedButton(
-          key: const ValueKey('verification-see-result-button'),
-          onPressed: () {
-            // A server mission is verified with the plaque code.
-            if (ref
-                .read(explorationActiveMissionViewModelProvider)
-                .isServerBacked) {
-              _showManualCodeDialog();
-              return;
-            }
-            ref
-                .read(explorationActiveMissionViewModelProvider.notifier)
-                .markCurrentWaypointVerified();
-            Navigator.pop(context);
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.brandBlue,
-            foregroundColor: AppColors.cardWhite,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Text(
-            'Lihat Hasil →',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMismatchedContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: Container(
-            width: 58,
-            height: 58,
-            decoration: const BoxDecoration(
-              color: AppColors.errorRedPastel,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.priority_high_rounded,
-              size: 34,
-              color: AppColors.badgeRed,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            'Foto Belum Cocok',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.errorRedPastel,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.lightbulb_outline_rounded,
-                    size: 16,
-                    color: AppColors.badgeRed,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Pastikan sudut pengambilan sejajar dengan objek',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.slateTextDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.lightbulb_outline_rounded,
-                    size: 16,
-                    color: AppColors.badgeRed,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Hindari pantulan cahaya berlebih atau bayangan tebal',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.slateTextDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        ElevatedButton(
-          key: const ValueKey('verification-retake-button'),
-          onPressed: () {
-            setState(() {
-              _state = VerificationViewState.matched;
-            });
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.brandBlue,
-            foregroundColor: AppColors.cardWhite,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Text(
-            '↻ Ambil Ulang',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton(
-          key: const ValueKey('verification-manual-code-button'),
-          onPressed: _showManualCodeDialog,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.brandBlue,
-            side: const BorderSide(color: AppColors.brandBlue, width: 1.2),
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Text(
-            'Masukkan Kode Plakat',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _showManualCodeDialog() {
-    final codeController = TextEditingController();
-    String? errorMessage;
-
-    showDialog<void>(
-      context: context,
-      barrierColor: AppColors.black.withValues(alpha: 0.6),
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return Dialog(
-              backgroundColor: AppColors.transparent,
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 24,
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.slateBorder),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowMedium,
-                      blurRadius: 16,
-                      offset: Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: AppColors.brandBluePastel,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.pin_outlined,
-                            size: 20,
-                            color: AppColors.brandBlue,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Masukkan Kode Plakat',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.slateTextDark,
-                                ),
-                              ),
-                              Text(
-                                'Waypoint #${widget.waypoint.number}',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  color: AppColors.slateTextMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 20,
-                            color: AppColors.slateTextMuted,
-                          ),
-                          onPressed: () => Navigator.of(dialogContext).pop(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Masukkan kode unik yang tertera pada plakat fisik waypoint ini.',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.slateTextDark,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      key: const ValueKey('plaque-code-input-field'),
-                      controller: codeController,
-                      textCapitalization: TextCapitalization.characters,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.2,
-                        color: AppColors.slateTextDark,
-                      ),
-                      decoration: InputDecoration(
-                        hintText:
-                            ref
-                                .read(explorationActiveMissionViewModelProvider)
-                                .isServerBacked
-                            ? 'Kode pada plakat'
-                            : 'BORO-0${widget.waypoint.number}',
-                        hintStyle: GoogleFonts.poppins(
-                          fontSize: 14,
-                          color: AppColors.slateTextMuted,
-                        ),
-                        errorText: errorMessage,
-                        errorStyle: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.badgeRed,
-                        ),
-                        filled: true,
-                        fillColor: AppColors.pageBackground,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: AppColors.slateBorder,
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: AppColors.slateBorder,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: AppColors.brandBlue,
-                            width: 1.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    ElevatedButton(
-                      key: const ValueKey('plaque-code-verify-button'),
-                      onPressed: () async {
-                        final text = codeController.text.trim();
-                        if (text.isEmpty) {
-                          setDialogState(() {
-                            errorMessage = 'Kode plakat tidak boleh kosong';
-                          });
-                          return;
-                        }
-                        if (text.length < 4) {
-                          setDialogState(() {
-                            errorMessage = 'Format kode minimal 4 karakter (misal BORO-01)';
-                          });
-                          return;
-                        }
-                        final error = await ref
-                            .read(
-                              explorationActiveMissionViewModelProvider
-                                  .notifier,
-                            )
-                            .verifyCurrentWaypointOnServer(text);
-                        if (error != null) {
-                          setDialogState(() => errorMessage = error);
-                          return;
-                        }
-                        if (dialogContext.mounted) {
-                          Navigator.of(dialogContext).pop();
-                        }
-                        if (mounted) Navigator.of(this.context).pop();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandBlue,
-                        foregroundColor: AppColors.cardWhite,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Text(
-                        'Verifikasi',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18),
+      label: Text(
+        label,
+        style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.brandBlue,
+        foregroundColor: AppColors.cardWhite,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
   }
 }

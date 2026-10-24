@@ -103,6 +103,8 @@ class ApiConstants {
       '/api/missions/$missionId/steps/current';
   static String missionVerifyStep(String missionId) =>
       '/api/missions/$missionId/steps/verify';
+  static String missionVerifyPhoto(String missionId) =>
+      '/api/missions/$missionId/steps/verify-photo';
   static String dailyMissionClaim(String id) =>
       '/api/gamification/daily-missions/$id/claim';
   static String missionProgress(String missionId) =>

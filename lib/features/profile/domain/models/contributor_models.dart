@@ -500,6 +500,12 @@ class ContributorMissionStep {
   final String plaqueCode;
   final bool hasPlaque;
 
+  /// Photo steps ask the explorer to photograph [photoSubject]; an AI
+  /// model compares it with up to 3 [photoReferenceUrls].
+  final bool isPhotoCheck;
+  final String photoSubject;
+  final List<String> photoReferenceUrls;
+
   const ContributorMissionStep({
     required this.title,
     this.description = '',
@@ -512,6 +518,9 @@ class ContributorMissionStep {
     this.xpReward = 100,
     this.plaqueCode = '',
     this.hasPlaque = false,
+    this.isPhotoCheck = false,
+    this.photoSubject = '',
+    this.photoReferenceUrls = const [],
   });
 
   factory ContributorMissionStep.fromJson(Map<String, dynamic> json) {
@@ -526,6 +535,14 @@ class ContributorMissionStep {
       targetHint: _text(json['target_hint']) ?? '',
       xpReward: _int(json['xp_reward'], 100),
       hasPlaque: json['qr_payload_hash'] != null,
+      isPhotoCheck:
+          json['type'] == 'photo_check' || json['verification'] == 'photo',
+      photoSubject: _text(json['photo_subject']) ?? '',
+      photoReferenceUrls: json['photo_reference_urls'] is List
+          ? (json['photo_reference_urls'] as List)
+                .map((url) => url.toString())
+                .toList()
+          : const [],
     );
   }
 
@@ -541,6 +558,9 @@ class ContributorMissionStep {
     if (targetHint.trim().isNotEmpty) 'target_hint': targetHint.trim(),
     if (plaqueCode.trim().isNotEmpty) 'plaque_code': plaqueCode.trim(),
     'xp_reward': xpReward,
+    'verification': isPhotoCheck ? 'photo' : 'gps',
+    if (isPhotoCheck) 'photo_subject': photoSubject.trim(),
+    if (isPhotoCheck) 'photo_reference_urls': photoReferenceUrls,
   };
 
   ContributorMissionStep copyWith({
@@ -554,6 +574,9 @@ class ContributorMissionStep {
     String? targetHint,
     int? xpReward,
     String? plaqueCode,
+    bool? isPhotoCheck,
+    String? photoSubject,
+    List<String>? photoReferenceUrls,
   }) {
     return ContributorMissionStep(
       title: title ?? this.title,
@@ -567,6 +590,9 @@ class ContributorMissionStep {
       xpReward: xpReward ?? this.xpReward,
       plaqueCode: plaqueCode ?? this.plaqueCode,
       hasPlaque: hasPlaque,
+      isPhotoCheck: isPhotoCheck ?? this.isPhotoCheck,
+      photoSubject: photoSubject ?? this.photoSubject,
+      photoReferenceUrls: photoReferenceUrls ?? this.photoReferenceUrls,
     );
   }
 }
