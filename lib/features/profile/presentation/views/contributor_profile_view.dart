@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -267,16 +266,10 @@ class ContributorProfileView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   ContributorContentManagementSection(
-                    activeDestinationsCount: contributorState.destinations
-                        .where(
-                          (d) =>
-                              d.status == ContributorDestinationStatus.active,
-                        )
-                        .length,
-                    activeEventsCount: contributorState.events
-                        .where((e) => e.status == ContributorEventStatus.active)
-                        .length,
-                    activeMissionsCount: contributorState.missions.length,
+                    activeDestinationsCount:
+                        contributorState.destinations.activeCount,
+                    activeEventsCount: contributorState.publishedEventsCount,
+                    activeMissionsCount: contributorState.publishedMissionsCount,
                     onDestinationsTap: () {
                       Navigator.push(
                         context,

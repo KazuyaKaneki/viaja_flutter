@@ -102,4 +102,17 @@ class ApiConstants {
       '/api/me/notifications/$notificationId/read';
   static String destinationReviews(String destinationId) =>
       '/api/destinations/$destinationId/reviews';
+
+  static const String contributorDestinations = '/api/contributor/destinations';
+  static const String contributorEvents = '/api/contributor/events';
+  static const String contributorMissions = '/api/contributor/missions';
+  static const String contributorUploads = '/api/contributor/uploads';
+  static String contributorDestination(int id) =>
+      '/api/contributor/destinations/$id';
+  static String contributorSubmission(int id) =>
+      '/api/contributor/submissions/$id';
+  static String contributorEvent(int id) => '/api/contributor/events/$id';
+  static String contributorEventParticipants(int id) =>
+      '/api/contributor/events/$id/participants';
+  static String contributorMission(int id) => '/api/contributor/missions/$id';
 }

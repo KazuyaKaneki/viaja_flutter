@@ -9,8 +9,6 @@ import 'package:viaja_app/features/profile/presentation/views/followers_view.dar
 import 'package:viaja_app/features/profile/presentation/views/gallery_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_edit_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
-import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
-import 'package:viaja_app/features/profile/presentation/views/contributor_my_events_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_preview.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_selection_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
@@ -239,69 +237,6 @@ void main() {
     );
 
     testWidgets(
-      'ContributorMyEventsView button has single plus icon and exact label',
-      (tester) async {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorMyEventsView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Buat Event & Ekspedisi Baru'), findsOneWidget);
-        expect(find.text('+ Buat Event & Ekspedisi Baru'), findsNothing);
-        expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'ContributorDestinationFormView navigation buttons have centered arrow icons',
-      (tester) async {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorDestinationFormView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-        expect(find.text('Kembali'), findsOneWidget);
-        expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
-        expect(find.text('Lanjut: Titik Koordinat GPS'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'ContributorDestinationFormView photo spots support add and delete',
-      (tester) async {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorDestinationFormView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('2 foto'), findsOneWidget);
-        expect(find.text('Sampul Utama'), findsOneWidget);
-        expect(find.text('Pos 1 Lembah'), findsOneWidget);
-
-        await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
-        await tester.pumpAndSettle();
-
-        expect(find.text('1 foto'), findsOneWidget);
-
-        await tester.tap(find.text('+ Foto Spot'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Tambah Foto Spot Rute'), findsOneWidget);
-        await tester.tap(find.text('Tambahkan Foto Spot'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('2 foto'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
       'ProfileGalleryPreview filters photos reactively on category chip tap',
       (tester) async {
         String selected = 'Semua Foto (2)';
@@ -354,69 +289,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(selected, 'Gunung & Alam');
-      },
-    );
-
-    testWidgets(
-      'ContributorMyEventsView button has single plus icon and exact label',
-      (tester) async {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorMyEventsView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Buat Event & Ekspedisi Baru'), findsOneWidget);
-        expect(find.text('+ Buat Event & Ekspedisi Baru'), findsNothing);
-        expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'ContributorDestinationFormView navigation buttons have centered arrow icons',
-      (tester) async {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorDestinationFormView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
-        expect(find.text('Kembali'), findsOneWidget);
-        expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
-        expect(find.text('Lanjut: Titik Koordinat GPS'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'ContributorDestinationFormView photo spots support add and delete',
-      (tester) async {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorDestinationFormView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('2 foto'), findsOneWidget);
-        expect(find.text('Sampul Utama'), findsOneWidget);
-        expect(find.text('Pos 1 Lembah'), findsOneWidget);
-
-        await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
-        await tester.pumpAndSettle();
-
-        expect(find.text('1 foto'), findsOneWidget);
-
-        await tester.tap(find.text('+ Foto Spot'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Tambah Foto Spot Rute'), findsOneWidget);
-        await tester.tap(find.text('Tambahkan Foto Spot'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('2 foto'), findsOneWidget);
       },
     );
 

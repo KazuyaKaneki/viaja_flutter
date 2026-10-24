@@ -1,194 +1,207 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/profile/data/repositories/contributor_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
-final contributorRepositoryProvider = Provider<ContributorRepository>((ref) {
-  return ContributorRepository();
-});
+export 'package:viaja_app/features/profile/data/repositories/contributor_repository.dart'
+    show contributorRepositoryProvider;
 
 class ContributorState {
-  final List<ContributorDestination> destinations;
+  final bool isLoading;
+  final String? errorMessage;
+  final ContributorDestinationList destinations;
   final List<ContributorEvent> events;
-  final List<ContributorMissionVerification> missions;
-  final List<ContributorParticipant> participants;
-  final List<ContributorPoi> pois;
-  final String selectedDestinationFilter;
-  final String destinationSearchQuery;
-  final String selectedMissionFilter;
-  final String missionSearchQuery;
-  final String participantSearchQuery;
+  final List<ContributorMission> missions;
+  final List<DestinationOption> destinationOptions;
+  final List<DestinationCategory> categories;
 
   const ContributorState({
-    this.destinations = const [],
+    this.isLoading = false,
+    this.errorMessage,
+    this.destinations = const ContributorDestinationList(),
     this.events = const [],
     this.missions = const [],
-    this.participants = const [],
-    this.pois = const [],
-    this.selectedDestinationFilter = 'Aktif (15)',
-    this.destinationSearchQuery = '',
-    this.selectedMissionFilter = 'Perlu Verifikasi (4)',
-    this.missionSearchQuery = '',
-    this.participantSearchQuery = '',
+    this.destinationOptions = const [],
+    this.categories = const [],
   });
 
+  int get publishedEventsCount =>
+      events.where((e) => e.status == ContributionStatus.published).length;
+
+  int get publishedMissionsCount =>
+      missions.where((m) => m.status == ContributionStatus.published).length;
+
   ContributorState copyWith({
-    List<ContributorDestination>? destinations,
+    bool? isLoading,
+    String? Function()? errorMessage,
+    ContributorDestinationList? destinations,
     List<ContributorEvent>? events,
-    List<ContributorMissionVerification>? missions,
-    List<ContributorParticipant>? participants,
-    List<ContributorPoi>? pois,
-    String? selectedDestinationFilter,
-    String? destinationSearchQuery,
-    String? selectedMissionFilter,
-    String? missionSearchQuery,
-    String? participantSearchQuery,
+    List<ContributorMission>? missions,
+    List<DestinationOption>? destinationOptions,
+    List<DestinationCategory>? categories,
   }) {
     return ContributorState(
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
       destinations: destinations ?? this.destinations,
       events: events ?? this.events,
       missions: missions ?? this.missions,
-      participants: participants ?? this.participants,
-      pois: pois ?? this.pois,
-      selectedDestinationFilter:
-          selectedDestinationFilter ?? this.selectedDestinationFilter,
-      destinationSearchQuery:
-          destinationSearchQuery ?? this.destinationSearchQuery,
-      selectedMissionFilter:
-          selectedMissionFilter ?? this.selectedMissionFilter,
-      missionSearchQuery: missionSearchQuery ?? this.missionSearchQuery,
-      participantSearchQuery:
-          participantSearchQuery ?? this.participantSearchQuery,
+      destinationOptions: destinationOptions ?? this.destinationOptions,
+      categories: categories ?? this.categories,
     );
   }
 }
 
+/// The contributor workspace screens' state. Every action talks to the
+/// server and returns an error message to show, or null when it worked.
 class ContributorViewModel extends Notifier<ContributorState> {
-  late ContributorRepository _repository;
+  static const String networkErrorMessage =
+      'Tidak dapat terhubung ke server. Coba lagi.';
+
+  ContributorRepository get _repository =>
+      ref.read(contributorRepositoryProvider);
 
   @override
   ContributorState build() {
-    _repository = ref.watch(contributorRepositoryProvider);
-    return ContributorState(
-      destinations: _repository.getDestinations(),
-      events: _repository.getEvents(),
-      missions: _repository.getMissions(),
-      participants: _repository.getParticipants(),
-      pois: _repository.getPois(),
-    );
+    Future.microtask(load);
+    return const ContributorState(isLoading: true);
   }
 
-  void setDestinationFilter(String filter) {
-    state = state.copyWith(selectedDestinationFilter: filter);
+  static String messageOf(Object error) {
+    if (error is ApiException) return error.message;
+    return networkErrorMessage;
   }
 
-  void setDestinationSearchQuery(String query) {
-    state = state.copyWith(destinationSearchQuery: query);
+  /// Loads everything the screens need; keeps what loaded on a failure.
+  Future<void> load() async {
+    state = state.copyWith(isLoading: true, errorMessage: () => null);
+    try {
+      final results = await Future.wait([
+        _repository.fetchDestinations(),
+        _repository.fetchEvents(),
+        _repository.fetchMissions(),
+        _repository.fetchDestinationOptions(),
+        _repository.fetchCategories(),
+      ]);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        isLoading: false,
+        destinations: results[0] as ContributorDestinationList,
+        events: results[1] as List<ContributorEvent>,
+        missions: results[2] as List<ContributorMission>,
+        destinationOptions: results[3] as List<DestinationOption>,
+        categories: results[4] as List<DestinationCategory>,
+      );
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: () => messageOf(error),
+      );
+    }
   }
 
-  void setMissionFilter(String filter) {
-    state = state.copyWith(selectedMissionFilter: filter);
+  Future<void> _reloadDestinations() async {
+    final destinations = await _repository.fetchDestinations();
+    if (ref.mounted) state = state.copyWith(destinations: destinations);
   }
 
-  void setMissionSearchQuery(String query) {
-    state = state.copyWith(missionSearchQuery: query);
+  Future<String?> proposeDestination(
+    Map<String, dynamic> fields, {
+    int? destinationId,
+  }) async {
+    try {
+      await _repository.proposeDestination(
+        fields,
+        destinationId: destinationId,
+      );
+      await _reloadDestinations();
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
   }
 
-  void setParticipantSearchQuery(String query) {
-    state = state.copyWith(participantSearchQuery: query);
+  Future<String?> proposeDestinationRemoval(int destinationId) async {
+    try {
+      await _repository.proposeDestinationRemoval(destinationId);
+      await _reloadDestinations();
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
   }
 
-  void approveMission(String missionId) {
-    _repository.approveMission(missionId);
-    state = state.copyWith(missions: _repository.getMissions());
+  Future<String?> withdrawSubmission(int submissionId) async {
+    try {
+      await _repository.withdrawSubmission(submissionId);
+      await _reloadDestinations();
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
   }
 
-  void rejectMission(String missionId) {
-    _repository.rejectMission(missionId);
-    state = state.copyWith(missions: _repository.getMissions());
+  /// Uploads a photo; returns (url, null) or (null, error message).
+  Future<(String?, String?)> uploadImage(String filePath) async {
+    try {
+      return (await _repository.uploadImage(filePath), null);
+    } catch (error) {
+      return (null, messageOf(error));
+    }
   }
 
-  void addMission(ContributorMissionVerification mission) {
-    _repository.addMission(mission);
-    state = state.copyWith(missions: _repository.getMissions());
+  Future<String?> saveEvent(ContributorEventDraft draft, {int? eventId}) async {
+    try {
+      await _repository.saveEvent(draft, eventId: eventId);
+      final events = await _repository.fetchEvents();
+      if (ref.mounted) state = state.copyWith(events: events);
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
   }
 
-  void deleteDestination(String destinationId) {
-    _repository.deleteDestination(destinationId);
-    state = state.copyWith(destinations: _repository.getDestinations());
+  Future<String?> deleteEvent(int eventId) async {
+    try {
+      await _repository.deleteEvent(eventId);
+      if (ref.mounted) {
+        state = state.copyWith(
+          events: state.events.where((e) => e.id != eventId).toList(),
+        );
+      }
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
   }
 
-  void addDestination(ContributorDestination destination) {
-    _repository.addDestination(destination);
-    state = state.copyWith(destinations: _repository.getDestinations());
+  Future<String?> saveMission(
+    ContributorMissionDraft draft, {
+    int? missionId,
+  }) async {
+    try {
+      await _repository.saveMission(draft, missionId: missionId);
+      final missions = await _repository.fetchMissions();
+      if (ref.mounted) state = state.copyWith(missions: missions);
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
   }
 
-  void addEvent(ContributorEvent event) {
-    _repository.addEvent(event);
-    state = state.copyWith(events: _repository.getEvents());
-  }
-
-  void deleteEvent(String eventId) {
-    _repository.deleteEvent(eventId);
-    state = state.copyWith(events: _repository.getEvents());
-  }
-
-  void kickParticipant(String participantId) {
-    _repository.kickParticipant(participantId);
-    state = state.copyWith(participants: _repository.getParticipants());
-  }
-
-  void toggleParticipantCheckIn(String participantId) {
-    _repository.toggleParticipantCheckIn(participantId);
-    state = state.copyWith(participants: _repository.getParticipants());
-  }
-
-  void publishEvent(String eventId) {
-    _repository.publishEvent(eventId);
-    state = state.copyWith(events: _repository.getEvents());
-  }
-
-  void updateEvent(ContributorEvent event) {
-    _repository.updateEvent(event);
-    state = state.copyWith(events: _repository.getEvents());
-  }
-
-  void updateEventSchedule(
-    String eventId,
-    String startDate,
-    String endDate, {
-    String? briefingTime,
-    String? meetingPoint,
-    String? region,
-  }) {
-    _repository.updateEventSchedule(
-      eventId,
-      startDate,
-      endDate,
-      briefingTime: briefingTime,
-      meetingPoint: meetingPoint,
-      region: region,
-    );
-    state = state.copyWith(events: _repository.getEvents());
-  }
-
-  void movePoiUp(int index) {
-    _repository.movePoiUp(index);
-    state = state.copyWith(pois: _repository.getPois());
-  }
-
-  void movePoiDown(int index) {
-    _repository.movePoiDown(index);
-    state = state.copyWith(pois: _repository.getPois());
-  }
-
-  void addPoi(ContributorPoi poi) {
-    _repository.addPoi(poi);
-    state = state.copyWith(pois: _repository.getPois());
-  }
-
-  void deletePoi(int index) {
-    _repository.deletePoi(index);
-    state = state.copyWith(pois: _repository.getPois());
+  Future<String?> deleteMission(int missionId) async {
+    try {
+      await _repository.deleteMission(missionId);
+      if (ref.mounted) {
+        state = state.copyWith(
+          missions: state.missions.where((m) => m.id != missionId).toList(),
+        );
+      }
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
   }
 }
 
@@ -196,3 +209,9 @@ final contributorViewModelProvider =
     NotifierProvider<ContributorViewModel, ContributorState>(
       ContributorViewModel.new,
     );
+
+/// Participants of one event, read-only, straight from the server.
+final contributorEventParticipantsProvider = FutureProvider.autoDispose
+    .family<List<ContributorParticipant>, int>((ref, eventId) {
+      return ref.read(contributorRepositoryProvider).fetchParticipants(eventId);
+    });

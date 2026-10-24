@@ -1,941 +1,307 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/event/presentation/views/event_prize_view.dart';
-import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
-import 'package:viaja_app/features/profile/presentation/views/contributor_edit_schedule_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_manage_participants_view.dart';
-import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
-import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
 
+const _monthNames = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+/// `12 Okt 08.00` in the phone's local time.
+String contributorDateText(DateTime? time) {
+  if (time == null) return '-';
+  final local = time.toLocal();
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '${local.day} ${_monthNames[local.month - 1]} ${local.year} $hour.$minute';
+}
+
+/// The contributor's event proposals and published events.
 class ContributorMyEventsView extends ConsumerWidget {
   const ContributorMyEventsView({super.key});
+
+  void _openForm(BuildContext context, {ContributorEvent? event}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContributorEventFormView(event: event),
+      ),
+    );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    ContributorEvent event,
+  ) async {
+    final confirmed = await confirmContributorAction(
+      context,
+      title: 'Hapus event?',
+      message: event.status == ContributionStatus.published
+          ? '${event.title} belum dimulai. Penjelajah tidak akan melihatnya lagi.'
+          : 'Usulan ${event.title} dihapus dan tidak ditinjau admin.',
+      confirmLabel: 'Hapus',
+    );
+    if (!confirmed || !context.mounted) return;
+    final error = await ref
+        .read(contributorViewModelProvider.notifier)
+        .deleteEvent(event.id);
+    if (!context.mounted) return;
+    showContributorSnack(context, error ?? 'Event dihapus.');
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(contributorViewModelProvider);
-    final viewModel = ref.read(contributorViewModelProvider.notifier);
+    final events = state.events;
 
-    final totalJoinedParticipants = state.events.fold<int>(
-      0,
-      (sum, e) => sum + e.participantsCount,
-    );
+    Widget body;
+    if (state.isLoading && events.isEmpty) {
+      body = const Center(child: CircularProgressIndicator());
+    } else if (state.errorMessage != null && events.isEmpty) {
+      body = ContributorMessageView(
+        icon: Icons.cloud_off_rounded,
+        title: 'Gagal memuat event',
+        message: state.errorMessage!,
+        actionLabel: 'Coba Lagi',
+        onAction: () => ref.read(contributorViewModelProvider.notifier).load(),
+      );
+    } else if (events.isEmpty) {
+      body = const ContributorMessageView(
+        icon: Icons.flag_outlined,
+        title: 'Belum ada event',
+        message:
+            'Buat event berburu kode di beberapa destinasi yang berdekatan. '
+            'Admin meninjau jadwal dan pos sebelum event terbit.',
+      );
+    } else {
+      body = RefreshIndicator(
+        onRefresh: () => ref.read(contributorViewModelProvider.notifier).load(),
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          itemCount: events.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            final event = events[index];
+            final canDelete =
+                event.status != ContributionStatus.published ||
+                !event.hasStarted;
+            return _EventCard(
+              event: event,
+              onEdit: event.status.isEditable
+                  ? () => _openForm(context, event: event)
+                  : null,
+              onParticipants: event.status == ContributionStatus.published
+                  ? () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ContributorManageParticipantsView(event: event),
+                      ),
+                    )
+                  : null,
+              onDelete: canDelete ? () => _delete(context, ref, event) : null,
+            );
+          },
+        ),
+      );
+    }
 
-    return Scaffold(
-      backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
+    return ContributorScaffold(
+      title: 'Event Saya',
+      body: body,
+      floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('event-add-button'),
+        onPressed: () => _openForm(context),
         backgroundColor: AppColors.brandBlue,
-        elevation: 0,
-        centerTitle: true,
-        leadingWidth: 56,
-        leading: const Center(
-          child: Padding(
-            padding: EdgeInsets.only(left: 14),
-            child: ProfileBackButton(),
-          ),
-        ),
-        title: Text(
-          'Event & Ekspedisi Jelajah',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.cardWhite,
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: SizedBox(
-            height: 48,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ContributorEventFormView(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-              label: Text(
-                'Buat Event & Ekspedisi Baru',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandBlue,
-                foregroundColor: AppColors.cardWhite,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'RINGKASAN PERFORMA',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-                Text(
-                  'Update Hari Ini',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.slateTextLight,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.slateBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.successGreenPastel,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.play_circle_outline_rounded,
-                            color: AppColors.successGreenDark,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${state.events.where((e) => e.status == ContributorEventStatus.active).length}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
-                              ),
-                            ),
-                            Text(
-                              'Event Berlangsung',
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                color: AppColors.slateTextMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.slateBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.brandBluePastel,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.group_outlined,
-                            color: AppColors.brandBlue,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$totalJoinedParticipants',
-                              style: GoogleFonts.poppins(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
-                              ),
-                            ),
-                            Text(
-                              'Total Peserta Joined',
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                color: AppColors.slateTextMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: state.events.length,
-              separatorBuilder: (ctx, idx) => const SizedBox(height: 16),
-              itemBuilder: (context, index) {
-                final event = state.events[index];
-                return _buildEventCard(context, event, viewModel);
-              },
-            ),
-          ],
+        foregroundColor: AppColors.cardWhite,
+        icon: const Icon(Icons.add_rounded),
+        label: Text(
+          'Ajukan Event',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
         ),
       ),
     );
   }
+}
 
-  Widget _buildEventCard(
-    BuildContext context,
-    ContributorEvent event,
-    ContributorViewModel viewModel,
-  ) {
-    final isActive = event.status == ContributorEventStatus.active;
+class _EventCard extends StatelessWidget {
+  final ContributorEvent event;
+  final VoidCallback? onEdit;
+  final VoidCallback? onParticipants;
+  final VoidCallback? onDelete;
 
+  const _EventCard({
+    required this.event,
+    this.onEdit,
+    this.onParticipants,
+    this.onDelete,
+  });
+
+  String get _phase {
+    if (event.status != ContributionStatus.published) return event.status.label;
+    if (event.hasEnded) return 'Selesai';
+    if (event.hasStarted) return 'Berlangsung';
+    return 'Terjadwal';
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
+      key: ValueKey('contributor-event-${event.id}'),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.slateBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? AppColors.successGreenPastel
-                            : AppColors.rewardAmberPastel,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: isActive
-                                  ? AppColors.successGreenDark
-                                  : AppColors.rewardAmberDark,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            isActive ? 'Berlangsung' : 'In Progress',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: isActive
-                                  ? AppColors.successGreenText
-                                  : AppColors.rewardAmberDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.pageBackground,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        event.type == ContributorEventType.openTrip
-                            ? 'Open Trip'
-                            : 'Ekspedisi Jelajah',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMedium,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(
-                    Icons.more_vert_rounded,
-                    size: 20,
-                    color: AppColors.slateTextMedium,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onSelected: (value) {
-                    if (value == 'view_event') {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const EventView(),
-                        ),
-                      );
-                    } else if (value == 'leaderboard') {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => eventLeaderboardPage(context),
-                        ),
-                      );
-                    } else if (value == 'prize') {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const EventPrizeView(),
-                        ),
-                      );
-                    } else if (value == 'delete') {
-                      _confirmDeleteEvent(context, event, viewModel);
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'view_event',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.visibility_outlined,
-                            size: 18,
-                            color: AppColors.infoCyanDark,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Lihat Tampilan Event',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.slateTextDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'leaderboard',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.leaderboard_rounded,
-                            size: 18,
-                            color: AppColors.brandBlue,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Klasemen & Leaderboard',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.slateTextDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'prize',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.card_giftcard_rounded,
-                            size: 18,
-                            color: AppColors.rewardAmberDark,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Hadiah & Grand Prize',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.slateTextDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuDivider(height: 1),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: AppColors.badgeRed,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Hapus Event',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.badgeRed,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Stack(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                child: event.imagePath.startsWith('assets/')
-                    ? Image.asset(
-                        event.imagePath,
-                        height: 150,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (ctx, err, stack) => Container(
-                          height: 150,
-                          color: AppColors.eventNavyStart,
-                        ),
-                      )
-                    : Image.file(
-                        File(event.imagePath),
-                        height: 150,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (ctx, err, stack) => Container(
-                          height: 150,
-                          color: AppColors.eventNavyStart,
-                        ),
-                      ),
-              ),
-              Positioned(
-                top: 10,
-                left: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.eventNavyStart.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    event.roundTitle,
-                    style: GoogleFonts.poppins(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.rewardAmber,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 10,
-                left: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.black.withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.location_on_rounded,
-                        size: 12,
-                        color: AppColors.infoCyan,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        event.region,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: AppColors.cardWhite,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+              Expanded(
+                child: Text(
                   event.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.slateTextDark,
                   ),
                 ),
-                if (event.subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    event.subtitle,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: AppColors.slateTextMuted,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.calendar_today_outlined,
-                      size: 13,
-                      color: AppColors.brandBlue,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        '${event.startDate} - ${event.endDate} • Meeting Point: ${event.meetingPoint}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (event.destinations.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.brandBluePastel),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.vpn_key_rounded,
-                              size: 13,
-                              color: AppColors.brandBlue,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${event.destinations.length} Destinasi Kunci Event',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.brandBlueDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: event.destinations.map((d) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.cardWhite,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: AppColors.slateBorder,
-                                ),
-                              ),
-                              child: Text(
-                                d.name,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.slateTextDark,
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppColors.rewardAmber.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.emoji_events_rounded,
-                        size: 16,
-                        color: AppColors.rewardAmberDark,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '${event.grandPrizeBadge}: ${event.grandPrizeTitle}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.rewardAmber,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          '+${event.bonusXpWinner} XP',
-                          style: GoogleFonts.poppins(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.cardWhite,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (isActive)
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 6,
-                        child: SizedBox(
-                          height: 38,
-                          child: ElevatedButton.icon(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      ContributorManageParticipantsView(
-                                        event: event,
-                                      ),
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.people_alt_outlined,
-                              size: 16,
-                            ),
-                            label: Text(
-                              'Kelola Peserta (${event.participantsCount})',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.brandBlue,
-                              foregroundColor: AppColors.cardWhite,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 4,
-                        child: SizedBox(
-                          height: 38,
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      ContributorEditScheduleView(event: event),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.edit_outlined, size: 16),
-                            label: Text(
-                              'Edit Jadwal',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.slateTextDark,
-                              side: const BorderSide(
-                                color: AppColors.slateBorder,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          tooltip: 'Klasemen Event',
-                          icon: const Icon(
-                            Icons.leaderboard_rounded,
-                            size: 18,
-                            color: AppColors.brandBlue,
-                          ),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    eventLeaderboardPage(context),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 38,
-                          child: ElevatedButton.icon(
-                            onPressed: () {
-                              viewModel.publishEvent(event.id);
-                              ProfileDialogs.showSuccess(
-                                context: context,
-                                title: 'Event Dipublikasikan',
-                                message:
-                                    'Event ${event.title} berhasil dipublikasikan dan dapat diikuti penjelajah.',
-                              );
-                            },
-                            icon: const Icon(Icons.check_rounded, size: 16),
-                            label: Text(
-                              'Publikasi',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.brandBlue,
-                              foregroundColor: AppColors.cardWhite,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 38,
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const ContributorEventFormView(),
-                                ),
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.bookmark_border_rounded,
-                              size: 16,
-                            ),
-                            label: Text(
-                              'Edit Draft',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.slateTextDark,
-                              side: const BorderSide(
-                                color: AppColors.slateBorder,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              ContributorStatusChip(
+                label: _phase,
+                positive: event.status == ContributionStatus.published,
+                negative: event.status == ContributionStatus.rejected,
+              ),
+            ],
           ),
+          const SizedBox(height: 6),
+          _Fact(
+            icon: Icons.event_rounded,
+            text:
+                '${contributorDateText(event.startTime)} – '
+                '${contributorDateText(event.endTime)}',
+          ),
+          _Fact(
+            icon: Icons.place_outlined,
+            text:
+                '${event.posts.length} pos · sebaran '
+                '${event.spreadKm.toStringAsFixed(1)} km',
+          ),
+          if (event.status == ContributionStatus.published)
+            _Fact(
+              icon: Icons.groups_outlined,
+              text: '${event.participantsCount} penjelajah ikut',
+            ),
+          if (event.grandPrizeName != null)
+            _Fact(
+              icon: Icons.card_giftcard_rounded,
+              text: event.grandPrizeName!,
+            ),
+          if (event.status == ContributionStatus.pending) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Menunggu peninjauan admin. Kamu akan mendapat notifikasi saat '
+              'diputuskan.',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ],
+          if (event.reviewNotes != null) ...[
+            const SizedBox(height: 10),
+            ContributorReviewNote(note: event.reviewNotes!),
+          ],
+          if (onEdit != null || onParticipants != null || onDelete != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (onEdit != null)
+                    OutlinedButton.icon(
+                      key: ValueKey('event-edit-${event.id}'),
+                      onPressed: onEdit,
+                      icon: const Icon(Icons.edit_rounded, size: 16),
+                      label: Text(
+                        event.status == ContributionStatus.rejected
+                            ? 'Perbaiki & Kirim Ulang'
+                            : 'Ubah Usulan',
+                      ),
+                    ),
+                  if (onParticipants != null)
+                    OutlinedButton.icon(
+                      key: ValueKey('event-participants-${event.id}'),
+                      onPressed: onParticipants,
+                      icon: const Icon(Icons.leaderboard_outlined, size: 16),
+                      label: const Text('Peserta'),
+                    ),
+                  if (onDelete != null)
+                    TextButton.icon(
+                      key: ValueKey('event-delete-${event.id}'),
+                      onPressed: onDelete,
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 16,
+                        color: AppColors.badgeRed,
+                      ),
+                      label: const Text(
+                        'Hapus',
+                        style: TextStyle(color: AppColors.badgeRed),
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
+}
 
-  void _confirmDeleteEvent(
-    BuildContext context,
-    ContributorEvent event,
-    ContributorViewModel viewModel,
-  ) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardWhite,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Hapus Event?',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
-          ),
-        ),
-        content: Text(
-          'Apakah Anda yakin ingin menghapus event "${event.title}"? Seluruh data destinasi kunci dan kuota peserta event akan dihapus.',
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: AppColors.slateTextMedium,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+class _Fact extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _Fact({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 14, color: AppColors.slateTextMuted),
+          const SizedBox(width: 6),
+          Expanded(
             child: Text(
-              'Batal',
+              text,
               style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: AppColors.slateTextMuted,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              viewModel.deleteEvent(event.id);
-              ProfileDialogs.showSuccess(
-                context: context,
-                title: 'Event Dihapus',
-                message: 'Event "${event.title}" berhasil dihapus.',
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.badgeRed,
-              foregroundColor: AppColors.cardWhite,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: Text(
-              'Hapus',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                color: AppColors.slateTextMedium,
               ),
             ),
           ),
