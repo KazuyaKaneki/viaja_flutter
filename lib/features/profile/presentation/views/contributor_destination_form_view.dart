@@ -202,7 +202,9 @@ class _ContributorDestinationFormViewState
       for (final option in access.publicTransport) {
         _transport.add(
           _TransportRow(
-            mode: _transportModes.containsKey(option.mode) ? option.mode : 'bus',
+            mode: _transportModes.containsKey(option.mode)
+                ? option.mode
+                : 'bus',
             route: option.route ?? '',
             stop: option.stop ?? '',
             walk: option.walkMinutes?.toString() ?? '',
@@ -741,7 +743,8 @@ class _ContributorDestinationFormViewState
     return ContributorSectionCard(
       title: 'Jam Buka',
       icon: Icons.schedule_rounded,
-      subtitle: 'Dipakai app untuk status Buka/Tutup dan peringatan tiba saat tutup.',
+      subtitle:
+          'Dipakai app untuk status Buka/Tutup dan peringatan tiba saat tutup.',
       children: [
         Text('Zona waktu', style: GoogleFonts.poppins(fontSize: 12)),
         const SizedBox(height: 6),
@@ -804,8 +807,7 @@ class _ContributorDestinationFormViewState
     return ContributorSectionCard(
       title: 'Biaya',
       icon: Icons.payments_outlined,
-      subtitle:
-          'Isi tiket masuk 0 bila gratis. Kosongkan bila belum tahu, jangan menebak.',
+      subtitle: 'Isi tiket masuk 0 bila gratis. Kosongkan bila belum tahu, jangan menebak.',
       children: [
         for (var i = 0; i < _prices.length; i++) _priceRow(i),
         OutlinedButton.icon(
@@ -877,7 +879,8 @@ class _ContributorDestinationFormViewState
                   controller: row.amount,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: contributorInputDecoration('Rupiah'),
+                  decoration: contributorInputDecoration('Jumlah')
+                      .copyWith(prefixText: 'Rp '),
                   validator: requiredField('Jumlah'),
                 ),
               ),

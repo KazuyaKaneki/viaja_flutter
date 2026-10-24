@@ -84,7 +84,9 @@ String _region(Map<String, dynamic> json) {
     _text(json['city']),
     _text(json['province']),
   ].whereType<String>().toList();
-  return parts.isEmpty ? (_text(json['address']) ?? 'Indonesia') : parts.join(', ');
+  return parts.isEmpty
+      ? (_text(json['address']) ?? 'Indonesia')
+      : parts.join(', ');
 }
 
 /// One row of "Destinasi Saya": a live destination the contributor
@@ -330,11 +332,7 @@ class ContributorEventPost {
     'points': points,
   };
 
-  ContributorEventPost copyWith({
-    String? keyClue,
-    String? code,
-    int? points,
-  }) {
+  ContributorEventPost copyWith({String? keyClue, String? code, int? points}) {
     return ContributorEventPost(
       destinationId: destinationId,
       destinationName: destinationName,

@@ -269,7 +269,8 @@ class ContributorProfileView extends ConsumerWidget {
                     activeDestinationsCount:
                         contributorState.destinations.activeCount,
                     activeEventsCount: contributorState.publishedEventsCount,
-                    activeMissionsCount: contributorState.publishedMissionsCount,
+                    activeMissionsCount:
+                        contributorState.publishedMissionsCount,
                     onDestinationsTap: () {
                       Navigator.push(
                         context,

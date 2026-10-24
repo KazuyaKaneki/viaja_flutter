@@ -235,7 +235,8 @@ class _ContributorAddMissionViewState
             _infoSection(options, destination),
             const SizedBox(height: 14),
             ContributorSectionCard(
-              title: 'Langkah (${_steps.length}/$missionMaxSteps) · $totalXp XP',
+              title:
+                  'Langkah (${_steps.length}/$missionMaxSteps) · $totalXp XP',
               icon: Icons.route_rounded,
               subtitle:
                   'Penjelajah check-in dengan GPS di setiap titik, sesuai '
@@ -345,7 +346,8 @@ class _ContributorAddMissionViewState
     final step = _steps[index];
     final km = _stepDistanceKm(destination, step.point);
     final tooFar = km != null && km > missionStepMaxDistanceKm;
-    final centre = step.point ??
+    final centre =
+        step.point ??
         (index > 0 ? _steps[index - 1].point : null) ??
         (destination != null && destination.hasCoordinates
             ? LatLng(destination.latitude!, destination.longitude!)
@@ -479,7 +481,8 @@ class _ContributorAddMissionViewState
                   controller: step.xp,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: contributorInputDecoration('XP'),
+                  decoration: contributorInputDecoration('XP')
+                      .copyWith(suffixText: 'XP'),
                   onChanged: (_) => setState(() {}),
                   validator: (value) {
                     final xp = int.tryParse((value ?? '').trim());

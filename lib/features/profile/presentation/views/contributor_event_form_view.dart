@@ -36,10 +36,14 @@ class _PostRow {
   final TextEditingController code;
   final TextEditingController points;
 
-  _PostRow(this.destination, {String clue = '', String code = '', int points = 50})
-    : clue = TextEditingController(text: clue),
-      code = TextEditingController(text: code),
-      points = TextEditingController(text: '$points');
+  _PostRow(
+    this.destination, {
+    String clue = '',
+    String code = '',
+    int points = 50,
+  }) : clue = TextEditingController(text: clue),
+       code = TextEditingController(text: code),
+       points = TextEditingController(text: '$points');
 
   void dispose() {
     clue.dispose();
@@ -380,8 +384,9 @@ class _ContributorEventFormViewState
         if (durationText != null || problem != null) ...[
           const SizedBox(height: 8),
           Text(
-            problem ?? 'Durasi $durationText. Peserta punya waktu ini untuk '
-                'mendatangi semua pos.',
+            problem ??
+                'Durasi $durationText. Peserta punya waktu ini untuk '
+                    'mendatangi semua pos.',
             style: GoogleFonts.poppins(
               fontSize: 12,
               color: problem != null
@@ -513,7 +518,9 @@ class _ContributorEventFormViewState
                     FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
                     LengthLimitingTextInputFormatter(12),
                   ],
-                  decoration: contributorInputDecoration('Kode (kosong = acak)'),
+                  decoration: contributorInputDecoration(
+                    'Kode (kosong = acak)',
+                  ),
                   validator: (value) {
                     final code = (value ?? '').trim();
                     if (code.isEmpty) return null;
@@ -532,7 +539,8 @@ class _ContributorEventFormViewState
                   controller: post.points,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: contributorInputDecoration('Poin'),
+                  decoration: contributorInputDecoration('Poin')
+                      .copyWith(suffixText: 'poin'),
                   validator: (value) {
                     final points = int.tryParse((value ?? '').trim());
                     return points == null || points > 1000 ? '0-1000' : null;

@@ -58,9 +58,8 @@ class _ContributorManageParticipantsViewState
         .toList();
     final finished = all.where((p) => p.hasAllKeys).length;
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(
-        contributorEventParticipantsProvider(widget.event.id),
-      ),
+      onRefresh: () async =>
+          ref.invalidate(contributorEventParticipantsProvider(widget.event.id)),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [

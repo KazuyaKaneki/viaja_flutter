@@ -513,6 +513,25 @@ class ContributorLocationPicker extends ConsumerStatefulWidget {
 
 class _ContributorLocationPickerState
     extends ConsumerState<ContributorLocationPicker> {
+  final _mapController = MapController();
+
+  @override
+  void didUpdateWidget(ContributorLocationPicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // initialCenter only applies on the first build; follow a new centre
+    // (e.g. the destination was just chosen) while no point is placed.
+    if (widget.selected == null &&
+        widget.initialCenter != oldWidget.initialCenter) {
+      _mapController.move(widget.initialCenter, _mapController.camera.zoom);
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final tileLayer = ref.watch(tileLayerBuilderProvider);
@@ -524,6 +543,7 @@ class _ContributorLocationPickerState
         child: Stack(
           children: [
             FlutterMap(
+              mapController: _mapController,
               options: MapOptions(
                 initialCenter: selected ?? widget.initialCenter,
                 initialZoom: 16,
