@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class DestinationsSummarySheet extends StatelessWidget {
   final List<VisitedDestinationItem> destinations;
@@ -956,8 +955,8 @@ class ProfileShareSheet extends StatelessWidget {
             const Icon(Icons.person, size: 32, color: AppColors.cardWhite),
       );
     }
-    return Image.file(
-      File(path),
+    return AppImagePath.image(
+      path,
       width: 56,
       height: 56,
       fit: BoxFit.cover,

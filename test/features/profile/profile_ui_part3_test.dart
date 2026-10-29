@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_feed_activity_view.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/contributor_creator_section.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_profile_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
 
 void main() {
   group('Profile UI Widget Tests', () {
-
     testWidgets(
       'ProfileFeedActivityView renders tabs, search bar, and filters posts in real time',
       (tester) async {
@@ -97,7 +98,7 @@ void main() {
     );
 
     testWidgets(
-      'ContributorProfileView renders certification badge icon and does not render share button',
+      'ContributorProfileView uses the same profile screen as every account',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -113,17 +114,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Profile Kontributor'), findsOneWidget);
-        expect(find.byIcon(Icons.share_rounded), findsNothing);
-        expect(find.byTooltip('Bagikan Profil'), findsNothing);
-        expect(find.byIcon(Icons.workspace_premium_rounded), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(ProfileHeaderWidget),
-            matching: find.byIcon(Icons.star_rounded),
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('Profil'), findsOneWidget);
+        expect(find.text('Profile Kontributor'), findsNothing);
+        expect(find.byTooltip('Bagikan Profil'), findsOneWidget);
+        expect(find.byType(ProfileExplorerIdCard), findsOneWidget);
+        expect(find.byType(ProfileHeaderWidget), findsNothing);
+        expect(find.byType(ContributorCreatorSection), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

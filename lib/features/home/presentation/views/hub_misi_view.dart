@@ -162,6 +162,7 @@ class HubMisiView extends ConsumerWidget {
       width: size,
       height: size,
       fit: BoxFit.cover,
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
       errorBuilder: (context, error, stackTrace) => asset,
     );
   }

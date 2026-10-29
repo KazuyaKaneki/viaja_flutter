@@ -67,6 +67,14 @@ class FeedsMainView extends ConsumerWidget {
                 child: _FeedStories(
                   stories: state.sortedStories,
                   viewedStoryUserIds: state.viewedStoryUserIds,
+                  onAddFriend: () {
+                    viewModel.clearSearchQuery();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const FeedsSearchView(),
+                      ),
+                    );
+                  },
                   onStoryTap: (index) {
                     if (index == 0) {
                       final myStory = state.sortedStories.isNotEmpty
@@ -474,26 +482,24 @@ class _FeedStories extends StatelessWidget {
   final List<FeedStory> stories;
   final Set<String> viewedStoryUserIds;
   final ValueChanged<int> onStoryTap;
+  final VoidCallback onAddFriend;
 
   const _FeedStories({
     required this.stories,
     required this.viewedStoryUserIds,
     required this.onStoryTap,
+    required this.onAddFriend,
   });
 
   @override
   Widget build(BuildContext context) {
-    const horizontalInset = 24.0;
-    const storyGap = 6.0;
-    final visibleStoryCount = stories.length < 5 ? stories.length : 5;
-    final gapCount = visibleStoryCount > 0 ? visibleStoryCount - 1 : 0;
-    final itemWidth = visibleStoryCount == 0
-        ? 0.0
-        : (MediaQuery.sizeOf(context).width -
-                  horizontalInset * 2 -
-                  storyGap * gapCount) /
-              visibleStoryCount;
-    final avatarSize = (itemWidth - 10).clamp(44.0, 56.0).toDouble();
+    const horizontalInset = 20.0;
+    const storyGap = 10.0;
+    const itemWidth = 68.0;
+    const avatarSize = 56.0;
+    // Your story comes first; the add-friend circle follows it (or leads when
+    // there is no story at all) so it stays in view without scrolling.
+    final addFriendPosition = stories.isEmpty ? 0 : 1;
 
     return SizedBox(
       height: 106,
@@ -505,9 +511,17 @@ class _FeedStories extends StatelessWidget {
           8,
         ),
         scrollDirection: Axis.horizontal,
-        itemCount: stories.length,
+        itemCount: stories.length + 1,
         separatorBuilder: (context, index) => const SizedBox(width: storyGap),
-        itemBuilder: (context, index) {
+        itemBuilder: (context, position) {
+          if (position == addFriendPosition) {
+            return _AddFriendCircle(
+              width: itemWidth,
+              size: avatarSize,
+              onTap: onAddFriend,
+            );
+          }
+          final index = position < addFriendPosition ? position : position - 1;
           final story = stories[index];
           return SizedBox(
             width: itemWidth,
@@ -555,7 +569,7 @@ class _FeedStories extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    story.name,
+                    index == 0 ? 'Your Story' : story.name,
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -572,6 +586,66 @@ class _FeedStories extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Circle that opens the user search so the explorer can find people to follow.
+class _AddFriendCircle extends StatelessWidget {
+  final double width;
+  final double size;
+  final VoidCallback onTap;
+
+  const _AddFriendCircle({
+    required this.width,
+    required this.size,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(36),
+        child: Column(
+          children: [
+            SizedBox(
+              width: size + 6,
+              height: size + 6,
+              child: Center(
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.brandBlue, width: 1.5),
+                  ),
+                  child: const Icon(
+                    Icons.person_add_alt_1_rounded,
+                    size: 24,
+                    color: AppColors.brandBlue,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Tambah',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.slateTextDark,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

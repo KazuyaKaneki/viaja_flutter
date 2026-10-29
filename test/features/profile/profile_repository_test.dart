@@ -13,7 +13,7 @@ void main() {
       expect(profile.destinationsCount, 42);
       expect(profile.followersCount, 1800);
       expect(profile.photosCount, 20);
-      expect(profile.avatarPath, 'assets/images/profiluser.png');
+      expect(profile.avatarPath, 'assets/images/avatar_default.png');
       expect(profile.coverPath, 'assets/images/backgrounduser.png');
     });
 

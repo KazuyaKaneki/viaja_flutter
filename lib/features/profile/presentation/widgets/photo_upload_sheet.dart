@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 /// Uploads picked files; returns null on success or an error message.
 typedef PhotoFilesUploader = Future<String?> Function(List<String> filePaths);
@@ -417,8 +416,8 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
         ),
       );
     }
-    return Image.file(
-      File(path),
+    return AppImagePath.image(
+      path,
       fit: BoxFit.cover,
       filterQuality: FilterQuality.high,
       errorBuilder: (ctx, err, stack) => Container(

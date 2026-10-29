@@ -6,6 +6,7 @@ import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 /// Reviews of one destination as GET /api/destinations/{id}/reviews sends
 /// them; [averageRating] is null while nobody has reviewed it.
@@ -26,7 +27,7 @@ class ServerReviewSummary {
 class DestinationReviewServerMapper {
   const DestinationReviewServerMapper._();
 
-  static const String defaultAvatar = 'assets/images/avatar_user.png';
+  static const String defaultAvatar = AvatarPaths.neutral;
 
   static const List<String> _months = [
     'Jan',
@@ -75,7 +76,7 @@ class DestinationReviewServerMapper {
       id: _text(json['id']),
       destinationId: destinationId,
       author: author.isEmpty ? 'Penjelajah' : author,
-      avatarPath: avatar.isEmpty ? defaultAvatar : resolveUrl(avatar),
+      avatarPath: resolveUrl(AvatarPaths.of(avatar)),
       dateLabel: createdAt == null ? '' : relativeDate(createdAt, now),
       rating: _double(json['rating']),
       message: _text(json['comment']),
