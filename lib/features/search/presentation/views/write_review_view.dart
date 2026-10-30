@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class WriteReviewView extends ConsumerWidget {
   final String destinationId;
@@ -595,8 +595,8 @@ class _PhotoAttachments extends StatelessWidget {
                           height: 68,
                           fit: BoxFit.cover,
                         )
-                      : Image.file(
-                          File(path),
+                      : AppImagePath.image(
+                          path,
                           width: 68,
                           height: 68,
                           fit: BoxFit.cover,

@@ -63,11 +63,11 @@ class TestActiveMissionLauncher implements ExplorationActiveMissionLauncher {
   ExplorationMissionPlayMode? playMode;
 
   @override
-  void launchActiveMission(
+  Future<void> launchActiveMission(
     BuildContext context,
     ExplorationDestination destination, {
     required ExplorationMissionPlayMode playMode,
-  }) {
+  }) async {
     called = true;
     this.destination = destination;
     this.playMode = playMode;

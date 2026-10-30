@@ -23,10 +23,12 @@ class _ExplorationMissionCompletedViewState
     extends ConsumerState<ExplorationMissionCompletedView> {
   /// Name of the finished mission, e.g. "Tantangan Borobudur".
   String get _missionTitle {
-    final destination = ref
-        .read(explorationActiveMissionViewModelProvider)
-        .destination;
-    return destination?.mission?.title ?? destination?.name ?? 'Misi';
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    final destination = state.destination;
+    return state.missionTitle ??
+        destination?.mission?.title ??
+        destination?.name ??
+        'Misi';
   }
 
   String get _placeName =>
@@ -35,14 +37,16 @@ class _ExplorationMissionCompletedViewState
 
   /// Badge of the finished mission (same as on its mission card).
   MissionBadgeReward get _badge {
-    final mission = ref
-        .read(explorationActiveMissionViewModelProvider)
-        .destination
-        ?.mission;
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    final mission = state.destination?.mission;
     return MissionBadgeCatalog.forMission(
-      missionId: mission?.id ?? '',
+      missionId:
+          mission?.id ??
+          (state.serverMissionId == null
+              ? ''
+              : 'srv-mission-${state.serverMissionId}'),
       title: _missionTitle,
-      xpReward: mission?.xpReward ?? 0,
+      xpReward: mission?.xpReward ?? state.totalMissionXp,
     );
   }
 

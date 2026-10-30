@@ -1,6 +1,7 @@
 import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 class ProfileRepository {
   static const String jawaTengahExplorerBadgeId = 'penjelajah-jawa-tengah';
@@ -650,7 +651,7 @@ class ProfileRepository {
       name: 'Bayu Pradana',
       handle: '@bayu_explore',
       level: 24,
-      avatarPath: 'assets/images/feeds/avatar_farel.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 48,
       isFollowing: true,
       isFollower: true,
@@ -663,7 +664,7 @@ class ProfileRepository {
       name: 'Siti Alawiyah',
       handle: '@siti_ala',
       level: 18,
-      avatarPath: 'assets/images/avatar_magelang.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 32,
       isFollowing: true,
       isFollower: true,
@@ -676,7 +677,7 @@ class ProfileRepository {
       name: 'Reza Firmansyah',
       handle: '@reza_firm',
       level: 21,
-      avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 40,
       isFollowing: false,
       isFollower: true,
@@ -689,7 +690,7 @@ class ProfileRepository {
       name: 'Dimas Runner',
       handle: '@dimas_run',
       level: 16,
-      avatarPath: 'assets/images/feeds/avatar_nduy.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 25,
       isFollowing: true,
       isFollower: true,
@@ -702,7 +703,7 @@ class ProfileRepository {
       name: 'Maya Indah',
       handle: '@maya_indah',
       level: 19,
-      avatarPath: 'assets/images/feeds/avatar_rudy.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 36,
       isFollowing: true,
       isFollower: true,
@@ -715,7 +716,7 @@ class ProfileRepository {
       name: 'Bahrul Ulum',
       handle: '@bahrul_u',
       level: 28,
-      avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 64,
       isFollowing: false,
       isFollower: true,
@@ -840,9 +841,7 @@ class ProfileRepository {
       bio: remote.bio ?? '',
       phone: remote.phone ?? '',
       domicile: remote.domicile ?? '',
-      avatarPath:
-          remote.avatarPath ??
-          (_sample ? defaults.avatarPath : UserProfile.neutralAvatarPath),
+      avatarPath: AvatarPaths.of(remote.avatarPath),
       coverPath: remote.coverPath ?? defaults.coverPath,
     );
     _hasServerProfile = true;

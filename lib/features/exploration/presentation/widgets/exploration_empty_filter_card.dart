@@ -9,12 +9,16 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
     this.onExpandRadiusTap,
     this.currentRadiusKm = 10.0,
     required this.onRecommendationTap,
+    this.recommendationName,
   });
 
   final VoidCallback onResetTap;
   final VoidCallback? onExpandRadiusTap;
   final double currentRadiusKm;
   final VoidCallback onRecommendationTap;
+
+  /// The destination the recommendation opens; null hides the shortcut.
+  final String? recommendationName;
 
   @override
   Widget build(BuildContext context) {
@@ -205,57 +209,59 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        GestureDetector(
-          key: const ValueKey('empty-filter-recommendation-pill'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onRecommendationTap,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 340),
-            margin: const EdgeInsets.symmetric(horizontal: 20),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.slateBorder),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.shadowLight,
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.near_me_rounded,
-                  size: 14,
-                  color: AppColors.brandBlue,
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'Lihat Rekomendasi di Borobudur',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+        if (recommendationName != null) ...[
+          const SizedBox(height: 16),
+          GestureDetector(
+            key: const ValueKey('empty-filter-recommendation-pill'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onRecommendationTap,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 340),
+              margin: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppColors.slateBorder),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.shadowLight,
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
                   ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 16,
-                  color: AppColors.slateTextDark,
-                ),
-              ],
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.near_me_rounded,
+                    size: 14,
+                    color: AppColors.brandBlue,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Lihat Rekomendasi di $recommendationName',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slateTextDark,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: AppColors.slateTextDark,
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

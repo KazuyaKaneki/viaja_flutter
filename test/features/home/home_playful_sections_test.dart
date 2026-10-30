@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
+import 'package:viaja_app/features/home/domain/models/weather_models.dart';
+import 'package:viaja_app/features/home/presentation/providers/home_clock_provider.dart';
+import 'package:viaja_app/features/home/presentation/providers/weather_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_section_style_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_main_view.dart';
@@ -32,6 +35,20 @@ void main() {
         tileLayerBuilderProvider.overrideWithValue(
           (context) => const SizedBox.shrink(),
         ),
+        weatherProvider.overrideWith(
+          (ref) async => WeatherReady(
+            WeatherSnapshot(
+              temperature: 31,
+              condition: WeatherCondition.clear,
+              uvIndex: 8,
+              rainChancePercent: 10,
+              windKmh: 9,
+              fetchedAt: DateTime(2026, 10, 30, 12),
+            ),
+          ),
+        ),
+        weatherPlaceLabelProvider.overrideWithValue('Semarang'),
+        homeClockProvider.overrideWithValue(() => DateTime(2026, 10, 30, 12)),
       ],
     );
     addTearDown(container.dispose);

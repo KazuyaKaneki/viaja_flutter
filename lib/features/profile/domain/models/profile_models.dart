@@ -1,3 +1,5 @@
+import 'package:viaja_app/core/data/avatar_paths.dart';
+
 enum BadgeCategory {
   all,
   rareAndEvent,
@@ -57,7 +59,7 @@ class UserProfile {
     this.email = 'Arkanepepgaming@gmail.com',
     this.phone = '+62 812 3456 6666',
     this.domicile = 'Kota Semarang',
-    this.avatarPath = 'assets/images/profiluser.png',
+    this.avatarPath = 'assets/images/avatar_default.png',
     this.coverPath = 'assets/images/backgrounduser.png',
     this.level = 14,
     this.levelTitle = 'Level 14 Wanderer',
@@ -75,7 +77,7 @@ class UserProfile {
   });
 
   /// Avatar for accounts without a photo when sample content is off.
-  static const String neutralAvatarPath = 'assets/images/avatar_default.png';
+  static const String neutralAvatarPath = AvatarPaths.neutral;
 
   /// An empty profile shown until the server profile arrives (release
   /// builds have no sample person).

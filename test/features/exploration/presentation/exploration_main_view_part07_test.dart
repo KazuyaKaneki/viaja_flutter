@@ -646,7 +646,7 @@ void main() {
   );
 
   testWidgets(
-    'T126: Destinations without mission (Candi Pawon, Svargabumi) at isAtLocation == true do not show check-in or 40m arrival',
+    'T126: Destinations without mission (Candi Pawon, Svargabumi) still show their check-in radius in navigation, but are not arrived at before the user is',
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -701,11 +701,12 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('→ 1,8 km'), findsOneWidget);
-      expect(find.text('Radius check-in 100 m'), findsNothing);
+      // Every destination offers check-in, mission or not.
+      expect(find.text('Radius check-in 100 m'), findsOneWidget);
       expect(find.text('Kamu sudah tiba!'), findsNothing);
       expect(
         find.text('Check-in aktif saat kamu berada dalam radius 100 m'),
-        findsNothing,
+        findsOneWidget,
       );
       expect(
         find.byKey(const ValueKey('navigation-cancel-button')),

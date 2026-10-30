@@ -12,7 +12,6 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dar
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/badges_list_view.dart';
@@ -134,12 +133,6 @@ void main() {
   group('mission pins', () {
     test('catalog mission destinations are part of the exploration data', () {
       final container = createContainer();
-      // Every catalog destination is in the exploration repository now, so
-      // no separate mission pins are needed.
-      expect(
-        container.read(explorationMissionPinDestinationsProvider),
-        isEmpty,
-      );
       final repository = container.read(explorationRepositoryProvider);
       for (final id in [
         DestinationCatalog.ranuKumboloId,

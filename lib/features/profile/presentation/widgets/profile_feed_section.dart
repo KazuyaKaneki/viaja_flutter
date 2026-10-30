@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,6 +7,7 @@ import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_mod
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_feed_activity_view.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class ProfileFeedSection extends ConsumerWidget {
   const ProfileFeedSection({super.key});
@@ -323,8 +322,8 @@ class ProfileFeedSection extends ConsumerWidget {
         ),
       );
     }
-    return Image.file(
-      File(path),
+    return AppImagePath.image(
+      path,
       width: size,
       height: size,
       fit: BoxFit.cover,
@@ -355,8 +354,8 @@ class ProfileFeedSection extends ConsumerWidget {
         ),
       );
     }
-    return Image.file(
-      File(path),
+    return AppImagePath.image(
+      path,
       width: size,
       height: size,
       fit: BoxFit.cover,

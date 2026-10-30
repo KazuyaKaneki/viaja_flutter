@@ -13,7 +13,7 @@ class SearchRepository {
     const DestinationReview(
       destinationId: DestinationCatalog.candiBorobudurId,
       author: 'Arkancung123',
-      avatarPath: 'assets/images/feeds/avatar_farel.png',
+      avatarPath: 'assets/images/avatar_default.png',
       authorLevel: 'Level 12 Wayfarer',
       dateLabel: '2 hari lalu',
       rating: 5,
@@ -23,7 +23,7 @@ class SearchRepository {
     const DestinationReview(
       destinationId: DestinationCatalog.candiBorobudurId,
       author: 'Nadia Putri',
-      avatarPath: 'assets/images/feeds/avatar_nduy.png',
+      avatarPath: 'assets/images/avatar_default.png',
       authorLevel: 'Level 8 Explorer',
       dateLabel: '5 hari lalu',
       rating: 5,
@@ -33,7 +33,7 @@ class SearchRepository {
     const DestinationReview(
       destinationId: DestinationCatalog.candiBorobudurId,
       author: 'Bahrul Explorer',
-      avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+      avatarPath: 'assets/images/avatar_default.png',
       authorLevel: 'Level 10 Wanderer',
       dateLabel: '2 minggu lalu',
       rating: 4,
@@ -42,7 +42,7 @@ class SearchRepository {
     const DestinationReview(
       destinationId: DestinationCatalog.kawahIjenId,
       author: 'Farel Ramadhan',
-      avatarPath: 'assets/images/feeds/avatar_farel.png',
+      avatarPath: 'assets/images/avatar_default.png',
       authorLevel: 'Level 14 Trailblazer',
       dateLabel: '3 hari lalu',
       rating: 5,
@@ -51,7 +51,7 @@ class SearchRepository {
     const DestinationReview(
       destinationId: DestinationCatalog.pantaiPinkId,
       author: 'Rakhuy Explorer',
-      avatarPath: 'assets/images/feeds/avatar_rakhuy_explorer.png',
+      avatarPath: 'assets/images/avatar_default.png',
       authorLevel: 'Level 9 Voyager',
       dateLabel: '5 hari lalu',
       rating: 5,
@@ -542,8 +542,15 @@ class SearchRepository {
     return "$degrees°$mm'$ss\"";
   }
 
+  /// Sample builds list the whole bundled catalog. Release builds list only
+  /// catalog entries the server knows, plus server-only destinations.
   List<Destination> getDestinations() => List.unmodifiable([
-    ..._destinations,
+    if (SampleData.enabled)
+      ..._destinations
+    else
+      ..._destinations.where(
+        (destination) => overlay.forCatalogId(destination.id) != null,
+      ),
     ...overlay.extras.map(_buildRemote),
   ]);
 
@@ -590,7 +597,7 @@ class SearchRepository {
   );
 
   Destination? findDestination(String id) {
-    for (final destination in _destinations) {
+    for (final destination in getDestinations()) {
       if (destination.id == id) return destination;
     }
     return null;

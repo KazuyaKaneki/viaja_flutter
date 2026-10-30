@@ -4,6 +4,7 @@ import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart
 import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 /// One page of GET /api/posts with the caller's like/save flags.
 class FeedPostPage {
@@ -174,10 +175,11 @@ class FeedsRemoteRepository implements FeedsRepository {
             : '@${author.toLowerCase().replaceAll(' ', '')}');
     final level = _levelLabel(userObj, raw);
     final avatarPath = _apiService.resolveUrl(
-      userObj?['avatar_url']?.toString() ??
-          userObj?['avatar']?.toString() ??
-          raw['avatar_path']?.toString() ??
-          'assets/images/feeds/avatar_user.png',
+      AvatarPaths.of(
+        userObj?['avatar_url']?.toString() ??
+            userObj?['avatar']?.toString() ??
+            raw['avatar_path']?.toString(),
+      ),
     );
 
     final location =
@@ -277,11 +279,13 @@ class FeedsRemoteRepository implements FeedsRepository {
         userObj?['name']?.toString() ??
         raw['author']?.toString() ??
         'Penjelajah';
-    final avatarPath =
+    final avatarPath = _apiService.resolveUrl(
+      AvatarPaths.of(
         userObj?['avatar_url']?.toString() ??
-        userObj?['avatar']?.toString() ??
-        raw['avatar_path']?.toString() ??
-        'assets/images/feeds/avatar_user.png';
+            userObj?['avatar']?.toString() ??
+            raw['avatar_path']?.toString(),
+      ),
+    );
     final text = raw['comment']?.toString() ?? raw['text']?.toString() ?? '';
     final level = _levelLabel(userObj, raw);
     final timeAgo = _formatTimeAgo(
@@ -386,7 +390,7 @@ class FeedsRemoteRepository implements FeedsRepository {
             '@${name.toLowerCase().replaceAll(' ', '')}',
         level: _levelText(raw['level']),
         avatarPath: _apiService.resolveUrl(
-          raw['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+          AvatarPaths.of(raw['avatar_path']?.toString()),
         ),
       ),
       raw['is_following'] == true,
@@ -404,7 +408,7 @@ class FeedsRemoteRepository implements FeedsRepository {
           '@${name.toLowerCase().replaceAll(' ', '')}',
       level: level,
       avatarPath: _apiService.resolveUrl(
-        raw['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+        AvatarPaths.of(raw['avatar_path']?.toString()),
       ),
       visitedSpotsCount: _readInt(raw['visited_spots_count']),
       isFollowing: raw['is_following'] == true,
@@ -468,7 +472,7 @@ class FeedsRemoteRepository implements FeedsRepository {
       rankBadge: raw['rank_badge']?.toString() ?? '',
       bio: raw['bio']?.toString() ?? '',
       avatarPath: _apiService.resolveUrl(
-        raw['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+        AvatarPaths.of(raw['avatar_path']?.toString()),
       ),
       coverPath: _apiService.resolveUrl(
         raw['cover_path']?.toString() ?? 'assets/images/backgrounduser.png',
@@ -582,7 +586,7 @@ class FeedsRemoteRepository implements FeedsRepository {
           userId: '${group['user_id']}',
           name: group['name']?.toString() ?? 'Penjelajah',
           avatarPath: _apiService.resolveUrl(
-            group['avatar_path']?.toString() ?? 'assets/images/profiluser.png',
+            AvatarPaths.of(group['avatar_path']?.toString()),
           ),
           handle: group['handle']?.toString() ?? '',
           level: group['level']?.toString() ?? '',

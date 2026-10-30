@@ -129,7 +129,12 @@ class _ParticipantTile extends StatelessWidget {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppColors.brandBluePastel,
-            backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+            backgroundImage: avatar != null
+                ? NetworkImage(
+                    avatar,
+                    webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+                  )
+                : null,
             child: avatar == null
                 ? Text(
                     participant.name.characters.first.toUpperCase(),

@@ -248,27 +248,21 @@ void main() {
       expect(find.text('+1.200 XP'), findsOneWidget);
       expect(find.text('5 waypoint'), findsOneWidget);
       expect(find.text('±1j 20m'), findsOneWidget);
-      expect(find.text('Sedang'), findsOneWidget);
       expect(find.text('Mode Bermain'), findsOneWidget);
       expect(find.text('Santai'), findsOneWidget);
       expect(find.text('Tantangan'), findsOneWidget);
       expect(find.text('Yang akan kamu lakukan'), findsOneWidget);
       expect(
-        find.text('Datangi 5 titik waypoint di kompleks candi'),
+        find.text('Datangi 5 titik waypoint di Candi Borobudur'),
         findsOneWidget,
       );
-      expect(
-        find.text('Scan QR atau ambil foto di tiap titik'),
+      expect(find.text('Ambil foto objek yang diminta di 4 titik'),
         findsOneWidget,
       );
-      expect(
-        find.text('Selesaikan kuis sejarah di akhir misi'),
-        findsOneWidget,
-      );
+      expect(find.text('Scan QR atau ambil foto di 1 titik'), findsOneWidget);
+      expect(find.textContaining('kuis'), findsNothing);
       expect(find.text('Aturan & Keselamatan'), findsOneWidget);
-      expect(find.text('✓ Check-in'), findsOneWidget);
-      expect(find.text('✓ GPS siap'), findsOneWidget);
-      expect(find.text('✓ Kamera siap'), findsOneWidget);
+      expect(find.text('Kamera dipakai'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('mission-briefing-start-button')),
         findsOneWidget,
@@ -420,7 +414,7 @@ void main() {
   );
 
   testWidgets(
-    'T135: Tapping distance pill on destination without mission triggers arrival sheet with Selesai Navigasi and Tetap di Rute',
+    'T135: Tapping distance pill on destination without mission triggers arrival sheet with Lanjut ke Check-in and Tetap di Rute',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -467,34 +461,31 @@ void main() {
       // Debug arrival puts the demo position on the destination itself.
       expect(find.text('0 m'), findsWidgets);
       expect(find.text('Kamu sudah tiba!'), findsOneWidget);
+      // Every destination can be checked in, with or without a mission.
       expect(
-        find.text('Kamu telah sampai di Svargabumi Borobudur'),
+        find.byKey(const ValueKey('navigation-continue-checkin-button')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const ValueKey('navigation-finish-button')),
-        findsOneWidget,
-      );
-      expect(find.text('Selesai Navigasi'), findsOneWidget);
-      expect(find.text('Lanjut ke Check-in'), findsNothing);
+      expect(find.text('Lanjut ke Check-in'), findsOneWidget);
+      expect(find.text('Selesai Navigasi'), findsNothing);
       expect(find.text('Tetap di Rute'), findsOneWidget);
 
       await tester.tap(find.text('Tetap di Rute'));
       await tester.pumpAndSettle();
 
       expect(find.text('Kamu sudah tiba!'), findsNothing);
-      expect(find.text('Kamu sudah tiba (0 m)'), findsOneWidget);
+      expect(find.text('Lanjut ke Check-in (0 m)'), findsOneWidget);
 
-      await tester.tap(find.text('Kamu sudah tiba (0 m)'));
+      await tester.tap(find.text('Lanjut ke Check-in (0 m)'));
       await tester.pumpAndSettle();
 
       expect(find.text('Kamu sudah tiba!'), findsOneWidget);
-      expect(find.text('Selesai Navigasi'), findsOneWidget);
+      expect(find.text('Lanjut ke Check-in'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'T136: Tapping Selesai Navigasi closes ExplorationNavigationView and returns to the detail sheet with check-in available',
+    'T136: Tapping Lanjut ke Check-in closes ExplorationNavigationView and returns to the detail sheet with check-in available',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -540,8 +531,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('navigation-distance-pill')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Selesai Navigasi'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('navigation-finish-button')));
+      expect(find.text('Lanjut ke Check-in'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('navigation-continue-checkin-button')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(ExplorationNavigationView), findsNothing);

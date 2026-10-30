@@ -11,5 +11,8 @@ ImageProvider destinationImageProvider(String path) {
       value.startsWith('https://') ||
       value.startsWith('/storage/');
   if (!isRemote) return AssetImage(value);
-  return NetworkImage(resolveServerUrl(value, ApiConstants.baseUrl));
+  return NetworkImage(
+    resolveServerUrl(value, ApiConstants.baseUrl),
+    webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+  );
 }

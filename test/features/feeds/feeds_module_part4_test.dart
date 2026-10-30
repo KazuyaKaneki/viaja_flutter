@@ -373,7 +373,7 @@ void main() {
 
       expect(
         container.read(feedsViewModelProvider).stories.first.avatarPath,
-        'assets/images/profiluser.png',
+        'assets/images/avatar_default.png',
       );
       expect(
         container
@@ -381,7 +381,7 @@ void main() {
             .users
             .firstWhere((u) => u.id == 'kamu')
             .avatarPath,
-        'assets/images/profiluser.png',
+        'assets/images/avatar_default.png',
       );
 
       const customAvatarPath =

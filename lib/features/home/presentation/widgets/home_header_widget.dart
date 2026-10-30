@@ -13,6 +13,7 @@ import 'package:viaja_app/features/home/presentation/views/notification_view.dar
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 class HomeHeaderWidget extends ConsumerWidget {
   const HomeHeaderWidget({super.key});
@@ -29,7 +30,7 @@ class HomeHeaderWidget extends ConsumerWidget {
     );
     final displayName = session?.userName ?? profile.name;
     // Server avatar (URL) or a picked file; the bundled header art otherwise.
-    const defaultAvatar = 'assets/images/avatar_user.png';
+    const defaultAvatar = AvatarPaths.neutral;
     final avatarPath = AppImagePath.isAsset(profile.avatarPath)
         ? defaultAvatar
         : profile.avatarPath;

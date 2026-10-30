@@ -8,6 +8,7 @@ import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 /// One row of GET /api/me/notifications. [id] is `n-<id>` (own) or
 /// `b-<id>` (admin broadcast).
@@ -235,7 +236,7 @@ class NotificationServerMapper {
           ? 'menyukai postinganmu'
           : 'mengomentari postinganmu',
       timeAgo: timeAgo(n.createdAt, now),
-      avatarPath: n.actorAvatarUrl ?? 'assets/images/avatar_user.png',
+      avatarPath: AvatarPaths.of(n.actorAvatarUrl),
       thumbnailPath: postId == null ? null : postImageFor(postId),
       level: n.actorLevel == null ? null : 'Level ${n.actorLevel}',
       type: type,

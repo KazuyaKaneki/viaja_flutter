@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_friends_data.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_playful/home_playful_section_header.dart';
 
 class HomeFriendsPostcard extends ConsumerWidget {
@@ -27,13 +29,9 @@ class HomeFriendsPostcard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final feedsState = ref.watch(feedsViewModelProvider);
     final allStories = feedsState.stories;
-    final friendStories = allStories.where((s) => s.userId != 'kamu').toList();
-    final featuredPost = feedsState.posts.isNotEmpty
-        ? feedsState.posts.firstWhere(
-            (p) => p.id == 'danau-toba-rakhuy',
-            orElse: () => feedsState.posts.first,
-          )
-        : null;
+    final friends = HomeFriendsData.from(feedsState);
+    final friendStories = friends.stories;
+    final featuredPost = friends.postcard;
     final unseen = friendStories
         .where((s) => !feedsState.viewedStoryUserIds.contains(s.userId))
         .length;
@@ -48,42 +46,47 @@ class HomeFriendsPostcard extends ConsumerWidget {
         children: [
           HomePlayfulSectionHeader(
             title: 'Dari Teman',
-            caption: unseen > 0
+            caption: !friends.hasStories
+                ? 'Ikuti teman untuk melihat cerita mereka'
+                : unseen > 0
                 ? '$unseen cerita baru menunggumu'
                 : 'Semua cerita sudah kamu lihat',
             actionLabel: 'Buka Feeds →',
             onAction: openFeeds,
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 92,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: friendStories.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final story = friendStories[index];
-                final storyIndex = allStories.indexOf(story);
-                final isViewed = feedsState.viewedStoryUserIds.contains(
-                  story.userId,
-                );
-                return _StoryBubble(
-                  story: story,
-                  isViewed: isViewed,
-                  ring: _storyRing,
-                  tilt: index.isEven ? -0.05 : 0.05,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => FeedStoryView(
-                        initialIndex: storyIndex >= 0 ? storyIndex : index,
+          if (!friends.hasStories)
+            const HomeFriendsEmptyStories()
+          else
+            SizedBox(
+              height: 92,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                itemCount: friendStories.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final story = friendStories[index];
+                  final storyIndex = allStories.indexOf(story);
+                  final isViewed = feedsState.viewedStoryUserIds.contains(
+                    story.userId,
+                  );
+                  return _StoryBubble(
+                    story: story,
+                    isViewed: isViewed,
+                    ring: _storyRing,
+                    tilt: index.isEven ? -0.05 : 0.05,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FeedStoryView(
+                          initialIndex: storyIndex >= 0 ? storyIndex : index,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
           if (featuredPost != null) ...[
             const SizedBox(height: 6),
             Padding(
@@ -150,7 +153,7 @@ class _StoryBubble extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(15),
-                      child: Image.asset(
+                      child: AppImagePath.image(
                         story.avatarPath,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stack) =>
@@ -235,11 +238,16 @@ class _Postcard extends StatelessWidget {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    child: Image.asset(
-                      'assets/images/quest_danau_toba.png',
+                    child: AppImagePath.image(
+                      post.imagePath,
                       width: 78,
                       height: 86,
                       fit: BoxFit.cover,
+                      errorBuilder: (context, error, stack) => const SizedBox(
+                        width: 78,
+                        height: 86,
+                        child: ColoredBox(color: AppColors.brandBluePastel),
+                      ),
                     ),
                   ),
                 ),
@@ -270,7 +278,9 @@ class _Postcard extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 11,
-                          backgroundImage: AssetImage(post.avatarPath),
+                          backgroundImage: AppImagePath.provider(
+                            post.avatarPath,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -290,9 +300,17 @@ class _Postcard extends StatelessWidget {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const TextSpan(text: 'menyelesaikan '),
                                 TextSpan(
-                                  text: mission?.name ?? 'Misi Danau Toba',
+                                  text: mission == null
+                                      ? 'membagikan '
+                                      : 'menyelesaikan ',
+                                ),
+                                TextSpan(
+                                  text:
+                                      mission?.name ??
+                                      (post.title.isEmpty
+                                          ? 'petualangannya'
+                                          : post.title),
                                   style: GoogleFonts.poppins(
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.brandBlue,

@@ -1,9 +1,8 @@
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class FeedAvatar extends StatelessWidget {
   final String imagePath;
@@ -40,6 +39,7 @@ class FeedAvatar extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
         errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
       );
     }
@@ -52,8 +52,8 @@ class FeedAvatar extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
       );
     }
-    return Image.file(
-      File(imagePath),
+    return AppImagePath.image(
+      imagePath,
       width: size,
       height: size,
       fit: BoxFit.cover,

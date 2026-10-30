@@ -54,26 +54,64 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     ];
   }
 
+  /// Sample builds list the built-in catalog, with the server's values laid
+  /// over matching entries. Release builds only list what the server knows:
+  /// matched catalog entries (for their local picture and mission data) and
+  /// server-only destinations.
   List<ExplorationDestination> get _destinations {
+    if (!SampleData.enabled) return _serverDestinations;
     if (overlay.isEmpty) return _baseDestinations;
     final merged = _baseDestinations.map((destination) {
       final remote = overlay.forCatalogId(destination.id);
       if (remote == null) return destination;
-      return _withInfo(
-        destination.copyWith(
-          latitude: remote.latitude,
-          longitude: remote.longitude,
-          xpReward: remote.xpReward,
-          serverId: remote.id,
-          checkInRadiusMeters: remote.checkInRadiusMeters,
-          regionLabel: remote.city == null ? null : remote.locationLabel,
-          rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
-          reviewCount: remote.reviewCount,
-        ),
-        remote,
-      );
+      return _mergeRemote(destination, remote);
     }).toList();
     return [...merged, ...overlay.extras.map(_fromRemote)];
+  }
+
+  List<ExplorationDestination> get _serverDestinations {
+    final matched = <ExplorationDestination>[];
+    for (final destination in _baseDestinations) {
+      final remote = overlay.forCatalogId(destination.id);
+      if (remote == null) continue;
+      matched.add(
+        _withoutSampleText(_mergeRemote(destination, remote), remote),
+      );
+    }
+    return [...matched, ...overlay.extras.map(_fromRemote)];
+  }
+
+  static ExplorationDestination _mergeRemote(
+    ExplorationDestination destination,
+    RemoteDestination remote,
+  ) {
+    return _withInfo(
+      destination.copyWith(
+        latitude: remote.latitude,
+        longitude: remote.longitude,
+        xpReward: remote.xpReward,
+        serverId: remote.id,
+        checkInRadiusMeters: remote.checkInRadiusMeters,
+        regionLabel: remote.city == null ? null : remote.locationLabel,
+        rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
+        reviewCount: remote.reviewCount,
+      ),
+      remote,
+    );
+  }
+
+  /// A catalog entry matched to the server keeps its picture but not the
+  /// bundled description, weather and hashtags: those are sample text.
+  static ExplorationDestination _withoutSampleText(
+    ExplorationDestination destination,
+    RemoteDestination remote,
+  ) {
+    return destination.copyWith(
+      description: remote.description ?? '',
+      weatherText: '',
+      uvIndexText: '',
+      hashtags: const [],
+    );
   }
 
   static ExplorationCategory categoryForRemote(String categoryName) {
@@ -158,7 +196,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 24,
       address: DestinationCatalog.candiBorobudur.location,
-      description: 'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. [DUMMY] Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
+      description: 'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
       safetyRules: [
         'Gunakan alas kaki yang disediakan',
         'Dilarang menyentuh relief',
@@ -224,7 +262,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.candiPawon.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -253,7 +291,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.svargabumiBorobudur.location,
-      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      description: 'Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -282,7 +320,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: true,
       photosCount: 12,
       address: DestinationCatalog.bukitDagi.location,
-      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      description: 'Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -311,7 +349,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.desaWisataCandirejo.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -340,7 +378,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.candiMendut.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -369,7 +407,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: true,
       photosCount: 12,
       address: DestinationCatalog.punthukSetumbu.location,
-      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
+      description: 'Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -398,7 +436,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.bukitRhema.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',

@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/server_url.dart';
 
 /// Kind of image path used across the app: bundled asset, URL or local file.
 class AppImagePath {
@@ -11,13 +14,86 @@ class AppImagePath {
 
   static bool isAsset(String path) => path.startsWith('assets/');
 
+  /// A URL, or a `/storage/...` path the server sent without its host.
+  static bool isRemote(String path) =>
+      isNetwork(path) || path.startsWith('/storage/');
+
+  /// Remote images are drawn with an `<img>` element on the web. The server
+  /// does not send CORS headers for `/storage` files, so the canvas decoder
+  /// cannot load them there.
+  static const _webStrategy = WebHtmlElementStrategy.prefer;
+
   /// Image provider for [path]; null when the path is empty.
   static ImageProvider? provider(String path) {
     final value = path.trim();
     if (value.isEmpty) return null;
-    if (isNetwork(value)) return NetworkImage(value);
+    if (isRemote(value)) {
+      return NetworkImage(
+        resolveServerUrl(value, ApiConstants.baseUrl),
+        webHtmlElementStrategy: _webStrategy,
+      );
+    }
     if (isAsset(value)) return AssetImage(value);
+    // The web has no files: a picked image there is a `blob:` URL.
+    if (kIsWeb) return NetworkImage(value);
     return FileImage(File(value));
+  }
+
+  /// Image widget for an asset, a server or remote URL, or a local file.
+  /// [errorBuilder] runs when the image cannot be loaded.
+  static Widget image(
+    String path, {
+    Key? key,
+    BoxFit? fit,
+    double? width,
+    double? height,
+    FilterQuality filterQuality = FilterQuality.medium,
+    ImageErrorWidgetBuilder? errorBuilder,
+  }) {
+    final value = path.trim();
+    if (isRemote(value)) {
+      return Image.network(
+        key: key,
+        resolveServerUrl(value, ApiConstants.baseUrl),
+        fit: fit,
+        width: width,
+        height: height,
+        filterQuality: filterQuality,
+        errorBuilder: errorBuilder,
+        webHtmlElementStrategy: _webStrategy,
+      );
+    }
+    if (isAsset(value)) {
+      return Image.asset(
+        key: key,
+        value,
+        fit: fit,
+        width: width,
+        height: height,
+        filterQuality: filterQuality,
+        errorBuilder: errorBuilder,
+      );
+    }
+    if (kIsWeb) {
+      return Image.network(
+        key: key,
+        value,
+        fit: fit,
+        width: width,
+        height: height,
+        filterQuality: filterQuality,
+        errorBuilder: errorBuilder,
+      );
+    }
+    return Image.file(
+      key: key,
+      File(value),
+      fit: fit,
+      width: width,
+      height: height,
+      filterQuality: filterQuality,
+      errorBuilder: errorBuilder,
+    );
   }
 }
 
@@ -44,35 +120,13 @@ class AppPathImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = path.trim();
     if (value.isEmpty) return fallback;
-    Widget error(BuildContext context, Object error, StackTrace? stack) =>
-        fallback;
-    if (AppImagePath.isNetwork(value)) {
-      return Image.network(
-        value,
-        fit: fit,
-        width: width,
-        height: height,
-        filterQuality: filterQuality,
-        errorBuilder: error,
-      );
-    }
-    if (AppImagePath.isAsset(value)) {
-      return Image.asset(
-        value,
-        fit: fit,
-        width: width,
-        height: height,
-        filterQuality: filterQuality,
-        errorBuilder: error,
-      );
-    }
-    return Image.file(
-      File(value),
+    return AppImagePath.image(
+      value,
       fit: fit,
       width: width,
       height: height,
       filterQuality: filterQuality,
-      errorBuilder: error,
+      errorBuilder: (context, error, stack) => fallback,
     );
   }
 }

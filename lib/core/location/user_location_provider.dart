@@ -70,6 +70,18 @@ class UserLocationState {
 
   bool get isUsingFallback => demoFix == null && fix == null;
 
+  /// A live, unfaked GPS fix accurate enough for check-in (or the debug demo
+  /// position). The estimated position never counts, and neither does age:
+  /// a fresh fix is read right before the action.
+  bool get hasAccurateFix {
+    if (demoFix != null) return true;
+    final current = fix;
+    if (current == null || access != LocationAccess.granted) return false;
+    if (isApproximate || !current.isLive || current.isMocked) return false;
+    final accuracy = current.accuracyMeters;
+    return accuracy != null && accuracy <= maxCheckInAccuracyMeters;
+  }
+
   bool get isBlocked =>
       access == LocationAccess.denied ||
       access == LocationAccess.deniedForever ||

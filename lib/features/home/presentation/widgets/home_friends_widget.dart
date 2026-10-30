@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_friends_data.dart';
 
 class HomeFriendsWidget extends ConsumerWidget {
   const HomeFriendsWidget({super.key});
@@ -15,13 +18,9 @@ class HomeFriendsWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final feedsState = ref.watch(feedsViewModelProvider);
     final allStories = feedsState.stories;
-    final friendStories = allStories.where((s) => s.userId != 'kamu').toList();
-    final featuredPost = feedsState.posts.isNotEmpty
-        ? feedsState.posts.firstWhere(
-            (p) => p.id == 'danau-toba-rakhuy',
-            orElse: () => feedsState.posts.first,
-          )
-        : null;
+    final friends = HomeFriendsData.from(feedsState);
+    final friendStories = friends.stories;
+    final featuredPost = friends.postcard;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
@@ -65,65 +64,70 @@ class HomeFriendsWidget extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 80,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              itemCount: friendStories.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final story = friendStories[index];
-                final storyIndex = allStories.indexOf(story);
-                final isViewed = feedsState.viewedStoryUserIds.contains(
-                  story.userId,
-                );
+          if (!friends.hasStories)
+            const HomeFriendsEmptyStories()
+          else
+            SizedBox(
+              height: 80,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                itemCount: friendStories.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 14),
+                itemBuilder: (context, index) {
+                  final story = friendStories[index];
+                  final storyIndex = allStories.indexOf(story);
+                  final isViewed = feedsState.viewedStoryUserIds.contains(
+                    story.userId,
+                  );
 
-                return InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => FeedStoryView(
-                          initialIndex: storyIndex >= 0 ? storyIndex : index,
-                        ),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(26),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isViewed
-                                ? AppColors.slateBorder
-                                : AppColors.buttonBlue,
-                            width: 2,
-                          ),
-                          image: DecorationImage(
-                            image: AssetImage(story.avatarPath),
-                            fit: BoxFit.cover,
+                  return InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => FeedStoryView(
+                            initialIndex: storyIndex >= 0 ? storyIndex : index,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        story.name,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextDark,
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(26),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isViewed
+                                  ? AppColors.slateBorder
+                                  : AppColors.buttonBlue,
+                              width: 2,
+                            ),
+                            image: DecorationImage(
+                              image:
+                                  AppImagePath.provider(story.avatarPath) ??
+                                  const AssetImage(AvatarPaths.neutral),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                        const SizedBox(height: 4),
+                        Text(
+                          story.name,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
           const SizedBox(height: 10),
           if (featuredPost != null)
             Padding(
@@ -150,7 +154,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                           children: [
                             CircleAvatar(
                               radius: 18,
-                              backgroundImage: AssetImage(
+                              backgroundImage: AppImagePath.provider(
                                 featuredPost.avatarPath,
                               ),
                             ),
@@ -172,13 +176,21 @@ class HomeFriendsWidget extends ConsumerWidget {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        const TextSpan(text: 'menyelesaikan '),
+                                        TextSpan(
+                                          text:
+                                              featuredPost.completedMission ==
+                                                  null
+                                              ? 'membagikan '
+                                              : 'menyelesaikan ',
+                                        ),
                                         TextSpan(
                                           text:
                                               featuredPost
                                                   .completedMission
                                                   ?.name ??
-                                              'Misi Danau Toba',
+                                              (featuredPost.title.isEmpty
+                                                  ? 'petualangannya'
+                                                  : featuredPost.title),
                                           style: GoogleFonts.poppins(
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.buttonBlue,
@@ -200,11 +212,19 @@ class HomeFriendsWidget extends ConsumerWidget {
                             ),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.asset(
-                                'assets/images/quest_danau_toba.png',
+                              child: AppImagePath.image(
+                                featuredPost.imagePath,
                                 width: 44,
                                 height: 44,
                                 fit: BoxFit.cover,
+                                errorBuilder: (context, error, stack) =>
+                                    const SizedBox(
+                                      width: 44,
+                                      height: 44,
+                                      child: ColoredBox(
+                                        color: AppColors.brandBluePastel,
+                                      ),
+                                    ),
                               ),
                             ),
                           ],
