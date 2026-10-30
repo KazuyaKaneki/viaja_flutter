@@ -9,6 +9,19 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
+
+/// How the user travels to the destination; picks the routing profile.
+enum RouteProfile {
+  walking('Jalan kaki', 'routed-foot', 'foot'),
+  driving('Kendaraan', 'routed-car', 'driving');
+
+  final String label;
+  final String server;
+  final String profile;
+
+  const RouteProfile(this.label, this.server, this.profile);
+}
 
 class ExplorationRoadNode {
   final String id;
@@ -300,13 +313,14 @@ class ExplorationRoadGraph {
         localGraphRadiusMeters;
   }
 
-  /// Offline path: the local graph near Borobudur, otherwise a straight line
-  /// from [origin] to the destination.
+  /// Offline path: the local graph near Borobudur (sample builds only),
+  /// otherwise a straight line from [origin] to the destination.
   List<ExplorationRoadNode> localPath(
     ExplorationDestination destination, {
     LatLng origin = demoOrigin,
   }) {
-    if (isNearLocalGraph(origin)) {
+    final useLocalGraph = SampleData.enabled && isNearLocalGraph(origin);
+    if (useLocalGraph) {
       final path = findPathBfs(userStartId, destination.id);
       if (path.isNotEmpty) return path;
     }
@@ -315,9 +329,7 @@ class ExplorationRoadGraph {
         id: userStartId,
         latitude: origin.latitude,
         longitude: origin.longitude,
-        streetName: isNearLocalGraph(origin)
-            ? userStartStreet
-            : userPositionLabel,
+        streetName: useLocalGraph ? userStartStreet : userPositionLabel,
       ),
       ExplorationRoadNode(
         id: destination.id,
@@ -332,6 +344,7 @@ class ExplorationRoadGraph {
     ExplorationDestination destination, {
     LatLng origin = demoOrigin,
     http.Client? client,
+    RouteProfile profile = RouteProfile.walking,
   }) async {
     final fallback = localPath(destination, origin: origin);
     if (client == null &&
@@ -343,7 +356,7 @@ class ExplorationRoadGraph {
     final httpClient = client ?? http.Client();
     try {
       final uri = Uri.parse(
-        'https://router.project-osrm.org/route/v1/foot/${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}?overview=full&geometries=geojson&steps=true',
+        'https://routing.openstreetmap.de/${profile.server}/route/v1/${profile.profile}/${origin.longitude},${origin.latitude};${destination.longitude},${destination.latitude}?overview=full&geometries=geojson&steps=true',
       );
       final response = await httpClient.get(uri).timeout(osrmTimeout);
       if (response.statusCode == 200) {

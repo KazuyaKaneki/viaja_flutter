@@ -592,7 +592,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             totalDestinationsCount: state.destinations.length,
                             regionName: selectedRegion.shortName,
                             recommendationName: state.destinations.isEmpty
-                                ? 'Borobudur'
+                                ? (viewModel.recommendedDestination()?.name ??
+                                      'destinasi terdekat')
                                 : state.destinations.first.name,
                             onEnableGpsTap: viewModel.enableGps,
                             onSettingsTap: () => _showSnackBarMessage(
@@ -613,13 +614,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                                 );
                                 return;
                               }
-                              viewModel.selectBorobudurRecommendation();
-                              final borobudur = ref
-                                  .read(explorationRepositoryProvider)
-                                  .getDestinationById('candi-borobudur');
-                              if (borobudur != null) {
+                              viewModel.selectRecommendation();
+                              final recommended = viewModel
+                                  .recommendedDestination();
+                              if (recommended != null) {
                                 _handleDestinationSelected(
-                                  destination: borobudur,
+                                  destination: recommended,
                                   viewModel: viewModel,
                                   screenHeight: screenHeight,
                                   headerHeight: headerHeight,
@@ -645,13 +645,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             onResetTap: viewModel.resetFilters,
                             onExpandRadiusTap: viewModel.expandRadius,
                             onRecommendationTap: () {
-                              viewModel.selectBorobudurRecommendation();
-                              final borobudur = ref
-                                  .read(explorationRepositoryProvider)
-                                  .getDestinationById('candi-borobudur');
-                              if (borobudur != null) {
+                              viewModel.selectRecommendation();
+                              final recommended = viewModel
+                                  .recommendedDestination();
+                              if (recommended != null) {
                                 _handleDestinationSelected(
-                                  destination: borobudur,
+                                  destination: recommended,
                                   viewModel: viewModel,
                                   screenHeight: screenHeight,
                                   headerHeight: headerHeight,

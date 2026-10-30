@@ -21,6 +21,7 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
 
 class ExplorationNavigationView extends ConsumerStatefulWidget {
   final ExplorationDestination destination;
@@ -30,6 +31,46 @@ class ExplorationNavigationView extends ConsumerStatefulWidget {
   @override
   ConsumerState<ExplorationNavigationView> createState() =>
       _ExplorationNavigationViewState();
+}
+
+/// Chooses how to travel: on foot or by vehicle.
+class _ProfileSwitch extends StatelessWidget {
+  final RouteProfile profile;
+  final ValueChanged<RouteProfile> onChanged;
+
+  const _ProfileSwitch({required this.profile, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      key: const ValueKey('navigation-profile-switch'),
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final option in RouteProfile.values)
+          ChoiceChip(
+            key: ValueKey('navigation-profile-${option.name}'),
+            selected: option == profile,
+            onSelected: (_) => onChanged(option),
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            avatar: Icon(
+              option == RouteProfile.walking
+                  ? Icons.directions_walk_rounded
+                  : Icons.directions_car_rounded,
+              size: 16,
+            ),
+            label: Text(
+              option.label,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _ExplorationNavigationViewState
@@ -54,8 +95,9 @@ class _ExplorationNavigationViewState
     super.initState();
     _mapController = MapController();
     _sheetController = DraggableScrollableController();
-    final hasMission = widget.destination.mission != null;
-    _hasArrivedInRoute = hasMission && ref.read(isAtLocationProvider);
+    _hasArrivedInRoute = ref
+        .read(destinationStageProvider(widget.destination))
+        .isAtLocation;
     _origin = ref.read(explorationUserLocationProvider);
     _bfsPath = ref
         .read(explorationRoadGraphProvider)
@@ -93,7 +135,7 @@ class _ExplorationNavigationViewState
   void _onPositionChanged(LatLng user, {bool followCamera = true}) {
     if (!mounted || _hasArrivedInRoute) return;
     final progress = _progressFor(user);
-    if (progress.hasArrived) {
+    if (progress.hasArrived && ref.read(userLocationProvider).hasAccurateFix) {
       _onArrived();
       return;
     }
@@ -116,7 +158,11 @@ class _ExplorationNavigationViewState
     _isRerouting = true;
     final path = await ref
         .read(explorationRoadGraphProvider)
-        .fetchOsrmOrBfsPath(widget.destination, origin: user);
+        .fetchOsrmOrBfsPath(
+          widget.destination,
+          origin: user,
+          profile: _profile,
+        );
     _isRerouting = false;
     if (!mounted || _hasArrivedInRoute || path.isEmpty) return;
     setState(() => _bfsPath = _withDestinationEnd(path));
@@ -141,11 +187,21 @@ class _ExplorationNavigationViewState
     return sanitized;
   }
 
+  /// How the route is travelled; changes the OSRM profile and the ETA.
+  RouteProfile _profile = RouteProfile.walking;
+
+  void _setProfile(RouteProfile profile) {
+    if (profile == _profile) return;
+    setState(() => _profile = profile);
+    _loadOsrmPath();
+  }
+
   Future<void> _loadOsrmPath() async {
     final graph = ref.read(explorationRoadGraphProvider);
     final osrmPath = await graph.fetchOsrmOrBfsPath(
       widget.destination,
       origin: _origin,
+      profile: _profile,
     );
     if (mounted && osrmPath.isNotEmpty && !_hasArrivedInRoute) {
       setState(() {
@@ -230,14 +286,15 @@ class _ExplorationNavigationViewState
     Navigator.of(context).pop();
   }
 
-  void _handleFinishNavigation() {
-    Navigator.of(context).pop();
-  }
+  /// Urban driving at about 24 km/h, at least one minute.
+  static int _drivingMinutes(double meters) =>
+      (meters / 400).ceil().clamp(1, 1 << 20);
 
   @override
   Widget build(BuildContext context) {
-    final hasMission = widget.destination.mission != null;
-    final isAtLocation = hasMission && ref.watch(isAtLocationProvider);
+    final isAtLocation = ref
+        .watch(destinationStageProvider(widget.destination))
+        .isAtLocation;
     if (isAtLocation && !_hasArrivedInRoute) {
       _hasArrivedInRoute = true;
     }
@@ -289,7 +346,11 @@ class _ExplorationNavigationViewState
     final distanceFormatted = _hasArrivedInRoute
         ? arrivedDistanceText
         : HaversineDistanceCalculator.formatDistance(progress.remainingMeters);
-    final remainingMinutes = _hasArrivedInRoute ? 1 : progress.remainingMinutes;
+    final remainingMinutes = _hasArrivedInRoute
+        ? 1
+        : _profile == RouteProfile.driving
+        ? _drivingMinutes(progress.remainingMeters)
+        : progress.remainingMinutes;
     final eta = DateTime.now().add(Duration(minutes: remainingMinutes));
     final etaText =
         '${eta.hour.toString().padLeft(2, '0')}:${eta.minute.toString().padLeft(2, '0')}';
@@ -426,15 +487,11 @@ class _ExplorationNavigationViewState
               children: [
                 tileLayerBuilder(context),
                 PolylineLayer(polylines: polylines),
-                if (hasMission)
-                  ExplorationCheckInRadius.circleLayer(
-                    LatLng(destLat, destLon),
-                  ),
-                if (hasMission)
-                  ExplorationCheckInRadiusLabelLayer(
-                    center: LatLng(destLat, destLon),
-                    labelKey: const ValueKey('navigation-radius-capsule'),
-                  ),
+                ExplorationCheckInRadius.circleLayer(LatLng(destLat, destLon)),
+                ExplorationCheckInRadiusLabelLayer(
+                  center: LatLng(destLat, destLon),
+                  labelKey: const ValueKey('navigation-radius-capsule'),
+                ),
                 MarkerLayer(markers: markers),
               ],
             ),
@@ -533,6 +590,11 @@ class _ExplorationNavigationViewState
                                   ),
                                 ),
                                 const SizedBox(height: 12),
+                                _ProfileSwitch(
+                                  profile: _profile,
+                                  onChanged: _setProfile,
+                                ),
+                                const SizedBox(height: 10),
                                 Row(
                                   key: const ValueKey('navigation-summary-row'),
                                   children: [
@@ -625,7 +687,7 @@ class _ExplorationNavigationViewState
                                             ),
                                           ),
                                         ],
-                                        if (hasMission) ...[
+                                        ...[
                                           const SizedBox(height: 14),
                                           Container(
                                             padding: const EdgeInsets.all(12),
@@ -793,17 +855,13 @@ class _ExplorationNavigationViewState
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        hasMission
-                            ? Icons.where_to_vote_rounded
-                            : Icons.check_circle_rounded,
+                        Icons.where_to_vote_rounded,
                         size: 20,
                         color: AppColors.cardWhite,
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        hasMission
-                            ? 'Lanjut ke Check-in ($arrivedDistanceText)'
-                            : 'Kamu sudah tiba ($arrivedDistanceText)',
+                        'Lanjut ke Check-in ($arrivedDistanceText)',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -840,7 +898,6 @@ class _ExplorationNavigationViewState
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
                     child: _buildArrivedSheetContent(
-                      hasMission: hasMission,
                       distanceText: arrivedDistanceText,
                     ),
                   ),
@@ -988,10 +1045,7 @@ class _ExplorationNavigationViewState
     );
   }
 
-  Widget _buildArrivedSheetContent({
-    required bool hasMission,
-    required String distanceText,
-  }) {
+  Widget _buildArrivedSheetContent({required String distanceText}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1035,9 +1089,7 @@ class _ExplorationNavigationViewState
         ),
         const SizedBox(height: 4),
         Text(
-          hasMission
-              ? 'Kamu berada dalam radius check-in ($distanceText)'
-              : 'Kamu telah sampai di ${widget.destination.name}',
+          'Kamu berada dalam radius check-in ($distanceText)',
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
             fontSize: 13,
@@ -1049,12 +1101,8 @@ class _ExplorationNavigationViewState
         SizedBox(
           height: 48,
           child: ElevatedButton(
-            key: hasMission
-                ? const ValueKey('navigation-continue-checkin-button')
-                : const ValueKey('navigation-finish-button'),
-            onPressed: hasMission
-                ? _handleContinueToCheckIn
-                : _handleFinishNavigation,
+            key: const ValueKey('navigation-continue-checkin-button'),
+            onPressed: _handleContinueToCheckIn,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.brandBlue,
               foregroundColor: AppColors.cardWhite,
@@ -1066,17 +1114,15 @@ class _ExplorationNavigationViewState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  hasMission
-                      ? Icons.where_to_vote_rounded
-                      : Icons.check_circle_rounded,
+                const Icon(
+                  Icons.where_to_vote_rounded,
                   size: 18,
                   color: AppColors.cardWhite,
                 ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    hasMission ? 'Lanjut ke Check-in' : 'Selesai Navigasi',
+                    'Lanjut ke Check-in',
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
