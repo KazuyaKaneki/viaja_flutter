@@ -2,7 +2,6 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
@@ -140,12 +139,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       return;
     }
     final repository = ref.read(explorationRepositoryProvider);
-    final destination =
-        repository.getDestinationById(destinationId) ??
-        ref
-            .read(explorationMissionPinDestinationsProvider)
-            .where((d) => d.id == destinationId)
-            .firstOrNull;
+    final destination = repository.getDestinationById(destinationId);
     if (destination == null) {
       focusNotifier.clear();
       return;
@@ -592,7 +586,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             totalDestinationsCount: state.destinations.length,
                             regionName: selectedRegion.shortName,
                             recommendationName: state.destinations.isEmpty
-                                ? 'Borobudur'
+                                ? (viewModel.recommendedDestination()?.name ??
+                                      'destinasi terdekat')
                                 : state.destinations.first.name,
                             onEnableGpsTap: viewModel.enableGps,
                             onSettingsTap: () => _showSnackBarMessage(
@@ -613,13 +608,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                                 );
                                 return;
                               }
-                              viewModel.selectBorobudurRecommendation();
-                              final borobudur = ref
-                                  .read(explorationRepositoryProvider)
-                                  .getDestinationById('candi-borobudur');
-                              if (borobudur != null) {
+                              viewModel.selectRecommendation();
+                              final recommended = viewModel
+                                  .recommendedDestination();
+                              if (recommended != null) {
                                 _handleDestinationSelected(
-                                  destination: borobudur,
+                                  destination: recommended,
                                   viewModel: viewModel,
                                   screenHeight: screenHeight,
                                   headerHeight: headerHeight,
@@ -644,14 +638,15 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             currentRadiusKm: state.filters.maxRadiusKm,
                             onResetTap: viewModel.resetFilters,
                             onExpandRadiusTap: viewModel.expandRadius,
+                            recommendationName:
+                                viewModel.recommendedDestination()?.name,
                             onRecommendationTap: () {
-                              viewModel.selectBorobudurRecommendation();
-                              final borobudur = ref
-                                  .read(explorationRepositoryProvider)
-                                  .getDestinationById('candi-borobudur');
-                              if (borobudur != null) {
+                              viewModel.selectRecommendation();
+                              final recommended = viewModel
+                                  .recommendedDestination();
+                              if (recommended != null) {
                                 _handleDestinationSelected(
-                                  destination: borobudur,
+                                  destination: recommended,
                                   viewModel: viewModel,
                                   screenHeight: screenHeight,
                                   headerHeight: headerHeight,

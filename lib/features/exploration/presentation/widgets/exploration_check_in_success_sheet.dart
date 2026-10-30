@@ -25,7 +25,7 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mission = ref.watch(destinationMissionProvider(destination));
-    final missionTitle = mission?.title ?? 'Tantangan Borobudur';
+    final missionTitle = mission?.title ?? 'Misi ${destination.name}';
 
     return Container(
       decoration: const BoxDecoration(

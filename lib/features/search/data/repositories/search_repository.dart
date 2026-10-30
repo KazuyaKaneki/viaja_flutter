@@ -542,8 +542,15 @@ class SearchRepository {
     return "$degrees°$mm'$ss\"";
   }
 
+  /// Sample builds list the whole bundled catalog. Release builds list only
+  /// catalog entries the server knows, plus server-only destinations.
   List<Destination> getDestinations() => List.unmodifiable([
-    ..._destinations,
+    if (SampleData.enabled)
+      ..._destinations
+    else
+      ..._destinations.where(
+        (destination) => overlay.forCatalogId(destination.id) != null,
+      ),
     ...overlay.extras.map(_buildRemote),
   ]);
 
@@ -590,7 +597,7 @@ class SearchRepository {
   );
 
   Destination? findDestination(String id) {
-    for (final destination in _destinations) {
+    for (final destination in getDestinations()) {
       if (destination.id == id) return destination;
     }
     return null;

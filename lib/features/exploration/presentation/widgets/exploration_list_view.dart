@@ -402,7 +402,7 @@ class ExplorationListView extends ConsumerWidget {
                         }
                       },
                       onRecommendationTap: () =>
-                          viewModel.selectBorobudurRecommendation(),
+                          viewModel.selectRecommendation(),
                     ),
                   )
                 else if (destinations.isEmpty)
@@ -448,8 +448,10 @@ class ExplorationListView extends ConsumerWidget {
                         currentRadiusKm: state.filters.maxRadiusKm,
                         onResetTap: viewModel.resetFilters,
                         onExpandRadiusTap: viewModel.expandRadius,
+                        recommendationName:
+                            viewModel.recommendedDestination()?.name,
                         onRecommendationTap: () =>
-                            viewModel.selectBorobudurRecommendation(),
+                            viewModel.selectRecommendation(),
                       ),
                     )
                 else

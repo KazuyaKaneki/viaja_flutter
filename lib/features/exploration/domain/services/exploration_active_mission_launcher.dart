@@ -6,7 +6,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 
 abstract class ExplorationActiveMissionLauncher {
-  void launchActiveMission(
+  Future<void> launchActiveMission(
     BuildContext context,
     ExplorationDestination destination, {
     required ExplorationMissionPlayMode playMode,
@@ -18,18 +18,29 @@ class DefaultExplorationActiveMissionLauncher
   const DefaultExplorationActiveMissionLauncher();
 
   @override
-  void launchActiveMission(
+  Future<void> launchActiveMission(
     BuildContext context,
     ExplorationDestination destination, {
     required ExplorationMissionPlayMode playMode,
-  }) {
-    try {
-      ProviderScope.containerOf(context, listen: false)
-          .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(destination, playMode: playMode);
-    } catch (_) {}
-
-    Navigator.of(context).push(
+  }) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final notifier = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(explorationActiveMissionViewModelProvider.notifier);
+    final started = await notifier.startMission(
+      destination,
+      playMode: playMode,
+    );
+    if (!started) {
+      final message = notifier.lastStartError;
+      if (message != null) {
+        messenger?.showSnackBar(SnackBar(content: Text(message)));
+      }
+      return;
+    }
+    navigator.push(
       MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
     );
   }

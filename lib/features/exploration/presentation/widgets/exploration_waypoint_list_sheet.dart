@@ -9,12 +9,16 @@ class ExplorationWaypointListSheet extends StatelessWidget {
   final Set<String> completedWaypointIds;
   final VoidCallback? onNavigateToActive;
 
+  /// Where the mission takes place, shown under the title.
+  final String? placeName;
+
   const ExplorationWaypointListSheet({
     super.key,
     required this.waypoints,
     required this.currentWaypointIndex,
     required this.completedWaypointIds,
     this.onNavigateToActive,
+    this.placeName,
   });
 
   @override
@@ -66,7 +70,9 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '$totalWaypoints Checkpoint Candi Borobudur',
+                          placeName == null
+                              ? '$totalWaypoints Checkpoint'
+                              : '$totalWaypoints Checkpoint $placeName',
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
