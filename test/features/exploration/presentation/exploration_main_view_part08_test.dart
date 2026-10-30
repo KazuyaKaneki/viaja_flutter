@@ -248,27 +248,21 @@ void main() {
       expect(find.text('+1.200 XP'), findsOneWidget);
       expect(find.text('5 waypoint'), findsOneWidget);
       expect(find.text('±1j 20m'), findsOneWidget);
-      expect(find.text('Sedang'), findsOneWidget);
       expect(find.text('Mode Bermain'), findsOneWidget);
       expect(find.text('Santai'), findsOneWidget);
       expect(find.text('Tantangan'), findsOneWidget);
       expect(find.text('Yang akan kamu lakukan'), findsOneWidget);
       expect(
-        find.text('Datangi 5 titik waypoint di kompleks candi'),
+        find.text('Datangi 5 titik waypoint di Candi Borobudur'),
         findsOneWidget,
       );
-      expect(
-        find.text('Scan QR atau ambil foto di tiap titik'),
+      expect(find.text('Ambil foto objek yang diminta di 4 titik'),
         findsOneWidget,
       );
-      expect(
-        find.text('Selesaikan kuis sejarah di akhir misi'),
-        findsOneWidget,
-      );
+      expect(find.text('Scan QR atau ambil foto di 1 titik'), findsOneWidget);
+      expect(find.textContaining('kuis'), findsNothing);
       expect(find.text('Aturan & Keselamatan'), findsOneWidget);
-      expect(find.text('✓ Check-in'), findsOneWidget);
-      expect(find.text('✓ GPS siap'), findsOneWidget);
-      expect(find.text('✓ Kamera siap'), findsOneWidget);
+      expect(find.text('Kamera dipakai'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('mission-briefing-start-button')),
         findsOneWidget,
