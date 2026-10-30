@@ -22,6 +22,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_zoom.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_pin_popup.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 
 const LatLng simulatedUserLocation = LatLng(
   DestinationCatalog.simulatedUserLatitude,
@@ -193,13 +194,18 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
     final List<Polygon> polygons = [];
     LatLng? checkInCenter;
     if (isAtLocation) {
-      final borobudur = destinations
-          .where((d) => d.id == 'candi-borobudur')
+      // The radius circle belongs to the destination the user arrived at.
+      final arrivedId = ref.watch(
+        homeArrivalViewModelProvider.select(
+          (a) => a.isAtDestination ? a.destinationId : null,
+        ),
+      );
+      final arrived = destinations
+          .where((d) => d.id == (arrivedId ?? selected?.id))
           .firstOrNull;
-      final borobudurLat = borobudur?.latitude ?? -7.607874;
-      final borobudurLon = borobudur?.longitude ?? 110.203751;
-
-      checkInCenter = LatLng(borobudurLat, borobudurLon);
+      if (arrived != null) {
+        checkInCenter = LatLng(arrived.latitude, arrived.longitude);
+      }
     }
 
     for (int i = 0; i < destinations.length; i++) {

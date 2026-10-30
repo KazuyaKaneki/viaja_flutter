@@ -8,6 +8,9 @@ class ServerMissionRun {
   final int completionBonusXp;
   final bool completionBonusAwarded;
   final bool isCompleted;
+
+  /// The user began this mission (some waypoint done) and has not finished it.
+  final bool isInProgress;
   final List<ExplorationWaypointTask> waypoints;
   final Set<String> completedWaypointIds;
   final int currentWaypointIndex;
@@ -20,6 +23,7 @@ class ServerMissionRun {
     required this.completionBonusXp,
     required this.completionBonusAwarded,
     required this.isCompleted,
+    this.isInProgress = false,
     required this.waypoints,
     required this.completedWaypointIds,
     required this.currentWaypointIndex,
@@ -135,6 +139,7 @@ class MissionServerMapper {
       completionBonusXp: _int(mission['completion_bonus_xp']),
       completionBonusAwarded: progress['completion_bonus_awarded'] == true,
       isCompleted: progress['status'] == 'completed',
+      isInProgress: progress['status'] == 'in_progress',
       waypoints: waypoints,
       completedWaypointIds: completed,
       currentWaypointIndex: currentIndex < 0

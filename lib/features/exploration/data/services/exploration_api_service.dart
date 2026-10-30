@@ -51,18 +51,31 @@ class ExplorationApiService {
     return const WaypointVerifyResponse();
   }
 
-  /// Id of the server mission at a destination, or null when it has none.
-  Future<int?> findMissionIdForDestination(int destinationServerId) async {
+  /// Ids of every server mission at a destination (published ones only: the
+  /// server hides proposals that wait for review).
+  Future<List<int>> findMissionIdsForDestination(
+    int destinationServerId,
+  ) async {
     final response = await _client.get(
       ApiConstants.missions,
-      queryParameters: {'destination_id': destinationServerId, 'per_page': 1},
+      queryParameters: {'destination_id': destinationServerId, 'per_page': 20},
     );
     final list = response is Map<String, dynamic> && response['data'] is List
         ? response['data'] as List
         : const [];
-    final first = list.whereType<Map<String, dynamic>>().firstOrNull;
-    final id = first?['id'];
-    return id is num ? id.toInt() : int.tryParse('${id ?? ''}');
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>())
+        if (item['id'] is num)
+          (item['id'] as num).toInt()
+        else if (int.tryParse('${item['id'] ?? ''}') != null)
+          int.parse('${item['id']}'),
+    ];
+  }
+
+  /// Id of the first server mission at a destination, or null when it has none.
+  Future<int?> findMissionIdForDestination(int destinationServerId) async {
+    final ids = await findMissionIdsForDestination(destinationServerId);
+    return ids.firstOrNull;
   }
 
   /// GET /api/missions/{id}/progress: every waypoint with the user's status.

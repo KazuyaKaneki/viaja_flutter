@@ -38,11 +38,9 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
     // Listen to the sources of explorationUserLocationProvider (not the
     // derived provider itself) so updates never land during a widget build.
-    ref.listen<bool>(
+    ref.listen<String?>(
       homeArrivalViewModelProvider.select(
-        (a) =>
-            a.isAtDestination &&
-            a.destinationId == DestinationCatalog.candiBorobudurId,
+        (a) => a.isAtDestination ? a.destinationId : null,
       ),
       (previous, next) => _refresh(),
     );
@@ -79,7 +77,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     const initialTab = ExplorationTab.nearest;
     const initialSortBy = ExplorationSortBy.distance;
 
-    final user = ref.read(explorationUserLocationProvider);
+    final user = ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
     final checkedInMap = ref.read(checkedInDestinationsProvider);
 
@@ -226,7 +224,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
   void selectBorobudurRecommendation() {
     final repo = ref.read(explorationRepositoryProvider);
     final clock = ref.read(currentTimeProvider);
-    final user = ref.read(explorationUserLocationProvider);
+    final user = ref.read(userLocationProvider).effectiveFix.latLng;
     final checkedInMap = ref.read(checkedInDestinationsProvider);
     final borobudur = repo.getDestinationById(
       'candi-borobudur',
@@ -274,7 +272,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final clock = ref.read(currentTimeProvider);
     final homeState = ref.read(homeViewModelProvider);
     final isGpsEnabled = homeState.isGpsEnabled;
-    final user = ref.read(explorationUserLocationProvider);
+    final user = ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
     final effectiveCheckedInIds =
         checkedInIds ?? ref.read(checkedInDestinationsProvider).keys.toSet();

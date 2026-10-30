@@ -72,10 +72,10 @@ final isExplorationNavbarHiddenProvider = Provider<bool>((ref) {
   return isDetailOpen || isListSheetOpen;
 });
 
+/// The user has arrived at some destination (demo arrival or navigation).
+/// Per-destination checks use the destination's own stage instead.
 final isAtLocationProvider = Provider<bool>((ref) {
-  final arrival = ref.watch(homeArrivalViewModelProvider);
-  return arrival.isAtDestination &&
-      arrival.destinationId == DestinationCatalog.candiBorobudurId;
+  return ref.watch(homeArrivalViewModelProvider).isAtDestination;
 });
 
 final explorationRouteLauncherProvider = Provider<ExplorationRouteLauncher>((
@@ -225,17 +225,10 @@ final isDestinationCheckedInProvider = Provider.family<bool, String>((ref, id) {
   return checkedIn.containsKey(id);
 });
 
-/// Position used by Exploration: the debug demo position, then the demo
-/// arrival at Borobudur, then GPS / last known / simulated default.
+/// Position used by Exploration: the debug demo position, then GPS / last
+/// known / simulated default. Never a fixed point of one destination.
 final explorationUserLocationProvider = Provider<LatLng>((ref) {
-  final location = ref.watch(userLocationProvider);
-  if (!location.isDemo && ref.watch(isAtLocationProvider)) {
-    return const LatLng(
-      ExplorationRepositoryImpl.atLocationUserLatitude,
-      ExplorationRepositoryImpl.atLocationUserLongitude,
-    );
-  }
-  return location.effectiveFix.latLng;
+  return ref.watch(userLocationProvider).effectiveFix.latLng;
 });
 
 final explorationRoadGraphProvider = Provider<ExplorationRoadGraph>((ref) {

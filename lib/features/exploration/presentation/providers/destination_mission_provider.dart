@@ -5,25 +5,50 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 
-/// The server mission at a destination (by server id) with the user's
-/// progress; null when signed out, offline, or the destination has none.
-final serverMissionRunProvider = FutureProvider.autoDispose
-    .family<ServerMissionRun?, int>((ref, destinationServerId) async {
+/// Every published server mission at a destination (by server id) with the
+/// user's progress. Empty when signed out, offline, or there is none. Missions
+/// without waypoints are left out.
+final serverMissionRunsProvider = FutureProvider.autoDispose
+    .family<List<ServerMissionRun>, int>((ref, destinationServerId) async {
       final session = ref.watch(sessionProvider).value;
-      if (session == null || !session.hasAccessToken) return null;
+      if (session == null || !session.hasAccessToken) return const [];
       try {
         final api = ref.read(explorationApiServiceProvider);
-        final missionId = await api.findMissionIdForDestination(
-          destinationServerId,
-        );
-        if (missionId == null) return null;
-        final run = MissionServerMapper.run(
-          await api.getMissionProgress(missionId),
-        );
-        return run.waypoints.isEmpty ? null : run;
+        final ids = await api.findMissionIdsForDestination(destinationServerId);
+        final runs = await Future.wait([
+          for (final id in ids)
+            api
+                .getMissionProgress(id)
+                .then<ServerMissionRun?>(MissionServerMapper.run)
+                .catchError((Object _) => null),
+        ]);
+        return [
+          for (final run in runs)
+            if (run != null && run.waypoints.isNotEmpty) run,
+        ];
       } catch (_) {
-        return null;
+        return const [];
       }
+    });
+
+/// The run the destination's main button acts on: one in progress, else the
+/// first not finished, else the last finished one.
+ServerMissionRun? preferredMissionRun(List<ServerMissionRun> runs) {
+  if (runs.isEmpty) return null;
+  return runs.where((run) => run.isInProgress).firstOrNull ??
+      runs.where((run) => !run.isCompleted).firstOrNull ??
+      runs.last;
+}
+
+/// The server mission at a destination (by server id) with the user's
+/// progress; null when signed out, offline, or the destination has none.
+/// With several missions it is [preferredMissionRun].
+final serverMissionRunProvider = FutureProvider.autoDispose
+    .family<ServerMissionRun?, int>((ref, destinationServerId) async {
+      final runs = await ref.watch(
+        serverMissionRunsProvider(destinationServerId).future,
+      );
+      return preferredMissionRun(runs);
     });
 
 /// The destination's mission as the cards show it: waypoint count,

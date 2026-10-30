@@ -17,12 +17,13 @@ import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_c
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
-import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_photo_gallery_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_check_in_success_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 
 class ExplorationDetailSheet extends ConsumerStatefulWidget {
   static const double compactHeightWithMissionDp = 440.0;
@@ -94,17 +95,10 @@ class _ExplorationDetailSheetState
 
   /// Only a live GPS fix or a debug demo position may unlock check-in; the
   /// estimated (last known / simulated) position never does.
-  bool _hasTrustedPosition() {
-    final location = ref.watch(userLocationProvider);
-    return location.isDemo ||
-        location.effectiveFix.isLive ||
-        widget.isAtLocation;
-  }
+  bool _hasTrustedPosition() => ref.watch(userLocationProvider).hasAccurateFix;
 
-  bool _isWithinCheckInRadius(ExplorationDestination destination) {
-    return _hasTrustedPosition() &&
-        _checkInDistance(destination) <= destination.checkInRadiusMeters;
-  }
+  bool _isWithinCheckInRadius(ExplorationDestination destination) =>
+      ref.watch(destinationStageProvider(destination)).isAtLocation;
 
   /// Why the mission is still locked, in the order a visitor can act on:
   /// not checked in yet, GPS not good enough at the spot, place closed
@@ -404,6 +398,44 @@ class _ExplorationDetailSheetState
     }
   }
 
+  /// Opens a finished or running mission. A finished one can only be played
+  /// again at the spot, and only where replays exist (sample builds), because
+  /// the server refuses to verify a completed mission.
+  void _openFinishedOrRunning(
+    BuildContext context,
+    ExplorationDestination destination,
+    DestinationStageInfo info, {
+    required bool activeHere,
+  }) {
+    if (info.stage == DestinationStage.missionDone) {
+      if (!ExplorationActiveMissionViewModel.canReplay) {
+        _showMissionLockedToast(context, message: 'Misi ini sudah selesai.');
+        return;
+      }
+      if (!info.isAtLocation) {
+        _showMissionLockedToast(
+          context,
+          message: 'Ulangi misi hanya bisa di lokasi (tanpa XP).',
+        );
+        return;
+      }
+      ref
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .restartMissionForReplay(destination);
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      );
+      return;
+    }
+    if (activeHere) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      );
+    } else {
+      _handleStartMissionTap(context);
+    }
+  }
+
   void _handleStartMissionTap(BuildContext context) {
     // The shown mission: the catalog one, or the server mission of a
     // destination that only exists on the server.
@@ -421,7 +453,7 @@ class _ExplorationDetailSheetState
     }
   }
 
-  void _showMissionLockedToast(BuildContext context) {
+  void _showMissionLockedToast(BuildContext context, {String? message}) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -439,7 +471,8 @@ class _ExplorationDetailSheetState
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Tiba di lokasi dan check-in dulu untuk membuka misi',
+                message ??
+                    'Tiba di lokasi dan check-in dulu untuk membuka misi',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -582,7 +615,7 @@ class _ExplorationDetailSheetState
       isDestinationCheckedInProvider(destination.id),
     );
     final checkInTime =
-        ref.watch(checkedInDestinationsProvider)[destination.id] ?? '09:12';
+        ref.watch(checkedInDestinationsProvider)[destination.id] ?? '';
 
     final expandLink = GestureDetector(
       key: const ValueKey('detail-sheet-expand-link'),
@@ -615,26 +648,14 @@ class _ExplorationDetailSheetState
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
     );
-    final isMissionCompleted =
-        activeMissionState.isMissionCompleted &&
-        (activeMissionState.destination?.id == destination.id ||
-            destination.id == 'candi-borobudur');
-    final isResuming =
-        activeMissionState.isPaused &&
-        activeMissionState.completedWaypointIds.isNotEmpty &&
-        !isMissionCompleted &&
-        activeMissionState.destination?.id == destination.id;
-
-    final explorationState = ref.watch(explorationViewModelProvider);
-    final activeArrivedId = explorationState.activeArrivedDestinationId;
-    final bool isUserArrivedAtDifferentDestination =
-        activeArrivedId != null && activeArrivedId != destination.id;
-
-    final checkInDistance = _checkInDistance(destination);
-    final bool isAtThisDestination =
-        !isUserArrivedAtDifferentDestination &&
-        _hasTrustedPosition() &&
-        checkInDistance <= destination.checkInRadiusMeters;
+    final stageInfo = ref.watch(destinationStageProvider(destination));
+    final activeHere = activeMissionState.destination?.id == destination.id;
+    final isMissionCompleted = stageInfo.stage == DestinationStage.missionDone;
+    final isResuming = stageInfo.stage == DestinationStage.missionActive;
+    final resumeLabel = activeHere
+        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
+        : 'Lanjutkan Misi';
+    final bool isAtThisDestination = stageInfo.isAtLocation;
     if (isAtThisDestination) {
       if (!isCheckedIn) {
         return SingleChildScrollView(
@@ -691,7 +712,7 @@ class _ExplorationDetailSheetState
                           ),
                           const SizedBox(height: 1),
                           Text(
-                            'Jarak ${checkInDistance.round()} m · dalam radius check-in (${destination.checkInRadiusMeters} m)',
+                            'Jarak ${(stageInfo.distanceMeters ?? 0).round()} m · dalam radius check-in (${destination.checkInRadiusMeters} m)',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -868,7 +889,9 @@ class _ExplorationDetailSheetState
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Check-in tercatat $checkInTime',
+                        checkInTime.isEmpty
+                            ? 'Check-in tercatat'
+                            : 'Check-in tercatat $checkInTime',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -907,15 +930,11 @@ class _ExplorationDetailSheetState
                   key: const ValueKey('detail-sheet-start-mission-button'),
                   onPressed: () {
                     if (isMissionCompleted) {
-                      ref
-                          .read(
-                            explorationActiveMissionViewModelProvider.notifier,
-                          )
-                          .restartMissionForReplay(destination);
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ExplorationActiveMissionView(),
-                        ),
+                      _openFinishedOrRunning(
+                        context,
+                        destination,
+                        stageInfo,
+                        activeHere: activeHere,
                       );
                     } else {
                       _handleStartMissionTap(context);
@@ -942,10 +961,10 @@ class _ExplorationDetailSheetState
                       const SizedBox(width: 8),
                       Text(
                         isMissionCompleted
-                            ? 'Ulangi Misi'
-                            : (isResuming
-                                  ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
-                                  : 'Mulai Misi'),
+                            ? (ExplorationActiveMissionViewModel.canReplay
+                                  ? 'Ulangi Misi'
+                                  : 'Misi Tuntas')
+                            : (isResuming ? resumeLabel : 'Mulai Misi'),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -1194,22 +1213,12 @@ class _ExplorationDetailSheetState
                     key: const ValueKey('detail-sheet-start-mission-button'),
                     behavior: HitTestBehavior.opaque,
                     onTap: (isMissionCompleted || isResuming)
-                        ? () {
-                            if (isMissionCompleted) {
-                              ref
-                                  .read(
-                                    explorationActiveMissionViewModelProvider
-                                        .notifier,
-                                  )
-                                  .restartMissionForReplay(destination);
-                            }
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const ExplorationActiveMissionView(),
-                              ),
-                            );
-                          }
+                        ? () => _openFinishedOrRunning(
+                            context,
+                            destination,
+                            stageInfo,
+                            activeHere: activeHere,
+                          )
                         : () => _showMissionLockedToast(context),
                     child: Container(
                       height: 42,
@@ -1236,7 +1245,9 @@ class _ExplorationDetailSheetState
                           const SizedBox(width: 6),
                           Text(
                             isMissionCompleted
-                                ? 'Ulangi Misi'
+                                ? (ExplorationActiveMissionViewModel.canReplay
+                                      ? 'Ulangi Misi'
+                                      : 'Misi Tuntas')
                                 : (isResuming
                                       ? 'Buka Misi Aktif'
                                       : 'Mulai Misi'),
@@ -1436,10 +1447,9 @@ class _ExplorationDetailSheetState
         ? 'Cagar Budaya'
         : destination.category.label;
     final mission = ref.watch(destinationMissionProvider(destination));
-    final activeMissionState = ref.watch(
-      explorationActiveMissionViewModelProvider,
-    );
-    final isMissionCompleted = activeMissionState.isMissionCompleted;
+    final isMissionCompleted =
+        ref.watch(destinationStageProvider(destination)).stage ==
+        DestinationStage.missionDone;
 
     return SingleChildScrollView(
       controller: scrollController,
@@ -2445,30 +2455,20 @@ class _ExplorationDetailSheetState
     ExplorationDestination destination,
   ) {
     final mission = ref.watch(destinationMissionProvider(destination));
-    final explorationState = ref.watch(explorationViewModelProvider);
-    final activeArrivedId = explorationState.activeArrivedDestinationId;
-    final bool isUserArrivedAtDifferentDestination =
-        activeArrivedId != null && activeArrivedId != destination.id;
-
-    final bool isAtThisDestination =
-        !isUserArrivedAtDifferentDestination &&
-        mission != null &&
-        _isWithinCheckInRadius(destination);
+    final stageInfo = ref.watch(destinationStageProvider(destination));
+    final bool isAtThisDestination = mission != null && stageInfo.isAtLocation;
     final isCheckedIn = ref.watch(
       isDestinationCheckedInProvider(destination.id),
     );
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
     );
-    final isMissionCompleted =
-        activeMissionState.isMissionCompleted &&
-        (activeMissionState.destination?.id == destination.id ||
-            destination.id == 'candi-borobudur');
-    final isResuming =
-        activeMissionState.isPaused &&
-        activeMissionState.completedWaypointIds.isNotEmpty &&
-        !isMissionCompleted &&
-        activeMissionState.destination?.id == destination.id;
+    final activeHere = activeMissionState.destination?.id == destination.id;
+    final isMissionCompleted = stageInfo.stage == DestinationStage.missionDone;
+    final isResuming = stageInfo.stage == DestinationStage.missionActive;
+    final resumeLabel = activeHere
+        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
+        : 'Lanjutkan Misi';
     final isMissionUnlocked =
         (isAtThisDestination && isCheckedIn) || isMissionCompleted;
     final distanceText = HaversineDistanceCalculator.formatDistance(
@@ -2538,17 +2538,11 @@ class _ExplorationDetailSheetState
                     onTap: isMissionUnlocked
                         ? () {
                             if (isMissionCompleted) {
-                              ref
-                                  .read(
-                                    explorationActiveMissionViewModelProvider
-                                        .notifier,
-                                  )
-                                  .restartMissionForReplay(destination);
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const ExplorationActiveMissionView(),
-                                ),
+                              _openFinishedOrRunning(
+                                context,
+                                destination,
+                                stageInfo,
+                                activeHere: activeHere,
                               );
                             } else {
                               _handleStartMissionTap(context);
@@ -2581,10 +2575,10 @@ class _ExplorationDetailSheetState
                           Flexible(
                             child: Text(
                               isMissionCompleted
-                                  ? 'Ulangi Misi'
-                                  : (isResuming
-                                        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
-                                        : 'Mulai Misi'),
+                                  ? (ExplorationActiveMissionViewModel.canReplay
+                                        ? 'Ulangi Misi'
+                                        : 'Misi Tuntas')
+                                  : (isResuming ? resumeLabel : 'Mulai Misi'),
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
