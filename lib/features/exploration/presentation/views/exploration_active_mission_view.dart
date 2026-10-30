@@ -15,6 +15,8 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_dialogs.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
+import 'package:viaja_app/core/config/demo_config.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/waypoint_proximity_provider.dart';
 
 class ExplorationActiveMissionView extends ConsumerStatefulWidget {
   const ExplorationActiveMissionView({super.key});
@@ -96,8 +98,54 @@ class _ExplorationActiveMissionViewState
     super.dispose();
   }
 
+  /// The user reached (or left) the waypoint by GPS. Debug builds with the
+  /// demo menu keep the map tap as a way to test without walking.
+  void _syncArrivalWithGps(WaypointProximity proximity) {
+    if (!mounted) return;
+    final notifier = ref.read(
+      explorationActiveMissionViewModelProvider.notifier,
+    );
+    final mission = ref.read(explorationActiveMissionViewModelProvider);
+    if (mission.waypoints.isEmpty || mission.isVerifying) return;
+    if (mission.stage == ExplorationActiveMissionStage.navigating &&
+        proximity.inRange) {
+      notifier.arriveAtCurrentWaypoint();
+      // A waypoint that only asks for presence is done on arrival.
+      if (mission.currentWaypoint.isGpsOnly) {
+        notifier.verifyCurrentWaypointOnServer('CHECKIN');
+      }
+    } else if (mission.stage == ExplorationActiveMissionStage.nearWaypoint &&
+        proximity.hasWalkedAway &&
+        !DemoConfig.isDemoMenuVisible) {
+      notifier.setStage(ExplorationActiveMissionStage.navigating);
+    }
+  }
+
+  /// Map tap on the waypoint: arrive only when the GPS says so.
+  void _handleArriveTap() {
+    final proximity = ref.read(waypointProximityProvider);
+    if (proximity.inRange || DemoConfig.isDemoMenuVisible) {
+      ref
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .arriveAtCurrentWaypoint();
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(proximity.reason ?? 'Belum dalam jangkauan waypoint.'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen<WaypointProximity>(waypointProximityProvider, (_, next) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _syncArrivalWithGps(next),
+      );
+    });
     ref.listen(explorationActiveMissionViewModelProvider, (previous, next) {
       if (previous?.stage != next.stage ||
           previous?.currentWaypointIndex != next.currentWaypointIndex) {
@@ -214,13 +262,7 @@ class _ExplorationActiveMissionViewState
                     waypoints: state.waypoints,
                     currentWaypointIndex: state.currentWaypointIndex,
                     completedWaypointIds: state.completedWaypointIds,
-                    onArriveWaypoint: () {
-                      ref
-                          .read(
-                            explorationActiveMissionViewModelProvider.notifier,
-                          )
-                          .arriveAtCurrentWaypoint();
-                    },
+                    onArriveWaypoint: _handleArriveTap,
                     onOpenWaypointList: _openWaypointListSheet,
                     onMapTap: (pos, point) {
                       if (_isMissionSheetOpen) {
@@ -648,7 +690,7 @@ class _ExplorationActiveMissionViewState
                         ),
                         Text(
                           isNear
-                              ? '● Dalam jangkauan scan (10 m)'
+                              ? '● Dalam jangkauan scan (${currentWp.scanRadiusMeters} m)'
                               : isVerified
                               ? 'Terverifikasi (+${currentWp.xpReward} XP)'
                               : '${currentWp.distanceText} · ${currentWp.durationText}',
@@ -1200,7 +1242,7 @@ class _ExplorationActiveMissionViewState
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          'Dalam jangkauan scan (radius 10 m)',
+                          'Dalam jangkauan scan (radius ${currentWp.scanRadiusMeters} m)',
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
