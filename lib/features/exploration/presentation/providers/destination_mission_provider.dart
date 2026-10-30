@@ -4,6 +4,7 @@ import 'package:viaja_app/features/exploration/data/mappers/mission_server_mappe
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 
 /// Every published server mission at a destination (by server id) with the
 /// user's progress. Empty when signed out, offline, or there is none. Missions
@@ -90,4 +91,22 @@ final destinationMissionProvider = Provider.autoDispose
             : mission.durationMinutes,
         xpReward: run.totalXp,
       );
+    });
+
+/// The level the destination's mission still needs (from the Hub quests), or
+/// null when it is open, has no level, or the quests are not loaded yet.
+final missionLevelLockProvider = Provider.autoDispose
+    .family<int?, ExplorationDestination>((ref, destination) {
+      final serverId = destination.serverId;
+      if (serverId == null) return null;
+      final hub = ref.watch(hubMisiViewModelProvider);
+      final quests = hub.serverQuests
+          .where((quest) => quest.destinationId == serverId)
+          .toList();
+      if (quests.isEmpty || !quests.every((q) => q.isLocked(hub.userLevel))) {
+        return null;
+      }
+      return quests
+          .map((q) => q.requiredLevel!)
+          .reduce((a, b) => a < b ? a : b);
     });

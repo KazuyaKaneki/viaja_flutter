@@ -144,7 +144,6 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
 
     final missionMarkers = ExplorationMissionPins.markers(
       destinations: [
-        ...ref.watch(explorationMissionPinDestinationsProvider),
         if (selectedOffList != null && selectedOffList.mission != null)
           selectedOffList,
       ],

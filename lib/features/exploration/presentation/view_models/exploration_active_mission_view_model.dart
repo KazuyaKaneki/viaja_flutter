@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -11,6 +13,7 @@ import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_resu
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 
 class ExplorationActiveMissionState {
@@ -35,6 +38,9 @@ class ExplorationActiveMissionState {
   /// the offline demo mission (which gives no XP).
   final int? serverMissionId;
 
+  /// Title of the server mission being played (null for the offline demo).
+  final String? missionTitle;
+
   /// Completion bonus the server gave in this run (0 if given before).
   final int awardedCompletionBonusXp;
   final bool isVerifying;
@@ -54,6 +60,7 @@ class ExplorationActiveMissionState {
     this.isFinalRewardClaimed = false,
     this.isMissionCompleted = false,
     this.serverMissionId,
+    this.missionTitle,
     this.awardedCompletionBonusXp = 0,
     this.isVerifying = false,
   });
@@ -137,6 +144,7 @@ class ExplorationActiveMissionState {
       serverMissionId: serverMissionId != null
           ? serverMissionId()
           : this.serverMissionId,
+      missionTitle: missionTitle,
       awardedCompletionBonusXp:
           awardedCompletionBonusXp ?? this.awardedCompletionBonusXp,
       isVerifying: isVerifying ?? this.isVerifying,
@@ -269,6 +277,7 @@ class ExplorationActiveMissionViewModel
       isFinalRewardClaimed: false,
       isMissionCompleted: run?.isCompleted ?? wasAlreadyCompleted,
       serverMissionId: run?.missionId,
+      missionTitle: run?.title,
     );
     return true;
   }
@@ -311,7 +320,7 @@ class ExplorationActiveMissionViewModel
           );
       if (!ref.mounted) return null;
       _applyVerified(json);
-      await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      await _afterServerVerified();
       return null;
     } on ApiException catch (error) {
       if (ref.mounted) state = state.copyWith(isVerifying: false);
@@ -320,6 +329,16 @@ class ExplorationActiveMissionViewModel
       if (ref.mounted) state = state.copyWith(isVerifying: false);
       return networkErrorMessage;
     }
+  }
+
+  /// After the server verified a waypoint: reload the Hub quests and the
+  /// destination's missions, then XP, history and profile, so every screen
+  /// shows the new progress.
+  Future<void> _afterServerVerified() async {
+    final serverId = state.destination?.serverId;
+    if (serverId != null) ref.invalidate(serverMissionRunsProvider(serverId));
+    unawaited(ref.read(hubMisiViewModelProvider.notifier).refresh());
+    await ref.read(accountSyncProvider.notifier).refreshXpStats();
   }
 
   /// Applies a server "waypoint verified" payload (code or photo).
@@ -400,7 +419,7 @@ class ExplorationActiveMissionViewModel
       final result = WaypointPhotoResult.fromServer(json);
       if (result.isApproved) {
         _applyVerified(json);
-        await ref.read(accountSyncProvider.notifier).refreshXpStats();
+        await _afterServerVerified();
       } else {
         state = state.copyWith(isVerifying: false);
       }

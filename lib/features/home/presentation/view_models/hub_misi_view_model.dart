@@ -15,7 +15,6 @@ import 'package:viaja_app/core/config/sample_data.dart';
 
 class HubMisiState {
   final int userLevel;
-  final String eventRank;
   final RegionItem selectedRegion;
   final List<RegionItem> regions;
   final MissionSortOption selectedSort;
@@ -30,7 +29,6 @@ class HubMisiState {
 
   const HubMisiState({
     this.userLevel = initialUserLevel,
-    this.eventRank = '#18',
     required this.selectedRegion,
     required this.regions,
     this.selectedSort = MissionSortOption.nearest,
@@ -65,7 +63,6 @@ class HubMisiState {
 
   HubMisiState copyWith({
     int? userLevel,
-    String? eventRank,
     RegionItem? selectedRegion,
     List<RegionItem>? regions,
     MissionSortOption? selectedSort,
@@ -75,7 +72,6 @@ class HubMisiState {
   }) {
     return HubMisiState(
       userLevel: userLevel ?? this.userLevel,
-      eventRank: eventRank ?? this.eventRank,
       selectedRegion: selectedRegion ?? this.selectedRegion,
       regions: regions ?? this.regions,
       selectedSort: selectedSort ?? this.selectedSort,
@@ -121,7 +117,6 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
     _load();
     return HubMisiState(
       userLevel: ref.read(userProgressProvider).level,
-      eventRank: '#18',
       selectedRegion: initialRegion,
       regions: [initialRegion],
       selectedSort: MissionSortOption.nearest,

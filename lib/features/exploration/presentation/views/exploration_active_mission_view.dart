@@ -168,7 +168,7 @@ class _ExplorationActiveMissionViewState
 
     final state = ref.watch(explorationActiveMissionViewModelProvider);
     final destinationName =
-        state.destination?.name.replaceFirst('Candi ', '') ?? 'Borobudur';
+        state.destination?.name.replaceFirst('Candi ', '') ?? 'Destinasi';
     final missionTitle = 'Misi $destinationName';
     final modeLabel = state.playMode == ExplorationMissionPlayMode.challenge
         ? 'Mode Tantangan'
@@ -2103,6 +2103,7 @@ class _ExplorationActiveMissionViewState
           waypoints: state.waypoints,
           currentWaypointIndex: state.currentWaypointIndex,
           completedWaypointIds: state.completedWaypointIds,
+          placeName: state.destination?.name,
           onNavigateToActive: () {},
         );
       },

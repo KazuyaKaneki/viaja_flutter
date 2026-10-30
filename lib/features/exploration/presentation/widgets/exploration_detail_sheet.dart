@@ -24,6 +24,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 
 class ExplorationDetailSheet extends ConsumerStatefulWidget {
   static const double compactHeightWithMissionDp = 440.0;
@@ -162,6 +163,10 @@ class _ExplorationDetailSheetState
   void initState() {
     super.initState();
     widget.sheetController.addListener(_handleControllerChanged);
+    // Load the Hub quests so the level lock is known when the user taps.
+    Future.microtask(() {
+      if (mounted) ref.read(hubMisiViewModelProvider);
+    });
   }
 
   @override
@@ -441,6 +446,15 @@ class _ExplorationDetailSheetState
     // destination that only exists on the server.
     final mission = ref.read(destinationMissionProvider(widget.destination));
     if (mission == null) return;
+    final lockedLevel = ref.read(missionLevelLockProvider(widget.destination));
+    if (lockedLevel != null) {
+      _showMissionLockedToast(
+        context,
+        message:
+            'Misi ini terbuka di Level $lockedLevel. Selesaikan misi lain untuk naik level.',
+      );
+      return;
+    }
     final destination = widget.destination.mission == null
         ? widget.destination.copyWith(mission: mission)
         : widget.destination;

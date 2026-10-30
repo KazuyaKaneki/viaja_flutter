@@ -204,6 +204,18 @@ void main() {
       expect(state.challengeBonusXp, 0);
       expect(state.totalMissionXp, 285);
       expect(container.read(userProgressProvider).totalXp, 3885);
+      expect(state.missionTitle, 'Ekspedisi Borobudur');
+
+      // The Hub quests are loaded again after the server verified the step.
+      for (var i = 0; i < 5; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(
+        server.requests
+            .where((r) => r.url.path == '/api/gamification/quests')
+            .length,
+        greaterThanOrEqualTo(2),
+      );
 
       // Claiming the rewards adds nothing locally.
       container

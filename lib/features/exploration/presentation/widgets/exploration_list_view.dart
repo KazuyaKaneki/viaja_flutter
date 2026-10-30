@@ -448,6 +448,8 @@ class ExplorationListView extends ConsumerWidget {
                         currentRadiusKm: state.filters.maxRadiusKm,
                         onResetTap: viewModel.resetFilters,
                         onExpandRadiusTap: viewModel.expandRadius,
+                        recommendationName:
+                            viewModel.recommendedDestination()?.name,
                         onRecommendationTap: () =>
                             viewModel.selectRecommendation(),
                       ),
