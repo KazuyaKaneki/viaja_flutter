@@ -3,9 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
-import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
-import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
-import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
 
 void main() {
@@ -52,48 +49,4 @@ void main() {
     expect(find.byType(FollowersView), findsOneWidget);
   });
 
-  testWidgets(
-    'ContributorEventFormView Simpan Draft stores in-progress event',
-    (tester) async {
-      useTallView(tester);
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final before = container.read(contributorViewModelProvider).events.length;
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ContributorEventFormView(),
-                    ),
-                  ),
-                  child: const Text('buka'),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('buka'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Simpan Draft'));
-      await tester.pumpAndSettle();
-
-      final events = container.read(contributorViewModelProvider).events;
-      expect(events.length, before + 1);
-      expect(
-        events
-            .where((e) => e.status == ContributorEventStatus.inProgress)
-            .length,
-        greaterThanOrEqualTo(1),
-      );
-      expect(find.byType(ContributorEventFormView), findsNothing);
-    },
-  );
 }

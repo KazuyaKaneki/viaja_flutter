@@ -104,7 +104,7 @@ void main() {
         password: 'pendek',
         confirmPassword: 'beda',
       );
-      expect(ok, isFalse);
+      expect(ok, AuthOutcome.failed);
       var errors = container.read(authViewModelProvider).fieldErrors;
       expect(
         errors.keys,
@@ -119,7 +119,7 @@ void main() {
         password: 'rahasia123',
         confirmPassword: 'rahasia123',
       );
-      expect(ok, isFalse);
+      expect(ok, AuthOutcome.failed);
       errors = container.read(authViewModelProvider).fieldErrors;
       expect(errors.keys, [AuthField.registerTerms]);
 
@@ -130,9 +130,42 @@ void main() {
         password: 'rahasia123',
         confirmPassword: 'rahasia123',
       );
-      expect(ok, isTrue);
+      expect(ok, AuthOutcome.needsVerification);
       expect(container.read(authViewModelProvider).pendingFullName, 'Budi');
+      expect(
+        (await container.read(sessionProvider.future)).isLoggedIn,
+        isFalse,
+      );
     });
+
+    test(
+      'register logs in at once when the server skips verification',
+      () async {
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(
+              FakeAuthRepository(verificationOff: true),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(sessionProvider.future);
+        final notifier = container.read(authViewModelProvider.notifier);
+        notifier.toggleAgreeTerms();
+
+        final result = await notifier.register(
+          fullName: 'Sari',
+          email: 'sari@viaja.id',
+          password: 'Rahasia123',
+          confirmPassword: 'Rahasia123',
+        );
+
+        expect(result, AuthOutcome.signedIn);
+        final session = container.read(sessionProvider).value!;
+        expect(session.isLoggedIn, isTrue);
+        expect(session.userEmail, 'sari@viaja.id');
+      },
+    );
 
     test(
       'login requires valid email and password then saves session',
@@ -142,12 +175,15 @@ void main() {
         await container.read(sessionProvider.future);
         final notifier = container.read(authViewModelProvider.notifier);
 
-        expect(await notifier.login('salah', ''), isFalse);
+        expect(await notifier.login('salah', ''), AuthOutcome.failed);
         final errors = container.read(authViewModelProvider).fieldErrors;
         expect(errors.containsKey(AuthField.loginEmail), isTrue);
         expect(errors.containsKey(AuthField.loginPassword), isTrue);
 
-        expect(await notifier.login('andi@viaja.id', 'apa saja'), isTrue);
+        expect(
+          await notifier.login('andi@viaja.id', 'apa saja'),
+          AuthOutcome.signedIn,
+        );
         final session = container.read(sessionProvider).value!;
         expect(session.isLoggedIn, isTrue);
         expect(session.userEmail, 'andi@viaja.id');
@@ -165,9 +201,82 @@ void main() {
         await notifier.verifyEmailOtp('12345', email: 'a@viaja.id'),
         isFalse,
       );
-      expect(notifier.verifyResetOtp('123'), isFalse);
-      expect(notifier.verifyResetOtp('12345'), isTrue);
+      expect(await notifier.verifyResetOtp('123'), isFalse);
+      expect(
+        container.read(authViewModelProvider).errorFor(AuthField.resetOtp),
+        'Masukkan 6 digit kode verifikasi',
+      );
+    });
+
+    test('unverified login asks for the email code', () async {
+      final fake = FakeAuthRepository(unverifiedEmails: {'baru@viaja.id'});
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(fake)],
+      );
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+      final notifier = container.read(authViewModelProvider.notifier);
+
+      expect(
+        await notifier.login('baru@viaja.id', 'Rahasia123'),
+        AuthOutcome.needsVerification,
+      );
+      expect(container.read(sessionProvider).value!.isLoggedIn, isFalse);
+      expect(
+        container.read(authViewModelProvider).pendingEmail,
+        'baru@viaja.id',
+      );
+
+      expect(await notifier.resendVerificationOtp(email: 'x@viaja.id'), isTrue);
+      expect(fake.resentOtps, ['register:baru@viaja.id']);
+
+      expect(
+        await notifier.verifyEmailOtp('000000', email: 'baru@viaja.id'),
+        isFalse,
+      );
+      expect(container.read(sessionProvider).value!.isLoggedIn, isFalse);
+
+      expect(
+        await notifier.verifyEmailOtp(
+          FakeAuthRepository.validOtp,
+          email: 'baru@viaja.id',
+        ),
+        isTrue,
+      );
+      expect(container.read(sessionProvider).value!.isLoggedIn, isTrue);
+    });
+
+    test('forgot password goes through the server code', () async {
+      final fake = FakeAuthRepository();
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(fake)],
+      );
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+      final notifier = container.read(authViewModelProvider.notifier);
+
+      expect(await notifier.requestPasswordReset(' lupa@viaja.id '), isTrue);
+      expect(container.read(authViewModelProvider).forgotPasswordStep, 1);
+
+      expect(await notifier.verifyResetOtp('000000'), isFalse);
+      expect(container.read(authViewModelProvider).forgotPasswordStep, 1);
+      expect(
+        container.read(authViewModelProvider).errorFor(AuthField.resetOtp),
+        'Kode OTP salah atau sudah kedaluwarsa.',
+      );
+
+      expect(await notifier.resendResetOtp(), isTrue);
+      expect(fake.resentOtps, ['reset:lupa@viaja.id']);
+
+      expect(
+        await notifier.verifyResetOtp(FakeAuthRepository.validOtp),
+        isTrue,
+      );
       expect(container.read(authViewModelProvider).forgotPasswordStep, 2);
+
+      expect(await notifier.resetPassword('Baru12345', 'Baru12345'), isTrue);
+      expect(fake.resetPasswordTo, 'Baru12345');
+      expect(container.read(authViewModelProvider).forgotPasswordStep, 0);
     });
   });
 

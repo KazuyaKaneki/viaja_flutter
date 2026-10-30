@@ -1,3 +1,6 @@
+import 'package:viaja_app/core/config/sample_data.dart';
+import 'package:viaja_app/core/data/destination_info.dart';
+
 class CatalogMission {
   final String id;
   final String title;
@@ -19,14 +22,20 @@ class CatalogDestination {
   final String category;
   final double latitude;
   final double longitude;
-  final double rating;
-  final int reviewCount;
+  final double _rating;
+  final int _reviewCount;
+
+  /// True once [rating] and [reviewCount] come from the server's reviews.
+  final bool hasServerStats;
   final int xpReward;
   final String openingHours;
   final String ticketPrice;
   final int ticketPriceValue;
   final String imagePath;
   final CatalogMission? mission;
+
+  /// Structured hours, prices and access from the server, when known.
+  final DestinationInfo? info;
 
   const CatalogDestination({
     required this.id,
@@ -35,20 +44,35 @@ class CatalogDestination {
     required this.category,
     required this.latitude,
     required this.longitude,
-    required this.rating,
-    required this.reviewCount,
+    required this._rating,
+    required this._reviewCount,
+    this.hasServerStats = false,
     required this.xpReward,
     required this.openingHours,
     required this.ticketPrice,
     this.ticketPriceValue = 0,
     required this.imagePath,
     this.mission,
+    this.info,
   });
+
+  /// The catalogue's own rating is sample content: shown only while sample
+  /// content is allowed (debug), otherwise 0 until server reviews arrive.
+  double get rating => hasServerStats || SampleData.enabled ? _rating : 0;
+
+  int get reviewCount =>
+      hasServerStats || SampleData.enabled ? _reviewCount : 0;
 
   CatalogDestination copyWith({
     double? latitude,
     double? longitude,
     int? xpReward,
+    double? rating,
+    int? reviewCount,
+    String? openingHours,
+    String? ticketPrice,
+    int? ticketPriceValue,
+    DestinationInfo? info,
   }) {
     return CatalogDestination(
       id: id,
@@ -57,14 +81,16 @@ class CatalogDestination {
       category: category,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
-      rating: rating,
-      reviewCount: reviewCount,
+      rating: rating ?? _rating,
+      reviewCount: reviewCount ?? _reviewCount,
+      hasServerStats: hasServerStats || rating != null || reviewCount != null,
       xpReward: xpReward ?? this.xpReward,
-      openingHours: openingHours,
-      ticketPrice: ticketPrice,
-      ticketPriceValue: ticketPriceValue,
+      openingHours: openingHours ?? this.openingHours,
+      ticketPrice: ticketPrice ?? this.ticketPrice,
+      ticketPriceValue: ticketPriceValue ?? this.ticketPriceValue,
       imagePath: imagePath,
       mission: mission,
+      info: info ?? this.info,
     );
   }
 }
@@ -129,7 +155,7 @@ class DestinationCatalog {
     reviewCount: 340,
     xpReward: 200,
     openingHours: '08:00–17:00',
-    ticketPrice: 'Info di lokasi',
+    ticketPrice: 'Belum ada info',
     imagePath: 'assets/images/destination_borobudur.png',
   );
 
@@ -144,7 +170,7 @@ class DestinationCatalog {
     reviewCount: 520,
     xpReward: 150,
     openingHours: '14:00–20:00',
-    ticketPrice: 'Info di lokasi',
+    ticketPrice: 'Belum ada info',
     imagePath: 'assets/images/foto_gallery_1.png',
   );
 
@@ -159,7 +185,7 @@ class DestinationCatalog {
     reviewCount: 280,
     xpReward: 200,
     openingHours: '06:00–18:00',
-    ticketPrice: 'Info di lokasi',
+    ticketPrice: 'Belum ada info',
     imagePath: 'assets/images/quest_dieng_kuno.png',
   );
 
@@ -174,7 +200,7 @@ class DestinationCatalog {
     reviewCount: 410,
     xpReward: 200,
     openingHours: '08:00–17:00',
-    ticketPrice: 'Info di lokasi',
+    ticketPrice: 'Belum ada info',
     imagePath: 'assets/images/quest_rasa_magelang.png',
   );
 
@@ -189,7 +215,7 @@ class DestinationCatalog {
     reviewCount: 310,
     xpReward: 200,
     openingHours: '07:00–17:00',
-    ticketPrice: 'Info di lokasi',
+    ticketPrice: 'Belum ada info',
     imagePath: 'assets/images/quest_tiga_candi.png',
   );
 
@@ -204,7 +230,7 @@ class DestinationCatalog {
     reviewCount: 850,
     xpReward: 250,
     openingHours: '04:00–17:00',
-    ticketPrice: 'Info di lokasi',
+    ticketPrice: 'Belum ada info',
     imagePath: 'assets/images/quest_sunrise_setumbu.png',
   );
 
@@ -219,7 +245,7 @@ class DestinationCatalog {
     reviewCount: 640,
     xpReward: 250,
     openingHours: '06:00–17:00',
-    ticketPrice: 'Info di lokasi',
+    ticketPrice: 'Belum ada info',
     imagePath: 'assets/images/quest_bukit_rhema.png',
   );
 

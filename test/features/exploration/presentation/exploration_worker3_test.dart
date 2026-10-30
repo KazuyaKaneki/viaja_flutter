@@ -119,24 +119,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.byKey(const ValueKey('verification-wait-button')));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('ai-vision-badge-trigger')));
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('verification-manual-code-button')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey('verification-manual-code-button')),
-        findsOneWidget,
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('verification-manual-code-button')),
-      );
+      await tester.tap(find.byKey(const ValueKey('plaque-code-open-button')));
       await tester.pumpAndSettle();
 
       expect(find.byType(Dialog), findsOneWidget);
@@ -167,7 +150,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('plaque-code-verify-button')));
       await tester.pumpAndSettle();
       expect(
-        find.text('Format kode minimal 4 karakter (misal BORO-01)'),
+        find.text('Format kode minimal 4 karakter'),
         findsOneWidget,
       );
 

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
@@ -18,18 +21,52 @@ class ExplorationMissionCompletedView extends ConsumerStatefulWidget {
 
 class _ExplorationMissionCompletedViewState
     extends ConsumerState<ExplorationMissionCompletedView> {
-  static const FeedBadgeAttachment _missionBadge = FeedBadgeAttachment(
-    id: 'borobudur-master-kuil',
-    name: 'Borobudur',
-    subtitle: 'Master Kuil',
-    rarity: FeedBadgeRarity.legendary,
-    progressLabel: '5/5',
-    iconKey: 'star',
-    location: 'Candi Borobudur, Magelang',
-  );
+  /// Name of the finished mission, e.g. "Tantangan Borobudur".
+  String get _missionTitle {
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    final destination = state.destination;
+    return state.missionTitle ??
+        destination?.mission?.title ??
+        destination?.name ??
+        'Misi';
+  }
 
-  static const String _shareCaption =
-      'Baru saja menuntaskan Tantangan Borobudur dan meraih lencana Borobudur!';
+  String get _placeName =>
+      ref.read(explorationActiveMissionViewModelProvider).destination?.name ??
+      'destinasi ini';
+
+  /// Badge of the finished mission (same as on its mission card).
+  MissionBadgeReward get _badge {
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    final mission = state.destination?.mission;
+    return MissionBadgeCatalog.forMission(
+      missionId:
+          mission?.id ??
+          (state.serverMissionId == null
+              ? ''
+              : 'srv-mission-${state.serverMissionId}'),
+      title: _missionTitle,
+      xpReward: mission?.xpReward ?? state.totalMissionXp,
+    );
+  }
+
+  FeedBadgeAttachment _shareBadge() {
+    final badge = _badge;
+    final destination = ref
+        .read(explorationActiveMissionViewModelProvider)
+        .destination;
+    return FeedBadgeAttachment(
+      id: badge.id,
+      name: badge.name,
+      subtitle: badge.subtitle,
+      rarity: FeedBadgeRarity.values.byName(badge.rarity.name),
+      progressLabel: _waypointProgress,
+      iconKey: badge.iconKey,
+      location: destination?.address.isNotEmpty == true
+          ? destination!.address
+          : _placeName,
+    );
+  }
 
   bool _hasSharedToFeeds = false;
   bool _isComposingShare = false;
@@ -38,7 +75,7 @@ class _ExplorationMissionCompletedViewState
     if (_hasSharedToFeeds || _isComposingShare) return;
     _isComposingShare = true;
     final mission = ref.read(explorationActiveMissionViewModelProvider);
-    final destinationName = mission.destination?.name ?? 'Candi Borobudur';
+    final destinationName = _placeName;
     final published = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => FeedCreatePostView(
@@ -46,9 +83,10 @@ class _ExplorationMissionCompletedViewState
           initialLocation: mission.destination?.address.isNotEmpty == true
               ? mission.destination!.address
               : destinationName,
-          initialSpot: 'Spot: Pintu Gerbang Utama & Stupa',
-          initialCaption: _shareCaption,
-          initialBadge: _missionBadge,
+          initialSpot: 'Spot: $destinationName',
+          initialCaption:
+              'Baru saja menuntaskan $_missionTitle dan meraih lencana ${_badge.name}!',
+          initialBadge: _shareBadge(),
           awardPostXp: false,
           missionServerId: mission.serverMissionId,
         ),
@@ -142,7 +180,7 @@ class _ExplorationMissionCompletedViewState
                   _buildStatusPill(),
                   const SizedBox(height: 10),
                   Text(
-                    'Tantangan Borobudur Tuntas!',
+                    '$_missionTitle Tuntas!',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 20,
@@ -152,7 +190,7 @@ class _ExplorationMissionCompletedViewState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Hebat! Kamu berhasil menuntaskan semua waypoint di kawasan Candi Borobudur.',
+                    'Hebat! Kamu berhasil menuntaskan semua waypoint di kawasan $_placeName.',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 13,
@@ -212,7 +250,7 @@ class _ExplorationMissionCompletedViewState
                       ),
                     ),
                     Text(
-                      'Tantangan Borobudur',
+                      _missionTitle,
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -432,7 +470,7 @@ class _ExplorationMissionCompletedViewState
                   ),
                 ),
                 Text(
-                  'Borobudur · $_waypointProgress',
+                  '${_badge.name} · $_waypointProgress',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     color: AppColors.slateTextMuted,
@@ -445,16 +483,19 @@ class _ExplorationMissionCompletedViewState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.rarityLegendaryPastel,
+              color: MissionBadgeColors.rarity(_badge.rarity).$1,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.rewardAmber, width: 0.8),
+              border: Border.all(
+                color: MissionBadgeColors.rarity(_badge.rarity).$2,
+                width: 0.8,
+              ),
             ),
             child: Text(
-              'Legendary',
+              _badge.rarityLabel,
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.rarityLegendaryText,
+                color: MissionBadgeColors.rarity(_badge.rarity).$2,
               ),
             ),
           ),
@@ -500,7 +541,11 @@ class _ExplorationMissionCompletedViewState
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  state.hasTimer ? '01:40:30' : 'Tanpa Timer',
+                  state.hasTimer
+                      ? ExplorationActiveMissionState.formatClock(
+                          state.remainingAt(ref.read(missionClockProvider)()),
+                        )
+                      : 'Tanpa Timer',
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

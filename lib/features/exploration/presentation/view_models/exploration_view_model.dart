@@ -38,11 +38,9 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
     // Listen to the sources of explorationUserLocationProvider (not the
     // derived provider itself) so updates never land during a widget build.
-    ref.listen<bool>(
+    ref.listen<String?>(
       homeArrivalViewModelProvider.select(
-        (a) =>
-            a.isAtDestination &&
-            a.destinationId == DestinationCatalog.candiBorobudurId,
+        (a) => a.isAtDestination ? a.destinationId : null,
       ),
       (previous, next) => _refresh(),
     );
@@ -79,7 +77,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     const initialTab = ExplorationTab.nearest;
     const initialSortBy = ExplorationSortBy.distance;
 
-    final user = ref.read(explorationUserLocationProvider);
+    final user = ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
     final checkedInMap = ref.read(checkedInDestinationsProvider);
 
@@ -223,29 +221,40 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     ref.read(checkedInDestinationsProvider.notifier).checkIn(destinationId);
   }
 
-  void selectBorobudurRecommendation() {
+  /// The destination to suggest when the list is empty or GPS is off: the
+  /// nearest one the repository knows, or null when it knows none.
+  ExplorationDestination? recommendedDestination() {
     final repo = ref.read(explorationRepositoryProvider);
-    final clock = ref.read(currentTimeProvider);
-    final user = ref.read(explorationUserLocationProvider);
-    final checkedInMap = ref.read(checkedInDestinationsProvider);
-    final borobudur = repo.getDestinationById(
-      'candi-borobudur',
-      currentTime: clock(),
+    final user = ref.read(userLocationProvider).effectiveFix.latLng;
+    final all = repo.getAllDestinations(
+      currentTime: ref.read(currentTimeProvider)(),
       userLatitude: user.latitude,
       userLongitude: user.longitude,
-      checkedInIds: checkedInMap.keys.toSet(),
+      checkedInIds: ref.read(checkedInDestinationsProvider).keys.toSet(),
     );
-    if (borobudur != null) {
-      if (state.destinations.isEmpty) {
-        _refresh(
-          filters: const ExplorationFilters(),
-          searchQuery: '',
-          selectedDestination: () => borobudur,
-          isCompactSheetOpen: true,
-        );
-      } else {
-        selectDestination(borobudur);
-      }
+    if (all.isEmpty) return null;
+    return all.reduce(
+      (a, b) =>
+          (a.distanceMeters ?? double.infinity) <=
+              (b.distanceMeters ?? double.infinity)
+          ? a
+          : b,
+    );
+  }
+
+  /// Selects [recommendedDestination] and opens its sheet.
+  void selectRecommendation() {
+    final recommended = recommendedDestination();
+    if (recommended == null) return;
+    if (state.destinations.isEmpty) {
+      _refresh(
+        filters: const ExplorationFilters(),
+        searchQuery: '',
+        selectedDestination: () => recommended,
+        isCompactSheetOpen: true,
+      );
+    } else {
+      selectDestination(recommended);
     }
   }
 
@@ -274,7 +283,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final clock = ref.read(currentTimeProvider);
     final homeState = ref.read(homeViewModelProvider);
     final isGpsEnabled = homeState.isGpsEnabled;
-    final user = ref.read(explorationUserLocationProvider);
+    final user = ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
     final effectiveCheckedInIds =
         checkedInIds ?? ref.read(checkedInDestinationsProvider).keys.toSet();

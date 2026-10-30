@@ -1,6 +1,7 @@
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
@@ -11,6 +12,8 @@ import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 class HomeHeaderWidget extends ConsumerWidget {
   const HomeHeaderWidget({super.key});
@@ -18,11 +21,19 @@ class HomeHeaderWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userProgress = ref.watch(userProgressProvider);
+    final unreadNotifications = ref.watch(
+      notificationViewModelProvider.select((state) => state.unreadCount),
+    );
     final session = ref.watch(sessionProvider).value;
     final profile = ref.watch(
       profileViewModelProvider.select((state) => state.userProfile),
     );
     final displayName = session?.userName ?? profile.name;
+    // Server avatar (URL) or a picked file; the bundled header art otherwise.
+    const defaultAvatar = AvatarPaths.neutral;
+    final avatarPath = AppImagePath.isAsset(profile.avatarPath)
+        ? defaultAvatar
+        : profile.avatarPath;
     final handle = profile.username.isNotEmpty
         ? profile.username
         : (session?.handle ?? 'penjelajah');
@@ -73,14 +84,18 @@ class HomeHeaderWidget extends ConsumerWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Container(
+                    key: const ValueKey('home-header-avatar'),
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.cardWhite, width: 2),
-                      image: const DecorationImage(
-                        image: AssetImage('assets/images/avatar_user.png'),
-                        fit: BoxFit.cover,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: AppPathImage(
+                        path: avatarPath,
+                        fallback: Image.asset(defaultAvatar, fit: BoxFit.cover),
                       ),
                     ),
                   ),
@@ -234,26 +249,29 @@ class HomeHeaderWidget extends ConsumerWidget {
                             color: AppColors.cardWhite,
                             size: 22,
                           ),
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: Container(
-                              padding: const EdgeInsets.all(3.5),
-                              decoration: const BoxDecoration(
-                                color: AppColors.badgeRed,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(
-                                '4',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.cardWhite,
-                                  height: 1,
+                          if (unreadNotifications > 0)
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: Container(
+                                padding: const EdgeInsets.all(3.5),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.badgeRed,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  unreadNotifications > 9
+                                      ? '9+'
+                                      : '$unreadNotifications',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.cardWhite,
+                                    height: 1,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),

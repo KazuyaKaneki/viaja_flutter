@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class ProfileGalleryPreview extends StatelessWidget {
   final List<ProfilePhoto> photos;
@@ -24,22 +23,10 @@ class ProfileGalleryPreview extends StatelessWidget {
   });
 
   Widget _buildThumbnailImage(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) => Container(
-          color: AppColors.slateDivider,
-          child: const Icon(Icons.image, color: AppColors.slateTextLight),
-        ),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
+    return AppPathImage(
+      path: path,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) => Container(
+      fallback: Container(
         color: AppColors.slateDivider,
         child: const Icon(Icons.image, color: AppColors.slateTextLight),
       ),
@@ -387,15 +374,6 @@ class ProfileGalleryPreview extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 color: AppColors.cardWhite,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '+50 XP',
-              style: GoogleFonts.poppins(
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite.withValues(alpha: 0.85),
               ),
             ),
           ],

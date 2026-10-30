@@ -790,7 +790,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
       name: 'Opung',
       handle: '@opung',
       level: 'Lvl 12',
-      avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+      avatarPath: 'assets/images/avatar_default.png',
       isOnline: true,
     ),
     FeedTraveler(
@@ -798,28 +798,28 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
       name: 'Febri',
       handle: '@febri',
       level: 'Lvl 14',
-      avatarPath: 'assets/images/feeds/avatar_user.png',
+      avatarPath: 'assets/images/avatar_default.png',
     ),
     FeedTraveler(
       id: 'yusuf',
       name: 'Yusuf',
       handle: '@yusuf',
       level: 'Lvl 12',
-      avatarPath: 'assets/images/feeds/avatar_farel.png',
+      avatarPath: 'assets/images/avatar_default.png',
     ),
     FeedTraveler(
       id: 'ronaldo',
       name: 'Ronaldo',
       handle: '@ronaldo',
       level: 'Lvl 11',
-      avatarPath: 'assets/images/feeds/avatar_nduy.png',
+      avatarPath: 'assets/images/avatar_default.png',
     ),
     FeedTraveler(
       id: 'abdul',
       name: 'Abdul',
       handle: '@abdul',
       level: 'Lvl 10',
-      avatarPath: 'assets/images/feeds/avatar_rudy.png',
+      avatarPath: 'assets/images/avatar_default.png',
     ),
   ];
 

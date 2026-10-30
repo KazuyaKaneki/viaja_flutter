@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class FeedMediaPickerHelper {
   static final ImagePicker _picker = ImagePicker();
@@ -181,6 +180,7 @@ class FeedMediaPickerHelper {
         width: width,
         height: height,
         fit: fit,
+        webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
         errorBuilder: (context, error, stackTrace) =>
             errorPlaceholder ??
             Container(
@@ -216,8 +216,8 @@ class FeedMediaPickerHelper {
       );
     }
 
-    return Image.file(
-      File(path),
+    return AppImagePath.image(
+      path,
       width: width,
       height: height,
       fit: fit,
@@ -241,10 +241,22 @@ class FeedMediaPickerHelper {
       path.startsWith('http://') || path.startsWith('https://');
 
   static ImageProvider getImageProvider(String path) {
-    if (isNetworkPath(path)) return NetworkImage(path);
-    if (path.startsWith('assets/')) {
-      return AssetImage(path);
-    }
-    return FileImage(File(path));
+    return AppImagePath.provider(path) ?? AssetImage(path);
   }
+}
+
+/// An asset, network URL or file image; [fallback] when the path is empty
+/// or the image fails to load.
+Widget feedPathImage(
+  String path, {
+  required Widget fallback,
+  BoxFit fit = BoxFit.cover,
+}) {
+  if (path.trim().isEmpty) return fallback;
+  return Image(
+    image: FeedMediaPickerHelper.getImageProvider(path),
+    fit: fit,
+    filterQuality: FilterQuality.high,
+    errorBuilder: (context, error, stack) => fallback,
+  );
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/home/domain/models/daily_mission.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 
 abstract class MissionRepository {
   Future<List<DailyMission>> getDailyMissions();
@@ -397,6 +398,30 @@ class MockMissionRepository implements MissionRepository {
   }
 }
 
+/// No sample daily missions, regions or quests (release builds): the
+/// screens show only what the server sends.
+class EmptyMissionRepository implements MissionRepository {
+  const EmptyMissionRepository();
+
+  @override
+  Future<List<DailyMission>> getDailyMissions() async => const [];
+
+  @override
+  Future<List<RegionItem>> getRegions() async => const [];
+
+  @override
+  Future<List<QuestItem>> getQuestsByRegion(String regionId) async =>
+      const [];
+
+  @override
+  Future<void> toggleDailyMission(String id) async {}
+
+  @override
+  Future<void> completeDailyMission(String id) async {}
+}
+
 final missionRepositoryProvider = Provider<MissionRepository>((ref) {
-  return MockMissionRepository();
+  return SampleData.enabled
+      ? MockMissionRepository()
+      : const EmptyMissionRepository();
 });

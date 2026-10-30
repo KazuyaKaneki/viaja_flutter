@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +7,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class FeedAddStoryView extends ConsumerStatefulWidget {
   const FeedAddStoryView({super.key});
@@ -523,8 +522,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                 ),
               ),
             )
-          : Image.file(
-              File(_capturedPhotoPath!),
+          : AppImagePath.image(
+              _capturedPhotoPath!,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Container(
                 color: AppColors.eventCardDark,
@@ -569,8 +568,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
               ),
             ),
           )
-        : Image.file(
-            File(_selectedImagePath),
+        : AppImagePath.image(
+            _selectedImagePath,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) => Container(
               color: AppColors.eventCardDark,

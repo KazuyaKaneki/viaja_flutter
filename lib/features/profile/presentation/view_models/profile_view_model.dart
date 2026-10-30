@@ -1,3 +1,9 @@
+import 'package:viaja_app/core/config/sample_data.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/features/profile/data/repositories/account_remote_repository.dart';
+import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -5,6 +11,7 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/profile/data/repositories/profile_repository.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_repository.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/progress_badges.dart';
@@ -16,6 +23,18 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
 );
 
 class ProfileState {
+  /// Featured badges of the offline sample profile.
+  /// Featured badges before the server's choice arrives: the sample set in
+  /// debug, none in release.
+  static List<String> get initialSelectedBadgeIds =>
+      SampleData.enabled ? sampleSelectedBadgeIds : const [];
+
+  static const List<String> sampleSelectedBadgeIds = [
+    'borobudur-master-kuil',
+    'suhu-dingin-puncak-es',
+    'waypoint-penjejak-30',
+  ];
+
   final UserProfile userProfile;
   final List<ProfileBadge> badges;
   final List<BadgeCatalogExtra> badgeCatalogExtras;
@@ -50,11 +69,7 @@ class ProfileState {
     this.selectedSort = 'Terbaru',
     this.activeFollowTab = FollowTab.following,
     this.searchQuery = '',
-    this.selectedBadgeIds = const [
-      'borobudur-master-kuil',
-      'suhu-dingin-puncak-es',
-      'waypoint-penjejak-30',
-    ],
+    this.selectedBadgeIds = sampleSelectedBadgeIds,
     this.isLoading = false,
     this.isSuccess = false,
     this.errorMessage,
@@ -159,11 +174,25 @@ class ProfileViewModel extends Notifier<ProfileState> {
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final session = next.value;
       if (session == null) return;
+      final wasSignedIn = previous?.value?.isLoggedIn ?? false;
+      if (wasSignedIn && !session.isLoggedIn) {
+        _repository.clearServerData();
+        state = state.copyWith(
+          photos: _repository.getPhotos(),
+          selectedBadgeIds: ProfileState.initialSelectedBadgeIds,
+        );
+      }
       _applySession(session);
       state = state.copyWith(userProfile: _repository.getUserProfile());
     });
+    _listenFollowSession();
+    // Server badges (after sync or a check-in) replace the sample ones.
+    ref.listen<List<ProfileBadge>?>(serverBadgesProvider, (previous, next) {
+      state = state.copyWith(badges: _allBadges());
+    });
     return ProfileState(
       userProfile: _repository.getUserProfile(),
+      selectedBadgeIds: ProfileState.initialSelectedBadgeIds,
       badges: _allBadges(),
       badgeCatalogExtras: _repository.getBadgeCatalogExtras(),
       photos: _repository.getPhotos(),
@@ -178,11 +207,11 @@ class ProfileViewModel extends Notifier<ProfileState> {
         .read(streakRepositoryProvider)
         .getStreak(today: ref.read(streakClockProvider)());
     final journey = ref.read(journeyRepositoryProvider).getJourney();
-    final base = _repository.getBadges();
+    final base = ref.read(serverBadgesProvider) ?? _repository.getBadges();
     final baseIds = base.map((b) => b.id).toSet();
-    final missions = ref
-        .read(missionHistoryRepositoryProvider)
-        .getCompletedMissions();
+    final missions =
+        ref.read(serverMissionHistoryProvider) ??
+        ref.read(missionHistoryRepositoryProvider).getCompletedMissions();
     return List.unmodifiable([
       ...base,
       ...ProgressBadges.mission(missions).where((b) => !baseIds.contains(b.id)),
@@ -202,9 +231,80 @@ class ProfileViewModel extends Notifier<ProfileState> {
     );
   }
 
+  bool get _isSignedIn {
+    final session = ref.read(sessionProvider).value;
+    return session != null && session.isLoggedIn && session.hasAccessToken;
+  }
+
+  AccountRemoteRepository get _remote =>
+      ref.read(accountRemoteRepositoryProvider);
+
+  static const String _serverBadgePrefix = 'server-badge-';
+
+  static List<String> _localBadgeIds(List<String> serverIds) => [
+    for (final id in serverIds) '$_serverBadgePrefix$id',
+  ];
+
   void applyRemoteProfile(RemoteProfile remote) {
     _repository.applyRemoteProfile(remote);
-    state = state.copyWith(userProfile: _repository.getUserProfile());
+    state = state.copyWith(
+      userProfile: _repository.getUserProfile(),
+      selectedBadgeIds: _localBadgeIds(remote.featuredBadgeIds),
+    );
+  }
+
+  /// Signed in: loads the gallery from GET /api/me/photos.
+  Future<bool> refreshServerPhotos() async {
+    if (!_isSignedIn) return false;
+    try {
+      final photos = await _remote.fetchPhotos();
+      if (!ref.mounted) return false;
+      _repository.applyServerPhotos(photos);
+      state = state.copyWith(
+        userProfile: _repository.getUserProfile(),
+        photos: _repository.getPhotos(),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Badges that may be featured: signed in, only the user's server badges
+  /// (the sheet keeps the unlocked ones); offline, every local badge.
+  List<ProfileBadge> selectableFeaturedBadges() {
+    if (_isSignedIn && ref.read(serverBadgesProvider) != null) {
+      return state.badges
+          .where((b) => b.id.startsWith(_serverBadgePrefix))
+          .toList();
+    }
+    return state.badges;
+  }
+
+  /// Saves the featured badges; signed in through PUT me/badges/featured.
+  Future<bool> saveFeaturedBadges(List<String> ids) async {
+    final selected = ids.take(4).toList();
+    if (!_isSignedIn || ref.read(serverBadgesProvider) == null) {
+      updateSelectedBadgeIds(selected);
+      return true;
+    }
+    final serverIds = [
+      for (final id in selected)
+        if (id.startsWith(_serverBadgePrefix))
+          id.substring(_serverBadgePrefix.length),
+    ];
+    try {
+      final remote = await _remote.setFeaturedBadges(serverIds);
+      if (!ref.mounted) return false;
+      applyRemoteProfile(remote);
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(errorMessage: 'Gagal menyimpan lencana terpilih');
+      return false;
+    }
   }
 
   Future<void> logout() async {
@@ -223,12 +323,63 @@ class ProfileViewModel extends Notifier<ProfileState> {
     );
   }
 
+  static String? _newLocalImage(String updated, String current) {
+    if (updated == current || updated.trim().isEmpty) return null;
+    if (AppImagePath.isNetwork(updated) || AppImagePath.isAsset(updated)) {
+      return null;
+    }
+    return updated;
+  }
+
+  /// Signed in: saves name, username, bio, phone and domicile with
+  /// PUT me/profile and uploads a newly picked avatar / cover.
+  Future<bool> _updateProfileOnServer(UserProfile updated) async {
+    final current = _repository.getUserProfile();
+    final avatarFile = _newLocalImage(updated.avatarPath, current.avatarPath);
+    final coverFile = _newLocalImage(updated.coverPath, current.coverPath);
+    try {
+      var remote = await _remote.updateProfile(
+        name: updated.name,
+        username: updated.username,
+        bio: updated.bio,
+        phone: updated.phone,
+        domicile: updated.domicile,
+      );
+      if (avatarFile != null) {
+        remote = await _remote.uploadAvatar(filePath: avatarFile);
+      }
+      if (coverFile != null) {
+        remote = await _remote.uploadCover(filePath: coverFile);
+      }
+      if (!ref.mounted) return false;
+      applyRemoteProfile(remote);
+      await ref.read(sessionProvider.notifier).updateUserName(remote.name);
+      if (!ref.mounted) return false;
+      state = state.copyWith(
+        userProfile: _repository.getUserProfile(),
+        isLoading: false,
+        isSuccess: true,
+      );
+      return true;
+    } on ApiException catch (e) {
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Gagal memperbarui profil',
+      );
+      return false;
+    }
+  }
+
   Future<bool> updateProfile(UserProfile updated) async {
     state = state.copyWith(
       isLoading: true,
       isSuccess: false,
       errorMessage: null,
     );
+    if (_isSignedIn) return _updateProfileOnServer(updated);
     try {
       final success = await _repository.updateUserProfile(updated);
       if (success) {
@@ -266,6 +417,16 @@ class ProfileViewModel extends Notifier<ProfileState> {
       isSuccess: false,
       errorMessage: null,
     );
+    if (_isSignedIn) {
+      return _changePasswordOnServer(currentPassword, newPassword);
+    }
+    if (!SampleData.enabled) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Masuk dulu untuk mengubah kata sandi.',
+      );
+      return false;
+    }
     try {
       final success = await _repository.changePassword(
         currentPassword,
@@ -283,6 +444,32 @@ class ProfileViewModel extends Notifier<ProfileState> {
       }
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> _changePasswordOnServer(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    try {
+      await _remote.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      if (!ref.mounted) return true;
+      state = state.copyWith(isLoading: false, isSuccess: true);
+      return true;
+    } on ApiException catch (e) {
+      if (!ref.mounted) return false;
+      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      return false;
+    } catch (_) {
+      if (!ref.mounted) return false;
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Tidak dapat terhubung ke server. Coba lagi.',
+      );
       return false;
     }
   }
@@ -326,13 +513,97 @@ class ProfileViewModel extends Notifier<ProfileState> {
     state = state.copyWith(searchQuery: query);
   }
 
-  void toggleFollow(String userId) {
-    _repository.toggleFollow(userId);
+  bool get _hasServerSession {
+    final session = ref.read(sessionProvider).value;
+    return session != null &&
+        session.isLoggedIn &&
+        session.hasAccessToken &&
+        session.userId != null;
+  }
+
+  /// Signed in: follow lists come from the server; signed out: sample lists.
+  void _listenFollowSession() {
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final wasOnline = previous?.value?.hasAccessToken ?? false;
+      final isOnline = next.value?.hasAccessToken ?? false;
+      if (isOnline && !wasOnline) {
+        Future.microtask(loadFollowLists);
+      } else if (!isOnline && wasOnline) {
+        _repository.clearServerFollowLists();
+        _emitFollowLists();
+      }
+    });
+    if (_hasServerSession) Future.microtask(loadFollowLists);
+  }
+
+  void _emitFollowLists() {
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
       followers: _repository.getFollowers(),
       following: _repository.getFollowing(),
     );
+  }
+
+  /// Loads the signed-in user's followers and following from the server;
+  /// keeps the current lists when offline.
+  Future<void> loadFollowLists() async {
+    if (!_hasServerSession) return;
+    final myId = ref.read(sessionProvider).value!.userId!;
+    final remote = ref.read(feedsRemoteRepositoryProvider);
+    final version = _followVersion;
+    try {
+      final (followers, following) = await (
+        remote.fetchFollowers(myId),
+        remote.fetchFollowing(myId),
+      ).wait;
+      // A follow change made meanwhile is newer than this response.
+      if (!ref.mounted || version != _followVersion) return;
+      _repository.setServerFollowLists(
+        followers: followers,
+        following: following,
+      );
+      _emitFollowLists();
+    } catch (_) {
+      // Offline or server error: keep the current lists.
+    }
+  }
+
+  /// Signed in, server travelers (numeric ids) are followed on the server:
+  /// optimistic, then reconciled with is_following. The feeds follow state
+  /// mirrors these lists (FeedsViewModel listens to this provider).
+  void toggleFollow(String userId) {
+    if (_hasServerSession && int.tryParse(userId) != null) {
+      _toggleServerFollow(userId);
+      return;
+    }
+    _repository.toggleFollow(userId);
+    _emitFollowLists();
+  }
+
+  Future<void> _toggleServerFollow(String userId) async {
+    final follow = !state.following.any((u) => u.id == userId);
+    applyFollowState(userId, follow);
+    try {
+      final result = await ref
+          .read(feedsRemoteRepositoryProvider)
+          .toggleFollow(userId);
+      if (!ref.mounted) return;
+      if (result.isFollowing != follow) {
+        applyFollowState(userId, result.isFollowing);
+      }
+    } catch (_) {
+      if (ref.mounted) applyFollowState(userId, !follow);
+    }
+  }
+
+  /// Counts follow changes so an older list response does not undo them.
+  int _followVersion = 0;
+
+  /// Applies a follow change (also one made through the feeds follow).
+  void applyFollowState(String userId, bool isFollowing, {FollowerUser? user}) {
+    _followVersion++;
+    _repository.applyFollowState(userId, isFollowing, user: user);
+    _emitFollowLists();
   }
 
   Future<void> addPhoto(ProfilePhoto photo) async {
@@ -343,12 +614,52 @@ class ProfileViewModel extends Notifier<ProfileState> {
     );
   }
 
-  void deletePhoto(String photoId) {
+  /// Last error of a profile action, for snackbars.
+  String? get errorMessage => state.errorMessage;
+
+  /// Signed in: profile, gallery and featured badges are saved on the server.
+  bool get isServerAccount => _isSignedIn;
+
+  /// Signed in: uploads the picked files with POST me/photos, then reloads
+  /// the gallery. Returns false (with [ProfileState.errorMessage]) on error.
+  Future<bool> uploadPhotos(List<String> filePaths) async {
+    if (filePaths.isEmpty) return false;
+    try {
+      for (final path in filePaths) {
+        await _remote.uploadPhoto(filePath: path);
+      }
+      await refreshServerPhotos();
+      return true;
+    } on ApiException catch (e) {
+      await refreshServerPhotos();
+      state = state.copyWith(errorMessage: e.message);
+      return false;
+    } catch (_) {
+      state = state.copyWith(errorMessage: 'Gagal mengunggah foto');
+      return false;
+    }
+  }
+
+  Future<bool> deletePhoto(String photoId) async {
+    if (_isSignedIn) {
+      try {
+        await _remote.deletePhoto(photoId);
+        await refreshServerPhotos();
+        return true;
+      } on ApiException catch (e) {
+        state = state.copyWith(errorMessage: e.message);
+        return false;
+      } catch (_) {
+        state = state.copyWith(errorMessage: 'Gagal menghapus foto');
+        return false;
+      }
+    }
     _repository.deletePhoto(photoId);
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
       photos: _repository.getPhotos(),
     );
+    return true;
   }
 
   void updateSelectedBadgeIds(List<String> newIds) {

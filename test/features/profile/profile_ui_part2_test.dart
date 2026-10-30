@@ -5,8 +5,6 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/views/gallery_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_edit_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
-import 'package:viaja_app/features/profile/presentation/views/contributor_my_destinations_view.dart';
-import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_creator_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -17,8 +15,6 @@ import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_mod
 import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
-import 'package:viaja_app/features/profile/presentation/widgets/contributor_route_map_widget.dart';
-import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
 void main() {
   group('Profile UI Widget Tests', () {
@@ -406,127 +402,6 @@ void main() {
         );
         expect(material.color, equals(AppColors.cardWhite));
         expect(material.borderRadius, equals(BorderRadius.circular(10)));
-      },
-    );
-
-    testWidgets(
-      'ContributorMyDestinationsView renders current user profile dynamically',
-      (tester) async {
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorMyDestinationsView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('ArkansasPP'), findsOneWidget);
-        expect(find.text('@arkangaming123 • Kontributor'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets('ContributorEventFormView has cover banner upload button', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: ContributorEventFormView()),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Foto Cover Banner *'), findsOneWidget);
-      expect(find.text('Unggah Foto Cover (Maks 5MB)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('ContributorRouteMapWidget renders with controls and stats', (
-      tester,
-    ) async {
-      const testPois = [
-        ContributorPoi(
-          id: 'p1',
-          name: 'Pos 1',
-          type: 'Pos Perizinan',
-          elevationMdpl: 601,
-          lat: -8.3612,
-          lng: 116.4091,
-          isPrimary: true,
-        ),
-        ContributorPoi(
-          id: 'p2',
-          name: 'Puncak',
-          type: 'Puncak',
-          elevationMdpl: 3726,
-          lat: -8.4114,
-          lng: 116.4572,
-          isPrimary: false,
-        ),
-      ];
-
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: ContributorRouteMapWidget(pois: testPois, height: 300),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Satelit'), findsOneWidget);
-      expect(find.text('Mode Draw Off'), findsOneWidget);
-      expect(find.text('ELEVASI PEAK'), findsOneWidget);
-      expect(find.text('3,726 mdpl'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets(
-      'ContributorEventFormView renders dynamic destinations and grand prize settings',
-      (tester) async {
-        tester.view.physicalSize = const Size(1080, 2400);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(home: ContributorEventFormView()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('DESTINASI EVENT'), findsOneWidget);
-        expect(find.text('3 Destinasi'), findsOneWidget);
-        expect(find.text('+ Tambah Destinasi Event'), findsOneWidget);
-        expect(
-          find.text('Lengkapi Detail Perjalanan & Publikasikan'),
-          findsNothing,
-        );
-        expect(find.text('Kategori Event *'), findsNothing);
-        expect(find.text('JADWAL & MEETING POINT'), findsNothing);
-        expect(find.text('HADIAH & BONUS REWARD XP'), findsOneWidget);
-        expect(find.text('KETENTUAN & REGULASI EVENT'), findsOneWidget);
-        expect(find.text('Nama Hadiah Utama (Grand Prize) *'), findsOneWidget);
-        expect(find.text('Jersey Real Madrid'), findsOneWidget);
-        expect(find.text('+500 XP'), findsOneWidget);
-
-        await tester.tap(find.text('+ Tambah Destinasi Event'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Pilih Destinasi untuk Pos Baru'), findsOneWidget);
-        await tester.tap(find.text('Gunung Prau'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('4 Destinasi'), findsOneWidget);
-        expect(find.text('Pos 04'), findsOneWidget);
-
-        final deleteButtons = find.byIcon(Icons.delete_outline_rounded);
-        expect(deleteButtons, findsWidgets);
-        await tester.tap(deleteButtons.last);
-        await tester.pumpAndSettle();
-
-        expect(find.text('3 Destinasi'), findsOneWidget);
-        expect(tester.takeException(), isNull);
       },
     );
 

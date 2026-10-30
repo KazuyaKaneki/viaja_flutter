@@ -5,12 +5,17 @@ class AuthResult {
   final String email;
   final String role;
 
+  /// True when the server sent an email OTP instead of a token (new or
+  /// unverified account); the token comes from verify-otp.
+  final bool requiresVerification;
+
   const AuthResult({
     required this.accessToken,
     required this.userId,
     required this.name,
     required this.email,
     required this.role,
+    this.requiresVerification = false,
   });
 
   factory AuthResult.fromJson(Map<String, dynamic> json) {
@@ -24,8 +29,9 @@ class AuthResult {
       accessToken: (data['access_token'] ?? '').toString(),
       userId: (user['id'] ?? '').toString(),
       name: (user['name'] ?? '').toString(),
-      email: (user['email'] ?? '').toString(),
+      email: (user['email'] ?? data['email'] ?? '').toString(),
       role: (user['role'] ?? 'user').toString(),
+      requiresVerification: data['requires_verification'] == true,
     );
   }
 }

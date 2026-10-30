@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/features/exploration/data/models/waypoint_api_models.dart';
@@ -50,18 +51,31 @@ class ExplorationApiService {
     return const WaypointVerifyResponse();
   }
 
-  /// Id of the server mission at a destination, or null when it has none.
-  Future<int?> findMissionIdForDestination(int destinationServerId) async {
+  /// Ids of every server mission at a destination (published ones only: the
+  /// server hides proposals that wait for review).
+  Future<List<int>> findMissionIdsForDestination(
+    int destinationServerId,
+  ) async {
     final response = await _client.get(
       ApiConstants.missions,
-      queryParameters: {'destination_id': destinationServerId, 'per_page': 1},
+      queryParameters: {'destination_id': destinationServerId, 'per_page': 20},
     );
     final list = response is Map<String, dynamic> && response['data'] is List
         ? response['data'] as List
         : const [];
-    final first = list.whereType<Map<String, dynamic>>().firstOrNull;
-    final id = first?['id'];
-    return id is num ? id.toInt() : int.tryParse('${id ?? ''}');
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>())
+        if (item['id'] is num)
+          (item['id'] as num).toInt()
+        else if (int.tryParse('${item['id'] ?? ''}') != null)
+          int.parse('${item['id']}'),
+    ];
+  }
+
+  /// Id of the first server mission at a destination, or null when it has none.
+  Future<int?> findMissionIdForDestination(int destinationServerId) async {
+    final ids = await findMissionIdsForDestination(destinationServerId);
+    return ids.firstOrNull;
   }
 
   /// GET /api/missions/{id}/progress: every waypoint with the user's status.
@@ -96,6 +110,37 @@ class ExplorationApiService {
         'user_longitude': longitude,
         'is_mocked': isMocked,
       },
+    );
+    if (response is Map<String, dynamic> &&
+        response['data'] is Map<String, dynamic>) {
+      return response['data'] as Map<String, dynamic>;
+    }
+    return const <String, dynamic>{};
+  }
+
+  /// POST /api/missions/{id}/steps/verify-photo (multipart `photo`). Returns
+  /// the server's `data`: a verified waypoint, or `verified: false` with the
+  /// AI's reason, `attempts_left` and `can_use_code`.
+  Future<Map<String, dynamic>> verifyWaypointPhoto(
+    int missionId, {
+    required int stepId,
+    required List<int> photoBytes,
+    required String fileName,
+    required double latitude,
+    required double longitude,
+    bool isMocked = false,
+  }) async {
+    final response = await _client.postMultipart(
+      ApiConstants.missionVerifyPhoto('$missionId'),
+      fields: {
+        'step_id': '$stepId',
+        'user_latitude': '$latitude',
+        'user_longitude': '$longitude',
+        'is_mocked': isMocked ? '1' : '0',
+      },
+      files: [
+        http.MultipartFile.fromBytes('photo', photoBytes, filename: fileName),
+      ],
     );
     if (response is Map<String, dynamic> &&
         response['data'] is Map<String, dynamic>) {

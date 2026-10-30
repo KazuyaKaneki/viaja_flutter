@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
@@ -297,8 +298,8 @@ class NotificationActorAvatar extends StatelessWidget {
     final path = item.actorAvatarPath;
     if (path == null) return _fallback();
     return ClipOval(
-      child: Image.asset(
-        path,
+      child: Image(
+        image: AppImagePath.provider(path) ?? AssetImage(path),
         width: size,
         height: size,
         fit: BoxFit.cover,
@@ -445,8 +446,10 @@ class NotificationTile extends StatelessWidget {
               if (item.thumbnailPath != null) ...[
                 const SizedBox(width: 10),
                 ClipOval(
-                  child: Image.asset(
-                    item.thumbnailPath!,
+                  child: Image(
+                    image:
+                        AppImagePath.provider(item.thumbnailPath!) ??
+                        AssetImage(item.thumbnailPath!),
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,

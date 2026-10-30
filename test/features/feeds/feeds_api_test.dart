@@ -344,6 +344,37 @@ void main() {
       expect(repository.getPosts().first.id, '10');
     });
 
+    test('the post handle comes from the author username', () async {
+      final mockClient = MockHttpClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {
+                'id': 11,
+                'caption': 'Senja',
+                'created_at': DateTime.now().toIso8601String(),
+                'user': {
+                  'id': 3,
+                  'name': 'Viaja Administrator',
+                  'username': 'viaja_administrator',
+                  'xp': 9000,
+                },
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final repository = FeedsRemoteRepository(
+        FeedsApiService(ApiClient(client: mockClient)),
+      );
+
+      final posts = await repository.fetchPosts(page: 1);
+
+      expect(posts.single.handle, '@viaja_administrator');
+    });
+
     test('fetchPostById parses single post item', () async {
       final mockClient = MockHttpClient((request) async {
         return http.Response(

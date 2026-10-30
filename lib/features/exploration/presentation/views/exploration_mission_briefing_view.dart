@@ -1,12 +1,52 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
+
+/// The "what you will do" lines of a briefing, built from the mission's own
+/// waypoints: how many stops, and how each is verified.
+@visibleForTesting
+List<String> briefingSteps(
+  String placeName,
+  List<ExplorationWaypointTask> waypoints, {
+  int bonusXp = 0,
+}) {
+  if (waypoints.isEmpty) return const ['Misi ini belum punya waypoint.'];
+  final byType = <String, int>{};
+  for (final waypoint in waypoints) {
+    final type = switch (waypoint.verificationType) {
+      'photo' || 'photo_ai' => 'photo',
+      'code' => 'code',
+      'qr' => 'qr',
+      'qr_or_photo' => 'either',
+      _ => 'gps',
+    };
+    byType[type] = (byType[type] ?? 0) + 1;
+  }
+  return [
+    'Datangi ${waypoints.length} titik waypoint di $placeName',
+    if (byType['code'] case final count?)
+      'Masukkan kode plakat di $count titik',
+    if (byType['qr'] case final count?) 'Scan QR di $count titik',
+    if (byType['photo'] case final count?)
+      'Ambil foto objek yang diminta di $count titik',
+    if (byType['either'] case final count?)
+      'Scan QR atau ambil foto di $count titik',
+    if (byType['gps'] case final count?)
+      'Cukup tiba di lokasi untuk $count titik',
+    if (bonusXp > 0) 'Selesaikan semua titik untuk bonus +$bonusXp XP',
+  ];
+}
 
 class ExplorationMissionBriefingView extends ConsumerStatefulWidget {
   final ExplorationDestination destination;
@@ -30,8 +70,22 @@ class _ExplorationMissionBriefingViewState
 
   @override
   Widget build(BuildContext context) {
-    final mission = widget.mission ?? widget.destination.mission;
+    final mission =
+        widget.mission ??
+        ref.watch(destinationMissionProvider(widget.destination));
     final missionTitle = mission?.title ?? widget.destination.name;
+    final run = widget.destination.serverId == null
+        ? null
+        : ref
+              .watch(serverMissionRunProvider(widget.destination.serverId!))
+              .value;
+    final waypoints =
+        run?.waypoints ??
+        (mission == null
+            ? const <ExplorationWaypointTask>[]
+            : ref
+                  .watch(explorationRepositoryProvider)
+                  .getMissionWaypoints(mission.id));
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -92,11 +146,27 @@ class _ExplorationMissionBriefingViewState
                   const SizedBox(height: 14),
                   _buildModeSelectionCard(),
                   const SizedBox(height: 14),
-                  _buildActionStepsCard(),
+                  _buildActionStepsCard(
+                    briefingSteps(
+                      widget.destination.name,
+                      waypoints,
+                      bonusXp: run?.completionBonusXp ?? 0,
+                    ),
+                  ),
+                  if (widget.destination.safetyRules.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    _buildSafetyRulesCard(widget.destination.safetyRules),
+                  ],
                   const SizedBox(height: 14),
-                  _buildSafetyRulesCard(),
-                  const SizedBox(height: 14),
-                  _buildReadinessPillsRow(),
+                  _buildReadinessPillsRow(
+                    needsCamera: waypoints.any(
+                      (w) => const {
+                        'photo',
+                        'photo_ai',
+                        'qr_or_photo',
+                      }.contains(w.verificationType),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                 ],
               ),
@@ -134,8 +204,10 @@ class _ExplorationMissionBriefingViewState
                   width: double.infinity,
                   color: AppColors.slateBorder,
                   child: widget.destination.assetPath != null
-                      ? Image.asset(
-                          widget.destination.assetPath!,
+                      ? Image(
+                          image: destinationImageProvider(
+                            widget.destination.assetPath!,
+                          ),
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => _buildHeroPlaceholder(),
                         )
@@ -176,7 +248,7 @@ class _ExplorationMissionBriefingViewState
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '+1.200 XP',
+                      '+${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -195,7 +267,7 @@ class _ExplorationMissionBriefingViewState
                 Expanded(
                   child: _buildMetricChip(
                     icon: Icons.flag_rounded,
-                    label: '5 waypoint',
+                    label: '${mission?.waypointCount ?? 0} waypoint',
                     bgColor: AppColors.brandBluePastel,
                     textColor: AppColors.brandBlueDark,
                   ),
@@ -204,26 +276,36 @@ class _ExplorationMissionBriefingViewState
                 Expanded(
                   child: _buildMetricChip(
                     icon: Icons.timer_outlined,
-                    label: '±1j 20m',
+                    label: ExplorationMissionCard.formatDuration(
+                      mission?.durationMinutes ?? 0,
+                    ),
                     bgColor: AppColors.pageBackground,
                     textColor: AppColors.slateTextDark,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildMetricChip(
-                    icon: Icons.show_chart_rounded,
-                    label: 'Sedang',
-                    bgColor: AppColors.difficultyMediumPastel,
-                    textColor: AppColors.difficultyMediumText,
+                if (_difficulty() case final difficulty?) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildMetricChip(
+                      icon: Icons.show_chart_rounded,
+                      label: difficulty,
+                      bgColor: AppColors.difficultyMediumPastel,
+                      textColor: AppColors.difficultyMediumText,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// The route difficulty the server holds for the destination, if any.
+  String? _difficulty() {
+    final text = widget.destination.info?.difficulty?.trim();
+    return text == null || text.isEmpty ? null : text;
   }
 
   Widget _buildHeroPlaceholder() {
@@ -388,7 +470,7 @@ class _ExplorationMissionBriefingViewState
     );
   }
 
-  Widget _buildActionStepsCard() {
+  Widget _buildActionStepsCard(List<String> steps) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -408,20 +490,10 @@ class _ExplorationMissionBriefingViewState
             ),
           ),
           const SizedBox(height: 12),
-          _buildNumberedStep(
-            number: '1',
-            text: 'Datangi 5 titik waypoint di kompleks candi',
-          ),
-          const SizedBox(height: 10),
-          _buildNumberedStep(
-            number: '2',
-            text: 'Scan QR atau ambil foto di tiap titik',
-          ),
-          const SizedBox(height: 10),
-          _buildNumberedStep(
-            number: '3',
-            text: 'Selesaikan kuis sejarah di akhir misi',
-          ),
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _buildNumberedStep(number: '${i + 1}', text: steps[i]),
+          ],
         ],
       ),
     );
@@ -464,7 +536,7 @@ class _ExplorationMissionBriefingViewState
     );
   }
 
-  Widget _buildSafetyRulesCard() {
+  Widget _buildSafetyRulesCard(List<String> rules) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -498,11 +570,10 @@ class _ExplorationMissionBriefingViewState
             ],
           ),
           const SizedBox(height: 8),
-          _buildRuleItem('Gunakan alas kaki yang disediakan'),
-          const SizedBox(height: 4),
-          _buildRuleItem('Jangan menyentuh relief'),
-          const SizedBox(height: 4),
-          _buildRuleItem('Waspada tangga curam'),
+          for (var i = 0; i < rules.length; i++) ...[
+            if (i > 0) const SizedBox(height: 4),
+            _buildRuleItem(rules[i]),
+          ],
         ],
       ),
     );
@@ -531,25 +602,46 @@ class _ExplorationMissionBriefingViewState
     );
   }
 
-  Widget _buildReadinessPillsRow() {
+  Widget _buildReadinessPillsRow({required bool needsCamera}) {
+    final checkedIn = ref
+        .watch(checkedInDestinationsProvider)
+        .containsKey(widget.destination.id);
+    final gpsReady = ref.watch(userLocationProvider).hasAccurateFix;
     return Row(
       children: [
-        Expanded(child: _buildReadinessPill('✓ Check-in')),
+        Expanded(
+          child: _buildReadinessPill(
+            checkedIn ? '✓ Check-in' : 'Belum check-in',
+            ready: checkedIn,
+          ),
+        ),
         const SizedBox(width: 8),
-        Expanded(child: _buildReadinessPill('✓ GPS siap')),
-        const SizedBox(width: 8),
-        Expanded(child: _buildReadinessPill('✓ Kamera siap')),
+        Expanded(
+          child: _buildReadinessPill(
+            gpsReady ? '✓ GPS akurat' : 'GPS belum akurat',
+            ready: gpsReady,
+          ),
+        ),
+        if (needsCamera) ...[
+          const SizedBox(width: 8),
+          Expanded(child: _buildReadinessPill('Kamera dipakai', ready: true)),
+        ],
       ],
     );
   }
 
-  Widget _buildReadinessPill(String label) {
+  Widget _buildReadinessPill(String label, {required bool ready}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
       decoration: BoxDecoration(
-        color: AppColors.successGreenPastel,
+        color: ready
+            ? AppColors.successGreenPastel
+            : AppColors.rewardAmberPastel,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.successGreen, width: 1.2),
+        border: Border.all(
+          color: ready ? AppColors.successGreen : AppColors.rewardAmberBorder,
+          width: 1.2,
+        ),
       ),
       child: Center(
         child: Text(
@@ -557,7 +649,9 @@ class _ExplorationMissionBriefingViewState
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: AppColors.successGreenDark,
+            color: ready
+                ? AppColors.successGreenDark
+                : AppColors.rewardAmberDark,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -581,7 +675,7 @@ class _ExplorationMissionBriefingViewState
         activeMissionState.destination?.id == widget.destination.id;
 
     final buttonLabel = isResuming
-        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
+        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
         : (isMissionCompleted ? 'Ulangi Misi' : 'Mulai Misi');
 
     final subtext = _selectedMode == ExplorationMissionPlayMode.challenge

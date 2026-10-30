@@ -1,0 +1,139 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
+import 'package:viaja_app/features/home/domain/models/quest_item.dart';
+import 'package:viaja_app/features/home/domain/models/region_item.dart';
+
+/// Hub Misi quests of the signed-in user: every mission with the user's own
+/// waypoint progress (GET /api/gamification/quests).
+class QuestRemoteRepository {
+  final ApiClient _client;
+
+  const QuestRemoteRepository(this._client);
+
+  /// Shown when a quest has no image of its own, or its photo fails to load.
+  static const String fallbackImage = 'assets/images/destination_borobudur.png';
+
+  /// Region of quests without a destination city.
+  static const String otherRegionId = 'lainnya';
+
+  static int _readInt(Object? value) =>
+      value is num ? value.toInt() : int.tryParse('${value ?? ''}') ?? 0;
+
+  static int? _readIntOrNull(Object? value) =>
+      value is num ? value.toInt() : int.tryParse('${value ?? ''}');
+
+  static double? _readDouble(Object? value) =>
+      value is num ? value.toDouble() : double.tryParse('${value ?? ''}');
+
+  static String? _readText(Object? value) {
+    final text = value?.toString().trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
+  static MissionDifficulty _difficulty(Object? value) => switch (value) {
+    'medium' => MissionDifficulty.medium,
+    'hard' => MissionDifficulty.hard,
+    _ => MissionDifficulty.easy,
+  };
+
+  static MissionRarity? _rarity(Object? value) => switch (value) {
+    'common' => MissionRarity.common,
+    'rare' => MissionRarity.rare,
+    'epic' => MissionRarity.epic,
+    'legendary' => MissionRarity.legendary,
+    _ => null,
+  };
+
+  static QuestItem parse(Map<String, dynamic> json) {
+    final city = _readText(json['city']);
+    final imagePath = _readText(json['image_path']);
+    final maxProgress = _readInt(json['max_progress']);
+    return QuestItem(
+      id: '${json['id']}',
+      title: _readText(json['title']) ?? 'Misi eksplorasi',
+      subtitle: _readText(json['subtitle']) ?? '',
+      xpReward: _readInt(json['xp_reward']),
+      currentProgress: _readInt(json['current_progress']),
+      maxProgress: maxProgress,
+      isCompleted: json['is_completed'] == true,
+      badgeRarity: _rarity(json['badge_rarity']),
+      badgeTitle: _readText(json['badge_title']),
+      imagePath: imagePath != null && imagePath.startsWith('assets/')
+          ? imagePath
+          : fallbackImage,
+      imageUrl: _readText(json['image_url']),
+      durationMinutes: _readInt(json['duration_minutes']),
+      waypointCount: json['waypoint_count'] == null
+          ? maxProgress
+          : _readInt(json['waypoint_count']),
+      difficulty: _difficulty(json['difficulty']),
+      requiredLevel: _readIntOrNull(json['required_level']),
+      regionId:
+          _readText(json['region_id']) ??
+          (city != null ? ExplorationRegions.idFor(city) : otherRegionId),
+      distanceKm: _readDouble(json['distance_km']) ?? 0.0,
+      destinationId: _readIntOrNull(json['destination_id']),
+      latitude: _readDouble(json['latitude']),
+      longitude: _readDouble(json['longitude']),
+      regionName: _readText(json['region_name']),
+      city: city,
+    );
+  }
+
+  /// Regions of [quests], grouped by region id; the one with most quests
+  /// first, then by name.
+  static List<RegionItem> regionsOf(List<QuestItem> quests) {
+    final counts = <String, int>{};
+    final names = <String, String>{};
+    final shortNames = <String, String>{};
+    for (final quest in quests) {
+      final id = quest.regionId;
+      counts[id] = (counts[id] ?? 0) + 1;
+      final fallback = id == otherRegionId ? 'Lainnya' : _titleCase(id);
+      final shortName = quest.city ?? fallback;
+      // Prefer a name that includes the province.
+      final name = quest.regionName ?? shortName;
+      if (!names.containsKey(id) ||
+          (!names[id]!.contains(',') && name.contains(','))) {
+        names[id] = name;
+        shortNames[id] = shortName;
+      }
+    }
+    final regions = [
+      for (final id in counts.keys)
+        RegionItem(
+          id: id,
+          name: names[id]!,
+          shortName: shortNames[id]!,
+          missionCount: counts[id]!,
+        ),
+    ];
+    regions.sort((a, b) {
+      final byCount = b.missionCount.compareTo(a.missionCount);
+      return byCount != 0 ? byCount : a.name.compareTo(b.name);
+    });
+    return regions;
+  }
+
+  static String _titleCase(String id) => id
+      .split('-')
+      .where((part) => part.isNotEmpty)
+      .map((part) => part[0].toUpperCase() + part.substring(1))
+      .join(' ');
+
+  Future<List<QuestItem>> fetch() async {
+    final response = await _client.get(ApiConstants.gamificationQuests);
+    final list = response is Map<String, dynamic> && response['data'] is List
+        ? response['data'] as List
+        : const [];
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>()) parse(item),
+    ];
+  }
+}
+
+final questRemoteRepositoryProvider = Provider<QuestRemoteRepository>((ref) {
+  return QuestRemoteRepository(ref.watch(apiClientProvider));
+});

@@ -207,7 +207,7 @@ void main() {
   );
 
   testWidgets(
-    'T57: Default tileLayerBuilderProvider produces TileLayer with OpenStreetMap URL, maxZoom 18, and userAgentPackageName com.example.viaja_app',
+    'T57: Default tileLayerBuilderProvider produces TileLayer with OpenStreetMap URL, maxZoom 18, and userAgentPackageName com.vivid.viaja',
     (WidgetTester tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -235,7 +235,7 @@ void main() {
       expect(tileLayer.maxZoom, 18);
       expect(
         tileLayer.tileProvider.headers['User-Agent'],
-        'flutter_map (com.example.viaja_app)',
+        'flutter_map (com.vivid.viaja)',
       );
     },
   );

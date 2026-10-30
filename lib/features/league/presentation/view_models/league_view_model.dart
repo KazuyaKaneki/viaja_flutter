@@ -1,5 +1,6 @@
 import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/league/data/repositories/league_repository.dart';
 import 'package:viaja_app/features/league/domain/models/league_participant.dart';
@@ -43,12 +44,20 @@ class LeagueViewModel extends Notifier<LeagueState> {
       );
     }
 
+    // No server league (offline or not loaded yet). Sample rivals only in
+    // debug; release shows just the user until the server answers.
+    final standings = rankParticipants([
+      if (SampleData.enabled) ...repository.getRivals(),
+      currentUser,
+    ]);
     return LeagueState(
       tiers: repository.getTiers(),
-      standings: rankParticipants([...repository.getRivals(), currentUser]),
+      standings: standings,
       promotionCutoff: repository.promotionCutoff,
       demotionCount: repository.demotionCount,
-      previousRank: repository.previousRank,
+      previousRank: SampleData.enabled
+          ? repository.previousRank
+          : standings.firstWhere((s) => s.isCurrentUser).rank,
       promotionTargetXp: repository.promotionTargetXp,
       leaderboardLimit: repository.leaderboardLimit,
       timeLeft: LeagueWeekCalculator.timeUntilReset(now),

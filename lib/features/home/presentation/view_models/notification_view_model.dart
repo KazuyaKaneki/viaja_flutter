@@ -1,6 +1,9 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
@@ -28,11 +31,15 @@ class NotificationState {
     return items.where((item) => item.category == category).toList();
   }
 
-  List<NotificationItem> get todayItems =>
-      filteredItems.where((item) => !item.isYesterday).toList();
+  List<NotificationItem> get todayItems => filteredItems
+      .where((item) => !item.isYesterday && !item.isOlder)
+      .toList();
 
   List<NotificationItem> get yesterdayItems =>
-      filteredItems.where((item) => item.isYesterday).toList();
+      filteredItems.where((item) => item.isYesterday && !item.isOlder).toList();
+
+  List<NotificationItem> get olderItems =>
+      filteredItems.where((item) => item.isOlder).toList();
 
   NotificationItem? itemById(String id) {
     for (final item in items) {
@@ -59,6 +66,11 @@ class NotificationState {
 }
 
 class NotificationViewModel extends Notifier<NotificationState> {
+  /// Before the first server sync: sample notifications in debug, none in
+  /// release.
+  static List<NotificationItem> _fallbackItems(String eventTitle) =>
+      SampleData.enabled ? _seedItems(eventTitle) : const [];
+
   static List<NotificationItem> _seedItems(String eventTitle) => [
     const NotificationItem(
       id: '1',
@@ -130,16 +142,46 @@ class NotificationViewModel extends Notifier<NotificationState> {
     ),
   ];
 
+  /// Clock for "10 mnt yang lalu" and the today/yesterday split.
+  static DateTime Function() clock = DateTime.now;
+
   @override
   NotificationState build() {
     final eventTitle = ref.read(eventRepositoryProvider).getActiveEvent().title;
     ref.listen<ProfileState>(profileViewModelProvider, (previous, next) {
       state = state.copyWith(followedBackIds: _followingIds(next));
     });
+    ref.listen<ServerNotificationFeed?>(serverNotificationsProvider, (
+      previous,
+      next,
+    ) {
+      state = state.copyWith(
+        items: _serverItems(next) ?? _fallbackItems(eventTitle),
+      );
+    });
     return NotificationState(
-      items: _seedItems(eventTitle),
+      items:
+          _serverItems(ref.read(serverNotificationsProvider)) ??
+          _fallbackItems(eventTitle),
       followedBackIds: _followingIds(ref.read(profileViewModelProvider)),
     );
+  }
+
+  /// Server notifications for the list; null until the first sync.
+  List<NotificationItem>? _serverItems(ServerNotificationFeed? feed) {
+    if (feed == null) return null;
+    final now = clock();
+    final overlay = ref.read(destinationDirectoryProvider);
+    return [
+      for (final item in feed.items)
+        NotificationServerMapper.homeItem(item, now: now, overlay: overlay),
+    ];
+  }
+
+  bool get _isServerList => ref.read(serverNotificationsProvider) != null;
+
+  Future<void> refresh() async {
+    await ref.read(serverNotificationsProvider.notifier).refresh();
   }
 
   static Set<String> _followingIds(ProfileState profile) =>
@@ -152,6 +194,10 @@ class NotificationViewModel extends Notifier<NotificationState> {
   void markAsRead(String id) {
     final target = state.itemById(id);
     if (target == null || !target.isUnread) return;
+    if (_isServerList) {
+      ref.read(serverNotificationsProvider.notifier).markRead(id);
+      return;
+    }
     state = state.copyWith(
       items: [
         for (final item in state.items)
@@ -162,6 +208,10 @@ class NotificationViewModel extends Notifier<NotificationState> {
 
   void markAllAsRead() {
     if (state.unreadCount == 0) return;
+    if (_isServerList) {
+      ref.read(serverNotificationsProvider.notifier).markAllRead();
+      return;
+    }
     state = state.copyWith(
       items: [for (final item in state.items) item.copyWith(isUnread: false)],
     );

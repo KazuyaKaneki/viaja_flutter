@@ -1,3 +1,9 @@
+import 'package:viaja_app/core/config/sample_data.dart';
+import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
+import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
+
+import 'dart:async';
+
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -12,7 +18,7 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 final feedsRepositoryProvider = Provider<FeedsRepository>(
-  (ref) => const MockFeedsRepository(),
+  (ref) => defaultFeedsRepository(),
 );
 
 /// Outcome of publishing a post or story.
@@ -66,6 +72,19 @@ class FeedsState {
   final Set<String> bookmarkedDestinationIds;
   final Set<String> blockedUserIds;
 
+  /// Signed in: posts of followed travelers from the server (Following tab);
+  /// null until loaded, then the tab no longer filters [posts].
+  final List<FeedPost>? followingPosts;
+
+  /// Signed in: server results for [serverSearchQuery], merged with the
+  /// local search results.
+  final String serverSearchQuery;
+  final List<FeedPost> serverSearchPosts;
+  final List<FeedTraveler> serverSearchTravelers;
+
+  /// Signed in: posts of other travelers loaded for their profile page.
+  final Map<String, List<FeedPost>> authorPosts;
+
   const FeedsState({
     this.users = const [],
     this.posts = const [],
@@ -85,6 +104,11 @@ class FeedsState {
     this.viewedStoryUserIds = const {},
     this.bookmarkedDestinationIds = const {},
     this.blockedUserIds = const {},
+    this.followingPosts,
+    this.serverSearchQuery = '',
+    this.serverSearchPosts = const [],
+    this.serverSearchTravelers = const [],
+    this.authorPosts = const {},
   });
 
   FeedsState copyWith({
@@ -106,6 +130,12 @@ class FeedsState {
     Set<String>? viewedStoryUserIds,
     Set<String>? bookmarkedDestinationIds,
     Set<String>? blockedUserIds,
+    List<FeedPost>? followingPosts,
+    bool clearFollowingPosts = false,
+    String? serverSearchQuery,
+    List<FeedPost>? serverSearchPosts,
+    List<FeedTraveler>? serverSearchTravelers,
+    Map<String, List<FeedPost>>? authorPosts,
   }) {
     return FeedsState(
       users: users ?? this.users,
@@ -128,6 +158,14 @@ class FeedsState {
       bookmarkedDestinationIds:
           bookmarkedDestinationIds ?? this.bookmarkedDestinationIds,
       blockedUserIds: blockedUserIds ?? this.blockedUserIds,
+      followingPosts: clearFollowingPosts
+          ? null
+          : (followingPosts ?? this.followingPosts),
+      serverSearchQuery: serverSearchQuery ?? this.serverSearchQuery,
+      serverSearchPosts: serverSearchPosts ?? this.serverSearchPosts,
+      serverSearchTravelers:
+          serverSearchTravelers ?? this.serverSearchTravelers,
+      authorPosts: authorPosts ?? this.authorPosts,
     );
   }
 
@@ -154,17 +192,28 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   List<FeedStory> get sortedStories => state.sortedStories;
 
-  List<FeedPost> get visiblePosts => state.followingOnly
-      ? state.posts
-            .where(
-              (post) =>
-                  state.followedTravelerIds.contains(post.authorId) &&
-                  !state.blockedUserIds.contains(post.authorId),
-            )
-            .toList()
-      : state.posts
-            .where((post) => !state.blockedUserIds.contains(post.authorId))
-            .toList();
+  List<FeedPost> get visiblePosts {
+    bool notBlocked(FeedPost post) =>
+        !state.blockedUserIds.contains(post.authorId);
+    if (!state.followingOnly) return state.posts.where(notBlocked).toList();
+    final serverFollowing = state.followingPosts;
+    if (serverFollowing != null) {
+      return serverFollowing
+          .where(
+            (post) =>
+                notBlocked(post) &&
+                state.followedTravelerIds.contains(post.authorId),
+          )
+          .toList();
+    }
+    return state.posts
+        .where(
+          (post) =>
+              state.followedTravelerIds.contains(post.authorId) &&
+              notBlocked(post),
+        )
+        .toList();
+  }
 
   UserSession? get _session => ref.read(sessionProvider).value;
 
@@ -178,16 +227,30 @@ class FeedsViewModel extends Notifier<FeedsState> {
   /// Server posts use numeric ids; sample posts do not exist on the server.
   static bool isServerPostId(String id) => int.tryParse(id) != null;
 
+  /// Server travelers use numeric ids; sample travelers ('rakhuy', ...) are
+  /// local only.
+  static bool isServerUserId(String id) => int.tryParse(id) != null;
+
+  /// Signed in with a token: follows, search and profiles use the server.
+  bool get isOnline => _isOnline;
+
+  Timer? _searchDebounce;
+
+  static const Duration searchDebounce = Duration(milliseconds: 350);
+
   @override
   FeedsState build() {
     _repository = ref.watch(feedsRepositoryProvider);
+    ref.onDispose(() => _searchDebounce?.cancel());
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final wasOnline = previous?.value?.hasAccessToken ?? false;
       final isOnline = next.value?.hasAccessToken ?? false;
       if (isOnline && !wasOnline) Future.microtask(refreshFromServer);
     });
     if (_isOnline) Future.microtask(refreshFromServer);
-    final profileState = ref.watch(profileViewModelProvider);
+    // Read, not watch: follow list or count changes in the profile must not
+    // reset the feed; name/avatar changes are synced by the listener below.
+    final profileState = ref.read(profileViewModelProvider);
     final userProfile = profileState.userProfile;
 
     ref.listen<ProfileState>(profileViewModelProvider, (previous, next) {
@@ -196,6 +259,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
           previous?.userProfile.username != next.userProfile.username) {
         _syncUserProfile(next.userProfile);
       }
+      _mirrorProfileFollows(previous?.following, next.following);
     });
 
     final baseUsers = _repository.getUsers().map((u) {
@@ -231,6 +295,16 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return p;
     }).toList();
 
+    ref.listen<ServerNotificationFeed?>(serverNotificationsProvider, (
+      previous,
+      next,
+    ) {
+      final notifications = _serverNotifications(next, state.posts);
+      if (notifications != null) {
+        state = state.copyWith(notifications: notifications);
+      }
+    });
+
     return FeedsState(
       users: baseUsers,
       posts: basePosts,
@@ -240,9 +314,14 @@ class FeedsViewModel extends Notifier<FeedsState> {
       recommendedTravelers: _repository.getRecommendedTravelers(),
       popularDestinations: _repository.getPopularDestinations(),
       commentsByPost: _repository.getInitialComments(),
-      notifications: _repository.getNotifications(),
+      notifications:
+          _serverNotifications(
+            ref.read(serverNotificationsProvider),
+            basePosts,
+          ) ??
+          _repository.getNotifications(),
       followingOnly: false,
-      followedTravelerIds: const {'rakhuy'},
+      followedTravelerIds: SampleData.enabled ? const {'rakhuy'} : const {},
       viewedStoryUserIds: const {},
     );
   }
@@ -299,6 +378,116 @@ class FeedsViewModel extends Notifier<FeedsState> {
     } catch (_) {
       // Offline or server error: keep the current feed.
     }
+    await _refreshSocial();
+  }
+
+  /// Signed in: who I follow, discovery and (on the Following tab) the
+  /// followed travelers' posts. Each part keeps its current data on error.
+  Future<void> _refreshSocial() async {
+    final myId = _session?.userId;
+    final followVersion = _followVersion;
+    await Future.wait([
+      if (myId != null)
+        _remote
+            .fetchFollowingIds(myId)
+            .then((ids) {
+              // A follow change made meanwhile is newer than this list.
+              if (ref.mounted && followVersion == _followVersion) {
+                state = state.copyWith(followedTravelerIds: ids);
+              }
+            })
+            .catchError((Object _) {}),
+      _remote
+          .fetchDiscovery()
+          .then((discovery) {
+            if (!ref.mounted) return;
+            state = state.copyWith(
+              popularHashtags: discovery.hashtags.isEmpty
+                  ? null
+                  : discovery.hashtags,
+              recommendedTravelers: discovery.travelers.isEmpty
+                  ? null
+                  : [for (final (traveler, _) in discovery.travelers) traveler],
+            );
+          })
+          .catchError((Object _) {}),
+    ]);
+    if (ref.mounted && state.followingOnly) await loadFollowingPosts();
+  }
+
+  /// Own server posts map to the local "kamu" author.
+  List<FeedPost> _mapOwnPosts(List<FeedPost> posts) {
+    final myId = _session?.userId;
+    final profile = ref.read(profileViewModelProvider).userProfile;
+    return [
+      for (final post in posts)
+        post.authorId == myId
+            ? post.copyWith(
+                authorId: 'kamu',
+                author: profile.name,
+                handle: '@${profile.username}',
+                avatarPath: profile.avatarPath,
+              )
+            : post,
+    ];
+  }
+
+  /// Adds server like/save flags of a filtered fetch to the current ones.
+  void _mergePostFlags(FeedPostPage page) {
+    state = state.copyWith(
+      likedPostIds: {...state.likedPostIds, ...page.likedIds},
+      savedPostIds: {...state.savedPostIds, ...page.savedIds},
+    );
+  }
+
+  /// Following tab: posts of the travelers I follow, from the server.
+  Future<void> loadFollowingPosts() async {
+    if (!_isOnline) return;
+    try {
+      final page = await _remote.fetchPostPage(following: true);
+      if (!ref.mounted) return;
+      _mergePostFlags(page);
+      state = state.copyWith(followingPosts: _mapOwnPosts(page.posts));
+    } catch (_) {
+      // Keep the current Following tab.
+    }
+  }
+
+  /// Another traveler's posts for their profile page (server ids only).
+  Future<void> loadAuthorPosts(String userId) async {
+    if (!_isOnline || !isServerUserId(userId)) return;
+    try {
+      final page = await _remote.fetchPostPage(userId: userId, perPage: 30);
+      if (!ref.mounted) return;
+      _mergePostFlags(page);
+      state = state.copyWith(
+        authorPosts: {...state.authorPosts, userId: page.posts},
+      );
+    } catch (_) {
+      // Keep what the feed already has for this author.
+    }
+  }
+
+  /// Posts of [userId]: the server list when loaded, else the loaded feed.
+  List<FeedPost> postsByAuthor(String userId) =>
+      state.authorPosts[userId] ??
+      state.posts.where((p) => p.authorId == userId).toList();
+
+  /// Applies [update] to a post wherever it is listed.
+  void _updatePost(String postId, FeedPost Function(FeedPost) update) {
+    List<FeedPost> apply(List<FeedPost> posts) => [
+      for (final post in posts) post.id == postId ? update(post) : post,
+    ];
+    final following = state.followingPosts;
+    state = state.copyWith(
+      posts: apply(state.posts),
+      followingPosts: following == null ? null : apply(following),
+      serverSearchPosts: apply(state.serverSearchPosts),
+      authorPosts: {
+        for (final entry in state.authorPosts.entries)
+          entry.key: apply(entry.value),
+      },
+    );
   }
 
   void _syncUserProfile(UserProfile profile) {
@@ -357,6 +546,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   void setFollowingOnly(bool value) {
     state = state.copyWith(followingOnly: value);
+    if (value && _isOnline) loadFollowingPosts();
   }
 
   void setTab({required bool followingOnly}) {
@@ -595,12 +785,55 @@ class FeedsViewModel extends Notifier<FeedsState> {
     return _repository.getTravelerProfile(id);
   }
 
+  /// Signed in, the server search runs after a short pause in typing.
   void setSearchQuery(String value) {
     state = state.copyWith(searchQuery: value);
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    if (!_isOnline || query.isEmpty) return;
+    _searchDebounce = Timer(searchDebounce, () => searchOnServer(query));
   }
 
   void clearSearchQuery() {
-    state = state.copyWith(searchQuery: '');
+    _searchDebounce?.cancel();
+    state = state.copyWith(
+      searchQuery: '',
+      serverSearchQuery: '',
+      serverSearchPosts: const [],
+      serverSearchTravelers: const [],
+    );
+  }
+
+  /// Posts (caption, location, hashtag, author) and travelers (name) that
+  /// match [query] on the server. A failing part gives no extra results.
+  Future<void> searchOnServer(String query) async {
+    final trimmed = query.trim();
+    if (!_isOnline || trimmed.isEmpty) return;
+    final (page, users) = await (
+      _remote
+          .fetchPostPage(search: trimmed, perPage: 20)
+          .then<FeedPostPage?>((page) => page)
+          .catchError((Object _) => null),
+      _remote
+          .searchUsers(trimmed)
+          .catchError((Object _) => <(FeedTraveler, bool)>[]),
+    ).wait;
+    if (!ref.mounted) return;
+    if (page != null) _mergePostFlags(page);
+    final followed = {...state.followedTravelerIds};
+    for (final (traveler, isFollowing) in users) {
+      if (isFollowing) {
+        followed.add(traveler.id);
+      } else {
+        followed.remove(traveler.id);
+      }
+    }
+    state = state.copyWith(
+      serverSearchQuery: trimmed,
+      serverSearchPosts: page == null ? const [] : _mapOwnPosts(page.posts),
+      serverSearchTravelers: [for (final (traveler, _) in users) traveler],
+      followedTravelerIds: followed,
+    );
   }
 
   void addSearchHistory(String value) {
@@ -624,32 +857,30 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(searchHistory: const []);
   }
 
-  void toggleLike(String postId) {
-    final liked = {...state.likedPostIds};
-    final isCurrentlyLiked = liked.contains(postId);
-    if (isCurrentlyLiked) {
-      liked.remove(postId);
-    } else {
-      liked.add(postId);
-    }
+  void toggleLike(String postId) =>
+      setPostLiked(postId, !state.likedPostIds.contains(postId));
 
-    final updatedPosts = state.posts.map((post) {
-      if (post.id == postId) {
-        return post.copyWith(
-          likesCount: isCurrentlyLiked
-              ? post.likesCount - 1
-              : post.likesCount + 1,
-        );
+  /// Likes or unlikes a post (also a gallery photo, whose id is the post
+  /// id) and syncs server posts when signed in.
+  void setPostLiked(String postId, bool liked) {
+    if (state.likedPostIds.contains(postId) != liked) {
+      _updatePost(
+        postId,
+        (post) => post.copyWith(
+          likesCount: liked ? post.likesCount + 1 : post.likesCount - 1,
+        ),
+      );
+      final ids = {...state.likedPostIds};
+      if (liked) {
+        ids.add(postId);
+      } else {
+        ids.remove(postId);
       }
-      return post;
-    }).toList();
-
-    state = state.copyWith(likedPostIds: liked, posts: updatedPosts);
+      state = state.copyWith(likedPostIds: ids);
+    }
     _sendToServer(
       postId,
-      () => isCurrentlyLiked
-          ? _remote.unlikePost(postId)
-          : _remote.likePost(postId),
+      () => liked ? _remote.likePost(postId) : _remote.unlikePost(postId),
     );
   }
 
@@ -672,10 +903,124 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   void toggleSave(String postId) => toggleSaved(postId);
 
-  void toggleFollow(String travelerId) {
+  /// One follow state for feeds, search, explorer profiles and the profile
+  /// follow lists. Signed in, server travelers are followed on the server
+  /// (optimistic, then reconciled with is_following); sample travelers stay
+  /// local.
+  Future<void> toggleFollow(String travelerId) async {
+    final follow = !state.followedTravelerIds.contains(travelerId);
+    _followVersion++;
+    _setFollowed(travelerId, follow);
+    if (!_isOnline || !isServerUserId(travelerId)) return;
+    _syncProfileFollow(travelerId, follow);
+    try {
+      final result = await _remote.toggleFollow(travelerId);
+      if (!ref.mounted) return;
+      if (result.isFollowing != follow) {
+        _setFollowed(travelerId, result.isFollowing);
+        _syncProfileFollow(travelerId, result.isFollowing);
+      }
+      if (state.followingOnly) await loadFollowingPosts();
+    } catch (_) {
+      if (!ref.mounted) return;
+      _setFollowed(travelerId, !follow);
+      _syncProfileFollow(travelerId, !follow);
+    }
+  }
+
+  /// Sets the follow state without calling the server (e.g. from a loaded
+  /// profile's is_following).
+  void syncFollowState(String travelerId, bool isFollowing) =>
+      _setFollowed(travelerId, isFollowing);
+
+  /// Counts follow taps so an older following list does not undo them.
+  int _followVersion = 0;
+
+  void _setFollowed(String travelerId, bool follow) {
+    if (state.followedTravelerIds.contains(travelerId) == follow) return;
     final followed = {...state.followedTravelerIds};
-    if (!followed.add(travelerId)) followed.remove(travelerId);
+    if (follow) {
+      followed.add(travelerId);
+    } else {
+      followed.remove(travelerId);
+    }
     state = state.copyWith(followedTravelerIds: followed);
+  }
+
+  /// One follow state: server travelers followed or unfollowed from the
+  /// profile lists (followers screen, notification follow-back) are
+  /// mirrored here. Sample ids stay independent, as before.
+  void _mirrorProfileFollows(
+    List<FollowerUser>? previous,
+    List<FollowerUser> next,
+  ) {
+    if (identical(previous, next)) return;
+    final before = {
+      for (final user in previous ?? const <FollowerUser>[])
+        if (isServerUserId(user.id)) user.id,
+    };
+    final after = {
+      for (final user in next)
+        if (isServerUserId(user.id)) user.id,
+    };
+    for (final id in after.difference(before)) {
+      _setFollowed(id, true);
+    }
+    for (final id in before.difference(after)) {
+      _setFollowed(id, false);
+    }
+  }
+
+  void _syncProfileFollow(String travelerId, bool isFollowing) {
+    ref
+        .read(profileViewModelProvider.notifier)
+        .applyFollowState(
+          travelerId,
+          isFollowing,
+          user: _followerFor(travelerId),
+        );
+  }
+
+  static int _levelNumber(String label) =>
+      int.tryParse(label.replaceAll(RegExp(r'[^0-9]'), '')) ?? 1;
+
+  /// A follow-list row for a traveler known from search, discovery or posts.
+  FollowerUser? _followerFor(String travelerId) {
+    FollowerUser row(String name, String handle, String level, String avatar) {
+      final number = _levelNumber(level);
+      return FollowerUser(
+        id: travelerId,
+        name: name,
+        handle: handle,
+        level: number,
+        avatarPath: avatar,
+        visitedSpotsCount: 0,
+        isFollowing: true,
+        isFollower: false,
+        isVerified: false,
+        title: 'Penjelajah • Level $number',
+      );
+    }
+
+    for (final traveler in [
+      ...state.serverSearchTravelers,
+      ...state.recommendedTravelers,
+    ]) {
+      if (traveler.id == travelerId) {
+        return row(
+          traveler.name,
+          traveler.handle,
+          traveler.level,
+          traveler.avatarPath,
+        );
+      }
+    }
+    for (final post in [...state.posts, ...?state.followingPosts]) {
+      if (post.authorId == travelerId) {
+        return row(post.author, post.handle, post.level, post.avatarPath);
+      }
+    }
+    return null;
   }
 
   void addComment(String postId, String text) {
@@ -750,7 +1095,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
     final cleanTag = normalized.startsWith('#')
         ? normalized.substring(1)
         : normalized;
-    return state.posts.where((post) {
+    final local = state.posts.where((post) {
       final matchCaption =
           post.caption.toLowerCase().contains(normalized) ||
           post.caption.toLowerCase().contains(cleanTag);
@@ -772,6 +1117,38 @@ class FeedsViewModel extends Notifier<FeedsState> {
           matchTitle ||
           matchHashtag;
     }).toList();
+    final server = state.serverSearchQuery == query.trim()
+        ? state.serverSearchPosts
+        : const <FeedPost>[];
+    final seen = {for (final post in local) post.id};
+    return [
+      ...local,
+      for (final post in server)
+        if (seen.add(post.id) && !state.blockedUserIds.contains(post.authorId))
+          post,
+    ];
+  }
+
+  /// Travelers for [query]: recommended ones matching name or handle, plus
+  /// the server's name matches when signed in.
+  List<FeedTraveler> searchTravelers(String query) {
+    final normalized = query.trim().toLowerCase();
+    final cleanTag = normalized.startsWith('#')
+        ? normalized.substring(1)
+        : normalized;
+    final local = state.recommendedTravelers.where((traveler) {
+      final text = '${traveler.name} ${traveler.handle}'.toLowerCase();
+      return text.contains(normalized) || text.contains(cleanTag);
+    }).toList();
+    final server = state.serverSearchQuery == query.trim()
+        ? state.serverSearchTravelers
+        : const <FeedTraveler>[];
+    final seen = {for (final traveler in local) traveler.id};
+    return [
+      ...local,
+      for (final traveler in server)
+        if (seen.add(traveler.id)) traveler,
+    ];
   }
 
   void deleteComment(String postId, String commentId) {
@@ -789,7 +1166,43 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(commentsByPost: comments, posts: updatedPosts);
   }
 
+  /// Likes and comments on the user's posts from the server list; null
+  /// until the first sync.
+  List<FeedNotification>? _serverNotifications(
+    ServerNotificationFeed? feed,
+    List<FeedPost> posts,
+  ) {
+    if (feed == null) return null;
+    final now = NotificationViewModel.clock();
+    String? postImage(String postId) {
+      for (final post in posts) {
+        if (post.id == postId && post.allImages.isNotEmpty) {
+          return post.allImages.first;
+        }
+      }
+      return null;
+    }
+
+    return [
+      for (final item in feed.items)
+        ?NotificationServerMapper.feedItem(
+          item,
+          now: now,
+          postImageFor: postImage,
+        ),
+    ];
+  }
+
+  bool get _hasServerNotifications =>
+      ref.read(serverNotificationsProvider) != null;
+
   void markAllNotificationsAsRead() {
+    if (_hasServerNotifications) {
+      for (final n in state.notifications.where((n) => n.isUnread)) {
+        ref.read(serverNotificationsProvider.notifier).markRead(n.id);
+      }
+      return;
+    }
     final updated = state.notifications
         .map((n) => n.copyWith(isUnread: false))
         .toList();
@@ -797,6 +1210,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
   }
 
   void markNotificationAsRead(String notificationId) {
+    if (_hasServerNotifications) {
+      ref.read(serverNotificationsProvider.notifier).markRead(notificationId);
+      return;
+    }
     final updated = state.notifications.map((n) {
       if (n.id == notificationId) {
         return n.copyWith(isUnread: false);

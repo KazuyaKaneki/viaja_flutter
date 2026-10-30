@@ -546,6 +546,64 @@ class _ExplorationFilterModalState
                     ],
                   ),
                   const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.payments_outlined,
+                        size: 18,
+                        color: AppColors.successGreenDark,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Harga Tiket',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Tiket masuk termurah',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (label, price) in const [
+                        ('Semua', null),
+                        ('Gratis', 0),
+                        ('≤ Rp 25rb', 25000),
+                        ('≤ Rp 50rb', 50000),
+                      ])
+                        _buildCategoryChip(
+                          key: ValueKey('filter-price-${price ?? 'all'}'),
+                          label: label,
+                          dotColor: AppColors.successGreen,
+                          isSelected: _draftFilters.maxTicketPrice == price,
+                          onTap: () {
+                            setState(() {
+                              _draftFilters = _draftFilters.copyWith(
+                                maxTicketPrice: price,
+                              );
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -58,6 +59,10 @@ class EventState {
 
   bool get isServerBacked => serverEventId != null;
 
+  /// Whether there is an event to show: the server's running event, or the
+  /// offline demo event while sample content is allowed (debug builds).
+  bool get hasEvent => isServerBacked || SampleData.enabled;
+
   EventLocation get selectedLocation {
     return locations.firstWhere(
       (loc) => loc.id == selectedLocationId,
@@ -91,12 +96,13 @@ class EventState {
     final days = diff.inDays;
     final hours = diff.inHours.remainder(24);
     final minutes = diff.inMinutes.remainder(60);
+    // Whole words: "1h" reads as one hour, not one day.
     if (days > 0) {
-      return '${days}h ${hours}j';
+      return '$days hari $hours jam';
     } else if (hours > 0) {
-      return '${hours}j ${minutes}m';
+      return '$hours jam $minutes mnt';
     } else {
-      return '${minutes}m';
+      return '$minutes mnt';
     }
   }
 
@@ -189,12 +195,16 @@ class EventViewModel extends Notifier<EventState> {
   }
 
   EventState _demoState() {
-    final locations = _repository.getLocations();
+    final locations = SampleData.enabled
+        ? _repository.getLocations()
+        : const <EventLocation>[];
     return EventState(
       activeBabak: _repository.getActiveEvent(),
       locations: locations,
       selectedLocationId: locations.isNotEmpty ? locations.first.id : '',
-      leaderboard: _repository.getLeaderboard(),
+      leaderboard: SampleData.enabled
+          ? _repository.getLeaderboard()
+          : const <EventLeaderboardEntry>[],
       currentUserEntry: _repository.getCurrentUserEntry(),
       activeScenario: _repository.currentScenario,
       referenceDate: _repository.demoNow,
@@ -224,7 +234,13 @@ class EventViewModel extends Notifier<EventState> {
     if (!_isOnline) return;
     try {
       final json = await _api.getActiveEventJson();
-      if (!ref.mounted || json == null) return;
+      if (!ref.mounted) return;
+      if (json == null) {
+        // No running event. Without sample content, drop an event that has
+        // ended instead of keeping it on screen.
+        if (!SampleData.enabled) state = _demoState();
+        return;
+      }
       final snapshot = EventServerMapper.snapshot(json, photoFor: _photoFor);
       final board = await _api.getEventLeaderboardRaw(snapshot.eventId);
       if (!ref.mounted) return;

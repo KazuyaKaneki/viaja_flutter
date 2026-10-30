@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 
@@ -19,6 +20,10 @@ class ExplorationDestination {
   final bool isHiddenGem;
   final int photosCount;
   final String address;
+
+  /// "City, Province" for grouping into regions (server destinations);
+  /// null means the region is read from [address].
+  final String? regionLabel;
   final String description;
   final List<String> safetyRules;
   final String weatherText;
@@ -30,6 +35,9 @@ class ExplorationDestination {
   final String? assetPath;
   final int? serverId;
   final int checkInRadiusMeters;
+
+  /// Structured hours, prices, access and safety info from the server.
+  final DestinationInfo? info;
 
   const ExplorationDestination({
     required this.id,
@@ -49,6 +57,7 @@ class ExplorationDestination {
     this.isHiddenGem = false,
     this.photosCount = 0,
     required this.address,
+    this.regionLabel,
     required this.description,
     this.safetyRules = const [],
     this.weatherText = '',
@@ -60,7 +69,27 @@ class ExplorationDestination {
     this.assetPath,
     this.serverId,
     this.checkInRadiusMeters = 100,
+    this.info,
   });
+
+  /// Weekly hours from the server, or read from the [openingHours] text.
+  WeeklySchedule? get schedule =>
+      info?.schedule ?? WeeklySchedule.parseText(openingHours);
+
+  /// Whether any opening hours are known, so Buka/Tutup can be shown.
+  bool get hasKnownHours => schedule != null;
+
+  /// Cheapest entry price in rupiah (0 = free) from the server, or read
+  /// from the [ticketPrice] text; null when unknown.
+  int? get ticketPriceValue {
+    final known = info?.ticketPriceMin;
+    if (known != null) return known;
+    final text = ticketPrice.toLowerCase();
+    if (text.contains('gratis')) return 0;
+    final match = RegExp(r'rp\s*([\d.]+)').firstMatch(text);
+    if (match == null) return null;
+    return int.tryParse(match.group(1)!.replaceAll('.', ''));
+  }
 
   int get walkingMinutes {
     final meters = distanceMeters ?? 0.0;
@@ -86,6 +115,7 @@ class ExplorationDestination {
     bool? isHiddenGem,
     int? photosCount,
     String? address,
+    String? regionLabel,
     String? description,
     List<String>? safetyRules,
     String? weatherText,
@@ -97,6 +127,7 @@ class ExplorationDestination {
     String? assetPath,
     int? serverId,
     int? checkInRadiusMeters,
+    DestinationInfo? info,
   }) {
     return ExplorationDestination(
       id: id ?? this.id,
@@ -116,6 +147,7 @@ class ExplorationDestination {
       isHiddenGem: isHiddenGem ?? this.isHiddenGem,
       photosCount: photosCount ?? this.photosCount,
       address: address ?? this.address,
+      regionLabel: regionLabel ?? this.regionLabel,
       description: description ?? this.description,
       safetyRules: safetyRules ?? this.safetyRules,
       weatherText: weatherText ?? this.weatherText,
@@ -127,6 +159,7 @@ class ExplorationDestination {
       assetPath: assetPath ?? this.assetPath,
       serverId: serverId ?? this.serverId,
       checkInRadiusMeters: checkInRadiusMeters ?? this.checkInRadiusMeters,
+      info: info ?? this.info,
     );
   }
 
@@ -149,6 +182,7 @@ class ExplorationDestination {
       'isHiddenGem': isHiddenGem,
       'photosCount': photosCount,
       'address': address,
+      if (regionLabel != null) 'regionLabel': regionLabel,
       'description': description,
       'safetyRules': safetyRules,
       'weatherText': weatherText,
@@ -160,6 +194,7 @@ class ExplorationDestination {
       if (assetPath != null) 'assetPath': assetPath,
       if (serverId != null) 'serverId': serverId,
       'checkInRadiusMeters': checkInRadiusMeters,
+      if (info != null) 'info': info!.toJson(),
     };
   }
 
@@ -185,6 +220,7 @@ class ExplorationDestination {
       isHiddenGem: json['isHiddenGem'] as bool? ?? false,
       photosCount: (json['photosCount'] as num?)?.toInt() ?? 0,
       address: json['address'] as String? ?? '',
+      regionLabel: json['regionLabel'] as String?,
       description: json['description'] as String? ?? '',
       safetyRules:
           (json['safetyRules'] as List<dynamic>?)
@@ -207,6 +243,9 @@ class ExplorationDestination {
       serverId: (json['serverId'] as num?)?.toInt(),
       checkInRadiusMeters:
           (json['checkInRadiusMeters'] as num?)?.toInt() ?? 100,
+      info: json['info'] is Map<String, dynamic>
+          ? DestinationInfo.fromJson(json['info'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -231,6 +270,7 @@ class ExplorationDestination {
         other.isHiddenGem == isHiddenGem &&
         other.photosCount == photosCount &&
         other.address == address &&
+        other.regionLabel == regionLabel &&
         other.description == description &&
         other.weatherText == weatherText &&
         other.uvIndexText == uvIndexText &&
@@ -257,6 +297,7 @@ class ExplorationDestination {
     isHiddenGem,
     photosCount,
     address,
+    regionLabel,
     mission,
   );
 }

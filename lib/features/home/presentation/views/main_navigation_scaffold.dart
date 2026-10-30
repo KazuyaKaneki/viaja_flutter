@@ -538,30 +538,35 @@ class MainNavigationScaffold extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _buildNavItem(
+                          label: 'Beranda',
                           outlineIcon: Icons.home_outlined,
                           activeIcon: Icons.home_rounded,
                           isSelected: state.selectedNavIndex == 0,
                           onTap: () => viewModel.setNavIndex(0),
                         ),
                         _buildNavItem(
+                          label: 'Eksplorasi',
                           outlineIcon: Icons.map_outlined,
                           activeIcon: Icons.map_rounded,
                           isSelected: state.selectedNavIndex == 1,
                           onTap: () => viewModel.setNavIndex(1),
                         ),
                         _buildNavItem(
+                          label: 'Misi',
                           outlineIcon: Icons.flag_outlined,
                           activeIcon: Icons.flag_rounded,
                           isSelected: state.selectedNavIndex == 2,
                           onTap: () => viewModel.setNavIndex(2),
                         ),
                         _buildNavItem(
+                          label: 'Feeds',
                           outlineIcon: Icons.groups_outlined,
                           activeIcon: Icons.groups_rounded,
                           isSelected: state.selectedNavIndex == 3,
                           onTap: () => viewModel.setNavIndex(3),
                         ),
                         _buildNavItem(
+                          label: 'Profil',
                           outlineIcon: Icons.person_outline_rounded,
                           activeIcon: Icons.person_rounded,
                           isSelected: state.selectedNavIndex == 4,
@@ -580,31 +585,41 @@ class MainNavigationScaffold extends ConsumerWidget {
   }
 
   Widget _buildNavItem({
+    required String label,
     required IconData outlineIcon,
     required IconData activeIcon,
     required bool isSelected,
     required VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(25),
-      child: SizedBox(
-        width: 50,
-        height: 50,
-        child: Center(
-          child: TweenAnimationBuilder<Color?>(
-            duration: const Duration(milliseconds: 250),
-            tween: ColorTween(
-              begin: AppColors.slateTextLight,
-              end: isSelected ? AppColors.cardWhite : AppColors.slateTextLight,
+    // Icon-only tabs still get a spoken name for screen readers.
+    return Semantics(
+      label: label,
+      button: true,
+      selected: isSelected,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(25),
+        child: SizedBox(
+          width: 50,
+          height: 50,
+          child: Center(
+            child: TweenAnimationBuilder<Color?>(
+              duration: const Duration(milliseconds: 250),
+              tween: ColorTween(
+                begin: AppColors.slateTextLight,
+                end: isSelected
+                    ? AppColors.cardWhite
+                    : AppColors.slateTextLight,
+              ),
+              builder: (context, color, child) {
+                return Icon(
+                  isSelected ? activeIcon : outlineIcon,
+                  color: color,
+                  size: 24,
+                );
+              },
             ),
-            builder: (context, color, child) {
-              return Icon(
-                isSelected ? activeIcon : outlineIcon,
-                color: color,
-                size: 24,
-              );
-            },
           ),
         ),
       ),

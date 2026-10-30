@@ -1,394 +1,713 @@
-enum ContributorDestinationStatus { active, pending, draft, approved }
+import 'package:viaja_app/core/data/destination_info.dart';
 
-enum ContributorEventType { openTrip, expedition, privateTrip }
+/// Review state of an event or mission a contributor proposed.
+enum ContributionStatus {
+  pending,
+  published,
+  rejected;
 
-enum ContributorEventStatus { active, inProgress, completed }
+  static ContributionStatus fromServer(dynamic value) {
+    switch (value?.toString()) {
+      case 'published':
+        return ContributionStatus.published;
+      case 'rejected':
+        return ContributionStatus.rejected;
+      default:
+        return ContributionStatus.pending;
+    }
+  }
 
-class ContributorDestination {
-  final String id;
-  final String title;
-  final String category;
-  final String difficulty;
+  String get label {
+    switch (this) {
+      case ContributionStatus.pending:
+        return 'Menunggu Tinjauan';
+      case ContributionStatus.published:
+        return 'Terbit';
+      case ContributionStatus.rejected:
+        return 'Ditolak';
+    }
+  }
+
+  /// Only proposals not yet published can still be edited.
+  bool get isEditable => this != ContributionStatus.published;
+}
+
+/// Where a destination of the contributor stands.
+enum DestinationEntryStatus {
+  active,
+  pendingCreate,
+  pendingChange,
+  pendingRemoval,
+  rejected;
+
+  String get label {
+    switch (this) {
+      case DestinationEntryStatus.active:
+        return 'Aktif';
+      case DestinationEntryStatus.pendingCreate:
+        return 'Menunggu Kurasi';
+      case DestinationEntryStatus.pendingChange:
+        return 'Perubahan Ditinjau';
+      case DestinationEntryStatus.pendingRemoval:
+        return 'Penghapusan Ditinjau';
+      case DestinationEntryStatus.rejected:
+        return 'Ditolak';
+    }
+  }
+
+  bool get isPending =>
+      this == DestinationEntryStatus.pendingCreate ||
+      this == DestinationEntryStatus.pendingChange ||
+      this == DestinationEntryStatus.pendingRemoval;
+}
+
+int _int(dynamic value, [int fallback = 0]) {
+  if (value is num) return value.toInt();
+  return int.tryParse('${value ?? ''}') ?? fallback;
+}
+
+double? _double(dynamic value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse('${value ?? ''}');
+}
+
+String? _text(dynamic value) {
+  if (value == null) return null;
+  final text = value.toString().trim();
+  return text.isEmpty ? null : text;
+}
+
+DateTime? _date(dynamic value) => DateTime.tryParse('${value ?? ''}');
+
+String _region(Map<String, dynamic> json) {
+  final parts = [
+    _text(json['city']),
+    _text(json['province']),
+  ].whereType<String>().toList();
+  return parts.isEmpty
+      ? (_text(json['address']) ?? 'Indonesia')
+      : parts.join(', ');
+}
+
+/// One row of "Destinasi Saya": a live destination the contributor
+/// created, or a proposal still waiting or rejected.
+class ContributorDestinationEntry {
+  final int? destinationId;
+  final int? submissionId;
+  final String name;
   final String region;
-  final ContributorDestinationStatus status;
-  final int viewsCount;
-  final int bookmarksCount;
-  final double rating;
-  final int reviewsCount;
-  final double distanceKm;
-  final int elevationMdpl;
-  final int poiCount;
-  final String submissionTime;
-  final String imagePath;
-  final String? curationNotice;
-  final String openingHours;
-  final String ticketPrice;
-  final String accessTime;
-  final String entryRoute;
-  final List<String> facilities;
+  final String? coverImageUrl;
+  final DestinationEntryStatus status;
 
-  const ContributorDestination({
-    required this.id,
-    required this.title,
-    required this.category,
-    required this.difficulty,
+  /// Notes from the last admin decision, e.g. why a proposal was rejected.
+  final String? reviewNotes;
+  final DateTime? submittedAt;
+  final int reviewsCount;
+  final double? averageRating;
+  final int favoritesCount;
+  final int visitsCount;
+
+  /// Server fields of the destination (or the proposal payload), used to
+  /// fill the form when the contributor edits it.
+  final Map<String, dynamic> fields;
+
+  const ContributorDestinationEntry({
+    this.destinationId,
+    this.submissionId,
+    required this.name,
     required this.region,
+    this.coverImageUrl,
     required this.status,
-    this.viewsCount = 0,
-    this.bookmarksCount = 0,
-    this.rating = 5.0,
+    this.reviewNotes,
+    this.submittedAt,
     this.reviewsCount = 0,
-    required this.distanceKm,
-    required this.elevationMdpl,
-    this.poiCount = 4,
-    this.submissionTime = '',
-    required this.imagePath,
-    this.curationNotice,
-    this.openingHours = '06:30 - 17:00 WIB',
-    this.ticketPrice = 'Rp 50.000',
-    this.accessTime = '5 mnt Jalan Kaki',
-    this.entryRoute = 'Rute ke Gerbang Utama • 350 m dari parkir',
-    this.facilities = const [],
+    this.averageRating,
+    this.favoritesCount = 0,
+    this.visitsCount = 0,
+    this.fields = const {},
   });
 
-  ContributorDestination copyWith({
-    String? id,
-    String? title,
-    String? category,
-    String? difficulty,
-    String? region,
-    ContributorDestinationStatus? status,
-    int? viewsCount,
-    int? bookmarksCount,
-    double? rating,
-    int? reviewsCount,
-    double? distanceKm,
-    int? elevationMdpl,
-    int? poiCount,
-    String? submissionTime,
-    String? imagePath,
-    String? curationNotice,
-    String? openingHours,
-    String? ticketPrice,
-    String? accessTime,
-    String? entryRoute,
-    List<String>? facilities,
-  }) {
-    return ContributorDestination(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      category: category ?? this.category,
-      difficulty: difficulty ?? this.difficulty,
-      region: region ?? this.region,
-      status: status ?? this.status,
-      viewsCount: viewsCount ?? this.viewsCount,
-      bookmarksCount: bookmarksCount ?? this.bookmarksCount,
-      rating: rating ?? this.rating,
-      reviewsCount: reviewsCount ?? this.reviewsCount,
-      distanceKm: distanceKm ?? this.distanceKm,
-      elevationMdpl: elevationMdpl ?? this.elevationMdpl,
-      poiCount: poiCount ?? this.poiCount,
-      submissionTime: submissionTime ?? this.submissionTime,
-      imagePath: imagePath ?? this.imagePath,
-      curationNotice: curationNotice ?? this.curationNotice,
-      openingHours: openingHours ?? this.openingHours,
-      ticketPrice: ticketPrice ?? this.ticketPrice,
-      accessTime: accessTime ?? this.accessTime,
-      entryRoute: entryRoute ?? this.entryRoute,
-      facilities: facilities ?? this.facilities,
+  String get key => destinationId != null
+      ? 'dest-$destinationId'
+      : 'submission-${submissionId ?? name}';
+
+  DestinationInfo get info => DestinationInfo.fromJson(fields);
+
+  /// A live destination or a rejected proposal can be (re)submitted;
+  /// pending ones wait for the admin first.
+  bool get canEdit =>
+      status == DestinationEntryStatus.active ||
+      status == DestinationEntryStatus.rejected;
+}
+
+class ContributorDestinationList {
+  final List<ContributorDestinationEntry> entries;
+
+  const ContributorDestinationList({this.entries = const []});
+
+  int get activeCount =>
+      entries.where((e) => e.status == DestinationEntryStatus.active).length;
+
+  int get pendingCount => entries.where((e) => e.status.isPending).length;
+
+  int get rejectedCount =>
+      entries.where((e) => e.status == DestinationEntryStatus.rejected).length;
+
+  /// Combines owned destinations and submissions from
+  /// `GET /api/contributor/destinations` into one list, newest first.
+  factory ContributorDestinationList.fromJson(Map<String, dynamic> json) {
+    final destinations = (json['destinations'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final submissions = (json['submissions'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+
+    final pendingChange = <int>{};
+    final pendingRemoval = <int>{};
+    final rejectedNotes = <int, String>{};
+    final entries = <ContributorDestinationEntry>[];
+
+    for (final submission in submissions) {
+      final status = submission['status']?.toString();
+      final action = submission['action']?.toString();
+      final destinationId = _int(submission['destination_id'], -1);
+      final payload = submission['payload'] is Map<String, dynamic>
+          ? submission['payload'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      if (status == 'pending' && action == 'update' && destinationId > 0) {
+        pendingChange.add(destinationId);
+      } else if (status == 'pending' &&
+          action == 'delete' &&
+          destinationId > 0) {
+        pendingRemoval.add(destinationId);
+      } else if (status == 'rejected' &&
+          action != 'create' &&
+          destinationId > 0) {
+        rejectedNotes.putIfAbsent(
+          destinationId,
+          () => _text(submission['review_notes']) ?? 'Perubahan ditolak.',
+        );
+      } else if (action == 'create' &&
+          (status == 'pending' || status == 'rejected')) {
+        entries.add(
+          ContributorDestinationEntry(
+            submissionId: _int(submission['id']),
+            name:
+                _text(submission['name']) ??
+                _text(payload['name']) ??
+                'Destinasi baru',
+            region: _region(payload),
+            coverImageUrl: _text(payload['cover_image_url']),
+            status: status == 'pending'
+                ? DestinationEntryStatus.pendingCreate
+                : DestinationEntryStatus.rejected,
+            reviewNotes: _text(submission['review_notes']),
+            submittedAt: _date(submission['created_at']),
+            fields: payload,
+          ),
+        );
+      }
+    }
+
+    for (final destination in destinations) {
+      final id = _int(destination['id']);
+      final status = pendingRemoval.contains(id)
+          ? DestinationEntryStatus.pendingRemoval
+          : (pendingChange.contains(id)
+                ? DestinationEntryStatus.pendingChange
+                : DestinationEntryStatus.active);
+      entries.add(
+        ContributorDestinationEntry(
+          destinationId: id,
+          name: _text(destination['name']) ?? 'Destinasi',
+          region: _region(destination),
+          coverImageUrl: _text(destination['cover_image_url']),
+          status: status,
+          reviewNotes: rejectedNotes[id],
+          submittedAt: _date(destination['created_at']),
+          reviewsCount: _int(destination['reviews_count']),
+          averageRating: _double(destination['reviews_avg_rating']),
+          favoritesCount: _int(destination['favorited_by_users_count']),
+          visitsCount: _int(destination['visited_by_users_count']),
+          fields: destination,
+        ),
+      );
+    }
+
+    entries.sort((a, b) {
+      final aDate = a.submittedAt ?? DateTime(2000);
+      final bDate = b.submittedAt ?? DateTime(2000);
+      return bDate.compareTo(aDate);
+    });
+    return ContributorDestinationList(entries: List.unmodifiable(entries));
+  }
+}
+
+/// A published destination that can be used as an event post or a
+/// mission location.
+class DestinationOption {
+  final int id;
+  final String name;
+  final String region;
+  final double? latitude;
+  final double? longitude;
+
+  const DestinationOption({
+    required this.id,
+    required this.name,
+    required this.region,
+    this.latitude,
+    this.longitude,
+  });
+
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  factory DestinationOption.fromJson(Map<String, dynamic> json) {
+    return DestinationOption(
+      id: _int(json['id']),
+      name: _text(json['name']) ?? 'Destinasi',
+      region: _region(json),
+      latitude: _double(json['latitude']),
+      longitude: _double(json['longitude']),
     );
   }
 }
 
-class ContributorEventDestination {
-  final String id;
+class DestinationCategory {
+  final int id;
   final String name;
-  final String region;
-  final String imagePath;
-  final String secretCode;
-  final String clueLandmark;
-  final String clueQrPosition;
-  final String clueBestTime;
 
-  const ContributorEventDestination({
-    required this.id,
-    required this.name,
-    required this.region,
-    required this.imagePath,
-    this.secretCode = 'VIAJA01',
-    this.clueLandmark = '',
-    this.clueQrPosition = '',
-    this.clueBestTime = '',
+  const DestinationCategory({required this.id, required this.name});
+
+  factory DestinationCategory.fromJson(Map<String, dynamic> json) {
+    return DestinationCategory(
+      id: _int(json['id']),
+      name: _text(json['name']) ?? 'Kategori',
+    );
+  }
+}
+
+class ContributorEventPost {
+  final int destinationId;
+  final String destinationName;
+  final String region;
+  final double? latitude;
+  final double? longitude;
+  final String keyClue;
+  final String code;
+  final int points;
+
+  const ContributorEventPost({
+    required this.destinationId,
+    required this.destinationName,
+    this.region = '',
+    this.latitude,
+    this.longitude,
+    required this.keyClue,
+    this.code = '',
+    this.points = 50,
   });
 
-  ContributorEventDestination copyWith({
-    String? id,
-    String? name,
-    String? region,
-    String? imagePath,
-    String? secretCode,
-    String? clueLandmark,
-    String? clueQrPosition,
-    String? clueBestTime,
-  }) {
-    return ContributorEventDestination(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      region: region ?? this.region,
-      imagePath: imagePath ?? this.imagePath,
-      secretCode: secretCode ?? this.secretCode,
-      clueLandmark: clueLandmark ?? this.clueLandmark,
-      clueQrPosition: clueQrPosition ?? this.clueQrPosition,
-      clueBestTime: clueBestTime ?? this.clueBestTime,
+  factory ContributorEventPost.fromJson(Map<String, dynamic> json) {
+    final destination = json['destination'] is Map<String, dynamic>
+        ? json['destination'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    return ContributorEventPost(
+      destinationId: _int(json['destination_id']),
+      destinationName: _text(destination['name']) ?? 'Destinasi',
+      region: _region(destination),
+      latitude: _double(destination['latitude']),
+      longitude: _double(destination['longitude']),
+      keyClue: _text(json['key_clue']) ?? '',
+      code: _text(json['code']) ?? '',
+      points: _int(json['points'], 50),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'destination_id': destinationId,
+    'key_clue': keyClue,
+    if (code.trim().isNotEmpty) 'code': code.trim().toUpperCase(),
+    'points': points,
+  };
+
+  ContributorEventPost copyWith({String? keyClue, String? code, int? points}) {
+    return ContributorEventPost(
+      destinationId: destinationId,
+      destinationName: destinationName,
+      region: region,
+      latitude: latitude,
+      longitude: longitude,
+      keyClue: keyClue ?? this.keyClue,
+      code: code ?? this.code,
+      points: points ?? this.points,
     );
   }
 }
 
 class ContributorEvent {
-  final String id;
+  final int id;
   final String title;
-  final ContributorEventType type;
-  final ContributorEventStatus status;
-  final String startDate;
-  final String endDate;
-  final String meetingPoint;
-  final String region;
-  final String imagePath;
+  final String? description;
+  final ContributionStatus status;
+  final String? reviewNotes;
+  final DateTime? startTime;
+  final DateTime? endTime;
+  final String? grandPrizeName;
+  final String? grandPrizeDescription;
+  final String? grandPrizeImageUrl;
+  final List<ContributorEventPost> posts;
   final int participantsCount;
-  final int maxParticipants;
-  final String briefingTime;
-  final String roundTitle;
-  final String subtitle;
-  final List<ContributorEventDestination> destinations;
-  final String grandPrizeTitle;
-  final String grandPrizeSubtitle;
-  final String grandPrizeBadge;
-  final int bonusXpWinner;
-  final int bonusXpKeyHolder;
-  final int bonusXpParticipant;
-  final List<String> terms;
+  final double spreadKm;
 
   const ContributorEvent({
     required this.id,
     required this.title,
-    required this.type,
+    this.description,
     required this.status,
-    required this.startDate,
-    required this.endDate,
-    required this.meetingPoint,
-    required this.region,
-    required this.imagePath,
-    this.participantsCount = 12,
-    this.maxParticipants = 20,
-    this.briefingTime = '16:30 WIB Hari Ini',
-    this.roundTitle = 'JEJAK NUSANTARA · BABAK 01',
-    this.subtitle = 'Pilih lokasi, baca petunjuk, lalu temukan kodenya.',
-    this.destinations = const [],
-    this.grandPrizeTitle = 'Jersey Real Madrid',
-    this.grandPrizeSubtitle = 'Original Official Match Edition',
-    this.grandPrizeBadge = 'GRAND PRIZE',
-    this.bonusXpWinner = 500,
-    this.bonusXpKeyHolder = 300,
-    this.bonusXpParticipant = 100,
-    this.terms = const [
-      'Sistem 1 Kunci per Destinasi',
-      'Batas Waktu Periode Countdown',
-      'Penentuan Juara Durasi Tercepat',
-      'Hadiah Hiburan & Bonus XP Partisipan',
-    ],
+    this.reviewNotes,
+    this.startTime,
+    this.endTime,
+    this.grandPrizeName,
+    this.grandPrizeDescription,
+    this.grandPrizeImageUrl,
+    this.posts = const [],
+    this.participantsCount = 0,
+    this.spreadKm = 0,
   });
 
-  ContributorEvent copyWith({
-    String? id,
-    String? title,
-    ContributorEventType? type,
-    ContributorEventStatus? status,
-    String? startDate,
-    String? endDate,
-    String? meetingPoint,
-    String? region,
-    String? imagePath,
-    int? participantsCount,
-    int? maxParticipants,
-    String? briefingTime,
-    String? roundTitle,
-    String? subtitle,
-    List<ContributorEventDestination>? destinations,
-    String? grandPrizeTitle,
-    String? grandPrizeSubtitle,
-    String? grandPrizeBadge,
-    int? bonusXpWinner,
-    int? bonusXpKeyHolder,
-    int? bonusXpParticipant,
-    List<String>? terms,
-  }) {
+  bool get hasStarted =>
+      startTime != null && startTime!.isBefore(DateTime.now());
+
+  bool get hasEnded => endTime != null && endTime!.isBefore(DateTime.now());
+
+  factory ContributorEvent.fromJson(Map<String, dynamic> json) {
     return ContributorEvent(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      type: type ?? this.type,
-      status: status ?? this.status,
-      startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
-      meetingPoint: meetingPoint ?? this.meetingPoint,
-      region: region ?? this.region,
-      imagePath: imagePath ?? this.imagePath,
-      participantsCount: participantsCount ?? this.participantsCount,
-      maxParticipants: maxParticipants ?? this.maxParticipants,
-      briefingTime: briefingTime ?? this.briefingTime,
-      roundTitle: roundTitle ?? this.roundTitle,
-      subtitle: subtitle ?? this.subtitle,
-      destinations: destinations ?? this.destinations,
-      grandPrizeTitle: grandPrizeTitle ?? this.grandPrizeTitle,
-      grandPrizeSubtitle: grandPrizeSubtitle ?? this.grandPrizeSubtitle,
-      grandPrizeBadge: grandPrizeBadge ?? this.grandPrizeBadge,
-      bonusXpWinner: bonusXpWinner ?? this.bonusXpWinner,
-      bonusXpKeyHolder: bonusXpKeyHolder ?? this.bonusXpKeyHolder,
-      bonusXpParticipant: bonusXpParticipant ?? this.bonusXpParticipant,
-      terms: terms ?? this.terms,
+      id: _int(json['id']),
+      title: _text(json['title']) ?? 'Event',
+      description: _text(json['description']),
+      status: ContributionStatus.fromServer(json['status']),
+      reviewNotes: _text(json['review_notes']),
+      startTime: _date(json['start_time'])?.toLocal(),
+      endTime: _date(json['end_time'])?.toLocal(),
+      grandPrizeName: _text(json['grand_prize_name']),
+      grandPrizeDescription: _text(json['grand_prize_description']),
+      grandPrizeImageUrl: _text(json['grand_prize_image_url']),
+      posts: (json['event_destinations'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ContributorEventPost.fromJson)
+          .toList(),
+      participantsCount: _int(json['participants_count']),
+      spreadKm: _double(json['spread_km']) ?? 0,
     );
   }
 }
 
-class ContributorMissionVerification {
-  final String id;
-  final String missionNumber;
+/// What the event form sends to `POST/PUT /api/contributor/events`.
+class ContributorEventDraft {
   final String title;
-  final String requirement;
-  final int rewardXp;
-  final String badgeReward;
-  final String explorerName;
-  final String explorerUsername;
-  final String explorerAvatar;
-  final String timeAgo;
-  final String proofPhotoPath;
-  final bool isApproved;
-  final bool isRejected;
-  final String destinationId;
-  final String destinationName;
-  final String? customBadgeIconPath;
+  final String description;
+  final DateTime startTime;
+  final DateTime endTime;
+  final String grandPrizeName;
+  final String grandPrizeDescription;
+  final String? grandPrizeImageUrl;
+  final List<ContributorEventPost> posts;
 
-  const ContributorMissionVerification({
-    required this.id,
-    required this.missionNumber,
+  const ContributorEventDraft({
     required this.title,
-    required this.requirement,
-    required this.rewardXp,
-    required this.badgeReward,
-    required this.explorerName,
-    required this.explorerUsername,
-    required this.explorerAvatar,
-    required this.timeAgo,
-    required this.proofPhotoPath,
-    this.isApproved = false,
-    this.isRejected = false,
-    this.destinationId = '',
-    this.destinationName = '',
-    this.customBadgeIconPath,
+    this.description = '',
+    required this.startTime,
+    required this.endTime,
+    this.grandPrizeName = '',
+    this.grandPrizeDescription = '',
+    this.grandPrizeImageUrl,
+    required this.posts,
   });
 
-  ContributorMissionVerification copyWith({
-    String? id,
-    String? missionNumber,
-    String? title,
-    String? requirement,
-    int? rewardXp,
-    String? badgeReward,
-    String? explorerName,
-    String? explorerUsername,
-    String? explorerAvatar,
-    String? timeAgo,
-    String? proofPhotoPath,
-    bool? isApproved,
-    bool? isRejected,
-    String? destinationId,
-    String? destinationName,
-    String? customBadgeIconPath,
-  }) {
-    return ContributorMissionVerification(
-      id: id ?? this.id,
-      missionNumber: missionNumber ?? this.missionNumber,
-      title: title ?? this.title,
-      requirement: requirement ?? this.requirement,
-      rewardXp: rewardXp ?? this.rewardXp,
-      badgeReward: badgeReward ?? this.badgeReward,
-      explorerName: explorerName ?? this.explorerName,
-      explorerUsername: explorerUsername ?? this.explorerUsername,
-      explorerAvatar: explorerAvatar ?? this.explorerAvatar,
-      timeAgo: timeAgo ?? this.timeAgo,
-      proofPhotoPath: proofPhotoPath ?? this.proofPhotoPath,
-      isApproved: isApproved ?? this.isApproved,
-      isRejected: isRejected ?? this.isRejected,
-      destinationId: destinationId ?? this.destinationId,
-      destinationName: destinationName ?? this.destinationName,
-      customBadgeIconPath: customBadgeIconPath ?? this.customBadgeIconPath,
-    );
+  static String _serverTime(DateTime time) {
+    final local = time.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${local.year}-${two(local.month)}-${two(local.day)} '
+        '${two(local.hour)}:${two(local.minute)}:00';
   }
+
+  Map<String, dynamic> toJson() => {
+    'title': title.trim(),
+    if (description.trim().isNotEmpty) 'description': description.trim(),
+    'start_time': _serverTime(startTime),
+    'end_time': _serverTime(endTime),
+    if (grandPrizeName.trim().isNotEmpty)
+      'grand_prize_name': grandPrizeName.trim(),
+    if (grandPrizeDescription.trim().isNotEmpty)
+      'grand_prize_description': grandPrizeDescription.trim(),
+    'grand_prize_image_url': ?grandPrizeImageUrl,
+    'posts': posts.map((post) => post.toJson()).toList(),
+  };
 }
 
 class ContributorParticipant {
-  final String id;
+  final int userId;
   final String name;
-  final String code;
-  final String gender;
-  final String tent;
-  final String role;
+  final String? username;
+  final String? avatarUrl;
   final int keysFound;
   final int totalKeys;
-  final bool isCheckedIn;
+  final DateTime? firstClaimedAt;
+  final DateTime? lastClaimedAt;
 
   const ContributorParticipant({
-    required this.id,
+    required this.userId,
     required this.name,
-    required this.code,
-    required this.gender,
-    required this.tent,
-    this.role = 'Partisipan',
-    this.keysFound = 1,
-    this.totalKeys = 3,
-    this.isCheckedIn = false,
+    this.username,
+    this.avatarUrl,
+    this.keysFound = 0,
+    this.totalKeys = 0,
+    this.firstClaimedAt,
+    this.lastClaimedAt,
   });
 
-  ContributorParticipant copyWith({
-    String? id,
-    String? name,
-    String? code,
-    String? gender,
-    String? tent,
-    String? role,
-    int? keysFound,
-    int? totalKeys,
-    bool? isCheckedIn,
-  }) {
+  bool get hasAllKeys => totalKeys > 0 && keysFound >= totalKeys;
+
+  factory ContributorParticipant.fromJson(Map<String, dynamic> json) {
     return ContributorParticipant(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      code: code ?? this.code,
-      gender: gender ?? this.gender,
-      tent: tent ?? this.tent,
-      role: role ?? this.role,
-      keysFound: keysFound ?? this.keysFound,
-      totalKeys: totalKeys ?? this.totalKeys,
-      isCheckedIn: isCheckedIn ?? this.isCheckedIn,
+      userId: _int(json['user_id']),
+      name: _text(json['name']) ?? 'Penjelajah',
+      username: _text(json['username']),
+      avatarUrl: _text(json['avatar_url']),
+      keysFound: _int(json['keys_found']),
+      totalKeys: _int(json['total_keys']),
+      firstClaimedAt: _date(json['first_claimed_at']),
+      lastClaimedAt: _date(json['last_claimed_at']),
     );
   }
 }
 
-class ContributorPoi {
-  final String id;
-  final String name;
-  final String type;
-  final int elevationMdpl;
-  final double lat;
-  final double lng;
-  final bool isPrimary;
+class ContributorMissionStep {
+  final String title;
+  final String description;
+  final String locationDescription;
+  final double latitude;
+  final double longitude;
+  final int radiusMeters;
+  final String targetTitle;
+  final String targetHint;
+  final int xpReward;
 
-  const ContributorPoi({
-    required this.id,
-    required this.name,
-    required this.type,
-    required this.elevationMdpl,
-    required this.lat,
-    required this.lng,
-    this.isPrimary = false,
+  /// Only sent when proposing; the server keeps a hash and never returns
+  /// the code, so an edited step without a new code keeps no plaque.
+  final String plaqueCode;
+  final bool hasPlaque;
+
+  /// Photo steps ask the explorer to photograph [photoSubject]; an AI
+  /// model compares it with up to 3 [photoReferenceUrls].
+  final bool isPhotoCheck;
+  final String photoSubject;
+  final List<String> photoReferenceUrls;
+
+  const ContributorMissionStep({
+    required this.title,
+    this.description = '',
+    this.locationDescription = '',
+    required this.latitude,
+    required this.longitude,
+    this.radiusMeters = 50,
+    this.targetTitle = '',
+    this.targetHint = '',
+    this.xpReward = 100,
+    this.plaqueCode = '',
+    this.hasPlaque = false,
+    this.isPhotoCheck = false,
+    this.photoSubject = '',
+    this.photoReferenceUrls = const [],
   });
+
+  factory ContributorMissionStep.fromJson(Map<String, dynamic> json) {
+    return ContributorMissionStep(
+      title: _text(json['title']) ?? 'Langkah',
+      description: _text(json['description']) ?? '',
+      locationDescription: _text(json['location_description']) ?? '',
+      latitude: _double(json['latitude']) ?? 0,
+      longitude: _double(json['longitude']) ?? 0,
+      radiusMeters: _int(json['geofence_radius_meters'], 50),
+      targetTitle: _text(json['target_title']) ?? '',
+      targetHint: _text(json['target_hint']) ?? '',
+      xpReward: _int(json['xp_reward'], 100),
+      hasPlaque: json['qr_payload_hash'] != null,
+      isPhotoCheck:
+          json['type'] == 'photo_check' || json['verification'] == 'photo',
+      photoSubject: _text(json['photo_subject']) ?? '',
+      photoReferenceUrls: json['photo_reference_urls'] is List
+          ? (json['photo_reference_urls'] as List)
+                .map((url) => url.toString())
+                .toList()
+          : const [],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'title': title.trim(),
+    if (description.trim().isNotEmpty) 'description': description.trim(),
+    if (locationDescription.trim().isNotEmpty)
+      'location_description': locationDescription.trim(),
+    'latitude': latitude,
+    'longitude': longitude,
+    'geofence_radius_meters': radiusMeters,
+    if (targetTitle.trim().isNotEmpty) 'target_title': targetTitle.trim(),
+    if (targetHint.trim().isNotEmpty) 'target_hint': targetHint.trim(),
+    if (plaqueCode.trim().isNotEmpty) 'plaque_code': plaqueCode.trim(),
+    'xp_reward': xpReward,
+    'verification': isPhotoCheck ? 'photo' : 'gps',
+    if (isPhotoCheck) 'photo_subject': photoSubject.trim(),
+    if (isPhotoCheck) 'photo_reference_urls': photoReferenceUrls,
+  };
+
+  ContributorMissionStep copyWith({
+    String? title,
+    String? description,
+    String? locationDescription,
+    double? latitude,
+    double? longitude,
+    int? radiusMeters,
+    String? targetTitle,
+    String? targetHint,
+    int? xpReward,
+    String? plaqueCode,
+    bool? isPhotoCheck,
+    String? photoSubject,
+    List<String>? photoReferenceUrls,
+  }) {
+    return ContributorMissionStep(
+      title: title ?? this.title,
+      description: description ?? this.description,
+      locationDescription: locationDescription ?? this.locationDescription,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      radiusMeters: radiusMeters ?? this.radiusMeters,
+      targetTitle: targetTitle ?? this.targetTitle,
+      targetHint: targetHint ?? this.targetHint,
+      xpReward: xpReward ?? this.xpReward,
+      plaqueCode: plaqueCode ?? this.plaqueCode,
+      hasPlaque: hasPlaque,
+      isPhotoCheck: isPhotoCheck ?? this.isPhotoCheck,
+      photoSubject: photoSubject ?? this.photoSubject,
+      photoReferenceUrls: photoReferenceUrls ?? this.photoReferenceUrls,
+    );
+  }
+}
+
+enum MissionDifficulty {
+  easy,
+  medium,
+  hard;
+
+  static MissionDifficulty fromServer(dynamic value) {
+    switch (value?.toString()) {
+      case 'medium':
+        return MissionDifficulty.medium;
+      case 'hard':
+        return MissionDifficulty.hard;
+      default:
+        return MissionDifficulty.easy;
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case MissionDifficulty.easy:
+        return 'Santai';
+      case MissionDifficulty.medium:
+        return 'Sedang';
+      case MissionDifficulty.hard:
+        return 'Menantang';
+    }
+  }
+}
+
+class ContributorMission {
+  final int id;
+  final int destinationId;
+  final String destinationName;
+  final double? destinationLatitude;
+  final double? destinationLongitude;
+  final String title;
+  final String description;
+  final MissionDifficulty difficulty;
+  final int durationMinutes;
+  final int xpReward;
+  final ContributionStatus status;
+  final String? reviewNotes;
+  final int totalCompletions;
+  final List<ContributorMissionStep> steps;
+
+  const ContributorMission({
+    required this.id,
+    required this.destinationId,
+    required this.destinationName,
+    this.destinationLatitude,
+    this.destinationLongitude,
+    required this.title,
+    this.description = '',
+    this.difficulty = MissionDifficulty.easy,
+    this.durationMinutes = 30,
+    this.xpReward = 0,
+    required this.status,
+    this.reviewNotes,
+    this.totalCompletions = 0,
+    this.steps = const [],
+  });
+
+  factory ContributorMission.fromJson(Map<String, dynamic> json) {
+    final destination = json['destination'] is Map<String, dynamic>
+        ? json['destination'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    return ContributorMission(
+      id: _int(json['id']),
+      destinationId: _int(json['destination_id']),
+      destinationName: _text(destination['name']) ?? 'Destinasi',
+      destinationLatitude: _double(destination['latitude']),
+      destinationLongitude: _double(destination['longitude']),
+      title: _text(json['title']) ?? 'Misi',
+      description: _text(json['description']) ?? '',
+      difficulty: MissionDifficulty.fromServer(json['difficulty']),
+      durationMinutes: _int(json['estimated_duration_mins'], 30),
+      xpReward: _int(json['xp_reward']),
+      status: ContributionStatus.fromServer(json['status']),
+      reviewNotes: _text(json['review_notes']),
+      totalCompletions: _int(json['total_completions']),
+      steps: (json['steps'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ContributorMissionStep.fromJson)
+          .toList(),
+    );
+  }
+}
+
+/// What the mission form sends to `POST/PUT /api/contributor/missions`.
+class ContributorMissionDraft {
+  final int destinationId;
+  final String title;
+  final String description;
+  final MissionDifficulty difficulty;
+  final int durationMinutes;
+  final List<ContributorMissionStep> steps;
+
+  const ContributorMissionDraft({
+    required this.destinationId,
+    required this.title,
+    this.description = '',
+    this.difficulty = MissionDifficulty.easy,
+    required this.durationMinutes,
+    required this.steps,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'destination_id': destinationId,
+    'title': title.trim(),
+    if (description.trim().isNotEmpty) 'description': description.trim(),
+    'difficulty': difficulty.name,
+    'estimated_duration_mins': durationMinutes,
+    'steps': steps.map((step) => step.toJson()).toList(),
+  };
 }

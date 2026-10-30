@@ -7,8 +7,10 @@ import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_state.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_tier_badge.dart';
+import 'package:viaja_app/features/league/presentation/widgets/league_card_palette.dart';
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 class HubLeagueHeroCard extends StatelessWidget {
   final UserProgress userProgress;
@@ -30,6 +32,7 @@ class HubLeagueHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = LeagueCardPalette.of(league.currentTier.kind);
     final rankDelta = league.rankDelta;
     final deltaColor = rankDelta < 0
         ? AppColors.streakOrangeText
@@ -56,7 +59,7 @@ class HubLeagueHeroCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.tierSilverBorder),
+          border: Border.all(color: palette.border),
           boxShadow: [
             BoxShadow(
               color: AppColors.slateTextMedium.withValues(alpha: 0.08),
@@ -70,9 +73,11 @@ class HubLeagueHeroCard extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-              decoration: const BoxDecoration(
-                gradient: AppColors.leagueSilverGradient,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(23)),
+              decoration: BoxDecoration(
+                gradient: palette.headerGradient,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(23),
+                ),
               ),
               child: Row(
                 children: [
@@ -83,7 +88,7 @@ class HubLeagueHeroCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(13),
                       border: Border.all(color: AppColors.cardWhite, width: 2),
                       image: const DecorationImage(
-                        image: AssetImage('assets/images/avatar_user.png'),
+                        image: AssetImage(AvatarPaths.neutral),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -100,7 +105,7 @@ class HubLeagueHeroCard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.tierSilverText,
+                            color: palette.text,
                           ),
                         ),
                         Text(
@@ -178,7 +183,7 @@ class HubLeagueHeroCard extends StatelessWidget {
                                 fontSize: 10,
                                 letterSpacing: 1.4,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.tierSilverText,
+                                color: palette.text,
                               ),
                             ),
                             Row(

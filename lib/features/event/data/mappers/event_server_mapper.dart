@@ -130,20 +130,32 @@ class EventServerMapper {
           number: 2,
           title: 'Periode & Lokasi',
           description:
-              'Klaim hanya sah selama $period dan saat kamu berada di radius pos.',
+              'Klaim hanya sah selama $period, di dalam radius titik check-in pos (biasanya 100 m), dengan akurasi GPS paling buruk 50 m. Lokasi palsu ditolak.',
           highlightText: period,
         ),
         const EventKetentuanItem(
           number: 3,
+          title: 'Urutan Pos Bebas',
+          description: 'Pos boleh dikunjungi dalam urutan apa pun. Nomor pos hanya penanda, bukan rute wajib.',
+          highlightText: 'urutan apa pun',
+        ),
+        const EventKetentuanItem(
+          number: 4,
           title: 'Penentuan Pemenang',
-          description: 'Pemenang adalah penjelajah peringkat 1 yang mengumpulkan semua kunci paling cepat.',
+          description: 'Klasemen diurutkan dari poin, lalu jumlah kunci; bila sama, yang lebih dulu memindai kunci terakhir menang. Hadiah utama untuk peringkat 1 yang memegang semua kunci. Akun staf Viaja (admin dan kontributor) tidak ikut peringkat.',
           highlightText: 'semua kunci',
         ),
+        const EventKetentuanItem(
+          number: 5,
+          title: 'Kode Hilang atau Lokasi Tutup',
+          description: 'Kunci hanya dihitung bila kode dipindai di lokasi. Bila plakat hilang, rusak, atau pos sedang tutup, laporkan lewat Lapor Masalah di Beranda.',
+          highlightText: 'Lapor Masalah',
+        ),
         EventKetentuanItem(
-          number: 4,
+          number: 6,
           title: 'Bonus XP Akhir Event',
           description:
-              'Setelah event berakhir: pemenang +$winnerXp XP, pemegang kunci +$keyHolderXp XP, peserta yang pernah berada di pos +$participantXp XP.',
+              'Setelah event berakhir: pemenang +$winnerXp XP, pemegang kunci +$keyHolderXp XP, peserta yang memasukkan kode event +$participantXp XP.',
           highlightText: '+$keyHolderXp XP',
         ),
       ],

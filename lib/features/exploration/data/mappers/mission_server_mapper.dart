@@ -4,9 +4,13 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_waypoin
 class ServerMissionRun {
   final int missionId;
   final String title;
+  final int durationMinutes;
   final int completionBonusXp;
   final bool completionBonusAwarded;
   final bool isCompleted;
+
+  /// The user began this mission (some waypoint done) and has not finished it.
+  final bool isInProgress;
   final List<ExplorationWaypointTask> waypoints;
   final Set<String> completedWaypointIds;
   final int currentWaypointIndex;
@@ -15,14 +19,20 @@ class ServerMissionRun {
   const ServerMissionRun({
     required this.missionId,
     required this.title,
+    this.durationMinutes = 0,
     required this.completionBonusXp,
     required this.completionBonusAwarded,
     required this.isCompleted,
+    this.isInProgress = false,
     required this.waypoints,
     required this.completedWaypointIds,
     required this.currentWaypointIndex,
     required this.accumulatedXp,
   });
+
+  /// All the XP the mission can give: every waypoint plus the bonus.
+  int get totalXp =>
+      waypoints.fold<int>(completionBonusXp, (sum, wp) => sum + wp.xpReward);
 }
 
 /// Maps GET /api/missions/{id}/progress to the active mission's models.
@@ -65,10 +75,12 @@ class MissionServerMapper {
       final title = _text(step['title'], 'Waypoint ${i + 1}');
       final place = _text(step['location_description'], title);
       final target = _text(step['target_title'], 'Plakat waypoint');
-      final hint = _text(
-        step['target_hint'],
-        'Cari plakat resmi Viaja di titik ini.',
-      );
+      final verification = _text(step['verification'], 'code');
+      final isPhoto = verification == 'photo';
+      final photoSubject = _text(step['photo_subject'], title);
+      final hint = isPhoto
+          ? 'Foto objek ini dengan jelas: $photoSubject'
+          : _text(step['target_hint'], 'Cari plakat resmi Viaja di titik ini.');
       waypoints.add(
         ExplorationWaypointTask(
           id: waypointId(step['id']),
@@ -86,21 +98,30 @@ class MissionServerMapper {
               'Verifikasi terbuka saat kamu berada dalam radius $radius m.',
           nearDistanceMeters: radius,
           scanRadiusMeters: radius,
-          verificationType: 'plaque_code',
+          verificationType: verification,
           latitude: _double(step['latitude']),
           longitude: _double(step['longitude']),
           targetTitle: target,
           targetSubtitle: hint,
           isLastWaypoint: next == null,
-          aiAnalyzingText: 'Menyiapkan verifikasi plakat...',
-          aiMatchedSubtitle:
-              'Masukkan kode pada plakat untuk diverifikasi server.',
+          aiAnalyzingText: isPhoto
+              ? 'AI sedang memeriksa foto...'
+              : 'Menyiapkan verifikasi plakat...',
+          aiMatchedSubtitle: isPhoto
+              ? 'Foto diperiksa AI di server.'
+              : 'Masukkan kode pada plakat untuk diverifikasi server.',
           verifiedLocationSubtitle: place,
           isQrVerifiedBadge: true,
           nextPreviewText: next == null
               ? 'Waypoint terakhir misi ini'
               : _text(next['title'], 'Waypoint berikutnya'),
           nextDistanceDurationText: '',
+          photoSubject: isPhoto ? photoSubject : '',
+          photoReferenceUrls: [
+            for (final url in step['photo_reference_urls'] as List? ?? const [])
+              if (url is String && url.isNotEmpty) url,
+          ],
+          hasPlaqueCode: step['has_plaque_code'] != false,
         ),
       );
     }
@@ -114,9 +135,11 @@ class MissionServerMapper {
     return ServerMissionRun(
       missionId: missionId,
       title: _text(mission['title'], 'Misi'),
+      durationMinutes: _int(mission['estimated_duration_mins']),
       completionBonusXp: _int(mission['completion_bonus_xp']),
       completionBonusAwarded: progress['completion_bonus_awarded'] == true,
       isCompleted: progress['status'] == 'completed',
+      isInProgress: progress['status'] == 'in_progress',
       waypoints: waypoints,
       completedWaypointIds: completed,
       currentWaypointIndex: currentIndex < 0

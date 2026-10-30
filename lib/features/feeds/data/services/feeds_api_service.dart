@@ -14,6 +14,7 @@ class FeedsApiService {
     String? search,
     String? userId,
     String? destinationId,
+    bool following = false,
   }) async {
     final params = <String, dynamic>{'page': page, 'per_page': perPage};
     if (search != null && search.isNotEmpty) {
@@ -21,6 +22,9 @@ class FeedsApiService {
     }
     if (userId != null && userId.isNotEmpty) {
       params['user_id'] = userId;
+    }
+    if (following) {
+      params['following'] = 1;
     }
     if (destinationId != null && destinationId.isNotEmpty) {
       params['destination_id'] = destinationId;
@@ -181,6 +185,42 @@ class FeedsApiService {
 
   Future<dynamic> deletePost(String id) async {
     return _client.delete('${ApiConstants.posts}/$id');
+  }
+
+  /// POST /api/users/{id}/follow: toggles; returns is_following and the
+  /// target's followers_count.
+  Future<dynamic> toggleFollow(String userId) async {
+    return _client.post(ApiConstants.userFollow(userId));
+  }
+
+  Future<dynamic> getFollowers(String userId) async {
+    return _client.get(ApiConstants.userFollowers(userId));
+  }
+
+  Future<dynamic> getFollowing(String userId) async {
+    return _client.get(ApiConstants.userFollowing(userId));
+  }
+
+  /// GET /api/users/{id}/profile: another traveler's public profile.
+  Future<dynamic> getUserProfile(String userId) async {
+    return _client.get(ApiConstants.userProfile(userId));
+  }
+
+  /// GET /api/search/users: travelers whose name matches [keyword].
+  Future<dynamic> searchUsers(
+    String keyword, {
+    int page = 1,
+    int perPage = 15,
+  }) async {
+    return _client.get(
+      ApiConstants.searchUsers,
+      queryParameters: {'keyword': keyword, 'page': page, 'per_page': perPage},
+    );
+  }
+
+  /// GET /api/feeds/discovery: popular hashtags and recommended travelers.
+  Future<dynamic> getDiscovery() async {
+    return _client.get(ApiConstants.feedsDiscovery);
   }
 }
 

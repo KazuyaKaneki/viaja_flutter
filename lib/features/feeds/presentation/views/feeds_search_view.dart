@@ -275,14 +275,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
     final cleanTag = normalizedQuery.startsWith('#')
         ? normalizedQuery.substring(1)
         : normalizedQuery;
-    final travelers = state.recommendedTravelers.where((traveler) {
-      return '${traveler.name} ${traveler.handle}'.toLowerCase().contains(
-            normalizedQuery,
-          ) ||
-          '${traveler.name} ${traveler.handle}'.toLowerCase().contains(
-            cleanTag,
-          );
-    }).toList();
+    final travelers = viewModel.searchTravelers(query);
     final hashtags = state.popularHashtags
         .where(
           (hashtag) =>

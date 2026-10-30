@@ -11,6 +11,9 @@ class NotificationItem {
   final bool isUnread;
   final NotificationKind kind;
   final bool isYesterday;
+
+  /// Before yesterday ("Lebih Lama").
+  final bool isOlder;
   final String? highlight;
   final String? destinationId;
   final String? placeName;
@@ -35,6 +38,7 @@ class NotificationItem {
     this.isUnread = false,
     this.kind = NotificationKind.general,
     this.isYesterday = false,
+    this.isOlder = false,
     this.highlight,
     this.destinationId,
     this.placeName,
@@ -61,6 +65,7 @@ class NotificationItem {
       isUnread: isUnread ?? this.isUnread,
       kind: kind,
       isYesterday: isYesterday,
+      isOlder: isOlder,
       highlight: highlight,
       destinationId: destinationId,
       placeName: placeName,

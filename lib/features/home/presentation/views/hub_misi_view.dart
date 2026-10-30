@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/core/widgets/daily_mission_section.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
+import 'package:viaja_app/features/home/data/repositories/quest_remote_repository.dart';
 import 'package:viaja_app/features/home/domain/models/event_hero_variant.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
@@ -25,6 +28,7 @@ import 'package:viaja_app/features/mission_history/presentation/view_models/miss
 import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/views/streak_view.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 
 class HubMisiView extends ConsumerWidget {
   final bool showBackButton;
@@ -68,7 +72,7 @@ class HubMisiView extends ConsumerWidget {
             ),
             _buildTwoWeeklyStatCards(context, journeyState, streakState),
             const EventHeroCard(placement: EventHeroPlacement.hubMisi),
-            _buildOngoingMissionCard(context, ref),
+            _buildOngoingMissionCard(context, ref, state),
             const DailyMissionSection(),
             _buildRegionalMissionsSection(context, state, viewModel, ref),
             _buildCompletedMissionsSection(context, ref),
@@ -125,7 +129,191 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
-  Widget _buildOngoingMissionCard(BuildContext context, WidgetRef ref) {
+  /// Opens a quest in Explore: server quests focus their destination on the
+  /// map; sample quests just switch to the Explore tab.
+  void _openQuest(BuildContext context, WidgetRef ref, QuestItem quest) {
+    final serverId = quest.destinationId;
+    if (serverId != null) {
+      final localId = ref
+          .read(destinationDirectoryProvider)
+          .localIdForServerId(serverId);
+      if (localId != null) {
+        ref.read(explorationFocusDestinationProvider.notifier).focus(localId);
+      }
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+    ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+  }
+
+  /// The quest photo: the server image when there is one, with the asset as
+  /// placeholder and fallback.
+  Widget _questImage(QuestItem quest, double size) {
+    final asset = Image.asset(
+      quest.imagePath ?? QuestRemoteRepository.fallbackImage,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+    );
+    final url = quest.imageUrl;
+    if (url == null) return asset;
+    return Image.network(
+      url,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+      errorBuilder: (context, error, stackTrace) => asset,
+    );
+  }
+
+  Widget _buildOngoingMissionCard(
+    BuildContext context,
+    WidgetRef ref,
+    HubMisiState state,
+  ) {
+    if (!state.isServerBacked) {
+      return SampleData.enabled
+          ? _buildSampleOngoingCard(context, ref)
+          : const SizedBox.shrink();
+    }
+    final quest = state.ongoingQuest;
+    if (quest == null) return const SizedBox.shrink();
+    final percent = (quest.progressRatio * 100).round();
+    return Container(
+      key: const ValueKey('hub-misi-ongoing-card'),
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ViajaChip(
+            label: 'SEDANG BERJALAN',
+            backgroundColor: AppColors.rewardAmberPastel,
+            textColor: AppColors.rewardAmberText,
+            fontSize: 10,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: _questImage(quest, 60),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      quest.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                    if (quest.subtitle.isNotEmpty)
+                      Text(
+                        quest.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: quest.progressRatio,
+                        minHeight: 5,
+                        backgroundColor: AppColors.slateDivider,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.brandBlue,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Waypoint ${quest.currentProgress} dari ${quest.maxProgress}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                        Text(
+                          '$percent%',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.brandBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ViajaChip(
+            label: '+${quest.xpReward} XP',
+            backgroundColor: AppColors.rewardAmberPastel,
+            textColor: AppColors.rewardAmberText,
+            fontSize: 10,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 38,
+            child: ElevatedButton.icon(
+              onPressed: () => _openQuest(context, ref, quest),
+              icon: const Icon(
+                Icons.play_arrow_rounded,
+                size: 18,
+                color: AppColors.cardWhite,
+              ),
+              label: Text(
+                'Lanjutkan Misi',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandBlue,
+                foregroundColor: AppColors.cardWhite,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Signed out / offline: the sample "Tantangan Borobudur" card.
+  Widget _buildSampleOngoingCard(BuildContext context, WidgetRef ref) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(16.0),
@@ -529,8 +717,11 @@ class HubMisiView extends ConsumerWidget {
     WidgetRef ref,
   ) {
     final isLocked = quest.isLocked(state.userLevel);
+    final showProgress = !quest.isCompleted && quest.currentProgress > 0;
+    final hasBadge = quest.badgeTitle != null || quest.badgeRarity != null;
 
     return InkWell(
+      key: ValueKey('hub-quest-${quest.id}'),
       onTap: () {
         if (isLocked) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -545,10 +736,7 @@ class HubMisiView extends ConsumerWidget {
           );
           return;
         }
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-        ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+        _openQuest(context, ref, quest);
       },
       borderRadius: BorderRadius.circular(14),
       child: Container(
@@ -573,12 +761,7 @@ class HubMisiView extends ConsumerWidget {
                               AppColors.slateTextMuted,
                               BlendMode.saturation,
                             ),
-                            child: Image.asset(
-                              quest.imagePath!,
-                              width: 68,
-                              height: 68,
-                              fit: BoxFit.cover,
-                            ),
+                            child: _questImage(quest, 68),
                           ),
                           Container(
                             width: 26,
@@ -597,12 +780,7 @@ class HubMisiView extends ConsumerWidget {
                           ),
                         ],
                       )
-                    : Image.asset(
-                        quest.imagePath!,
-                        width: 68,
-                        height: 68,
-                        fit: BoxFit.cover,
-                      ),
+                    : _questImage(quest, 68),
               ),
             const SizedBox(width: 12),
             Expanded(
@@ -633,8 +811,22 @@ class HubMisiView extends ConsumerWidget {
                     spacing: 4,
                     runSpacing: 4,
                     children: [
+                      if (quest.isCompleted)
+                        ViajaChip(
+                          key: ValueKey('hub-quest-done-${quest.id}'),
+                          label: 'Selesai',
+                          backgroundColor: AppColors.successGreenPastel,
+                          textColor: AppColors.successGreenText,
+                          fontSize: 9,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                        ),
                       ViajaChip(
-                        label: '${quest.waypointCount} waypoint',
+                        label: showProgress
+                            ? '${quest.currentProgress}/${quest.maxProgress} waypoint'
+                            : '${quest.waypointCount} waypoint',
                         backgroundColor: isLocked
                             ? AppColors.slateDivider
                             : AppColors.waypointPastel,
@@ -664,6 +856,21 @@ class HubMisiView extends ConsumerWidget {
                       _buildDifficultyChip(quest.difficulty, isLocked),
                     ],
                   ),
+                  if (showProgress) ...[
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      key: ValueKey('hub-quest-progress-${quest.id}'),
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: quest.progressRatio,
+                        minHeight: 3,
+                        backgroundColor: AppColors.slateDivider,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.brandBlue,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   if (isLocked)
                     Row(
@@ -693,24 +900,27 @@ class HubMisiView extends ConsumerWidget {
                   else
                     Row(
                       children: [
-                        const Icon(
-                          Icons.stars_rounded,
-                          size: 15,
-                          color: AppColors.missionPurple,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            'Lencana: ${quest.badgeTitle ?? quest.title}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                        if (hasBadge) ...[
+                          const Icon(
+                            Icons.stars_rounded,
+                            size: 15,
+                            color: AppColors.missionPurple,
                           ),
-                        ),
-                        const SizedBox(width: 4),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              'Lencana: ${quest.badgeTitle ?? quest.title}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.slateTextDark,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                        ] else
+                          const Spacer(),
                         if (quest.badgeRarity != null) ...[
                           Flexible(child: _buildRarityChip(quest.badgeRarity!)),
                           const SizedBox(width: 4),

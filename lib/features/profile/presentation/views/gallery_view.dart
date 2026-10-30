@@ -1,14 +1,14 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class GalleryView extends ConsumerStatefulWidget {
   const GalleryView({super.key});
@@ -19,21 +19,10 @@ class GalleryView extends ConsumerStatefulWidget {
 
 class _GalleryViewState extends ConsumerState<GalleryView> {
   Widget _buildAvatar(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) =>
-            const Icon(Icons.person, color: AppColors.brandBlue),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
+    return AppPathImage(
+      path: path,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) =>
-          const Icon(Icons.person, color: AppColors.brandBlue),
+      fallback: const Icon(Icons.person, color: AppColors.brandBlue),
     );
   }
 
@@ -43,6 +32,10 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final profile = state.userProfile;
     final isTwoColumn = state.galleryLayoutMode == GalleryLayoutMode.twoColumn;
+    final totalLikes = state.photos.fold<int>(
+      0,
+      (sum, photo) => sum + photo.likesCount,
+    );
 
     final displayedPhotos = state.photos.where((p) {
       if (state.selectedPhotoFilter.startsWith('Semua') ||
@@ -176,12 +169,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
                         onPressed: () {
-                          PhotoUploadSheet.show(
-                            context,
-                            onPhotoUploaded: (newPhoto) {
-                              viewModel.addPhoto(newPhoto);
-                            },
-                          );
+                          PhotoUploadSheet.showForProfile(context, viewModel);
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.brandBlue,
@@ -220,8 +208,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       Expanded(
                         child: _buildStatsMetricBox(
                           icon: Icons.groups_outlined,
-                          value:
-                              '${profile.followersCount ~/ 1000}.${(profile.followersCount % 1000) ~/ 100}k',
+                          value: AppNumberFormatter.formatCompact(
+                            profile.followersCount,
+                          ),
                           label: 'Pengikut',
                         ),
                       ),
@@ -229,7 +218,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       Expanded(
                         child: _buildStatsMetricBox(
                           icon: Icons.favorite_border_rounded,
-                          value: '4.8k',
+                          value: AppNumberFormatter.formatCompact(totalLikes),
                           label: 'Total Suka',
                         ),
                       ),
@@ -553,22 +542,10 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
   }
 
   Widget _buildPhotoImage(String path) {
-    if (path.startsWith('assets/')) {
-      return Image.asset(
-        path,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) => Container(
-          color: AppColors.slateDivider,
-          child: const Icon(Icons.image, color: AppColors.slateTextLight),
-        ),
-      );
-    }
-    return Image.file(
-      File(path),
-      fit: BoxFit.cover,
+    return AppPathImage(
+      path: path,
       filterQuality: FilterQuality.high,
-      errorBuilder: (ctx, err, stack) => Container(
+      fallback: Container(
         color: AppColors.slateDivider,
         child: const Icon(Icons.image, color: AppColors.slateTextLight),
       ),

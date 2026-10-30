@@ -13,15 +13,29 @@ import 'package:viaja_app/features/home/presentation/widgets/notification_detail
 import 'package:viaja_app/features/home/presentation/widgets/notification_list_widgets.dart';
 import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
 
-class NotificationView extends ConsumerWidget {
+class NotificationView extends ConsumerStatefulWidget {
   const NotificationView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationView> createState() => _NotificationViewState();
+}
+
+class _NotificationViewState extends ConsumerState<NotificationView> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(notificationViewModelProvider.notifier).refresh(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(notificationViewModelProvider);
     final viewModel = ref.read(notificationViewModelProvider.notifier);
     final today = state.todayItems;
     final yesterday = state.yesterdayItems;
+    final older = state.olderItems;
 
     final categories = [
       'Semua (${state.unreadCount})',
@@ -58,7 +72,7 @@ class NotificationView extends ConsumerWidget {
               onSelected: viewModel.selectCategory,
             ),
             Expanded(
-              child: today.isEmpty && yesterday.isEmpty
+              child: today.isEmpty && yesterday.isEmpty && older.isEmpty
                   ? const _EmptyNotifications()
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
@@ -78,6 +92,17 @@ class NotificationView extends ConsumerWidget {
                           const SizedBox(height: 10),
                           NotificationGroupCard(
                             items: yesterday,
+                            onTap: (item) =>
+                                _openNotification(context, ref, item),
+                          ),
+                        ],
+                        if (older.isNotEmpty) ...[
+                          if (today.isNotEmpty || yesterday.isNotEmpty)
+                            const SizedBox(height: 24),
+                          const NotificationGroupTitle(title: 'LEBIH LAMA'),
+                          const SizedBox(height: 10),
+                          NotificationGroupCard(
+                            items: older,
                             onTap: (item) =>
                                 _openNotification(context, ref, item),
                           ),

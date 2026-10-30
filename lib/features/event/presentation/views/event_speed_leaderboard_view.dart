@@ -77,6 +77,7 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
                 onInfo: () => EventKetentuanDialog.show(
                   context,
                   terms: state.activeBabak.terms,
+                  eventTitle: state.activeBabak.title,
                 ),
               ),
             ),

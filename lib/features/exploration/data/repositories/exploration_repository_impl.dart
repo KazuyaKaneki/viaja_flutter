@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -53,20 +54,64 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     ];
   }
 
+  /// Sample builds list the built-in catalog, with the server's values laid
+  /// over matching entries. Release builds only list what the server knows:
+  /// matched catalog entries (for their local picture and mission data) and
+  /// server-only destinations.
   List<ExplorationDestination> get _destinations {
+    if (!SampleData.enabled) return _serverDestinations;
     if (overlay.isEmpty) return _baseDestinations;
     final merged = _baseDestinations.map((destination) {
       final remote = overlay.forCatalogId(destination.id);
       if (remote == null) return destination;
-      return destination.copyWith(
+      return _mergeRemote(destination, remote);
+    }).toList();
+    return [...merged, ...overlay.extras.map(_fromRemote)];
+  }
+
+  List<ExplorationDestination> get _serverDestinations {
+    final matched = <ExplorationDestination>[];
+    for (final destination in _baseDestinations) {
+      final remote = overlay.forCatalogId(destination.id);
+      if (remote == null) continue;
+      matched.add(
+        _withoutSampleText(_mergeRemote(destination, remote), remote),
+      );
+    }
+    return [...matched, ...overlay.extras.map(_fromRemote)];
+  }
+
+  static ExplorationDestination _mergeRemote(
+    ExplorationDestination destination,
+    RemoteDestination remote,
+  ) {
+    return _withInfo(
+      destination.copyWith(
         latitude: remote.latitude,
         longitude: remote.longitude,
         xpReward: remote.xpReward,
         serverId: remote.id,
         checkInRadiusMeters: remote.checkInRadiusMeters,
-      );
-    }).toList();
-    return [...merged, ...overlay.extras.map(_fromRemote)];
+        regionLabel: remote.city == null ? null : remote.locationLabel,
+        rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
+        reviewCount: remote.reviewCount,
+      ),
+      remote,
+    );
+  }
+
+  /// A catalog entry matched to the server keeps its picture but not the
+  /// bundled description, weather and hashtags: those are sample text.
+  static ExplorationDestination _withoutSampleText(
+    ExplorationDestination destination,
+    RemoteDestination remote,
+  ) {
+    return destination.copyWith(
+      description: remote.description ?? '',
+      weatherText: '',
+      uvIndexText: '',
+      hashtags: const [],
+    );
   }
 
   static ExplorationCategory categoryForRemote(String categoryName) {
@@ -87,23 +132,48 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     return ExplorationCategory.gunungAlam;
   }
 
+  /// Replaces catalog hours, price, safety and best-time text with the
+  /// server's structured info; text without a server value is kept.
+  static ExplorationDestination _withInfo(
+    ExplorationDestination destination,
+    RemoteDestination remote,
+  ) {
+    final info = remote.info;
+    if (info == null) return destination;
+    return destination.copyWith(
+      info: info,
+      openingHours: info.hoursText(DateTime.now()),
+      ticketPrice: info.ticketSummary,
+      safetyRules: info.safetyRules.isEmpty ? null : info.safetyRules,
+      bestTimeText: info.bestTime,
+      weatherText: '',
+      uvIndexText: '',
+    );
+  }
+
   static ExplorationDestination _fromRemote(RemoteDestination remote) {
+    return _withInfo(_fromRemoteBase(remote), remote);
+  }
+
+  static ExplorationDestination _fromRemoteBase(RemoteDestination remote) {
     return ExplorationDestination(
       id: remote.catalogStyleId,
       name: remote.name,
       category: categoryForRemote(remote.categoryName),
       latitude: remote.latitude!,
       longitude: remote.longitude!,
-      rating: 0,
-      reviewCount: 0,
+      rating: remote.rating ?? 0,
+      reviewCount: remote.reviewCount ?? 0,
       xpReward: remote.xpReward,
-      isOpen: true,
+      isOpen: false,
       openingHours: '',
-      ticketPrice: 'Info di lokasi',
+      ticketPrice: 'Belum ada info',
       address: remote.address ?? remote.locationLabel,
+      regionLabel: remote.city == null ? null : remote.locationLabel,
       description: remote.description ?? '',
       serverId: remote.id,
       checkInRadiusMeters: remote.checkInRadiusMeters,
+      assetPath: remote.coverImageUrl,
     );
   }
 
@@ -126,7 +196,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 24,
       address: DestinationCatalog.candiBorobudur.location,
-      description: 'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. [DUMMY] Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
+      description: 'Candi Borobudur adalah mahakarya arsitektur Buddha terbesar di dunia yang dibangun pada abad ke-8 dan ke-9 Masehi semasa Dinasti Syailendra. Kompleks candi ini dihiasi ribuan panel relief dan ratusan stupa megah yang memancarkan pesona sejarah dan spiritualitas luhur nusantara.',
       safetyRules: [
         'Gunakan alas kaki yang disediakan',
         'Dilarang menyentuh relief',
@@ -192,7 +262,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.candiPawon.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -221,7 +291,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.svargabumiBorobudur.location,
-      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      description: 'Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -250,7 +320,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: true,
       photosCount: 12,
       address: DestinationCatalog.bukitDagi.location,
-      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
+      description: 'Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan udara sejuk pegunungan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -279,7 +349,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.desaWisataCandirejo.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan kearifan lokal.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -308,7 +378,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.candiMendut.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang kaya akan nilai sejarah dan arsitektur kuno.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -337,7 +407,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: true,
       photosCount: 12,
       address: DestinationCatalog.punthukSetumbu.location,
-      description: '[DUMMY] Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
+      description: 'Destinasi wisata alam di kawasan Magelang yang menyajikan panorama asri dan pemandangan perbukitan.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -366,7 +436,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       isHiddenGem: false,
       photosCount: 12,
       address: DestinationCatalog.bukitRhema.location,
-      description: '[DUMMY] Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
+      description: 'Destinasi wisata cagar budaya di kawasan Magelang yang menyajikan pemandangan alam dan bangunan khas.',
       safetyRules: [
         'Patuhi petunjuk petugas di lokasi',
         'Jaga kebersihan dan kelestarian area',
@@ -464,6 +534,14 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       result = result.where((d) => d.rating >= filters.minRating).toList();
     }
 
+    final maxTicketPrice = filters.maxTicketPrice;
+    if (maxTicketPrice != null) {
+      result = result.where((d) {
+        final price = d.ticketPriceValue;
+        return price != null && price <= maxTicketPrice;
+      }).toList();
+    }
+
     if (subFilters.contains(ExplorationSubFilter.favorite)) {
       result = result.where((d) => favoriteIds.contains(d.id)).toList();
     }
@@ -507,6 +585,19 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
             return (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0);
           });
           break;
+        case ExplorationSortBy.cheapest:
+          // Unknown prices go last, never guessed as cheap.
+          result.sort((a, b) {
+            final aPrice = a.ticketPriceValue;
+            final bPrice = b.ticketPriceValue;
+            if (aPrice != bPrice) {
+              if (aPrice == null) return 1;
+              if (bPrice == null) return -1;
+              return aPrice.compareTo(bPrice);
+            }
+            return (a.distanceMeters ?? 0.0).compareTo(b.distanceMeters ?? 0.0);
+          });
+          break;
       }
     }
 
@@ -539,7 +630,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     double? userLongitude,
     Set<String> checkedInIds = const {},
   }) {
-    final now = currentTime ?? DateTime(2026, 10, 13, 10, 0);
+    final now = currentTime ?? DateTime.now();
     final effLat = userLatitude ?? this.userLatitude;
     final effLon = userLongitude ?? this.userLongitude;
 
@@ -550,7 +641,8 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         d.latitude,
         d.longitude,
       );
-      final isOpen = _isDestinationOpen(d.openingHours, now);
+      // Unknown hours count as not open, so "Buka sekarang" never guesses.
+      final isOpen = d.schedule?.isOpenAt(now) ?? false;
       final isVisited = d.isVisited || checkedInIds.contains(d.id);
       return d.copyWith(
         distanceMeters: distance,
@@ -560,24 +652,11 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     }).toList();
   }
 
-  bool _isDestinationOpen(String openingHours, DateTime currentTime) {
-    try {
-      final parts = openingHours.split('–');
-      if (parts.length != 2) return true;
-      final startParts = parts[0].trim().split(':');
-      final endParts = parts[1].trim().split(':');
-      final startMinutes =
-          int.parse(startParts[0]) * 60 + int.parse(startParts[1]);
-      final endMinutes = int.parse(endParts[0]) * 60 + int.parse(endParts[1]);
-      final currentMinutes = currentTime.hour * 60 + currentTime.minute;
-      return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-    } catch (_) {
-      return true;
-    }
-  }
-
   @override
   List<ExplorationWaypointTask> getMissionWaypoints(String missionId) {
+    // The built-in Borobudur route is sample content; release builds only
+    // run missions whose waypoints come from the server.
+    if (!SampleData.enabled) return const [];
     if (missionId == 'mgl-borobudur-challenge' || missionId == 'm-borobudur') {
       return borobudurWaypointTasks;
     }

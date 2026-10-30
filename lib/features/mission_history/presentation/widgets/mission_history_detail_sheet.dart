@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 import 'package:viaja_app/features/mission_history/presentation/utils/mission_history_formatters.dart';
@@ -144,11 +145,9 @@ class _DetailHero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            mission.imagePath,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stack) =>
-                Container(color: AppColors.brandBlueDark),
+          AppPathImage(
+            path: mission.imagePath,
+            fallback: Container(color: AppColors.brandBlueDark),
           ),
           const DecoratedBox(
             decoration: BoxDecoration(

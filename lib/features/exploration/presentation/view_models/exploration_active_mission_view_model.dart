@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -6,7 +9,11 @@ import 'package:viaja_app/features/exploration/data/mappers/mission_server_mappe
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 
 class ExplorationActiveMissionState {
@@ -18,7 +25,11 @@ class ExplorationActiveMissionState {
   final Set<String> completedWaypointIds;
   final int earnedWaypointXp;
   final bool isPaused;
-  final String remainingTimerText;
+
+  /// When the challenge timer started (pressing the start button), and
+  /// when every waypoint of this run was verified.
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
   final bool hasTimer;
   final bool isFinalRewardClaimed;
   final bool isMissionCompleted;
@@ -26,6 +37,9 @@ class ExplorationActiveMissionState {
   /// Server mission id when the waypoints come from the server; null for
   /// the offline demo mission (which gives no XP).
   final int? serverMissionId;
+
+  /// Title of the server mission being played (null for the offline demo).
+  final String? missionTitle;
 
   /// Completion bonus the server gave in this run (0 if given before).
   final int awardedCompletionBonusXp;
@@ -40,11 +54,13 @@ class ExplorationActiveMissionState {
     this.completedWaypointIds = const {},
     this.earnedWaypointXp = 0,
     this.isPaused = false,
-    this.remainingTimerText = '14:59',
+    this.startedAt,
+    this.finishedAt,
     this.hasTimer = true,
     this.isFinalRewardClaimed = false,
     this.isMissionCompleted = false,
     this.serverMissionId,
+    this.missionTitle,
     this.awardedCompletionBonusXp = 0,
     this.isVerifying = false,
   });
@@ -58,6 +74,26 @@ class ExplorationActiveMissionState {
   bool get isSessionPaused => isPaused;
 
   int get completedCount => completedWaypointIds.length;
+
+  /// Time allowed in challenge mode.
+  static const Duration challengeLimit = Duration(hours: 2);
+
+  /// Challenge time left at [now]; it stops counting once the run is done.
+  Duration remainingAt(DateTime now) {
+    final start = startedAt;
+    if (start == null) return challengeLimit;
+    final left = challengeLimit - (finishedAt ?? now).difference(start);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// "01:40:30".
+  static String formatClock(Duration duration) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(duration.inHours)}:'
+        '${two(duration.inMinutes.remainder(60))}:'
+        '${two(duration.inSeconds.remainder(60))}';
+  }
+
   int get totalWaypoints => waypoints.length;
   int get completionPercentage =>
       waypoints.isEmpty ? 0 : ((completedCount / totalWaypoints) * 100).round();
@@ -83,7 +119,7 @@ class ExplorationActiveMissionState {
     Set<String>? completedWaypointIds,
     int? earnedWaypointXp,
     bool? isPaused,
-    String? remainingTimerText,
+    DateTime? Function()? finishedAt,
     bool? hasTimer,
     bool? isFinalRewardClaimed,
     bool? isMissionCompleted,
@@ -100,13 +136,15 @@ class ExplorationActiveMissionState {
       completedWaypointIds: completedWaypointIds ?? this.completedWaypointIds,
       earnedWaypointXp: earnedWaypointXp ?? this.earnedWaypointXp,
       isPaused: isPaused ?? this.isPaused,
-      remainingTimerText: remainingTimerText ?? this.remainingTimerText,
+      startedAt: startedAt,
+      finishedAt: finishedAt != null ? finishedAt() : this.finishedAt,
       hasTimer: hasTimer ?? this.hasTimer,
       isFinalRewardClaimed: isFinalRewardClaimed ?? this.isFinalRewardClaimed,
       isMissionCompleted: isMissionCompleted ?? this.isMissionCompleted,
       serverMissionId: serverMissionId != null
           ? serverMissionId()
           : this.serverMissionId,
+      missionTitle: missionTitle,
       awardedCompletionBonusXp:
           awardedCompletionBonusXp ?? this.awardedCompletionBonusXp,
       isVerifying: isVerifying ?? this.isVerifying,
@@ -115,23 +153,75 @@ class ExplorationActiveMissionState {
 }
 
 /// Runs the active mission. Signed in, a destination with a server
-/// mission uses the server waypoints; each plaque code is verified by the
-/// server, which also gives the waypoint and completion XP. Otherwise the
-/// offline demo waypoints run without XP.
+/// mission uses the server waypoints; each plaque code or photo is verified
+/// by the server, which also gives the waypoint and completion XP. Only
+/// sample builds (debug) fall back to the offline demo waypoints, which give
+/// no XP; release builds never accept an unverified waypoint.
 class ExplorationActiveMissionViewModel
     extends Notifier<ExplorationActiveMissionState> {
   static const String networkErrorMessage =
       'Tidak dapat terhubung ke server. Coba lagi.';
 
+  static const String notOnServerMessage =
+      'Misi ini belum tersambung ke server, jadi belum bisa diverifikasi.';
+
+  static const String signInMessage = 'Masuk dulu untuk memulai misi.';
+
+  /// Why the last [startMission] did not start, for the screen to show.
+  String? lastStartError;
+
   @override
   ExplorationActiveMissionState build() {
-    return const ExplorationActiveMissionState();
+    // Release builds start without the bundled Borobudur route.
+    return ExplorationActiveMissionState(
+      waypoints: SampleData.enabled
+          ? borobudurWaypointTasks
+          : const <ExplorationWaypointTask>[],
+    );
   }
 
-  void startMission(
+  /// The built-in route of the destination's mission. Only sample builds
+  /// have one; release builds run server missions only.
+  List<ExplorationWaypointTask> _localWaypointsFor(
+    ExplorationDestination destination,
+  ) {
+    final mission = destination.mission;
+    if (mission == null) return const [];
+    return ref
+        .read(explorationRepositoryProvider)
+        .getMissionWaypoints(mission.id);
+  }
+
+  /// The mission the destination's button acts on, fetched fresh so the
+  /// waypoints and the user's progress are the server's. Null when signed
+  /// out, offline, or the destination has no mission with waypoints.
+  Future<ServerMissionRun?> _fetchRun(
+    ExplorationDestination destination,
+  ) async {
+    final serverId = destination.serverId;
+    final session = ref.read(sessionProvider).value;
+    if (serverId == null || session == null || !session.hasAccessToken) {
+      return null;
+    }
+    try {
+      final runs = await ref.refresh(
+        serverMissionRunsProvider(serverId).future,
+      );
+      return preferredMissionRun(runs);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Starts (or resumes) the destination's mission. With a server mission
+  /// it is loaded first, so the first verification already knows its id;
+  /// without one the state is set at once. Returns false, with
+  /// [lastStartError], when there is nothing to start.
+  Future<bool> startMission(
     ExplorationDestination destination, {
     ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
   }) {
+    lastStartError = null;
     if (state.isPaused &&
         state.completedWaypointIds.isNotEmpty &&
         !state.isMissionCompleted &&
@@ -140,17 +230,33 @@ class ExplorationActiveMissionViewModel
         isPaused: false,
         stage: ExplorationActiveMissionStage.navigating,
       );
-      return;
+      return Future.value(true);
     }
 
-    final missionWaypoints = ref
-        .read(explorationRepositoryProvider)
-        .getMissionWaypoints(
-          destination.mission?.id ?? 'mgl-borobudur-challenge',
-        );
-    final waypoints = missionWaypoints.isNotEmpty
-        ? missionWaypoints
-        : borobudurWaypointTasks;
+    final serverId = destination.serverId;
+    final session = ref.read(sessionProvider).value;
+    if (serverId == null || session == null || !session.hasAccessToken) {
+      return Future.value(_begin(destination, playMode, null));
+    }
+    return _fetchRun(destination)
+        .then((run) => ref.mounted && _begin(destination, playMode, run));
+  }
+
+  bool _begin(
+    ExplorationDestination destination,
+    ExplorationMissionPlayMode playMode,
+    ServerMissionRun? run,
+  ) {
+    // Never borrow another destination's waypoints: a mission without its
+    // own (built-in or server) waypoints does not start.
+    final waypoints = run?.waypoints ?? _localWaypointsFor(destination);
+    if (waypoints.isEmpty) {
+      final session = ref.read(sessionProvider).value;
+      lastStartError = session == null || !session.hasAccessToken
+          ? signInMessage
+          : 'Belum ada misi yang bisa dimulai di destinasi ini.';
+      return false;
+    }
 
     final wasAlreadyCompleted =
         state.isMissionCompleted && state.destination?.id == destination.id;
@@ -160,65 +266,34 @@ class ExplorationActiveMissionViewModel
       playMode: playMode,
       stage: ExplorationActiveMissionStage.preparingRoute,
       waypoints: waypoints,
-      currentWaypointIndex: 0,
-      completedWaypointIds: const {},
-      earnedWaypointXp: 0,
+      currentWaypointIndex: run?.currentWaypointIndex ?? 0,
+      completedWaypointIds: run == null
+          ? const {}
+          : Set.unmodifiable(run.completedWaypointIds),
+      earnedWaypointXp: run?.accumulatedXp ?? 0,
       isPaused: false,
-      remainingTimerText: playMode == ExplorationMissionPlayMode.challenge
-          ? '14:59'
-          : '',
+      startedAt: ref.read(missionClockProvider)(),
       hasTimer: playMode == ExplorationMissionPlayMode.challenge,
       isFinalRewardClaimed: false,
-      isMissionCompleted: wasAlreadyCompleted,
+      isMissionCompleted: run?.isCompleted ?? wasAlreadyCompleted,
+      serverMissionId: run?.missionId,
+      missionTitle: run?.title,
     );
-    final serverId = destination.serverId;
-    final session = ref.read(sessionProvider).value;
-    if (serverId != null && session != null && session.hasAccessToken) {
-      Future.microtask(() => _loadServerMission(destination.id, serverId));
-    }
-  }
-
-  /// Replaces the demo waypoints with the server mission of the destination
-  /// and the user's progress in it. Keeps the demo when there is none.
-  Future<void> _loadServerMission(
-    String destinationId,
-    int destinationServerId,
-  ) async {
-    try {
-      final api = ref.read(explorationApiServiceProvider);
-      final missionId = await api.findMissionIdForDestination(
-        destinationServerId,
-      );
-      if (missionId == null || !ref.mounted) return;
-      final run = MissionServerMapper.run(
-        await api.getMissionProgress(missionId),
-      );
-      if (!ref.mounted ||
-          run.waypoints.isEmpty ||
-          state.destination?.id != destinationId) {
-        return;
-      }
-      state = state.copyWith(
-        serverMissionId: () => run.missionId,
-        waypoints: run.waypoints,
-        completedWaypointIds: Set.unmodifiable(run.completedWaypointIds),
-        currentWaypointIndex: run.currentWaypointIndex,
-        earnedWaypointXp: run.accumulatedXp,
-        isMissionCompleted: run.isCompleted,
-        awardedCompletionBonusXp: 0,
-      );
-    } catch (_) {
-      // Offline or server error: keep the demo mission.
-    }
+    return true;
   }
 
   /// Verifies the current waypoint's plaque [code] on the server with the
   /// current position. Returns an error message, or null when verified.
-  /// The demo mission accepts any code (and gives no XP).
+  /// Only sample builds accept a waypoint without the server (no XP).
   Future<String?> verifyCurrentWaypointOnServer(String code) async {
     final missionId = state.serverMissionId;
-    final stepId = MissionServerMapper.stepIdOf(state.currentWaypoint);
+    final stepId = state.waypoints.isEmpty
+        ? null
+        : MissionServerMapper.stepIdOf(state.currentWaypoint);
     if (missionId == null || stepId == null) {
+      if (!SampleData.enabled || state.waypoints.isEmpty) {
+        return notOnServerMessage;
+      }
       markCurrentWaypointVerified();
       return null;
     }
@@ -244,27 +319,8 @@ class ExplorationActiveMissionViewModel
             isMocked: fix.isMocked,
           );
       if (!ref.mounted) return null;
-      final rewards = json['rewards'] is Map<String, dynamic>
-          ? json['rewards'] as Map<String, dynamic>
-          : const <String, dynamic>{};
-      final progress = json['progress'] is Map<String, dynamic>
-          ? json['progress'] as Map<String, dynamic>
-          : const <String, dynamic>{};
-      int asInt(Object? value) => value is num ? value.toInt() : 0;
-      final updated = Set<String>.from(state.completedWaypointIds)
-        ..add(state.currentWaypoint.id);
-      state = state.copyWith(
-        isVerifying: false,
-        completedWaypointIds: Set.unmodifiable(updated),
-        earnedWaypointXp: asInt(rewards['accumulated_xp']),
-        awardedCompletionBonusXp:
-            state.awardedCompletionBonusXp +
-            asInt(rewards['completion_bonus_xp']),
-        stage: ExplorationActiveMissionStage.waypointVerified,
-        isMissionCompleted:
-            progress['mission_complete'] == true || state.isMissionCompleted,
-      );
-      await ref.read(accountSyncProvider.notifier).refreshXpStats();
+      _applyVerified(json);
+      await _afterServerVerified();
       return null;
     } on ApiException catch (error) {
       if (ref.mounted) state = state.copyWith(isVerifying: false);
@@ -275,18 +331,127 @@ class ExplorationActiveMissionViewModel
     }
   }
 
+  /// After the server verified a waypoint: reload the Hub quests and the
+  /// destination's missions, then XP, history and profile, so every screen
+  /// shows the new progress.
+  Future<void> _afterServerVerified() async {
+    final serverId = state.destination?.serverId;
+    if (serverId != null) ref.invalidate(serverMissionRunsProvider(serverId));
+    unawaited(ref.read(hubMisiViewModelProvider.notifier).refresh());
+    await ref.read(accountSyncProvider.notifier).refreshXpStats();
+  }
+
+  /// Applies a server "waypoint verified" payload (code or photo).
+  void _applyVerified(Map<String, dynamic> json) {
+    final rewards = json['rewards'] is Map<String, dynamic>
+        ? json['rewards'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final progress = json['progress'] is Map<String, dynamic>
+        ? json['progress'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    int asInt(Object? value) => value is num ? value.toInt() : 0;
+    final updated = Set<String>.from(state.completedWaypointIds)
+      ..add(state.currentWaypoint.id);
+    state = state.copyWith(
+      isVerifying: false,
+      completedWaypointIds: Set.unmodifiable(updated),
+      earnedWaypointXp: asInt(rewards['accumulated_xp']),
+      awardedCompletionBonusXp:
+          state.awardedCompletionBonusXp +
+          asInt(rewards['completion_bonus_xp']),
+      stage: ExplorationActiveMissionStage.waypointVerified,
+      isMissionCompleted:
+          progress['mission_complete'] == true || state.isMissionCompleted,
+      finishedAt: progress['mission_complete'] == true
+          ? () => state.finishedAt ?? ref.read(missionClockProvider)()
+          : null,
+    );
+  }
+
+  /// Sends a photo of the current photo waypoint to the server, where an AI
+  /// checks it. Only an approved photo verifies the waypoint and opens the
+  /// next one. The demo mission (no server) accepts any photo.
+  Future<WaypointPhotoResult> verifyCurrentWaypointPhoto({
+    required List<int> photoBytes,
+    required String fileName,
+  }) async {
+    final missionId = state.serverMissionId;
+    final stepId = state.waypoints.isEmpty
+        ? null
+        : MissionServerMapper.stepIdOf(state.currentWaypoint);
+    if (missionId == null || stepId == null) {
+      if (!SampleData.enabled || state.waypoints.isEmpty) {
+        return WaypointPhotoResult.error(notOnServerMessage);
+      }
+      markCurrentWaypointVerified();
+      return const WaypointPhotoResult(
+        status: WaypointPhotoStatus.approved,
+        message: 'Foto diterima (misi demo tanpa server).',
+      );
+    }
+    if (state.isVerifying) {
+      return WaypointPhotoResult.error('Verifikasi sedang berjalan.');
+    }
+    state = state.copyWith(isVerifying: true);
+    try {
+      final location = ref.read(userLocationProvider.notifier);
+      final fix = await location.refreshFix();
+      if (!ref.mounted) return WaypointPhotoResult.error('');
+      final issue = ref.read(userLocationProvider).checkInIssue(DateTime.now());
+      if (issue != null || fix == null) {
+        state = state.copyWith(isVerifying: false);
+        return WaypointPhotoResult.error(
+          (issue ?? CheckInLocationIssue.waitingForFix).message,
+        );
+      }
+      final json = await ref
+          .read(explorationApiServiceProvider)
+          .verifyWaypointPhoto(
+            missionId,
+            stepId: stepId,
+            photoBytes: photoBytes,
+            fileName: fileName,
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+            isMocked: fix.isMocked,
+          );
+      if (!ref.mounted) return WaypointPhotoResult.error('');
+      final result = WaypointPhotoResult.fromServer(json);
+      if (result.isApproved) {
+        _applyVerified(json);
+        await _afterServerVerified();
+      } else {
+        state = state.copyWith(isVerifying: false);
+      }
+      return result;
+    } on ApiException catch (error) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      // Too many photos (429): the plaque code is the way on, when there is one.
+      return WaypointPhotoResult.error(
+        error.message,
+        canUseCode:
+            error.statusCode == 429 && state.currentWaypoint.hasPlaqueCode,
+      );
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return WaypointPhotoResult.error(networkErrorMessage);
+    }
+  }
+
+  /// Whether a finished mission can be played again. The server refuses
+  /// verification once a mission is complete, so only sample builds replay
+  /// it (as an offline demo without XP).
+  static bool get canReplay => SampleData.enabled;
+
   void restartMissionForReplay(
     ExplorationDestination destination, {
     ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
   }) {
-    final missionWaypoints = ref
-        .read(explorationRepositoryProvider)
-        .getMissionWaypoints(
-          destination.mission?.id ?? 'mgl-borobudur-challenge',
-        );
-    final waypoints = missionWaypoints.isNotEmpty
-        ? missionWaypoints
-        : borobudurWaypointTasks;
+    if (!canReplay) return;
+    final waypoints = _localWaypointsFor(destination);
+    // Never borrow another destination's waypoints: a mission without its
+    // own built-in waypoints does not start.
+    if (waypoints.isEmpty) return;
 
     state = ExplorationActiveMissionState(
       destination: destination,
@@ -297,9 +462,7 @@ class ExplorationActiveMissionViewModel
       completedWaypointIds: const {},
       earnedWaypointXp: 0,
       isPaused: false,
-      remainingTimerText: playMode == ExplorationMissionPlayMode.challenge
-          ? '14:59'
-          : '',
+      startedAt: ref.read(missionClockProvider)(),
       hasTimer: playMode == ExplorationMissionPlayMode.challenge,
       isFinalRewardClaimed: false,
       isMissionCompleted: true,
@@ -333,6 +496,9 @@ class ExplorationActiveMissionViewModel
       earnedWaypointXp: newEarnedXp,
       stage: ExplorationActiveMissionStage.waypointVerified,
       isMissionCompleted: isAllCompleted || state.isMissionCompleted,
+      finishedAt: isAllCompleted
+          ? () => state.finishedAt ?? ref.read(missionClockProvider)()
+          : null,
     );
   }
 

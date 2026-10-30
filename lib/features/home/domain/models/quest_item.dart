@@ -22,6 +22,20 @@ class QuestItem {
   final String regionId;
   final double distanceKm;
 
+  /// Server quests only: cover photo URL of the destination.
+  final String? imageUrl;
+
+  /// Server quests only: server id of the quest destination.
+  final int? destinationId;
+
+  /// Server quests only: destination position, for the distance.
+  final double? latitude;
+  final double? longitude;
+
+  /// Server quests only: "City, Province" and the city of the region.
+  final String? regionName;
+  final String? city;
+
   const QuestItem({
     required this.id,
     required this.title,
@@ -39,12 +53,27 @@ class QuestItem {
     this.requiredLevel,
     this.regionId = 'magelang',
     this.distanceKm = 0.0,
+    this.imageUrl,
+    this.destinationId,
+    this.latitude,
+    this.longitude,
+    this.regionName,
+    this.city,
   });
 
   bool isLocked(int userLevel) {
     if (requiredLevel == null) return false;
     return userLevel < requiredLevel!;
   }
+
+  /// Started but not finished: some waypoints done, not all.
+  bool get isInProgress =>
+      !isCompleted && currentProgress > 0 && currentProgress < maxProgress;
+
+  double get progressRatio =>
+      maxProgress > 0 ? (currentProgress / maxProgress).clamp(0.0, 1.0) : 0.0;
+
+  bool get hasCoordinates => latitude != null && longitude != null;
 
   QuestItem copyWith({
     String? id,
@@ -63,6 +92,12 @@ class QuestItem {
     int? requiredLevel,
     String? regionId,
     double? distanceKm,
+    String? imageUrl,
+    int? destinationId,
+    double? latitude,
+    double? longitude,
+    String? regionName,
+    String? city,
   }) {
     return QuestItem(
       id: id ?? this.id,
@@ -81,6 +116,12 @@ class QuestItem {
       requiredLevel: requiredLevel ?? this.requiredLevel,
       regionId: regionId ?? this.regionId,
       distanceKm: distanceKm ?? this.distanceKm,
+      imageUrl: imageUrl ?? this.imageUrl,
+      destinationId: destinationId ?? this.destinationId,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      regionName: regionName ?? this.regionName,
+      city: city ?? this.city,
     );
   }
 
@@ -103,11 +144,17 @@ class QuestItem {
         other.difficulty == difficulty &&
         other.requiredLevel == requiredLevel &&
         other.regionId == regionId &&
-        other.distanceKm == distanceKm;
+        other.distanceKm == distanceKm &&
+        other.imageUrl == imageUrl &&
+        other.destinationId == destinationId &&
+        other.latitude == latitude &&
+        other.longitude == longitude &&
+        other.regionName == regionName &&
+        other.city == city;
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     title,
     subtitle,
@@ -124,5 +171,11 @@ class QuestItem {
     requiredLevel,
     regionId,
     distanceKm,
-  );
+    imageUrl,
+    destinationId,
+    latitude,
+    longitude,
+    regionName,
+    city,
+  ]);
 }

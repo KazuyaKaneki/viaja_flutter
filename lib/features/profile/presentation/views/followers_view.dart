@@ -22,6 +22,15 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
   String _searchQuery = '';
 
   @override
+  void initState() {
+    super.initState();
+    // Signed in: refresh the lists from the server (no-op when offline).
+    Future.microtask(
+      () => ref.read(profileViewModelProvider.notifier).loadFollowLists(),
+    );
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();

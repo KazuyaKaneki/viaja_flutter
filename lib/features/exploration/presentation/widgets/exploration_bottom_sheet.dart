@@ -309,6 +309,10 @@ class _ExplorationBottomSheetState
                                       value: ExplorationSortBy.xp,
                                       child: Text('XP'),
                                     ),
+                                    const PopupMenuItem(
+                                      value: ExplorationSortBy.cheapest,
+                                      child: Text('Termurah'),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -513,6 +517,8 @@ class _ExplorationBottomSheetState
         return 'Rating';
       case ExplorationSortBy.xp:
         return 'XP';
+      case ExplorationSortBy.cheapest:
+        return 'Termurah';
     }
   }
 }

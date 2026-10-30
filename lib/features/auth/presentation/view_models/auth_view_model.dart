@@ -18,6 +18,11 @@ enum AuthField {
   resetConfirmPassword,
 }
 
+/// Result of login or register. [needsVerification]: the server sent an
+/// email OTP to [AuthState.pendingEmail] and gave no token yet. Register
+/// gives [signedIn] when the server has email verification switched off.
+enum AuthOutcome { signedIn, needsVerification, failed }
+
 class AuthState {
   final bool isLoading;
   final bool isPasswordVisible;
@@ -29,7 +34,8 @@ class AuthState {
   final Map<AuthField, String> fieldErrors;
   final String? pendingFullName;
   final String? pendingEmail;
-  final AuthResult? pendingAuth;
+  final String? resetEmail;
+  final String? resetOtp;
 
   const AuthState({
     this.isLoading = false,
@@ -42,7 +48,8 @@ class AuthState {
     this.fieldErrors = const {},
     this.pendingFullName,
     this.pendingEmail,
-    this.pendingAuth,
+    this.resetEmail,
+    this.resetOtp,
   });
 
   String? errorFor(AuthField field) => fieldErrors[field];
@@ -58,7 +65,8 @@ class AuthState {
     Map<AuthField, String>? fieldErrors,
     String? pendingFullName,
     String? pendingEmail,
-    AuthResult? pendingAuth,
+    String? resetEmail,
+    String? resetOtp,
   }) {
     return AuthState(
       isLoading: isLoading ?? this.isLoading,
@@ -72,7 +80,8 @@ class AuthState {
       fieldErrors: fieldErrors ?? this.fieldErrors,
       pendingFullName: pendingFullName ?? this.pendingFullName,
       pendingEmail: pendingEmail ?? this.pendingEmail,
-      pendingAuth: pendingAuth ?? this.pendingAuth,
+      resetEmail: resetEmail ?? this.resetEmail,
+      resetOtp: resetOtp ?? this.resetOtp,
     );
   }
 }
@@ -80,7 +89,7 @@ class AuthState {
 class AuthNotifier extends Notifier<AuthState> {
   static const int minPasswordLength = 8;
   static const int verifyOtpLength = 6;
-  static const int resetOtpLength = 5;
+  static const int resetOtpLength = 6;
   static final RegExp _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   @override
@@ -93,7 +102,6 @@ class AuthNotifier extends Notifier<AuthState> {
     state = AuthState(
       pendingFullName: state.pendingFullName,
       pendingEmail: state.pendingEmail,
-      pendingAuth: state.pendingAuth,
     );
   }
 
@@ -182,23 +190,31 @@ class AuthNotifier extends Notifier<AuthState> {
     return errors.isEmpty;
   }
 
-  Future<bool> login(String email, String password) async {
+  Future<AuthOutcome> login(String email, String password) async {
     final isValid = _applyErrors({
       AuthField.loginEmail: validateEmail(email),
       AuthField.loginPassword: password.isEmpty
           ? 'Kata sandi wajib diisi'
           : null,
     });
-    if (!isValid) return false;
+    if (!isValid) return AuthOutcome.failed;
 
     state = state.copyWith(isLoading: true);
     try {
       final auth = await ref
           .read(authRepositoryProvider)
           .login(email: email, password: password);
+      if (auth.requiresVerification) {
+        state = state.copyWith(
+          isLoading: false,
+          pendingEmail: email.trim(),
+          pendingFullName: auth.name,
+        );
+        return AuthOutcome.needsVerification;
+      }
       await ref.read(sessionProvider.notifier).signIn(auth);
       state = state.copyWith(isLoading: false);
-      return true;
+      return AuthOutcome.signedIn;
     } on AuthFailure catch (failure) {
       final field =
           failure.kind == AuthFailureKind.invalidCredentials ||
@@ -210,11 +226,11 @@ class AuthNotifier extends Notifier<AuthState> {
         errorMessage: failure.message,
         fieldErrors: {field: failure.message},
       );
-      return false;
+      return AuthOutcome.failed;
     }
   }
 
-  Future<bool> register({
+  Future<AuthOutcome> register({
     required String fullName,
     required String email,
     required String password,
@@ -234,7 +250,7 @@ class AuthNotifier extends Notifier<AuthState> {
           ? null
           : 'Anda harus menyetujui Syarat Layanan dan Kebijakan Privasi',
     });
-    if (!isValid) return false;
+    if (!isValid) return AuthOutcome.failed;
 
     state = state.copyWith(isLoading: true);
     try {
@@ -246,13 +262,19 @@ class AuthNotifier extends Notifier<AuthState> {
             password: password,
             passwordConfirmation: confirmPassword,
           );
+      if (!auth.requiresVerification) {
+        await ref
+            .read(sessionProvider.notifier)
+            .signIn(auth, name: fullName.trim());
+        state = const AuthState();
+        return AuthOutcome.signedIn;
+      }
       state = state.copyWith(
         isLoading: false,
         pendingFullName: fullName.trim(),
         pendingEmail: email.trim(),
-        pendingAuth: auth,
       );
-      return true;
+      return AuthOutcome.needsVerification;
     } on AuthFailure catch (failure) {
       final field = switch (failure.kind) {
         AuthFailureKind.emailTaken => AuthField.registerEmail,
@@ -265,7 +287,7 @@ class AuthNotifier extends Notifier<AuthState> {
         errorMessage: failure.message,
         fieldErrors: {field: failure.message},
       );
-      return false;
+      return AuthOutcome.failed;
     }
   }
 
@@ -275,28 +297,12 @@ class AuthNotifier extends Notifier<AuthState> {
     });
     if (!isValid) return false;
 
-    final pendingAuth = state.pendingAuth;
-    if (pendingAuth == null) {
-      state = state.copyWith(
-        fieldErrors: {
-          AuthField.verifyOtp:
-              'Sesi pendaftaran berakhir. Silakan daftar ulang.',
-        },
-      );
-      return false;
-    }
-
     state = state.copyWith(isLoading: true);
-    final pendingEmail = state.pendingEmail;
+    final AuthResult auth;
     try {
-      await ref
+      auth = await ref
           .read(authRepositoryProvider)
-          .verifyOtp(
-            email: (pendingEmail != null && pendingEmail.isNotEmpty)
-                ? pendingEmail
-                : email,
-            otp: otp,
-          );
+          .verifyOtp(email: _verificationEmail(email), otp: otp);
     } on AuthFailure catch (failure) {
       state = state.copyWith(
         isLoading: false,
@@ -307,23 +313,76 @@ class AuthNotifier extends Notifier<AuthState> {
     }
     await ref
         .read(sessionProvider.notifier)
-        .signIn(pendingAuth, name: state.pendingFullName);
+        .signIn(auth, name: state.pendingFullName);
     state = const AuthState();
     return true;
   }
 
-  bool requestPasswordReset(String email) {
-    final isValid = _applyErrors({AuthField.resetEmail: validateEmail(email)});
-    if (isValid) setForgotPasswordStep(1);
-    return isValid;
+  Future<bool> resendVerificationOtp({required String email}) {
+    return _resendOtp(
+      email: _verificationEmail(email),
+      purpose: AuthRepository.otpPurposeRegister,
+      errorField: AuthField.verifyOtp,
+    );
   }
 
-  bool verifyResetOtp(String otp) {
+  String _verificationEmail(String fallback) {
+    final pendingEmail = state.pendingEmail;
+    return (pendingEmail != null && pendingEmail.isNotEmpty)
+        ? pendingEmail
+        : fallback;
+  }
+
+  Future<bool> requestPasswordReset(String email) async {
+    final isValid = _applyErrors({AuthField.resetEmail: validateEmail(email)});
+    if (!isValid) return false;
+
+    state = state.copyWith(isLoading: true);
+    try {
+      await ref.read(authRepositoryProvider).requestPasswordReset(email: email);
+    } on AuthFailure catch (failure) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: failure.message,
+        fieldErrors: {AuthField.resetEmail: failure.message},
+      );
+      return false;
+    }
+    state = state.copyWith(isLoading: false, resetEmail: email.trim());
+    setForgotPasswordStep(1);
+    return true;
+  }
+
+  Future<bool> verifyResetOtp(String otp) async {
     final isValid = _applyErrors({
       AuthField.resetOtp: validateOtp(otp, resetOtpLength),
     });
-    if (isValid) setForgotPasswordStep(2);
-    return isValid;
+    if (!isValid) return false;
+
+    state = state.copyWith(isLoading: true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .verifyResetOtp(email: state.resetEmail ?? '', otp: otp);
+    } on AuthFailure catch (failure) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: failure.message,
+        fieldErrors: {AuthField.resetOtp: failure.message},
+      );
+      return false;
+    }
+    state = state.copyWith(isLoading: false, resetOtp: otp);
+    setForgotPasswordStep(2);
+    return true;
+  }
+
+  Future<bool> resendResetOtp() {
+    return _resendOtp(
+      email: state.resetEmail ?? '',
+      purpose: AuthRepository.otpPurposeReset,
+      errorField: AuthField.resetOtp,
+    );
   }
 
   Future<bool> resetPassword(String newPassword, String confirmPassword) async {
@@ -337,9 +396,44 @@ class AuthNotifier extends Notifier<AuthState> {
     if (!isValid) return false;
 
     state = state.copyWith(isLoading: true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    state = state.copyWith(isLoading: false, forgotPasswordStep: 0);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .resetPassword(
+            email: state.resetEmail ?? '',
+            otp: state.resetOtp ?? '',
+            password: newPassword,
+            passwordConfirmation: confirmPassword,
+          );
+    } on AuthFailure catch (failure) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: failure.message,
+        fieldErrors: {AuthField.resetPassword: failure.message},
+      );
+      return false;
+    }
+    state = const AuthState();
     return true;
+  }
+
+  Future<bool> _resendOtp({
+    required String email,
+    required String purpose,
+    required AuthField errorField,
+  }) async {
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .resendOtp(email: email, purpose: purpose);
+      return true;
+    } on AuthFailure catch (failure) {
+      state = state.copyWith(
+        errorMessage: failure.message,
+        fieldErrors: {errorField: failure.message},
+      );
+      return false;
+    }
   }
 }
 

@@ -20,10 +20,11 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final feedsState = ref.watch(feedsViewModelProvider);
-    final userPosts = feedsState.posts
-        .where((p) => p.authorId == userId)
-        .toList();
+    ref.watch(feedsViewModelProvider);
+    // Signed in, server travelers' posts come from posts?user_id=.
+    final userPosts = ref
+        .read(feedsViewModelProvider.notifier)
+        .postsByAuthor(userId);
 
     return Container(
       width: double.infinity,
@@ -329,10 +330,9 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
           builder: (context, ref, _) {
             final feedsState = ref.watch(feedsViewModelProvider);
             final viewModel = ref.read(feedsViewModelProvider.notifier);
-            final currentPost = feedsState.posts.firstWhere(
-              (p) => p.id == post.id,
-              orElse: () => post,
-            );
+            final currentPost = viewModel
+                .postsByAuthor(userId)
+                .firstWhere((p) => p.id == post.id, orElse: () => post);
 
             return SafeArea(
               child: SingleChildScrollView(
@@ -392,10 +392,10 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
       builder: (sheetContext) {
         return Consumer(
           builder: (context, ref, _) {
-            final feedsState = ref.watch(feedsViewModelProvider);
-            final currentPosts = feedsState.posts
-                .where((p) => p.authorId == userId)
-                .toList();
+            ref.watch(feedsViewModelProvider);
+            final currentPosts = ref
+                .read(feedsViewModelProvider.notifier)
+                .postsByAuthor(userId);
 
             return SafeArea(
               top: false,

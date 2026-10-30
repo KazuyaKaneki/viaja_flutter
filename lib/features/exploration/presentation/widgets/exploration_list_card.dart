@@ -1,3 +1,5 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
+import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -85,8 +87,10 @@ class ExplorationListCard extends StatelessWidget {
                   child: ExplorationGrayscaleFilter.apply(
                     enabled: !destination.isOpen,
                     child: destination.assetPath != null
-                        ? Image.asset(
-                            destination.assetPath!,
+                        ? Image(
+                            image: destinationImageProvider(
+                              destination.assetPath!,
+                            ),
                             width: double.infinity,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
@@ -239,41 +243,50 @@ class ExplorationListCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Flexible(
-                      child: Text(
-                        destination.name,
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                    // The name takes all space left by the status chip
+                    // (a Spacer here used to cut it to half the row).
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              destination.name,
+                              style: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.slateTextDark,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (destination.isVerified) ...[
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.verified_rounded,
+                              size: 18,
+                              color: AppColors.brandBlue,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (destination.hasKnownHours)
+                      ViajaChip(
+                        label: destination.isOpen ? 'Buka' : 'Tutup',
+                        backgroundColor: destination.isOpen
+                            ? AppColors.successGreenPastel
+                            : AppColors.pageBackground,
+                        textColor: destination.isOpen
+                            ? AppColors.successGreenDark
+                            : AppColors.slateTextMuted,
+                        fontSize: 10,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    if (destination.isVerified) ...[
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.verified_rounded,
-                        size: 18,
-                        color: AppColors.brandBlue,
-                      ),
-                    ],
-                    const Spacer(),
-                    ViajaChip(
-                      label: destination.isOpen ? 'Buka' : 'Tutup',
-                      backgroundColor: destination.isOpen
-                          ? AppColors.successGreenPastel
-                          : AppColors.pageBackground,
-                      textColor: destination.isOpen
-                          ? AppColors.successGreenDark
-                          : AppColors.slateTextMuted,
-                      fontSize: 10,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -288,7 +301,10 @@ class ExplorationListCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 10),
-                Row(
+                // Wraps on narrow phones once the price chip is added.
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
                     ViajaChip(
                       label: destination.category.label,
@@ -300,7 +316,6 @@ class ExplorationListCard extends StatelessWidget {
                         vertical: 3,
                       ),
                     ),
-                    const SizedBox(width: 6),
                     ViajaChip(
                       label: '+${destination.xpReward} XP',
                       backgroundColor: AppColors.rewardAmberPastel,
@@ -311,6 +326,19 @@ class ExplorationListCard extends StatelessWidget {
                         vertical: 3,
                       ),
                     ),
+                    if (destination.ticketPriceValue case final price?) ...[
+                      ViajaChip(
+                        key: ValueKey('list-card-price-${destination.id}'),
+                        label: price == 0 ? 'Gratis' : formatRupiah(price),
+                        backgroundColor: AppColors.successGreenPastel,
+                        textColor: AppColors.successGreenDark,
+                        fontSize: 10,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 14),

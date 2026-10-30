@@ -41,4 +41,34 @@ void main() {
       );
     });
   });
+
+  group('ApiConstants.releaseConfigError', () {
+    test('debug builds never block on the server address', () {
+      expect(
+        ApiConstants.releaseConfigError(defined: '', isRelease: false),
+        isNull,
+      );
+    });
+
+    test('release builds need an https API_BASE_URL', () {
+      expect(
+        ApiConstants.releaseConfigError(defined: '', isRelease: true),
+        contains('API_BASE_URL'),
+      );
+      expect(
+        ApiConstants.releaseConfigError(
+          defined: 'http://10.0.2.2:8000',
+          isRelease: true,
+        ),
+        contains('https'),
+      );
+      expect(
+        ApiConstants.releaseConfigError(
+          defined: 'https://api.viaja.id',
+          isRelease: true,
+        ),
+        isNull,
+      );
+    });
+  });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -21,8 +22,13 @@ class FeedsNotificationsView extends ConsumerWidget {
     final notifications = ref.watch(
       feedsViewModelProvider.select((state) => state.notifications),
     );
-    final today = notifications.where((item) => !item.isYesterday).toList();
-    final yesterday = notifications.where((item) => item.isYesterday).toList();
+    final today = notifications
+        .where((item) => !item.isYesterday && !item.isOlder)
+        .toList();
+    final yesterday = notifications
+        .where((item) => item.isYesterday && !item.isOlder)
+        .toList();
+    final older = notifications.where((item) => item.isOlder).toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -67,6 +73,16 @@ class FeedsNotificationsView extends ConsumerWidget {
                     const SizedBox(height: 10),
                     _NotificationGroup(
                       items: yesterday,
+                      onTap: (item) =>
+                          _handleNotificationTap(context, ref, item),
+                    ),
+                  ],
+                  if (older.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    const _NotificationGroupTitle(title: 'LEBIH LAMA'),
+                    const SizedBox(height: 10),
+                    _NotificationGroup(
+                      items: older,
                       onTap: (item) =>
                           _handleNotificationTap(context, ref, item),
                     ),
@@ -476,8 +492,10 @@ class _NotificationTile extends StatelessWidget {
               if (item.thumbnailPath != null) ...[
                 const SizedBox(width: 10),
                 ClipOval(
-                  child: Image.asset(
-                    item.thumbnailPath!,
+                  child: Image(
+                    image:
+                        AppImagePath.provider(item.thumbnailPath!) ??
+                        AssetImage(item.thumbnailPath!),
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,

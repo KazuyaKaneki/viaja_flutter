@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
@@ -14,6 +15,8 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_dialogs.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
+import 'package:viaja_app/core/config/demo_config.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/waypoint_proximity_provider.dart';
 
 class ExplorationActiveMissionView extends ConsumerStatefulWidget {
   const ExplorationActiveMissionView({super.key});
@@ -36,6 +39,9 @@ class _ExplorationActiveMissionViewState
   static const ScrollPhysics _sheetScrollPhysics =
       AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics());
   Timer? _preparingRouteTimer;
+  Timer? _countdownTimer;
+  String? _timerText;
+  bool _isTimeUpShown = false;
   bool _isMissionSheetOpen = true;
   late final DraggableScrollableController _sheetController;
 
@@ -44,6 +50,10 @@ class _ExplorationActiveMissionViewState
     super.initState();
     _sheetController = DraggableScrollableController();
     _sheetController.addListener(_handleSheetChanged);
+    _countdownTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _tickTimer(),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startPreparingRouteTimerIfNeeded();
     });
@@ -84,11 +94,58 @@ class _ExplorationActiveMissionViewState
     _sheetController.removeListener(_handleSheetChanged);
     _sheetController.dispose();
     _preparingRouteTimer?.cancel();
+    _countdownTimer?.cancel();
     super.dispose();
+  }
+
+  /// The user reached (or left) the waypoint by GPS. Debug builds with the
+  /// demo menu keep the map tap as a way to test without walking.
+  void _syncArrivalWithGps(WaypointProximity proximity) {
+    if (!mounted) return;
+    final notifier = ref.read(
+      explorationActiveMissionViewModelProvider.notifier,
+    );
+    final mission = ref.read(explorationActiveMissionViewModelProvider);
+    if (mission.waypoints.isEmpty || mission.isVerifying) return;
+    if (mission.stage == ExplorationActiveMissionStage.navigating &&
+        proximity.inRange) {
+      notifier.arriveAtCurrentWaypoint();
+      // A waypoint that only asks for presence is done on arrival.
+      if (mission.currentWaypoint.isGpsOnly) {
+        notifier.verifyCurrentWaypointOnServer('CHECKIN');
+      }
+    } else if (mission.stage == ExplorationActiveMissionStage.nearWaypoint &&
+        proximity.hasWalkedAway &&
+        !DemoConfig.isDemoMenuVisible) {
+      notifier.setStage(ExplorationActiveMissionStage.navigating);
+    }
+  }
+
+  /// Map tap on the waypoint: arrive only when the GPS says so.
+  void _handleArriveTap() {
+    final proximity = ref.read(waypointProximityProvider);
+    if (proximity.inRange || DemoConfig.isDemoMenuVisible) {
+      ref
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .arriveAtCurrentWaypoint();
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(proximity.reason ?? 'Belum dalam jangkauan waypoint.'),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<WaypointProximity>(waypointProximityProvider, (_, next) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _syncArrivalWithGps(next),
+      );
+    });
     ref.listen(explorationActiveMissionViewModelProvider, (previous, next) {
       if (previous?.stage != next.stage ||
           previous?.currentWaypointIndex != next.currentWaypointIndex) {
@@ -111,7 +168,7 @@ class _ExplorationActiveMissionViewState
 
     final state = ref.watch(explorationActiveMissionViewModelProvider);
     final destinationName =
-        state.destination?.name.replaceFirst('Candi ', '') ?? 'Borobudur';
+        state.destination?.name.replaceFirst('Candi ', '') ?? 'Destinasi';
     final missionTitle = 'Misi $destinationName';
     final modeLabel = state.playMode == ExplorationMissionPlayMode.challenge
         ? 'Mode Tantangan'
@@ -205,13 +262,7 @@ class _ExplorationActiveMissionViewState
                     waypoints: state.waypoints,
                     currentWaypointIndex: state.currentWaypointIndex,
                     completedWaypointIds: state.completedWaypointIds,
-                    onArriveWaypoint: () {
-                      ref
-                          .read(
-                            explorationActiveMissionViewModelProvider.notifier,
-                          )
-                          .arriveAtCurrentWaypoint();
-                    },
+                    onArriveWaypoint: _handleArriveTap,
                     onOpenWaypointList: _openWaypointListSheet,
                     onMapTap: (pos, point) {
                       if (_isMissionSheetOpen) {
@@ -241,16 +292,26 @@ class _ExplorationActiveMissionViewState
     );
   }
 
-  String _getDisplayTimerText(ExplorationActiveMissionState state) {
-    if (state.stage == ExplorationActiveMissionStage.preparingRoute) {
-      return '02:00:00';
+  String _getDisplayTimerText(ExplorationActiveMissionState state) =>
+      ExplorationActiveMissionState.formatClock(
+        state.remainingAt(ref.read(missionClockProvider)()),
+      );
+
+  /// Redraws the countdown each second and shows the time-up dialog once
+  /// the challenge time runs out.
+  void _tickTimer() {
+    if (!mounted) return;
+    final state = ref.read(explorationActiveMissionViewModelProvider);
+    if (!state.hasTimer || state.isPaused) return;
+    final text = _getDisplayTimerText(state);
+    if (text != _timerText) setState(() => _timerText = text);
+    final isTimeUp =
+        state.finishedAt == null &&
+        state.remainingAt(ref.read(missionClockProvider)()) == Duration.zero;
+    if (isTimeUp && !_isTimeUpShown) {
+      _isTimeUpShown = true;
+      _handleTimeUp();
     }
-    final wpNum = state.currentWaypoint.number;
-    if (wpNum == 1) return '01:59:45';
-    if (wpNum == 2 || wpNum == 3) return '01:58:10';
-    if (wpNum == 4) return '01:48:00';
-    if (wpNum == 5) return '01:43:30';
-    return state.remainingTimerText;
   }
 
   Widget _buildLiveProgressCard(ExplorationActiveMissionState state) {
@@ -629,7 +690,7 @@ class _ExplorationActiveMissionViewState
                         ),
                         Text(
                           isNear
-                              ? '● Dalam jangkauan scan (10 m)'
+                              ? '● Dalam jangkauan scan (${currentWp.scanRadiusMeters} m)'
                               : isVerified
                               ? 'Terverifikasi (+${currentWp.xpReward} XP)'
                               : '${currentWp.distanceText} · ${currentWp.durationText}',
@@ -1181,7 +1242,7 @@ class _ExplorationActiveMissionViewState
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          'Dalam jangkauan scan (radius 10 m)',
+                          'Dalam jangkauan scan (radius ${currentWp.scanRadiusMeters} m)',
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -1432,15 +1493,23 @@ class _ExplorationActiveMissionViewState
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.qr_code_scanner_rounded,
+                      Icon(
+                        currentWp.isPhotoCheck
+                            ? Icons.photo_camera_rounded
+                            : currentWp.isGpsOnly
+                            ? Icons.my_location_rounded
+                            : Icons.qr_code_scanner_rounded,
                         size: 18,
                         color: AppColors.cardWhite,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          'Scan QR Plakat',
+                          currentWp.isPhotoCheck
+                              ? 'Foto Objek'
+                              : currentWp.isGpsOnly
+                              ? 'Check-in'
+                              : 'Scan QR Plakat',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -1996,6 +2065,7 @@ class _ExplorationActiveMissionViewState
     showExplorationCancelMissionDialog(
       context,
       completedCount: state.completedCount,
+      totalCount: state.totalWaypoints,
       earnedXp: state.earnedWaypointXp,
       onConfirmCancel: () {
         ref
@@ -2033,6 +2103,7 @@ class _ExplorationActiveMissionViewState
           waypoints: state.waypoints,
           currentWaypointIndex: state.currentWaypointIndex,
           completedWaypointIds: state.completedWaypointIds,
+          placeName: state.destination?.name,
           onNavigateToActive: () {},
         );
       },

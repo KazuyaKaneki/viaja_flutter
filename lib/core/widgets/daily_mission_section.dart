@@ -148,7 +148,9 @@ class DailyMissionSection extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Selesaikan 3 misi harian · bonus +100 XP',
+                          state.isAllCompleted
+                              ? 'Semua misi harian selesai · bonus +100 XP diterima'
+                              : 'Selesaikan 3 misi harian · bonus +100 XP',
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -234,13 +236,41 @@ class DailyMissionSection extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         ),
         const SizedBox(width: 6),
-        if (item.isCompleted)
+        if (item.isClaimable)
+          SizedBox(
+            height: 28,
+            child: ElevatedButton(
+              key: ValueKey('daily-mission-claim-${item.id}'),
+              onPressed: () => _claim(context, ref, item),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandBlue,
+                foregroundColor: AppColors.cardWhite,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Klaim',
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          )
+        else if (item.isCompleted)
           const Icon(
             Icons.check_circle_rounded,
             size: 20,
             color: AppColors.successGreen,
           )
-        else if (item.currentProgress != null && item.targetProgress != null)
+        else if (item.currentProgress != null &&
+            item.targetProgress != null &&
+            item.targetProgress! > 1)
           ViajaChip(
             label: '${item.currentProgress}/${item.targetProgress}',
             backgroundColor: AppColors.socialPinkPastel,
@@ -274,6 +304,18 @@ class DailyMissionSection extends ConsumerWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _claim(
+    BuildContext context,
+    WidgetRef ref,
+    DailyMission item,
+  ) async {
+    final result = await ref.read(dailyMissionProvider.notifier).claim(item.id);
+    if (!context.mounted || result.message.isEmpty) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(result.message)));
   }
 
   Future<void> _onMissionAction(

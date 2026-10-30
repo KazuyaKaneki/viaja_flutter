@@ -1,6 +1,10 @@
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/favorite_destinations_provider.dart';
+import 'package:viaja_app/features/search/data/repositories/destination_review_remote_repository.dart';
 import 'package:viaja_app/features/search/data/repositories/search_repository.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
@@ -12,17 +16,19 @@ class SearchState {
   final Set<String> favorites;
   final ReviewDraft? reviewDraft;
 
+  /// Server reviews per destination id, once loaded.
+  final Map<String, ServerReviewSummary> serverReviews;
+  final bool isSubmittingReview;
+
   const SearchState({
     required this.destinations,
     required this.reviews,
-    this.searchHistory = const [
-      'Candi Borobudur, Magelang',
-      'Kawah Ijen, Banyuwangi',
-      'Pantai Pink, Komodo NTT',
-      'Ranu Kumbolo & Semeru',
-    ],
+    // Starts empty: only what the user actually searched is shown.
+    this.searchHistory = const [],
     this.favorites = const {},
     this.reviewDraft,
+    this.serverReviews = const {},
+    this.isSubmittingReview = false,
   });
 
   SearchState copyWith({
@@ -32,6 +38,8 @@ class SearchState {
     Set<String>? favorites,
     ReviewDraft? reviewDraft,
     bool clearDraft = false,
+    Map<String, ServerReviewSummary>? serverReviews,
+    bool? isSubmittingReview,
   }) {
     return SearchState(
       destinations: destinations ?? this.destinations,
@@ -39,6 +47,8 @@ class SearchState {
       searchHistory: searchHistory ?? this.searchHistory,
       favorites: favorites ?? this.favorites,
       reviewDraft: clearDraft ? null : reviewDraft ?? this.reviewDraft,
+      serverReviews: serverReviews ?? this.serverReviews,
+      isSubmittingReview: isSubmittingReview ?? this.isSubmittingReview,
     );
   }
 }
@@ -56,19 +66,63 @@ class SearchViewModel extends Notifier<SearchState> {
   @override
   SearchState build() {
     _repository = ref.watch(searchRepositoryProvider);
+    // Favorites are shared with Home and Eksplorasi.
+    ref.listen<Set<String>>(explorationFavoritesProvider, (previous, next) {
+      state = state.copyWith(favorites: next);
+    });
     return SearchState(
       destinations: _repository.getDestinations(),
       reviews: _repository.getReviews(),
+      favorites: ref.read(explorationFavoritesProvider),
     );
   }
 
-  List<DestinationReview> reviewsFor(String destinationId) => state.reviews
-      .where((review) => review.destinationId == destinationId)
-      .toList();
+  List<DestinationReview> reviewsFor(String destinationId) {
+    final server = state.serverReviews[destinationId];
+    if (server != null) return server.reviews;
+    return state.reviews
+        .where((review) => review.destinationId == destinationId)
+        .toList();
+  }
+
+  /// True once the server's reviews of [destinationId] are loaded; the
+  /// bundled sample reviews and catalog rating are shown until then.
+  bool hasServerReviews(String destinationId) =>
+      state.serverReviews.containsKey(destinationId);
+
+  int reviewCountFor(String destinationId) {
+    final server = state.serverReviews[destinationId];
+    if (server != null) return server.reviewsCount;
+    final destination = destinationById(destinationId);
+    if (destination == null) return 0;
+    return destination.reviewCount +
+        reviewsFor(destinationId)
+            .where((review) => review.isCurrentUser)
+            .length;
+  }
+
+  Future<bool> loadReviews(String destinationId) async {
+    final serverId = _repository.serverIdFor(destinationId);
+    if (serverId == null) return false;
+    try {
+      final summary = await ref
+          .read(destinationReviewRemoteRepositoryProvider)
+          .fetch(serverDestinationId: serverId, destinationId: destinationId);
+      if (!ref.mounted) return false;
+      state = state.copyWith(
+        serverReviews: {...state.serverReviews, destinationId: summary},
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Destination? destinationById(String id) => _repository.findDestination(id);
 
   double averageRatingFor(String destinationId) {
+    final server = state.serverReviews[destinationId];
+    if (server != null) return server.averageRating ?? 0;
     final reviews = reviewsFor(destinationId);
     final destination = destinationById(destinationId);
     if (destination == null) return 0;
@@ -150,9 +204,7 @@ class SearchViewModel extends Notifier<SearchState> {
   }
 
   void toggleFavorite(String destinationId) {
-    final updated = {...state.favorites};
-    if (!updated.add(destinationId)) updated.remove(destinationId);
-    state = state.copyWith(favorites: updated);
+    ref.read(explorationFavoritesProvider.notifier).toggle(destinationId);
   }
 
   void beginReview(String destinationId) {
@@ -201,24 +253,61 @@ class SearchViewModel extends Notifier<SearchState> {
     );
   }
 
-  bool submitReview() {
+  /// Sends the draft to the server (or keeps it on the phone when the
+  /// server does not know the destination). Returns null on success, else
+  /// the message to show.
+  Future<String?> submitReview() async {
     final draft = state.reviewDraft;
     if (draft == null || draft.rating == 0 || draft.message.trim().isEmpty) {
-      return false;
+      return 'Pilih rating dan tulis ulasan terlebih dahulu.';
     }
-    final review = DestinationReview(
-      destinationId: draft.destinationId,
-      author: 'Kamu',
-      avatarPath: 'assets/images/avatar_user.png',
-      dateLabel: 'Baru saja',
-      rating: draft.rating,
-      message: draft.message.trim(),
-      photos: List.unmodifiable(draft.photos),
-      isCurrentUser: true,
-    );
-    _repository.addReview(review);
-    state = state.copyWith(reviews: _repository.getReviews());
-    return true;
+    if (state.isSubmittingReview) return 'Ulasan sedang dikirim.';
+
+    final serverId = _repository.serverIdFor(draft.destinationId);
+    if (serverId == null) {
+      _repository.addReview(
+        DestinationReview(
+          destinationId: draft.destinationId,
+          author: 'Kamu',
+          avatarPath: DestinationReviewServerMapper.defaultAvatar,
+          dateLabel: 'Baru saja',
+          rating: draft.rating,
+          message: draft.message.trim(),
+          photos: List.unmodifiable(draft.photos),
+          isCurrentUser: true,
+        ),
+      );
+      state = state.copyWith(reviews: _repository.getReviews());
+      return null;
+    }
+
+    state = state.copyWith(isSubmittingReview: true);
+    try {
+      await ref
+          .read(destinationReviewRemoteRepositoryProvider)
+          .submit(
+            serverDestinationId: serverId,
+            destinationId: draft.destinationId,
+            rating: draft.rating,
+            comment: draft.message.trim(),
+            photos: draft.photos,
+          );
+    } on ApiException catch (e) {
+      if (ref.mounted) state = state.copyWith(isSubmittingReview: false);
+      return e.statusCode == 422 && e.message.isNotEmpty
+          ? e.message
+          : 'Ulasan gagal dikirim. Coba lagi nanti.';
+    } on http.ClientException {
+      if (ref.mounted) state = state.copyWith(isSubmittingReview: false);
+      return 'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.';
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isSubmittingReview: false);
+      return 'Ulasan gagal dikirim. Coba lagi nanti.';
+    }
+    if (!ref.mounted) return null;
+    state = state.copyWith(isSubmittingReview: false);
+    await loadReviews(draft.destinationId);
+    return null;
   }
 }
 

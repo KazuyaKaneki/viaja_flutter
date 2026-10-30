@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
@@ -5,6 +6,7 @@ import 'package:viaja_app/features/journey/data/repositories/journey_remote_repo
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -20,6 +22,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_view_mo
 
 export 'package:viaja_app/features/exploration/data/repositories/exploration_remote_repository.dart';
 export 'package:viaja_app/features/exploration/data/services/exploration_api_service.dart';
+export 'package:viaja_app/features/exploration/presentation/providers/favorite_destinations_provider.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_active_mission_launcher.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_mission_launcher.dart';
@@ -36,39 +39,16 @@ final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
   return ExplorationRepositoryImpl(
     overlay: ref.watch(destinationDirectoryProvider),
     catalogExtras: [
-      for (final catalog in DestinationCatalog.all)
-        if (!builtIn.contains(catalog.id))
-          ExplorationCatalogMapper.fromCatalog(
-            catalog,
-            details.findDestination(catalog.id),
-          ),
+      if (SampleData.enabled)
+        for (final catalog in DestinationCatalog.all)
+          if (!builtIn.contains(catalog.id))
+            ExplorationCatalogMapper.fromCatalog(
+              catalog,
+              details.findDestination(catalog.id),
+            ),
     ],
   );
 });
-
-class ExplorationFavoritesNotifier extends Notifier<Set<String>> {
-  @override
-  Set<String> build() => const {};
-
-  void toggle(String id) {
-    if (state.contains(id)) {
-      final updated = Set<String>.from(state)..remove(id);
-      state = Set.unmodifiable(updated);
-    } else {
-      final updated = Set<String>.from(state)..add(id);
-      state = Set.unmodifiable(updated);
-    }
-  }
-
-  bool isFavorite(String id) => state.contains(id);
-
-  void clear() => state = const {};
-}
-
-final explorationFavoritesProvider =
-    NotifierProvider<ExplorationFavoritesNotifier, Set<String>>(
-      ExplorationFavoritesNotifier.new,
-    );
 
 final isDetailSheetOpenProvider = Provider<bool>((ref) {
   return ref.watch(
@@ -92,10 +72,10 @@ final isExplorationNavbarHiddenProvider = Provider<bool>((ref) {
   return isDetailOpen || isListSheetOpen;
 });
 
+/// The user has arrived at some destination (demo arrival or navigation).
+/// Per-destination checks use the destination's own stage instead.
 final isAtLocationProvider = Provider<bool>((ref) {
-  final arrival = ref.watch(homeArrivalViewModelProvider);
-  return arrival.isAtDestination &&
-      arrival.destinationId == DestinationCatalog.candiBorobudurId;
+  return ref.watch(homeArrivalViewModelProvider).isAtDestination;
 });
 
 final explorationRouteLauncherProvider = Provider<ExplorationRouteLauncher>((
@@ -164,9 +144,7 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
     final now = clock();
     final timeStr =
         time ??
-        ((now.hour == 10 && now.minute == 0)
-            ? '09:12'
-            : '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}');
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
     final updated = Map<String, String>.from(state)..[destinationId] = timeStr;
     state = Map.unmodifiable(updated);
   }
@@ -194,10 +172,11 @@ class CheckedInDestinationsNotifier extends Notifier<Map<String, String>> {
             newTotalXp: result.newTotalXp,
           );
       // A check-in can extend the streak, adds travel distance and
-      // weekly XP for the league.
+      // weekly XP for the league, and can open category badges.
       ref.read(serverStreakProvider.notifier).refresh();
       ref.read(serverJourneyProvider.notifier).refresh();
       ref.read(serverLeagueProvider.notifier).refresh();
+      ref.read(serverBadgesProvider.notifier).refresh();
       return CheckInOutcome.success(result);
     } on CheckInFailure catch (failure) {
       return CheckInOutcome.failure(failure.message);
@@ -246,17 +225,10 @@ final isDestinationCheckedInProvider = Provider.family<bool, String>((ref, id) {
   return checkedIn.containsKey(id);
 });
 
-/// Position used by Exploration: the debug demo position, then the demo
-/// arrival at Borobudur, then GPS / last known / simulated default.
+/// Position used by Exploration: the debug demo position, then GPS / last
+/// known / simulated default. Never a fixed point of one destination.
 final explorationUserLocationProvider = Provider<LatLng>((ref) {
-  final location = ref.watch(userLocationProvider);
-  if (!location.isDemo && ref.watch(isAtLocationProvider)) {
-    return const LatLng(
-      ExplorationRepositoryImpl.atLocationUserLatitude,
-      ExplorationRepositoryImpl.atLocationUserLongitude,
-    );
-  }
-  return location.effectiveFix.latLng;
+  return ref.watch(userLocationProvider).effectiveFix.latLng;
 });
 
 final explorationRoadGraphProvider = Provider<ExplorationRoadGraph>((ref) {

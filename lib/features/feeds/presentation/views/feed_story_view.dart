@@ -1,7 +1,3 @@
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
-
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +9,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class FeedStoryView extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -406,60 +403,22 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
               children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
-                  child:
-                      FeedMediaPickerHelper.isNetworkPath(currentItem.imagePath)
-                      ? Image.network(
-                          currentItem.imagePath,
-                          key: ValueKey('${story.id}_${currentItem.id}'),
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: AppColors.brandBlueDark,
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.landscape_rounded,
-                                  color: AppColors.cardWhite,
-                                  size: 64,
-                                ),
-                              ),
-                        )
-                      : currentItem.imagePath.startsWith('assets/')
-                      ? Image.asset(
-                          currentItem.imagePath,
-                          key: ValueKey('${story.id}_${currentItem.id}'),
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: AppColors.brandBlueDark,
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.landscape_rounded,
-                                  color: AppColors.cardWhite,
-                                  size: 64,
-                                ),
-                              ),
-                        )
-                      : Image.file(
-                          File(currentItem.imagePath),
-                          key: ValueKey('${story.id}_${currentItem.id}'),
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: AppColors.brandBlueDark,
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.landscape_rounded,
-                                  color: AppColors.cardWhite,
-                                  size: 64,
-                                ),
-                              ),
-                        ),
+                  child: AppImagePath.image(
+                    currentItem.imagePath,
+                    key: ValueKey('${story.id}_${currentItem.id}'),
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: AppColors.brandBlueDark,
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.landscape_rounded,
+                        color: AppColors.cardWhite,
+                        size: 64,
+                      ),
+                    ),
+                  ),
                 ),
                 const DecoratedBox(
                   decoration: BoxDecoration(

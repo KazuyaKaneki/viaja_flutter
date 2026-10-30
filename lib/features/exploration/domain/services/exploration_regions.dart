@@ -33,8 +33,9 @@ class ExplorationRegion {
   );
 }
 
-/// Builds regions from destination addresses such as
-/// "Kab. Magelang, Jawa Tengah" (city "Magelang", province "Jawa Tengah").
+/// Builds regions from a destination's region label (server city and
+/// province) or else its address, such as "Kab. Magelang, Jawa Tengah"
+/// (city "Magelang", province "Jawa Tengah").
 class ExplorationRegions {
   ExplorationRegions._();
 
@@ -60,9 +61,12 @@ class ExplorationRegions {
       .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
       .replaceAll(RegExp(r'^-+|-+$'), '');
 
+  static (String, String) _labelOf(ExplorationDestination destination) =>
+      _cityAndProvince(destination.regionLabel ?? destination.address);
+
   /// Region id of a destination.
   static String regionIdOf(ExplorationDestination destination) =>
-      idFor(_cityAndProvince(destination.address).$1);
+      idFor(_labelOf(destination).$1);
 
   /// Regions with at least one destination, the biggest first.
   static List<ExplorationRegion> build(
@@ -71,7 +75,7 @@ class ExplorationRegions {
     final groups = <String, List<ExplorationDestination>>{};
     final labels = <String, (String, String)>{};
     for (final destination in destinations) {
-      final label = _cityAndProvince(destination.address);
+      final label = _labelOf(destination);
       final id = idFor(label.$1);
       groups.putIfAbsent(id, () => []).add(destination);
       final known = labels[id];

@@ -18,6 +18,15 @@ class DestinationOverlay {
 
   int? serverIdFor(String catalogId) => byCatalogId[catalogId]?.id;
 
+  /// Server id of any local destination id: `srv-<id>` ids or catalog ids
+  /// matched to a server destination; null when the server does not know it.
+  int? serverIdForLocalId(String destinationId) {
+    if (destinationId.startsWith('srv-')) {
+      return int.tryParse(destinationId.substring(4));
+    }
+    return serverIdFor(destinationId);
+  }
+
   /// Local destination id for a server id: the catalog id when matched,
   /// `srv-<id>` for server-only destinations, null when unknown.
   String? localIdForServerId(int id) {
@@ -42,12 +51,31 @@ class DestinationOverlay {
 
   CatalogDestination apply(CatalogDestination catalog) {
     final remote = byCatalogId[catalog.id];
-    if (remote == null || !remote.hasCoordinates) return catalog;
-    return catalog.copyWith(
-      latitude: remote.latitude,
-      longitude: remote.longitude,
-      xpReward: remote.xpReward,
-    );
+    if (remote == null) return catalog;
+    var result = catalog;
+    if (remote.hasCoordinates) {
+      result = result.copyWith(
+        latitude: remote.latitude,
+        longitude: remote.longitude,
+        xpReward: remote.xpReward,
+      );
+    }
+    if (remote.hasReviewStats) {
+      result = result.copyWith(
+        rating: remote.rating ?? 0,
+        reviewCount: remote.reviewCount,
+      );
+    }
+    final info = remote.info;
+    if (info != null) {
+      result = result.copyWith(
+        info: info,
+        openingHours: info.hoursText(DateTime.now()),
+        ticketPrice: info.ticketSummary,
+        ticketPriceValue: info.ticketPriceMin,
+      );
+    }
+    return result;
   }
 
   static String normalizeName(String name) =>
@@ -63,10 +91,24 @@ class DestinationOverlay {
     final matched = <String, RemoteDestination>{};
     final used = <int>{};
 
+    // A server slug equal to the catalog id is the reliable link; names are
+    // only a fallback for servers that do not send slugs yet.
     for (final entry in catalog) {
+      for (final candidate in usable) {
+        if (candidate.slug == entry.id && !used.contains(candidate.id)) {
+          matched[entry.id] = candidate;
+          used.add(candidate.id);
+          break;
+        }
+      }
+    }
+
+    for (final entry in catalog) {
+      if (matched.containsKey(entry.id)) continue;
       final key = normalizeName(entry.name);
       RemoteDestination? match;
       for (final candidate in usable) {
+        if (candidate.slug != null && candidate.slug != entry.id) continue;
         if (!used.contains(candidate.id) &&
             normalizeName(candidate.name) == key) {
           match = candidate;
@@ -76,6 +118,7 @@ class DestinationOverlay {
       if (match == null) {
         for (final candidate in usable) {
           if (used.contains(candidate.id)) continue;
+          if (candidate.slug != null && candidate.slug != entry.id) continue;
           final other = normalizeName(candidate.name);
           if (other.length >= 6 &&
               key.length >= 6 &&

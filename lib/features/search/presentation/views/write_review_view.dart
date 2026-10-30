@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class WriteReviewView extends ConsumerWidget {
   final String destinationId;
@@ -217,8 +217,19 @@ class WriteReviewView extends ConsumerWidget {
                 width: double.infinity,
                 height: 46,
                 child: FilledButton.icon(
-                  onPressed: () => _submit(context, ref),
-                  icon: const Icon(Icons.send_rounded, size: 17),
+                  onPressed: state.isSubmittingReview
+                      ? null
+                      : () => _submit(context, ref),
+                  icon: state.isSubmittingReview
+                      ? const SizedBox(
+                          width: 17,
+                          height: 17,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.cardWhite,
+                          ),
+                        )
+                      : const Icon(Icons.send_rounded, size: 17),
                   label: Text(
                     'Kirim Ulasan',
                     style: GoogleFonts.poppins(
@@ -261,14 +272,14 @@ class WriteReviewView extends ConsumerWidget {
   }
 
   static Future<void> _submit(BuildContext context, WidgetRef ref) async {
-    final success = ref.read(searchViewModelProvider.notifier).submitReview();
-    if (!success) {
+    final error = await ref
+        .read(searchViewModelProvider.notifier)
+        .submitReview();
+    if (!context.mounted) return;
+    if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Pilih rating dan tulis ulasan terlebih dahulu.',
-            style: GoogleFonts.poppins(fontSize: 12),
-          ),
+          content: Text(error, style: GoogleFonts.poppins(fontSize: 12)),
           backgroundColor: AppColors.slateTextDark,
         ),
       );
@@ -584,8 +595,8 @@ class _PhotoAttachments extends StatelessWidget {
                           height: 68,
                           fit: BoxFit.cover,
                         )
-                      : Image.file(
-                          File(path),
+                      : AppImagePath.image(
+                          path,
                           width: 68,
                           height: 68,
                           fit: BoxFit.cover,

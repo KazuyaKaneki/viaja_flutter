@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
@@ -19,6 +22,19 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
+
+/// A server traveler's public profile. Loading it also syncs the follow
+/// state and loads the traveler's posts for the posts section.
+final feedTravelerProfileProvider = FutureProvider.autoDispose
+    .family<FeedOtherUserProfile, String>((ref, userId) async {
+      final profile = await ref
+          .read(feedsRemoteRepositoryProvider)
+          .fetchUserProfile(userId);
+      final viewModel = ref.read(feedsViewModelProvider.notifier);
+      viewModel.syncFollowState(userId, profile.viewerFollows ?? false);
+      viewModel.loadAuthorPosts(userId);
+      return profile;
+    });
 
 class FeedOtherUserProfileView extends ConsumerWidget {
   final String userId;
@@ -52,10 +68,91 @@ class FeedOtherUserProfileView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.read(feedsViewModelProvider.notifier);
+    // Signed in, server travelers (numeric ids) load from the server; sample
+    // travelers keep the local profile.
+    if (viewModel.isOnline && FeedsViewModel.isServerUserId(userId)) {
+      return ref
+          .watch(feedTravelerProfileProvider(userId))
+          .when(
+            data: (profile) => _buildProfile(context, ref, profile),
+            loading: () => _messageScaffold(
+              const CircularProgressIndicator(color: AppColors.brandBlue),
+            ),
+            error: (error, _) => _messageScaffold(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    error is ApiException && error.statusCode == 404
+                        ? 'Pengguna tidak ditemukan'
+                        : 'Profil tidak dapat dimuat',
+                    style: GoogleFonts.poppins(color: AppColors.slateTextMuted),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () =>
+                        ref.invalidate(feedTravelerProfileProvider(userId)),
+                    child: Text(
+                      'Coba lagi',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+    }
     final sourceFollower = follower;
     final profile =
         viewModel.getTravelerProfile(userId) ??
         (sourceFollower != null ? profileFromFollower(sourceFollower) : null);
+    if (profile == null) {
+      return _messageScaffold(
+        Text(
+          'Pengguna tidak ditemukan',
+          style: GoogleFonts.poppins(color: AppColors.slateTextMuted),
+        ),
+      );
+    }
+    return _buildProfile(context, ref, profile);
+  }
+
+  Widget _messageScaffold(Widget body) {
+    return Scaffold(
+      backgroundColor: AppColors.pageBackground,
+      appBar: AppBar(
+        backgroundColor: AppColors.brandBlue,
+        leadingWidth: 56,
+        leading: const Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 14),
+            child: FeedBackButton(),
+          ),
+        ),
+        title: Text(
+          'Profil Penjelajah',
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: AppColors.cardWhite,
+          ),
+        ),
+      ),
+      body: Center(child: body),
+    );
+  }
+
+  Widget _buildProfile(
+    BuildContext context,
+    WidgetRef ref,
+    FeedOtherUserProfile profile,
+  ) {
+    final viewModel = ref.read(feedsViewModelProvider.notifier);
+    final isServerProfile = profile.viewerFollows != null;
+    final sourceFollower = isServerProfile ? null : follower;
     final bool isFollowed;
     if (sourceFollower != null) {
       final profileState = ref.watch(profileViewModelProvider);
@@ -74,39 +171,15 @@ class FeedOtherUserProfileView extends ConsumerWidget {
       );
     }
 
-    if (profile == null) {
-      return Scaffold(
-        backgroundColor: AppColors.pageBackground,
-        appBar: AppBar(
-          backgroundColor: AppColors.brandBlue,
-          leadingWidth: 56,
-          leading: const Center(
-            child: Padding(
-              padding: EdgeInsets.only(left: 14),
-              child: FeedBackButton(),
-            ),
-          ),
-          title: Text(
-            'Profil Penjelajah',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: AppColors.cardWhite,
-            ),
-          ),
-        ),
-        body: Center(
-          child: Text(
-            'Pengguna tidak ditemukan',
-            style: GoogleFonts.poppins(color: AppColors.slateTextMuted),
-          ),
-        ),
-      );
-    }
-
     final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
-    final followersCount =
-        profile.followersCount + (sourceFollower == null && isFollowed ? 1 : 0);
+    // The server count already includes the viewer when they followed.
+    final followersCount = isServerProfile
+        ? profile.followersCount -
+              (profile.viewerFollows! ? 1 : 0) +
+              (isFollowed ? 1 : 0)
+        : profile.followersCount +
+              (sourceFollower == null && isFollowed ? 1 : 0);
+    final photosCount = profile.postsCount ?? profile.photos.length;
     void onFollowToggle() {
       HapticFeedback.mediumImpact();
       if (sourceFollower != null) {
@@ -242,14 +315,14 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                       distanceKm: profile.distanceKm,
                       destinationsCount: profile.destinationsCount,
                       followersCount: followersCount,
-                      photosCount: profile.photos.length,
+                      photosCount: photosCount,
                     )
                   else
                     ProfileStatsCard.values(
                       destinationsCount: profile.destinationsCount,
                       followersCount: followersCount,
                       distanceKm: profile.distanceKm,
-                      photosCount: profile.photos.length,
+                      photosCount: photosCount,
                     ),
                   const SizedBox(height: 16),
                   _OtherUserBadgesShowcase(profile: profile),
@@ -259,7 +332,14 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                     userName: profile.name,
                   ),
                   const SizedBox(height: 16),
-                  FeedOtherUserGalleryPreview(photos: profile.photos),
+                  FeedOtherUserGalleryPreview(
+                    photos: profile.photos,
+                    // Server photos are posts: use the real like/unlike.
+                    onLikeChanged: isServerProfile
+                        ? (photo, liked) =>
+                              viewModel.setPostLiked(photo.id, liked)
+                        : null,
+                  ),
                   const SizedBox(height: 40),
                 ],
               ),
@@ -379,12 +459,9 @@ class _OtherUserHeader extends StatelessWidget {
               SizedBox(
                 height: 130,
                 width: double.infinity,
-                child: Image.asset(
+                child: feedPathImage(
                   profile.coverPath,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (ctx, err, stack) =>
-                      Container(color: AppColors.brandBlue),
+                  fallback: Container(color: AppColors.brandBlue),
                 ),
               ),
               Positioned(
@@ -405,11 +482,9 @@ class _OtherUserHeader extends StatelessWidget {
                     ],
                   ),
                   child: ClipOval(
-                    child: Image.asset(
+                    child: feedPathImage(
                       profile.avatarPath,
-                      fit: BoxFit.cover,
-                      filterQuality: FilterQuality.high,
-                      errorBuilder: (ctx, err, stack) => Container(
+                      fallback: Container(
                         color: AppColors.missionPurplePastel,
                         alignment: Alignment.center,
                         child: Text(

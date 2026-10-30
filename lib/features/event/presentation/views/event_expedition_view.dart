@@ -118,6 +118,7 @@ class EventExpeditionView extends ConsumerWidget {
                     onInfo: () => EventKetentuanDialog.show(
                       context,
                       terms: state.activeBabak.terms,
+                      eventTitle: state.activeBabak.title,
                     ),
                     onShare: () => _share(context, state),
                   ),
@@ -172,6 +173,7 @@ class EventExpeditionView extends ConsumerWidget {
                     onReadTerms: () => EventKetentuanDialog.show(
                       context,
                       terms: state.activeBabak.terms,
+                      eventTitle: state.activeBabak.title,
                     ),
                   ),
                   const SizedBox(height: 28),

@@ -309,6 +309,13 @@ class FeedOtherUserProfile {
   final List<FeedOtherUserPhoto> photos;
   final List<FeedOtherUserBadge> badges;
 
+  /// Server profiles only: whether the viewer followed this traveler when
+  /// the profile loaded (followersCount then includes the viewer).
+  final bool? viewerFollows;
+
+  /// Server profiles only: number of visible posts.
+  final int? postsCount;
+
   const FeedOtherUserProfile({
     required this.id,
     required this.name,
@@ -324,6 +331,8 @@ class FeedOtherUserProfile {
     required this.followingCount,
     required this.distanceKm,
     required this.photos,
+    this.viewerFollows,
+    this.postsCount,
     this.badges = const [
       FeedOtherUserBadge(
         id: 'b-borobudur',
@@ -503,6 +512,12 @@ class FeedNotification {
   final bool isUnread;
   final bool isYesterday;
 
+  /// Before yesterday ("Lebih Lama").
+  final bool isOlder;
+
+  /// Server post id the like or comment is about.
+  final String? postId;
+
   const FeedNotification({
     required this.id,
     required this.actor,
@@ -516,6 +531,8 @@ class FeedNotification {
     this.type = FeedNotificationType.like,
     this.isUnread = false,
     this.isYesterday = false,
+    this.isOlder = false,
+    this.postId,
   });
 
   FeedNotification copyWith({
@@ -545,6 +562,8 @@ class FeedNotification {
       type: type ?? this.type,
       isUnread: isUnread ?? this.isUnread,
       isYesterday: isYesterday ?? this.isYesterday,
+      isOlder: isOlder,
+      postId: postId,
     );
   }
 }

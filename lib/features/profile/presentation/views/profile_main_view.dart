@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_travel_odometer.dart';
@@ -17,7 +18,14 @@ import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_she
 import 'package:viaja_app/features/profile/presentation/widgets/badge_selection_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_info_sheets.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_sheet.dart';
-import 'package:viaja_app/features/profile/presentation/views/contributor_profile_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_add_mission_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_my_destinations_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_my_events_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_my_missions_view.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/contributor_content_management_section.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/contributor_creator_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_account_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_badges_showcase.dart';
@@ -41,12 +49,9 @@ class ProfileMainView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileViewModelProvider);
+    // Every role shares this layout; contributors and admins get the
+    // creator and content tools added below the gallery.
     final isUserContributor = isContributor ?? state.userProfile.isContributor;
-    if (isUserContributor) {
-      return ContributorProfileView(
-        enableInteractiveDetails: enableInteractiveDetails,
-      );
-    }
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
     final onLevelTap = enableInteractiveDetails
@@ -179,10 +184,21 @@ class ProfileMainView extends ConsumerWidget {
                     onAddTap: () {
                       BadgeSelectionSheet.show(
                         context,
-                        allBadges: state.badges,
+                        allBadges: viewModel.selectableFeaturedBadges(),
                         currentSelectedIds: state.selectedBadgeIds,
-                        onSave: (newIds) {
-                          viewModel.updateSelectedBadgeIds(newIds);
+                        onSave: (newIds) async {
+                          final saved = await viewModel.saveFeaturedBadges(
+                            newIds,
+                          );
+                          if (saved || !context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                viewModel.errorMessage ??
+                                    'Gagal menyimpan lencana terpilih',
+                              ),
+                            ),
+                          );
                         },
                       );
                     },
@@ -201,12 +217,7 @@ class ProfileMainView extends ConsumerWidget {
                       );
                     },
                     onUploadTap: () {
-                      PhotoUploadSheet.show(
-                        context,
-                        onPhotoUploaded: (newPhoto) {
-                          viewModel.addPhoto(newPhoto);
-                        },
-                      );
+                      PhotoUploadSheet.showForProfile(context, viewModel);
                     },
                     onPhotoTap: (photo) {
                       PhotoDetailSheet.show(
@@ -221,6 +232,10 @@ class ProfileMainView extends ConsumerWidget {
                       );
                     },
                   ),
+                  if (isUserContributor) ...[
+                    const SizedBox(height: 16),
+                    ..._contributorTools(context, ref),
+                  ],
                   const SizedBox(height: 16),
                   const ProfileFeedSection(),
                   const SizedBox(height: 16),
@@ -265,6 +280,29 @@ class ProfileMainView extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Creator shortcuts and the counts of the contributor's own content.
+  List<Widget> _contributorTools(BuildContext context, WidgetRef ref) {
+    final contributorState = ref.watch(contributorViewModelProvider);
+    void open(Widget page) =>
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+    return [
+      ContributorCreatorSection(
+        onAddDestination: () => open(const ContributorDestinationFormView()),
+        onCreateEvent: () => open(const ContributorEventFormView()),
+        onCreateMission: () => open(const ContributorAddMissionView()),
+      ),
+      const SizedBox(height: 16),
+      ContributorContentManagementSection(
+        activeDestinationsCount: contributorState.destinations.activeCount,
+        activeEventsCount: contributorState.publishedEventsCount,
+        activeMissionsCount: contributorState.publishedMissionsCount,
+        onDestinationsTap: () => open(const ContributorMyDestinationsView()),
+        onEventsTap: () => open(const ContributorMyEventsView()),
+        onMissionsTap: () => open(const ContributorMyMissionsView()),
+      ),
+    ];
   }
 
   void _showInfoSheet(

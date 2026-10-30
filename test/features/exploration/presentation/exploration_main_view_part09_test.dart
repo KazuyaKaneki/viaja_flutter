@@ -1,6 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
@@ -8,8 +13,12 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_waypoin
 import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/waypoint_photo_picker_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
+import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 void main() {
@@ -20,6 +29,9 @@ void main() {
         overrides: [
           tileLayerBuilderProvider.overrideWithValue(
             (context) => const SizedBox.shrink(),
+          ),
+          missionClockProvider.overrideWithValue(
+            () => DateTime(2026, 10, 23, 9),
           ),
         ],
       );
@@ -197,10 +209,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ExplorationWaypointVerificationView), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey('verification-see-result-button')),
-      );
-      await tester.pumpAndSettle();
+      await verifyWithPlaqueCode(tester);
 
       expect(find.byType(ExplorationWaypointVerificationView), findsNothing);
       expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
@@ -419,110 +428,170 @@ void main() {
   );
 
   testWidgets(
-    'T149: Layar verifikasi foto AI Vision status analyzing merender 3 baris checklist, tombol mohon tunggu, dan tombol batalkan',
+    'T149: Waypoint kode menampilkan verifikasi plakat tanpa hasil AI palsu',
     (WidgetTester tester) async {
       final waypoint = borobudurWaypointTasks.first;
       await tester.pumpWidget(
-        MaterialApp(
-          home: ExplorationWaypointVerificationView(waypoint: waypoint),
+        ProviderScope(
+          child: MaterialApp(
+            home: ExplorationWaypointVerificationView(waypoint: waypoint),
+          ),
         ),
       );
       await tester.pump();
+
+      expect(find.text('Verifikasi Waypoint'), findsOneWidget);
+      expect(find.text('WP #1 · Gerbang Utama'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('plaque-code-open-button')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Akurasi'), findsNothing);
+      expect(find.textContaining('AI Vision'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'T150: Waypoint foto: ambil foto, kirim, dan baru lanjut setelah foto diterima',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          waypointPhotoPickerProvider.overrideWithValue(
+            () async => PickedWaypointPhoto(
+              bytes: Uint8List.fromList(_onePixelPng),
+              fileName: 'gapura.png',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final borobudur = const ExplorationRepositoryImpl()
+          .getAllDestinations()
+          .first;
+      container
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .startMission(borobudur);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            const ExplorationWaypointVerificationView(
+                              waypoint: _photoWaypoint,
+                            ),
+                      ),
+                    ),
+                    child: const Text('buka'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('buka'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Verifikasi Foto'), findsOneWidget);
-      expect(find.text('WP #1 · Gerbang Utama'), findsOneWidget);
-      expect(find.text('Menganalisis'), findsOneWidget);
-      expect(find.text('✦ AI Vision · Borobudur'), findsOneWidget);
       expect(
-        find.text(
-          'Lokasi GPS sesuai radius target (${waypoint.nearDistanceMeters} m)',
-        ),
+        find.text('Gapura Basecamp Pendakian Gunung Andong'),
         findsOneWidget,
       );
-      expect(find.text(waypoint.aiAnalyzingText), findsOneWidget);
-      expect(find.text('Menyelesaikan ekspedisi...'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('verification-wait-button')),
-        findsOneWidget,
-      );
-      expect(find.text('Batalkan'), findsOneWidget);
+      expect(find.byKey(const ValueKey('photo-privacy-note')), findsOneWidget);
+      expect(find.byKey(const ValueKey('photo-send-button')), findsNothing);
 
-      await tester.ensureVisible(find.text('Batalkan'));
-      await tester.pump();
-      await tester.tap(find.text('Batalkan'));
-      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('photo-take-button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('photo-take-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('photo-preview')), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('photo-send-button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('photo-send-button')));
+      await tester.pumpAndSettle();
+
+      // The demo mission (no server) accepts the photo.
+      expect(
+        find.byKey(const ValueKey('photo-result-approved')),
+        findsOneWidget,
+      );
+      expect(find.text('Foto Cocok!'), findsOneWidget);
+      expect(
+        container.read(explorationActiveMissionViewModelProvider).stage,
+        ExplorationActiveMissionStage.waypointVerified,
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('photo-continue-button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('photo-continue-button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExplorationWaypointVerificationView), findsNothing);
     },
   );
 
   testWidgets(
-    'T150: Transisi verifikasi analyzing ke matched menampilkan centang hijau Foto Cocok, subtitle cocok, info box, dan tombol Lihat Hasil',
+    'T151: Foto yang ditolak AI menampilkan alasan, sisa percobaan, dan kode plakat bila server mengizinkan',
     (WidgetTester tester) async {
-      final waypoint = borobudurWaypointTasks.first;
+      final container = ProviderContainer(
+        overrides: [
+          waypointPhotoPickerProvider.overrideWithValue(
+            () async => PickedWaypointPhoto(
+              bytes: Uint8List.fromList(_onePixelPng),
+              fileName: 'salah.png',
+            ),
+          ),
+          explorationActiveMissionViewModelProvider.overrideWith(
+            _RejectingMissionViewModel.new,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
       await tester.pumpWidget(
-        MaterialApp(
-          home: ExplorationWaypointVerificationView(waypoint: waypoint),
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ExplorationWaypointVerificationView(waypoint: _photoWaypoint),
+          ),
         ),
       );
-      await tester.pump();
-
-      await tester.tap(find.byKey(const ValueKey('verification-wait-button')));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('photo-take-button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('photo-take-button')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('photo-send-button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('photo-send-button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('✓ Akurasi 98,4%'), findsOneWidget);
-      expect(find.text('Foto Cocok!'), findsOneWidget);
-      expect(find.text(waypoint.aiMatchedSubtitle), findsOneWidget);
       expect(
-        find.text('Foto otomatis tersimpan ke Jurnal Perjalanan.'),
+        find.byKey(const ValueKey('photo-result-rejected')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('verification-see-result-button')),
+        find.text('Gapura tidak terlihat, foto dari depan.'),
         findsOneWidget,
       );
-    },
-  );
-
-  testWidgets(
-    'T151: Toggle status verifikasi via trigger AI Vision menampilkan kondisi Foto Belum Cocok, tips perbaikan, tombol ambil ulang, dan tombol kode plakat',
-    (WidgetTester tester) async {
-      final waypoint = borobudurWaypointTasks.first;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ExplorationWaypointVerificationView(waypoint: waypoint),
-        ),
-      );
-      await tester.pump();
-
-      await tester.tap(find.byKey(const ValueKey('verification-wait-button')));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('ai-vision-badge-trigger')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('✕ Tidak cocok'), findsOneWidget);
-      expect(find.text('Foto Belum Cocok'), findsOneWidget);
+      expect(find.text('Sisa percobaan jam ini: 2'), findsOneWidget);
+      expect(find.byKey(const ValueKey('photo-retake-button')), findsOneWidget);
       expect(
-        find.text('Pastikan sudut pengambilan sejajar dengan objek'),
+        find.byKey(const ValueKey('photo-code-fallback-button')),
         findsOneWidget,
       );
-      expect(
-        find.text('Hindari pantulan cahaya berlebih atau bayangan tebal'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('verification-retake-button')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('verification-manual-code-button')),
-        findsOneWidget,
-      );
-
-      await tester.tap(
-        find.byKey(const ValueKey('verification-retake-button')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Foto Cocok!'), findsOneWidget);
+      expect(find.text('Foto Cocok!'), findsNothing);
     },
   );
 
@@ -561,10 +630,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('scan-qr-plakat-button')));
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(const ValueKey('verification-see-result-button')),
-      );
-      await tester.pumpAndSettle();
+      await verifyWithPlaqueCode(tester);
 
       expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
       expect(find.text('QR terverifikasi'), findsOneWidget);
@@ -677,9 +743,13 @@ void main() {
   );
 
   testWidgets(
-    'T155: Layar ExplorationMissionCompletedView menampilkan medali emas, judul tuntas, rincian reward amber, lencana Legendary, dan statistik',
+    'T155: Layar ExplorationMissionCompletedView menampilkan medali emas, judul tuntas, rincian reward amber, lencana misi, dan statistik',
     (WidgetTester tester) async {
-      final container = ProviderContainer();
+      // Started 09:00, last waypoint verified 09:19:30: 01:40:30 left.
+      var now = DateTime(2026, 10, 23, 9);
+      final container = ProviderContainer(
+        overrides: [missionClockProvider.overrideWithValue(() => now)],
+      );
       addTearDown(container.dispose);
 
       final borobudur = const ExplorationRepositoryImpl()
@@ -688,6 +758,7 @@ void main() {
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
           .startMission(borobudur);
+      now = DateTime(2026, 10, 23, 9, 19, 30);
 
       for (int i = 0; i < 5; i++) {
         container
@@ -719,7 +790,9 @@ void main() {
       expect(find.text('Bonus Mode Tantangan'), findsNothing);
       expect(find.text('Lencana'), findsOneWidget);
       expect(find.text('Borobudur · 5/5'), findsOneWidget);
-      expect(find.text('Legendary'), findsOneWidget);
+      // Same rarity as the Borobudur mission card.
+      expect(find.text('Epic'), findsOneWidget);
+      expect(find.text('Legendary'), findsNothing);
       expect(find.text('01:40:30'), findsOneWidget);
       expect(find.text('5/5'), findsOneWidget);
       expect(
@@ -729,4 +802,202 @@ void main() {
       expect(find.byKey(const ValueKey('back-to-home-button')), findsOneWidget);
     },
   );
+
+  testWidgets('the completed screen follows the finished mission', (
+    WidgetTester tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        explorationRepositoryProvider.overrideWithValue(_IjenRepository()),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final ijen = container
+        .read(explorationRepositoryProvider)
+        .getAllDestinations()
+        .firstWhere((d) => d.mission?.id == 'ijen-blue-fire');
+    final notifier = container.read(
+      explorationActiveMissionViewModelProvider.notifier,
+    );
+    notifier.startMission(ijen);
+    final total = container
+        .read(explorationActiveMissionViewModelProvider)
+        .totalWaypoints;
+    expect(total, 2);
+    for (var i = 0; i < total; i++) {
+      notifier.markCurrentWaypointVerified();
+      if (i < total - 1) notifier.advanceToNextWaypoint();
+    }
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: ExplorationMissionCompletedView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('${ijen.mission!.title} Tuntas!'), findsOneWidget);
+    expect(find.textContaining('di kawasan ${ijen.name}.'), findsOneWidget);
+    expect(find.text('Kawah Ijen · $total/$total'), findsOneWidget);
+    expect(find.text('Epic'), findsOneWidget);
+    expect(find.textContaining('Borobudur'), findsNothing);
+  });
+
+  test('a mission without its own waypoints neither shows nor starts', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final ijen = container
+        .read(explorationRepositoryProvider)
+        .getAllDestinations()
+        .firstWhere((d) => d.mission?.id == 'ijen-blue-fire');
+
+    expect(container.read(destinationMissionProvider(ijen)), isNull);
+    container
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .startMission(ijen);
+    expect(
+      container.read(explorationActiveMissionViewModelProvider).destination,
+      isNull,
+    );
+  });
+}
+
+/// Ijen with two waypoints of its own, so the mission does not need the
+/// server (the catalog alone has none).
+class _IjenRepository extends ExplorationRepositoryImpl {
+  _IjenRepository()
+    : super(
+        catalogExtras: [
+          ExplorationCatalogMapper.fromCatalog(
+            DestinationCatalog.kawahIjen,
+            null,
+          ),
+        ],
+      );
+
+  static const _waypoints = [
+    ExplorationWaypointTask(
+      id: 'ijen-1',
+      missionId: 'ijen-blue-fire',
+      number: 1,
+      title: 'Pos Paltuding',
+      subtitle: 'Gerbang pendakian Kawah Ijen',
+      listDescription: 'Titik awal pendakian',
+      xpReward: 100,
+      instructionTitle: 'Menuju Pos Paltuding',
+      instructionSubtitle: 'Loket pendakian',
+      distanceText: '0 m',
+      durationText: '1 mnt',
+      autoOpenHint: 'Pindai plakat di loket',
+      nearDistanceMeters: 30,
+      latitude: -8.0583,
+      longitude: 114.2425,
+      targetTitle: 'Plakat Paltuding',
+      targetSubtitle: 'Di samping loket',
+      aiAnalyzingText: 'Memeriksa plakat',
+      aiMatchedSubtitle: 'Plakat terverifikasi',
+      verifiedLocationSubtitle: 'Kawah Ijen',
+      isQrVerifiedBadge: true,
+      nextPreviewText: '',
+      nextDistanceDurationText: '',
+    ),
+    ExplorationWaypointTask(
+      id: 'ijen-2',
+      missionId: 'ijen-blue-fire',
+      number: 2,
+      title: 'Bibir Kawah',
+      subtitle: 'Titik pandang api biru',
+      listDescription: 'Puncak jalur',
+      xpReward: 150,
+      instructionTitle: 'Menuju bibir kawah',
+      instructionSubtitle: '3 km menanjak',
+      distanceText: '3 km',
+      durationText: '90 mnt',
+      autoOpenHint: 'Pindai plakat di pagar pandang',
+      nearDistanceMeters: 30,
+      latitude: -8.0583,
+      longitude: 114.2425,
+      targetTitle: 'Plakat Bibir Kawah',
+      targetSubtitle: 'Pagar titik pandang',
+      aiAnalyzingText: 'Memeriksa plakat',
+      aiMatchedSubtitle: 'Plakat terverifikasi',
+      verifiedLocationSubtitle: 'Kawah Ijen',
+      isQrVerifiedBadge: true,
+      nextPreviewText: '',
+      nextDistanceDurationText: '',
+      isLastWaypoint: true,
+    ),
+  ];
+
+  @override
+  List<ExplorationWaypointTask> getMissionWaypoints(String missionId) {
+    if (missionId == 'ijen-blue-fire') return _waypoints;
+    return super.getMissionWaypoints(missionId);
+  }
+}
+
+/// Opens the plaque code dialog of the verification screen and enters a
+/// code; the demo mission accepts any code.
+Future<void> verifyWithPlaqueCode(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('plaque-code-open-button')));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.byKey(const ValueKey('plaque-code-input-field')),
+    'BORO-01',
+  );
+  await tester.tap(find.byKey(const ValueKey('plaque-code-verify-button')));
+  await tester.pumpAndSettle();
+}
+
+const ExplorationWaypointTask _photoWaypoint = ExplorationWaypointTask(
+  id: 'srv-wp-1',
+  number: 1,
+  title: 'Basecamp Sawit',
+  subtitle: 'Basecamp',
+  listDescription: '',
+  xpReward: 75,
+  instructionTitle: '',
+  instructionSubtitle: '',
+  distanceText: '',
+  durationText: '',
+  autoOpenHint: '',
+  nearDistanceMeters: 50,
+  verificationType: 'photo',
+  targetTitle: '',
+  targetSubtitle: '',
+  aiAnalyzingText: '',
+  aiMatchedSubtitle: '',
+  verifiedLocationSubtitle: '',
+  isQrVerifiedBadge: false,
+  nextPreviewText: '',
+  nextDistanceDurationText: '',
+  photoSubject: 'Gapura Basecamp Pendakian Gunung Andong',
+);
+
+const List<int> _onePixelPng = [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, //
+  0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, //
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, //
+  0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0, //
+  0x1F, 0x00, 0x05, 0x00, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0x00, 0x00, //
+  0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+];
+
+class _RejectingMissionViewModel extends ExplorationActiveMissionViewModel {
+  @override
+  Future<WaypointPhotoResult> verifyCurrentWaypointPhoto({
+    required List<int> photoBytes,
+    required String fileName,
+  }) async {
+    return const WaypointPhotoResult(
+      status: WaypointPhotoStatus.rejected,
+      message: 'Gapura tidak terlihat, foto dari depan.',
+      confidence: 0.3,
+      attemptsLeft: 2,
+      canUseCode: true,
+    );
+  }
 }

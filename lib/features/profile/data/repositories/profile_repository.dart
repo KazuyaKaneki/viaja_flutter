@@ -1,10 +1,33 @@
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/core/data/avatar_paths.dart';
 
 class ProfileRepository {
   static const String jawaTengahExplorerBadgeId = 'penjelajah-jawa-tengah';
 
+  /// [sampleData] defaults to [SampleData.enabled]. Without sample content
+  /// the profile starts blank (no sample person, photos, followers, badges
+  /// or visited places) until the server data arrives.
+  ProfileRepository({bool? sampleData})
+    : _sample = sampleData ?? SampleData.enabled {
+    if (!_sample) {
+      _userProfile = UserProfile.blank;
+      _photos.clear();
+      _followers.clear();
+    }
+  }
+
+  final bool _sample;
+
   UserProfile _userProfile = const UserProfile(photosCount: 20);
+
+  /// True once GET /api/me/profile was applied: counts and username then
+  /// come from the server instead of the sample data.
+  bool _hasServerProfile = false;
+
+  /// Gallery of the signed-in user (GET /api/me/photos); null offline.
+  List<ProfilePhoto>? _serverPhotos;
   String _currentPassword = 'ViajaDemo123';
 
   final List<ProfileBadge> _badges = const [
@@ -628,7 +651,7 @@ class ProfileRepository {
       name: 'Bayu Pradana',
       handle: '@bayu_explore',
       level: 24,
-      avatarPath: 'assets/images/feeds/avatar_farel.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 48,
       isFollowing: true,
       isFollower: true,
@@ -641,7 +664,7 @@ class ProfileRepository {
       name: 'Siti Alawiyah',
       handle: '@siti_ala',
       level: 18,
-      avatarPath: 'assets/images/avatar_magelang.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 32,
       isFollowing: true,
       isFollower: true,
@@ -654,7 +677,7 @@ class ProfileRepository {
       name: 'Reza Firmansyah',
       handle: '@reza_firm',
       level: 21,
-      avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 40,
       isFollowing: false,
       isFollower: true,
@@ -667,7 +690,7 @@ class ProfileRepository {
       name: 'Dimas Runner',
       handle: '@dimas_run',
       level: 16,
-      avatarPath: 'assets/images/feeds/avatar_nduy.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 25,
       isFollowing: true,
       isFollower: true,
@@ -680,7 +703,7 @@ class ProfileRepository {
       name: 'Maya Indah',
       handle: '@maya_indah',
       level: 19,
-      avatarPath: 'assets/images/feeds/avatar_rudy.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 36,
       isFollowing: true,
       isFollower: true,
@@ -693,7 +716,7 @@ class ProfileRepository {
       name: 'Bahrul Ulum',
       handle: '@bahrul_u',
       level: 28,
-      avatarPath: 'assets/images/feeds/avatar_bahrul.png',
+      avatarPath: 'assets/images/avatar_default.png',
       visitedSpotsCount: 64,
       isFollowing: false,
       isFollower: true,
@@ -762,8 +785,13 @@ class ProfileRepository {
     ),
   ];
 
-  UserProfile getUserProfile() =>
-      _userProfile.copyWith(photosCount: _photos.length);
+  bool get hasServerProfile => _hasServerProfile;
+
+  bool get hasServerPhotos => _serverPhotos != null;
+
+  UserProfile getUserProfile() => _hasServerProfile
+      ? _userProfile
+      : _userProfile.copyWith(photosCount: _photos.length);
 
   void applySessionIdentity({String? name, String? email}) {
     final trimmedName = name?.trim();
@@ -778,7 +806,9 @@ class ProfileRepository {
       email: (trimmedEmail != null && trimmedEmail.isNotEmpty)
           ? trimmedEmail
           : null,
-      username: (handle != null && handle.isNotEmpty) ? handle : null,
+      username: (!_hasServerProfile && handle != null && handle.isNotEmpty)
+          ? handle
+          : null,
     );
   }
 
@@ -802,7 +832,31 @@ class ProfileRepository {
       followingCount: remote.followingCount,
       isContributor: remote.isContributor,
       distanceKm: remote.distanceKm,
+      photosCount: remote.photosCount ?? _serverPhotos?.length,
     );
+    // The server is the source of truth: empty fields stay empty instead
+    // of falling back to the sample values.
+    const defaults = UserProfile();
+    _userProfile = _userProfile.copyWith(
+      bio: remote.bio ?? '',
+      phone: remote.phone ?? '',
+      domicile: remote.domicile ?? '',
+      avatarPath: AvatarPaths.of(remote.avatarPath),
+      coverPath: remote.coverPath ?? defaults.coverPath,
+    );
+    _hasServerProfile = true;
+  }
+
+  /// Gallery from GET /api/me/photos; the photo count follows it.
+  void applyServerPhotos(List<ProfilePhoto> photos) {
+    _serverPhotos = List.of(photos);
+    _userProfile = _userProfile.copyWith(photosCount: photos.length);
+  }
+
+  /// Back to the sample data after signing out.
+  void clearServerData() {
+    _hasServerProfile = false;
+    _serverPhotos = null;
   }
 
   Future<bool> updateUserProfile(UserProfile updated) async {
@@ -823,12 +877,15 @@ class ProfileRepository {
     return true;
   }
 
-  List<ProfileBadge> getBadges() => List.unmodifiable(_badges);
+  List<ProfileBadge> getBadges() =>
+      _sample ? List.unmodifiable(_badges) : const [];
 
   List<BadgeCatalogExtra> getBadgeCatalogExtras() =>
       List.unmodifiable(_badgeCatalogExtras);
 
   List<ProfilePhoto> getPhotos() {
+    final server = _serverPhotos;
+    if (server != null) return List.unmodifiable(server);
     _photos.removeWhere((p) => p.title == 'Borobudur Sunrise Spot');
     return List.unmodifiable(_photos);
   }
@@ -851,30 +908,99 @@ class ProfileRepository {
   }
 
   void togglePhotoLike(String photoId) {
-    final idx = _photos.indexWhere((p) => p.id == photoId);
+    final photos = _serverPhotos ?? _photos;
+    final idx = photos.indexWhere((p) => p.id == photoId);
     if (idx != -1) {
-      final photo = _photos[idx];
+      final photo = photos[idx];
       final newLiked = !photo.isLikedByUser;
       final newLikes = newLiked
           ? photo.likesCount + 1
           : (photo.likesCount - 1).clamp(0, 999999);
-      _photos[idx] = photo.copyWith(
+      photos[idx] = photo.copyWith(
         isLikedByUser: newLiked,
         likesCount: newLikes,
       );
     }
   }
 
-  List<FollowerUser> getFollowers() =>
-      List.unmodifiable(_followers.where((u) => u.isFollower).toList());
+  /// Signed in: the follow lists from the server replace the sample ones.
+  List<FollowerUser>? _serverFollowers;
+  List<FollowerUser>? _serverFollowing;
 
-  List<FollowerUser> getFollowing() =>
-      List.unmodifiable(_followers.where((u) => u.isFollowing).toList());
+  bool get hasServerFollowLists => _serverFollowers != null;
+
+  List<FollowerUser> getFollowers() {
+    final server = _serverFollowers;
+    if (server != null) return List.unmodifiable(server);
+    return List.unmodifiable(_followers.where((u) => u.isFollower).toList());
+  }
+
+  List<FollowerUser> getFollowing() {
+    final server = _serverFollowing;
+    if (server != null) return List.unmodifiable(server);
+    return List.unmodifiable(_followers.where((u) => u.isFollowing).toList());
+  }
+
+  void setServerFollowLists({
+    required List<FollowerUser> followers,
+    required List<FollowerUser> following,
+  }) {
+    _serverFollowers = List.of(followers);
+    _serverFollowing = List.of(following);
+  }
+
+  /// Back to the sample lists (signed out).
+  void clearServerFollowLists() {
+    _serverFollowers = null;
+    _serverFollowing = null;
+  }
+
+  /// Applies a follow change confirmed (or optimistically made) elsewhere.
+  /// [user] fills the following list when the traveler is not listed yet.
+  void applyFollowState(String userId, bool isFollowing, {FollowerUser? user}) {
+    final followers = _serverFollowers;
+    final following = _serverFollowing;
+    if (followers == null || following == null) {
+      final index = _followers.indexWhere((u) => u.id == userId);
+      if (index != -1 && _followers[index].isFollowing != isFollowing) {
+        toggleFollow(userId);
+      }
+      return;
+    }
+    final wasFollowing = following.any((u) => u.id == userId);
+    for (var i = 0; i < followers.length; i++) {
+      if (followers[i].id == userId) {
+        followers[i] = followers[i].copyWith(isFollowing: isFollowing);
+      }
+    }
+    if (isFollowing && !wasFollowing) {
+      final known = [
+        ...followers,
+        ?user,
+        ..._followers,
+      ].where((u) => u.id == userId).firstOrNull;
+      if (known != null) following.insert(0, known.copyWith(isFollowing: true));
+    } else if (!isFollowing && wasFollowing) {
+      following.removeWhere((u) => u.id == userId);
+    }
+    if (wasFollowing != isFollowing) {
+      _userProfile = _userProfile.copyWith(
+        followingCount: isFollowing
+            ? _userProfile.followingCount + 1
+            : (_userProfile.followingCount - 1).clamp(0, 999999),
+      );
+    }
+  }
 
   List<VisitedDestinationItem> getVisitedDestinations() =>
-      List.unmodifiable(_destinations);
+      _sample ? List.unmodifiable(_destinations) : const [];
 
   void toggleFollow(String userId) {
+    final following = _serverFollowing;
+    if (following != null) {
+      applyFollowState(userId, !following.any((u) => u.id == userId));
+      return;
+    }
     final index = _followers.indexWhere((u) => u.id == userId);
     if (index != -1) {
       final user = _followers[index];

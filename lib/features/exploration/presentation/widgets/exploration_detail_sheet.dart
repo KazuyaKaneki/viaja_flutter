@@ -1,3 +1,7 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
+import 'package:viaja_app/core/data/destination_info.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
@@ -13,12 +17,14 @@ import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_c
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
-import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_photo_gallery_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_check_in_success_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 
 class ExplorationDetailSheet extends ConsumerStatefulWidget {
   static const double compactHeightWithMissionDp = 440.0;
@@ -90,16 +96,38 @@ class _ExplorationDetailSheetState
 
   /// Only a live GPS fix or a debug demo position may unlock check-in; the
   /// estimated (last known / simulated) position never does.
-  bool _hasTrustedPosition() {
-    final location = ref.watch(userLocationProvider);
-    return location.isDemo ||
-        location.effectiveFix.isLive ||
-        widget.isAtLocation;
-  }
+  bool _hasTrustedPosition() => ref.watch(userLocationProvider).hasAccurateFix;
 
-  bool _isWithinCheckInRadius(ExplorationDestination destination) {
-    return _hasTrustedPosition() &&
+  bool _isWithinCheckInRadius(ExplorationDestination destination) =>
+      ref.watch(destinationStageProvider(destination)).isAtLocation;
+
+  /// Why the mission is still locked, in the order a visitor can act on:
+  /// not checked in yet, GPS not good enough at the spot, place closed
+  /// (only at the spot; the status row already shows it from afar),
+  /// otherwise how far there is still to go.
+  String _missionLockedText(
+    ExplorationDestination destination,
+    String distanceText, {
+    required bool isAtThisDestination,
+  }) {
+    if (isAtThisDestination) return 'Check-in dulu untuk membuka misi';
+    final nearby =
         _checkInDistance(destination) <= destination.checkInRadiusMeters;
+    if (nearby && !_hasTrustedPosition()) {
+      final issue = ref
+          .watch(userLocationProvider)
+          .checkInIssue(DateTime.now());
+      return issue?.message ?? 'Sedang mencari sinyal GPS. Coba lagi sebentar.';
+    }
+    final closedNote = destination.hasKnownHours && !destination.isOpen
+        ? destination.schedule?.nextChangeText(ref.read(currentTimeProvider)())
+        : null;
+    if (nearby) {
+      return closedNote == null
+          ? 'Check-in dulu untuk membuka misi'
+          : 'Tempat sedang tutup · $closedNote';
+    }
+    return 'Misi terbuka saat kamu tiba di lokasi ($distanceText lagi)';
   }
 
   Future<void> _submitCheckIn(
@@ -135,6 +163,10 @@ class _ExplorationDetailSheetState
   void initState() {
     super.initState();
     widget.sheetController.addListener(_handleControllerChanged);
+    // Load the Hub quests so the level lock is known when the user taps.
+    Future.microtask(() {
+      if (mounted) ref.read(hubMisiViewModelProvider);
+    });
   }
 
   @override
@@ -371,19 +403,71 @@ class _ExplorationDetailSheetState
     }
   }
 
+  /// Opens a finished or running mission. A finished one can only be played
+  /// again at the spot, and only where replays exist (sample builds), because
+  /// the server refuses to verify a completed mission.
+  void _openFinishedOrRunning(
+    BuildContext context,
+    ExplorationDestination destination,
+    DestinationStageInfo info, {
+    required bool activeHere,
+  }) {
+    if (info.stage == DestinationStage.missionDone) {
+      if (!ExplorationActiveMissionViewModel.canReplay) {
+        _showMissionLockedToast(context, message: 'Misi ini sudah selesai.');
+        return;
+      }
+      if (!info.isAtLocation) {
+        _showMissionLockedToast(
+          context,
+          message: 'Ulangi misi hanya bisa di lokasi (tanpa XP).',
+        );
+        return;
+      }
+      ref
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .restartMissionForReplay(destination);
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      );
+      return;
+    }
+    if (activeHere) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      );
+    } else {
+      _handleStartMissionTap(context);
+    }
+  }
+
   void _handleStartMissionTap(BuildContext context) {
-    final mission = widget.destination.mission;
+    // The shown mission: the catalog one, or the server mission of a
+    // destination that only exists on the server.
+    final mission = ref.read(destinationMissionProvider(widget.destination));
     if (mission == null) return;
+    final lockedLevel = ref.read(missionLevelLockProvider(widget.destination));
+    if (lockedLevel != null) {
+      _showMissionLockedToast(
+        context,
+        message:
+            'Misi ini terbuka di Level $lockedLevel. Selesaikan misi lain untuk naik level.',
+      );
+      return;
+    }
+    final destination = widget.destination.mission == null
+        ? widget.destination.copyWith(mission: mission)
+        : widget.destination;
     if (widget.onStartMissionTap != null) {
       widget.onStartMissionTap!();
     } else {
       ref
           .read(explorationMissionLauncherProvider)
-          .startMission(context, widget.destination, mission);
+          .startMission(context, destination, mission);
     }
   }
 
-  void _showMissionLockedToast(BuildContext context) {
+  void _showMissionLockedToast(BuildContext context, {String? message}) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -401,7 +485,8 @@ class _ExplorationDetailSheetState
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Tiba di lokasi dan check-in dulu untuk membuka misi',
+                message ??
+                    'Tiba di lokasi dan check-in dulu untuk membuka misi',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -539,12 +624,12 @@ class _ExplorationDetailSheetState
     );
     final ratingText =
         '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
-    final mission = destination.mission;
+    final mission = ref.watch(destinationMissionProvider(destination));
     final isCheckedIn = ref.watch(
       isDestinationCheckedInProvider(destination.id),
     );
     final checkInTime =
-        ref.watch(checkedInDestinationsProvider)[destination.id] ?? '09:12';
+        ref.watch(checkedInDestinationsProvider)[destination.id] ?? '';
 
     final expandLink = GestureDetector(
       key: const ValueKey('detail-sheet-expand-link'),
@@ -577,26 +662,14 @@ class _ExplorationDetailSheetState
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
     );
-    final isMissionCompleted =
-        activeMissionState.isMissionCompleted &&
-        (activeMissionState.destination?.id == destination.id ||
-            destination.id == 'candi-borobudur');
-    final isResuming =
-        activeMissionState.isPaused &&
-        activeMissionState.completedWaypointIds.isNotEmpty &&
-        !isMissionCompleted &&
-        activeMissionState.destination?.id == destination.id;
-
-    final explorationState = ref.watch(explorationViewModelProvider);
-    final activeArrivedId = explorationState.activeArrivedDestinationId;
-    final bool isUserArrivedAtDifferentDestination =
-        activeArrivedId != null && activeArrivedId != destination.id;
-
-    final checkInDistance = _checkInDistance(destination);
-    final bool isAtThisDestination =
-        !isUserArrivedAtDifferentDestination &&
-        _hasTrustedPosition() &&
-        checkInDistance <= destination.checkInRadiusMeters;
+    final stageInfo = ref.watch(destinationStageProvider(destination));
+    final activeHere = activeMissionState.destination?.id == destination.id;
+    final isMissionCompleted = stageInfo.stage == DestinationStage.missionDone;
+    final isResuming = stageInfo.stage == DestinationStage.missionActive;
+    final resumeLabel = activeHere
+        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
+        : 'Lanjutkan Misi';
+    final bool isAtThisDestination = stageInfo.isAtLocation;
     if (isAtThisDestination) {
       if (!isCheckedIn) {
         return SingleChildScrollView(
@@ -653,7 +726,7 @@ class _ExplorationDetailSheetState
                           ),
                           const SizedBox(height: 1),
                           Text(
-                            'Jarak ${checkInDistance.round()} m · dalam radius check-in (${destination.checkInRadiusMeters} m)',
+                            'Jarak ${(stageInfo.distanceMeters ?? 0).round()} m · dalam radius check-in (${destination.checkInRadiusMeters} m)',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -830,7 +903,9 @@ class _ExplorationDetailSheetState
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Check-in tercatat $checkInTime',
+                        checkInTime.isEmpty
+                            ? 'Check-in tercatat'
+                            : 'Check-in tercatat $checkInTime',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -869,15 +944,11 @@ class _ExplorationDetailSheetState
                   key: const ValueKey('detail-sheet-start-mission-button'),
                   onPressed: () {
                     if (isMissionCompleted) {
-                      ref
-                          .read(
-                            explorationActiveMissionViewModelProvider.notifier,
-                          )
-                          .restartMissionForReplay(destination);
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ExplorationActiveMissionView(),
-                        ),
+                      _openFinishedOrRunning(
+                        context,
+                        destination,
+                        stageInfo,
+                        activeHere: activeHere,
                       );
                     } else {
                       _handleStartMissionTap(context);
@@ -904,10 +975,10 @@ class _ExplorationDetailSheetState
                       const SizedBox(width: 8),
                       Text(
                         isMissionCompleted
-                            ? 'Ulangi Misi'
-                            : (isResuming
-                                  ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
-                                  : 'Mulai Misi'),
+                            ? (ExplorationActiveMissionViewModel.canReplay
+                                  ? 'Ulangi Misi'
+                                  : 'Misi Tuntas')
+                            : (isResuming ? resumeLabel : 'Mulai Misi'),
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -944,7 +1015,7 @@ class _ExplorationDetailSheetState
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              '✓ Misi Tuntas (+1.200 XP)',
+                              '✓ Misi Tuntas (+${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP)',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -955,7 +1026,7 @@ class _ExplorationDetailSheetState
                         ),
                       )
                     : Text(
-                        '5 waypoint · ±1j 20m · hingga +1.200 XP',
+                        '${mission?.waypointCount ?? 0} waypoint · ${ExplorationMissionCard.formatDuration(mission?.durationMinutes ?? 0)} · hingga +${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -988,8 +1059,8 @@ class _ExplorationDetailSheetState
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: destination.assetPath != null
-                    ? Image.asset(
-                        destination.assetPath!,
+                    ? Image(
+                        image: destinationImageProvider(destination.assetPath!),
                         width: 72,
                         height: 72,
                         fit: BoxFit.cover,
@@ -1086,48 +1157,7 @@ class _ExplorationDetailSheetState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: destination.isOpen
-                            ? AppColors.successGreen
-                            : AppColors.slateTextMuted,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      destination.isOpen ? 'Buka' : 'Tutup',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: destination.isOpen
-                            ? AppColors.successGreenDark
-                            : AppColors.slateTextDark,
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        destination.isOpen
-                            ? ' · Tutup $closeTime'
-                            : ' · Buka $openTime',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMuted,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              Flexible(child: _buildOpenStatusRow(destination, fontSize: 11)),
               const SizedBox(width: 8),
               ViajaChip(
                 icon: _isDriving(destination)
@@ -1197,22 +1227,12 @@ class _ExplorationDetailSheetState
                     key: const ValueKey('detail-sheet-start-mission-button'),
                     behavior: HitTestBehavior.opaque,
                     onTap: (isMissionCompleted || isResuming)
-                        ? () {
-                            if (isMissionCompleted) {
-                              ref
-                                  .read(
-                                    explorationActiveMissionViewModelProvider
-                                        .notifier,
-                                  )
-                                  .restartMissionForReplay(destination);
-                            }
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const ExplorationActiveMissionView(),
-                              ),
-                            );
-                          }
+                        ? () => _openFinishedOrRunning(
+                            context,
+                            destination,
+                            stageInfo,
+                            activeHere: activeHere,
+                          )
                         : () => _showMissionLockedToast(context),
                     child: Container(
                       height: 42,
@@ -1239,7 +1259,9 @@ class _ExplorationDetailSheetState
                           const SizedBox(width: 6),
                           Text(
                             isMissionCompleted
-                                ? 'Ulangi Misi'
+                                ? (ExplorationActiveMissionViewModel.canReplay
+                                      ? 'Ulangi Misi'
+                                      : 'Misi Tuntas')
                                 : (isResuming
                                       ? 'Buka Misi Aktif'
                                       : 'Mulai Misi'),
@@ -1263,7 +1285,11 @@ class _ExplorationDetailSheetState
             const SizedBox(height: 8),
             Center(
               child: Text(
-                'Misi terbuka saat kamu tiba di lokasi ($distanceText lagi)',
+                _missionLockedText(
+                  destination,
+                  distanceText,
+                  isAtThisDestination: false,
+                ),
                 key: const ValueKey('detail-sheet-mission-locked-helper'),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
@@ -1292,8 +1318,8 @@ class _ExplorationDetailSheetState
         ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: destination.assetPath != null
-              ? Image.asset(
-                  destination.assetPath!,
+              ? Image(
+                  image: destinationImageProvider(destination.assetPath!),
                   width: 72,
                   height: 72,
                   fit: BoxFit.cover,
@@ -1383,15 +1409,19 @@ class _ExplorationDetailSheetState
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.successGreen,
+                            decoration: BoxDecoration(
+                              color:
+                                  destination.hasKnownHours &&
+                                      destination.isOpen
+                                  ? AppColors.successGreen
+                                  : AppColors.slateTextMuted,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              'Buka · Tutup $closeTime',
+                              _openStatusText(destination),
                               style: GoogleFonts.poppins(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
@@ -1430,11 +1460,10 @@ class _ExplorationDetailSheetState
     final categoryLabel = destination.id == 'candi-borobudur'
         ? 'Cagar Budaya'
         : destination.category.label;
-    final mission = destination.mission;
-    final activeMissionState = ref.watch(
-      explorationActiveMissionViewModelProvider,
-    );
-    final isMissionCompleted = activeMissionState.isMissionCompleted;
+    final mission = ref.watch(destinationMissionProvider(destination));
+    final isMissionCompleted =
+        ref.watch(destinationStageProvider(destination)).stage ==
+        DestinationStage.missionDone;
 
     return SingleChildScrollView(
       controller: scrollController,
@@ -1489,46 +1518,7 @@ class _ExplorationDetailSheetState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: destination.isOpen
-                                ? AppColors.successGreen
-                                : AppColors.slateTextMuted,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          destination.isOpen ? 'Buka' : 'Tutup',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: destination.isOpen
-                                ? AppColors.successGreenDark
-                                : AppColors.slateTextDark,
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            destination.isOpen
-                                ? ' · Tutup $closeTime'
-                                : ' · Buka $openTime',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.slateTextMuted,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _buildOpenStatusRow(destination, fontSize: 12),
                   ],
                 ),
               ),
@@ -1573,10 +1563,17 @@ class _ExplorationDetailSheetState
               isCompleted: isMissionCompleted,
             ),
           ],
+          for (final card in [
+            _buildHoursCard(destination),
+            _buildPricesCard(destination),
+            _buildAccessCard(destination),
+          ].whereType<Widget>()) ...[const SizedBox(height: 14), card],
           const SizedBox(height: 14),
           _buildSafetyRulesCard(destination),
-          const SizedBox(height: 14),
-          _buildWeatherCard(destination),
+          if (_buildBestTimeCard(destination) case final bestTimeCard?) ...[
+            const SizedBox(height: 14),
+            bestTimeCard,
+          ],
           const SizedBox(height: 14),
           _buildAboutCard(destination),
           if (mission != null) ...[
@@ -1607,8 +1604,8 @@ class _ExplorationDetailSheetState
             width: double.infinity,
             color: AppColors.pageBackground,
             child: destination.assetPath != null
-                ? Image.asset(
-                    destination.assetPath!,
+                ? Image(
+                    image: destinationImageProvider(destination.assetPath!),
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) =>
                         _buildHeroPlaceholder(),
@@ -1749,6 +1746,294 @@ class _ExplorationDetailSheetState
       ? MockHomeArrivalRepository.travelLabelFor(destination.distanceMeters!)
       : 'Jalan kaki ±${destination.walkingMinutes} mnt';
 
+  String _openStatusText(ExplorationDestination destination) {
+    if (!destination.hasKnownHours) return 'Jam buka belum diketahui';
+    final detail = destination.schedule?.nextChangeText(
+      ref.read(currentTimeProvider)(),
+    );
+    final status = destination.isOpen ? 'Buka' : 'Tutup';
+    return detail == null ? status : '$status · $detail';
+  }
+
+  Widget _buildOpenStatusRow(
+    ExplorationDestination destination, {
+    required double fontSize,
+  }) {
+    final known = destination.hasKnownHours;
+    final isOpen = known && destination.isOpen;
+    final detail = known
+        ? destination.schedule?.nextChangeText(ref.read(currentTimeProvider)())
+        : null;
+    return Row(
+      key: const ValueKey('detail-open-status'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: isOpen ? AppColors.successGreen : AppColors.slateTextMuted,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            known
+                ? (destination.isOpen ? 'Buka' : 'Tutup')
+                : 'Jam buka belum diketahui',
+            style: GoogleFonts.poppins(
+              fontSize: fontSize,
+              fontWeight: known ? FontWeight.w700 : FontWeight.w500,
+              color: isOpen
+                  ? AppColors.successGreenDark
+                  : AppColors.slateTextDark,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (detail != null)
+          Flexible(
+            child: Text(
+              ' · $detail',
+              style: GoogleFonts.poppins(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w500,
+                color: AppColors.slateTextMuted,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildInfoCard({
+    required Key key,
+    required IconData icon,
+    required Color iconBackground,
+    required Color iconColor,
+    required String title,
+    String? trailing,
+    required List<Widget> children,
+  }) {
+    return Container(
+      key: key,
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 16, color: iconColor),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+              ),
+              if (trailing != null)
+                Text(
+                  trailing,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, String value, {bool emphasize = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.slateTextMedium,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: emphasize ? FontWeight.w700 : FontWeight.w600,
+                color: AppColors.slateTextDark,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNote(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        text,
+        style: GoogleFonts.poppins(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: AppColors.slateTextMuted,
+        ),
+      ),
+    );
+  }
+
+  static const _monthNames = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  String _verifiedText(DestinationInfo info) {
+    final verifiedAt = info.infoVerifiedAt?.toLocal();
+    if (verifiedAt == null) return 'Belum dicek di lokasi';
+    return 'Dicek ${verifiedAt.day} ${_monthNames[verifiedAt.month - 1]} '
+        '${verifiedAt.year}';
+  }
+
+  /// Weekly hours from the server, with the note and local timezone.
+  Widget? _buildHoursCard(ExplorationDestination destination) {
+    final info = destination.info;
+    final schedule = info?.schedule;
+    if (info == null || schedule == null) return null;
+    return _buildInfoCard(
+      key: const ValueKey('detail-hours-card'),
+      icon: Icons.schedule_rounded,
+      iconBackground: AppColors.durationPastel,
+      iconColor: AppColors.durationText,
+      title: 'Jam Buka',
+      trailing: 'Waktu ${timezoneAbbreviation(info.timezone)}',
+      children: [
+        for (final (day, hours) in schedule.weekRows())
+          _buildInfoRow(day, hours),
+        if (info.hoursNote != null) _buildNote(info.hoursNote!),
+      ],
+    );
+  }
+
+  /// Entry, parking, permit and guide fees, so a visitor can add up a trip.
+  Widget? _buildPricesCard(ExplorationDestination destination) {
+    final info = destination.info;
+    final prices = info?.prices;
+    if (info == null || prices == null || prices.isEmpty) return null;
+    return _buildInfoCard(
+      key: const ValueKey('detail-prices-card'),
+      icon: Icons.payments_outlined,
+      iconBackground: AppColors.successGreenPastel,
+      iconColor: AppColors.successGreenDark,
+      title: 'Biaya',
+      trailing: _verifiedText(info),
+      children: [
+        for (final price in prices) ...[
+          _buildInfoRow(
+            [price.label, ?price.daysText].join(' · '),
+            price.amountText,
+            emphasize: price.isEntry,
+          ),
+          if (price.note != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: _buildNote(price.note!),
+            ),
+        ],
+      ],
+    );
+  }
+
+  /// How to get there: allowed vehicles and nearby public transport.
+  Widget? _buildAccessCard(ExplorationDestination destination) {
+    final access = destination.info?.access;
+    if (access == null) return null;
+    return _buildInfoCard(
+      key: const ValueKey('detail-access-card'),
+      icon: Icons.directions_bus_rounded,
+      iconBackground: AppColors.brandBluePastel,
+      iconColor: AppColors.brandBlue,
+      title: 'Cara ke Sana',
+      children: [
+        if (access.vehicles.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final vehicle in access.vehicles)
+                  ViajaChip(
+                    label: AccessInfo.vehicleLabel(vehicle),
+                    backgroundColor: AppColors.pageBackground,
+                    textColor: AppColors.slateTextDark,
+                    fontSize: 10,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        for (final option in access.publicTransport)
+          _buildInfoRow(
+            [option.modeLabel, ?option.route].join(' · '),
+            [
+              if (option.stop != null) option.stop!,
+              if (option.walkMinutes != null) '${option.walkMinutes} mnt jalan',
+            ].join(' · '),
+          ),
+        if (access.note != null) _buildNote(access.note!),
+      ],
+    );
+  }
+
   Widget _buildThreeMetricCards(ExplorationDestination destination) {
     return Row(
       children: [
@@ -1763,7 +2048,9 @@ class _ExplorationDetailSheetState
         Expanded(
           child: _buildMetricTile(
             icon: Icons.access_time_rounded,
-            value: destination.openingHours,
+            value: destination.openingHours.trim().isEmpty
+                ? 'Belum ada info'
+                : destination.openingHours,
             caption: 'Jam Buka',
           ),
         ),
@@ -1771,7 +2058,9 @@ class _ExplorationDetailSheetState
         Expanded(
           child: _buildMetricTile(
             icon: Icons.confirmation_number_outlined,
-            value: destination.ticketPrice,
+            value: destination.ticketPrice.trim().isEmpty
+                ? 'Belum ada info'
+                : destination.ticketPrice,
             caption: 'Tiket Masuk',
           ),
         ),
@@ -1826,9 +2115,12 @@ class _ExplorationDetailSheetState
     ExplorationDestination destination,
     String distanceText,
   ) {
-    final routeTitle = destination.id == 'candi-borobudur'
-        ? 'Rute ke Gerbang Utama'
-        : 'Rute ke lokasi';
+    final checkInLabel = destination.info?.checkInLabel;
+    final routeTitle = checkInLabel != null
+        ? 'Rute ke $checkInLabel'
+        : (destination.id == 'candi-borobudur'
+              ? 'Rute ke Gerbang Utama'
+              : 'Rute ke lokasi');
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1863,9 +2155,11 @@ class _ExplorationDetailSheetState
                 ),
                 const SizedBox(height: 2),
                 Text(
+                  // Straight-line distance; the route itself (shown in
+                  // navigation) is usually longer.
                   _isDriving(destination)
-                      ? '$distanceText · ${_travelLabel(destination).toLowerCase()}'
-                      : '$distanceText · ±${destination.walkingMinutes} mnt jalan kaki',
+                      ? '$distanceText garis lurus · ${_travelLabel(destination).toLowerCase()}'
+                      : '$distanceText garis lurus · ±${destination.walkingMinutes} mnt jalan kaki',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -1957,6 +2251,26 @@ class _ExplorationDetailSheetState
             ],
           ),
           const SizedBox(height: 10),
+          if (destination.safetyRules.isEmpty)
+            Text(
+              'Pengelola belum mengisi aturan keselamatan. Tanyakan di loket '
+              'atau pos jaga sebelum masuk.',
+              key: const ValueKey('detail-safety-empty'),
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          if (destination.info?.emergencyContact != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: _buildInfoRow(
+                'Kontak darurat',
+                destination.info!.emergencyContact!,
+                emphasize: true,
+              ),
+            ),
           for (final rule in destination.safetyRules) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -1991,64 +2305,44 @@ class _ExplorationDetailSheetState
     );
   }
 
-  Widget _buildWeatherCard(ExplorationDestination destination) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.durationPastel,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.wb_cloudy_outlined,
-              size: 20,
-              color: AppColors.durationText,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  destination.weatherText,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
-                  ),
-                ),
-                Text(
-                  'Waktu terbaik: ${destination.bestTimeText}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (destination.uvIndexText.isNotEmpty)
-            ViajaChip(
-              label: destination.uvIndexText,
-              backgroundColor: AppColors.streakOrangePastel,
-              textColor: AppColors.streakOrangeText,
-              fontSize: 10,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            ),
-        ],
-      ),
+  /// Best time to visit. There is no live weather source, so no weather or
+  /// UV text is shown; the card is left out when the time is unknown.
+  Widget? _buildBestTimeCard(ExplorationDestination destination) {
+    final bestTime = destination.bestTimeText.trim();
+    final info = destination.info;
+    final duration = info?.visitDurationMinutes;
+    final routeTime = info?.routeTime;
+    final elevation = info?.elevationMeters;
+    final difficulty = info?.difficulty;
+    if (bestTime.isEmpty &&
+        duration == null &&
+        routeTime == null &&
+        elevation == null &&
+        difficulty == null) {
+      return null;
+    }
+    return _buildInfoCard(
+      key: const ValueKey('detail-best-time-card'),
+      icon: Icons.wb_twilight_rounded,
+      iconBackground: AppColors.durationPastel,
+      iconColor: AppColors.durationText,
+      title: 'Rencana Kunjungan',
+      children: [
+        if (bestTime.isNotEmpty) _buildInfoRow('Waktu terbaik', bestTime),
+        if (duration != null)
+          _buildInfoRow('Lama di lokasi', _durationText(duration)),
+        if (routeTime != null) _buildInfoRow('Waktu tempuh rute', routeTime),
+        if (difficulty != null) _buildInfoRow('Tingkat kesulitan', difficulty),
+        if (elevation != null) _buildInfoRow('Elevasi', '$elevation mdpl'),
+      ],
     );
+  }
+
+  String _durationText(int minutes) {
+    if (minutes < 60) return '±$minutes mnt';
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    return rest == 0 ? '±$hours jam' : '±$hours jam $rest mnt';
   }
 
   Widget _buildAboutCard(ExplorationDestination destination) {
@@ -2174,31 +2468,21 @@ class _ExplorationDetailSheetState
     BuildContext context,
     ExplorationDestination destination,
   ) {
-    final mission = destination.mission;
-    final explorationState = ref.watch(explorationViewModelProvider);
-    final activeArrivedId = explorationState.activeArrivedDestinationId;
-    final bool isUserArrivedAtDifferentDestination =
-        activeArrivedId != null && activeArrivedId != destination.id;
-
-    final bool isAtThisDestination =
-        !isUserArrivedAtDifferentDestination &&
-        mission != null &&
-        _isWithinCheckInRadius(destination);
+    final mission = ref.watch(destinationMissionProvider(destination));
+    final stageInfo = ref.watch(destinationStageProvider(destination));
+    final bool isAtThisDestination = mission != null && stageInfo.isAtLocation;
     final isCheckedIn = ref.watch(
       isDestinationCheckedInProvider(destination.id),
     );
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
     );
-    final isMissionCompleted =
-        activeMissionState.isMissionCompleted &&
-        (activeMissionState.destination?.id == destination.id ||
-            destination.id == 'candi-borobudur');
-    final isResuming =
-        activeMissionState.isPaused &&
-        activeMissionState.completedWaypointIds.isNotEmpty &&
-        !isMissionCompleted &&
-        activeMissionState.destination?.id == destination.id;
+    final activeHere = activeMissionState.destination?.id == destination.id;
+    final isMissionCompleted = stageInfo.stage == DestinationStage.missionDone;
+    final isResuming = stageInfo.stage == DestinationStage.missionActive;
+    final resumeLabel = activeHere
+        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
+        : 'Lanjutkan Misi';
     final isMissionUnlocked =
         (isAtThisDestination && isCheckedIn) || isMissionCompleted;
     final distanceText = HaversineDistanceCalculator.formatDistance(
@@ -2268,17 +2552,11 @@ class _ExplorationDetailSheetState
                     onTap: isMissionUnlocked
                         ? () {
                             if (isMissionCompleted) {
-                              ref
-                                  .read(
-                                    explorationActiveMissionViewModelProvider
-                                        .notifier,
-                                  )
-                                  .restartMissionForReplay(destination);
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const ExplorationActiveMissionView(),
-                                ),
+                              _openFinishedOrRunning(
+                                context,
+                                destination,
+                                stageInfo,
+                                activeHere: activeHere,
                               );
                             } else {
                               _handleStartMissionTap(context);
@@ -2311,10 +2589,10 @@ class _ExplorationDetailSheetState
                           Flexible(
                             child: Text(
                               isMissionCompleted
-                                  ? 'Ulangi Misi'
-                                  : (isResuming
-                                        ? 'Lanjutkan Misi (${activeMissionState.completedCount}/5 Waypoint)'
-                                        : 'Mulai Misi'),
+                                  ? (ExplorationActiveMissionViewModel.canReplay
+                                        ? 'Ulangi Misi'
+                                        : 'Misi Tuntas')
+                                  : (isResuming ? resumeLabel : 'Mulai Misi'),
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -2337,9 +2615,11 @@ class _ExplorationDetailSheetState
           if (mission != null && !isMissionUnlocked) ...[
             const SizedBox(height: 6),
             Text(
-              isAtThisDestination
-                  ? 'Check-in dulu untuk membuka misi'
-                  : 'Misi terbuka saat kamu tiba di lokasi ($distanceText lagi)',
+              _missionLockedText(
+                destination,
+                distanceText,
+                isAtThisDestination: isAtThisDestination,
+              ),
               key: const ValueKey('detail-sheet-g5-mission-locked-helper'),
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(

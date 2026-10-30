@@ -103,10 +103,7 @@ void main() {
       expect(updatedRakhuyComments.first.level, 'Lvl 14');
       expect(
         updatedRakhuyComments.first.avatarPath,
-        anyOf(
-          'assets/images/feeds/avatar_user.png',
-          'assets/images/profiluser.png',
-        ),
+        'assets/images/avatar_default.png',
       );
       expect(updatedPost.commentsCount, initialCommentsCount + 1);
 
