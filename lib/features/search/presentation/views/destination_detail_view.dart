@@ -18,6 +18,7 @@ import 'package:viaja_app/features/search/presentation/view_models/search_view_m
 import 'package:viaja_app/features/search/presentation/views/destination_reviews_view.dart';
 import 'package:viaja_app/features/search/presentation/views/write_review_view.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 
 class DestinationDetailView extends ConsumerStatefulWidget {
   final String destinationId;
@@ -71,7 +72,8 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
                     reviewCount: viewModel.reviewCountFor(destinationId),
                   ),
                   _MissionCard(destination: destination),
-                  _WeatherCard(destination: destination),
+                  if (SampleData.enabled)
+                    _WeatherCard(destination: destination),
                   _AboutCard(aboutText: destination.about),
                   _FacilitiesCard(
                     destination: destination,

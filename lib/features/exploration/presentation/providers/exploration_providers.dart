@@ -6,6 +6,7 @@ import 'package:viaja_app/features/journey/data/repositories/journey_remote_repo
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -38,12 +39,13 @@ final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
   return ExplorationRepositoryImpl(
     overlay: ref.watch(destinationDirectoryProvider),
     catalogExtras: [
-      for (final catalog in DestinationCatalog.all)
-        if (!builtIn.contains(catalog.id))
-          ExplorationCatalogMapper.fromCatalog(
-            catalog,
-            details.findDestination(catalog.id),
-          ),
+      if (SampleData.enabled)
+        for (final catalog in DestinationCatalog.all)
+          if (!builtIn.contains(catalog.id))
+            ExplorationCatalogMapper.fromCatalog(
+              catalog,
+              details.findDestination(catalog.id),
+            ),
     ],
   );
 });
