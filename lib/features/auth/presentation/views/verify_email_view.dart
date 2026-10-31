@@ -125,41 +125,49 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(gradient: AppColors.screenGradient),
-        child: Column(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24.0,
-                  vertical: 12.0,
-                ),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: 0.25),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.arrow_back_ios_new,
-                            color: AppColors.white,
-                            size: 18,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    children: [
+                      SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24.0,
+                            vertical: 12.0,
+                          ),
+                          child: Row(
+                            children: [
+                              Material(
+                                color: AppColors.white.withValues(alpha: 0.25),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => Navigator.of(context).maybePop(),
+                                  child: const SizedBox(
+                                    width: 40,
+                                    height: 40,
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.arrow_back_ios_new,
+                                        color: AppColors.white,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Spacer(),
-            Container(
+                      const Spacer(),
+                      Container(
               width: double.infinity,
               decoration: const BoxDecoration(
                 color: AppColors.white,
@@ -362,14 +370,21 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                         ),
                       )
                     else
-                      GestureDetector(
-                        onTap: _handleResend,
-                        child: Text(
-                          'Kirim Ulang Kode',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primaryBlue,
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: _handleResend,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            child: Text(
+                              'Kirim Ulang Kode',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryBlue,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -380,6 +395,11 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+},
+),
+),
+);
+}
 }

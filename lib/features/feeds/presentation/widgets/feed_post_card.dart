@@ -230,9 +230,14 @@ class _PostAuthor extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 9),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: onAuthorTap,
-            child: FeedAvatar(imagePath: post.avatarPath, size: 36),
+          Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onAuthorTap,
+              child: FeedAvatar(imagePath: post.avatarPath, size: 36),
+            ),
           ),
           const SizedBox(width: 9),
           Expanded(

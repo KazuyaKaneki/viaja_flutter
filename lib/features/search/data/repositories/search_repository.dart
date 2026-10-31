@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 
 class SearchRepository {
@@ -454,6 +456,7 @@ class SearchRepository {
 
   /// Position distances are measured from (simulated spot by default).
   final LatLng origin;
+  final ApiClient? apiClient;
 
   SearchRepository({
     this.overlay = const DestinationOverlay.empty(),
@@ -461,6 +464,7 @@ class SearchRepository {
       DestinationCatalog.simulatedUserLatitude,
       DestinationCatalog.simulatedUserLongitude,
     ),
+    this.apiClient,
   });
 
   Destination _build(
@@ -612,4 +616,29 @@ class SearchRepository {
 
   int? serverIdFor(String destinationId) =>
       overlay.serverIdForLocalId(destinationId);
+
+  Future<List<Destination>> searchOnline(String query) async {
+    final client = apiClient;
+    if (client == null || query.trim().isEmpty) return const [];
+    try {
+      final response = await client.get(
+        ApiConstants.searchDestinations,
+        queryParameters: {
+          'q': query.trim(),
+          'latitude': origin.latitude,
+          'longitude': origin.longitude,
+        },
+      );
+      if (response is Map<String, dynamic> && response['data'] is List) {
+        return (response['data'] as List)
+            .whereType<Map<String, dynamic>>()
+            .map((json) {
+              final remote = RemoteDestination.fromJson(json);
+              return _buildRemote(remote);
+            })
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
 }

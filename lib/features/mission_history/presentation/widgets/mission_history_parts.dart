@@ -368,16 +368,21 @@ class MissionStampWall extends StatelessWidget {
           return Semantics(
             button: true,
             label: 'Cap ${mission.title}',
-            child: GestureDetector(
-              key: ValueKey('mission-stamp-${mission.missionId}'),
-              onTap: () => onOpen(mission),
-              child: MissionPassportStamp(
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                key: ValueKey('mission-stamp-${mission.missionId}'),
+                customBorder: const CircleBorder(),
+                onTap: () => onOpen(mission),
+                child: MissionPassportStamp(
                 mission: mission,
                 size: 100,
                 tilt: _tilts[index % _tilts.length],
               ),
             ),
-          );
+          ),
+        );
         },
       ),
     );

@@ -187,9 +187,12 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    GestureDetector(
-                      onTap: () => _focusNode.requestFocus(),
-                      child: LayoutBuilder(
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _focusNode.requestFocus(),
+                        child: LayoutBuilder(
                         builder: (context, constraints) {
                           final cellSize = ((constraints.maxWidth - 30) / 6)
                               .clamp(32.0, 44.0);
@@ -254,6 +257,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                         },
                       ),
                     ),
+                  ),
                     Opacity(
                       opacity: 0.0,
                       child: SizedBox(

@@ -1,31 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:viaja_app/core/network/api_constants.dart';
-import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/laravel_storage_helper.dart';
 
-/// Image provider for a destination picture: a bundled asset path, or a server or
-/// remote URL (`/storage/...`, `https://...`) sent as `cover_image_url`.
 ImageProvider destinationImageProvider(String path) {
-  final value = path.trim();
-  final isRemote =
-      value.startsWith('http://') ||
-      value.startsWith('https://') ||
-      value.startsWith('/storage/');
-  if (!isRemote) {
-    if (value.isEmpty) {
-      // Empty fallback transparent pixel or empty asset
-      return const AssetImage('assets/images/foto_gallery_1.png');
-    }
-    return AssetImage(value);
-  }
-  return NetworkImage(
-    resolveServerUrl(value, ApiConstants.baseUrl),
-    webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-  );
+  return LaravelStorageHelper.getImageProvider(path);
 }
 
-/// Universal destination image placeholder widget using an icon when the
-/// destination image is missing, empty, or fails to load.
 class DestinationImagePlaceholder extends StatelessWidget {
   final double? width;
   final double? height;
@@ -66,9 +46,6 @@ class DestinationImagePlaceholder extends StatelessWidget {
   }
 }
 
-/// Universal destination image widget that dynamically loads images from Laravel storage
-/// (`/storage/...`, `https://...`), or local assets, and gracefully falls back to a clean
-/// icon placeholder if the image path is empty, invalid, or fails to load.
 class DestinationImage extends StatelessWidget {
   final String? imagePath;
   final double? width;
@@ -110,15 +87,14 @@ class DestinationImage extends StatelessWidget {
       return placeholder;
     }
 
+    final resolvedUrl = LaravelStorageHelper.resolveUrl(rawPath);
     final isRemote =
-        rawPath.startsWith('http://') ||
-        rawPath.startsWith('https://') ||
-        rawPath.startsWith('/storage/');
+        resolvedUrl.startsWith('http://') || resolvedUrl.startsWith('https://');
 
     final Widget imageWidget;
     if (isRemote) {
       imageWidget = Image.network(
-        resolveServerUrl(rawPath, ApiConstants.baseUrl),
+        resolvedUrl,
         width: width,
         height: height,
         fit: fit,
@@ -127,7 +103,7 @@ class DestinationImage extends StatelessWidget {
       );
     } else {
       imageWidget = Image.asset(
-        rawPath,
+        resolvedUrl,
         width: width,
         height: height,
         fit: fit,

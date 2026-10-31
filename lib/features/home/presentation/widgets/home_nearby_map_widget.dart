@@ -109,12 +109,14 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                   Positioned.fill(child: _buildMap(context, ref, userLocation)),
                   if (isLocationEnabled)
                     Positioned.fill(
-                      child: GestureDetector(
-                        key: const ValueKey('home-nearby-map-tap-area'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => ref
-                            .read(homeViewModelProvider.notifier)
-                            .setNavIndex(1),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: const ValueKey('home-nearby-map-tap-area'),
+                          onTap: () => ref
+                              .read(homeViewModelProvider.notifier)
+                              .setNavIndex(1),
+                        ),
                       ),
                     )
                   else
@@ -241,10 +243,12 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                           ),
                           if (isLocationEnabled) ...[
                             Positioned.fill(
-                              child: GestureDetector(
-                                key: const ValueKey('home-nearby-map-tap-area'),
-                                behavior: HitTestBehavior.opaque,
-                                onTap: openMap,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  key: const ValueKey('home-nearby-map-tap-area'),
+                                  onTap: openMap,
+                                ),
                               ),
                             ),
                             const Positioned(

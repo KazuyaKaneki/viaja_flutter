@@ -204,20 +204,23 @@ class _EventListCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    GestureDetector(
-                      onTap: onTapClue,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.infoCyanDark.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppColors.infoCyan.withValues(alpha: 0.4),
+                    Material(
+                      color: AppColors.infoCyanDark.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: onTapClue,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
                           ),
-                        ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppColors.infoCyan.withValues(alpha: 0.4),
+                            ),
+                          ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -239,6 +242,7 @@ class _EventListCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
                     SizedBox(
                       height: 32,
                       child: ElevatedButton(

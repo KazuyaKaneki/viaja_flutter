@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/server_url.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
 
 /// Kind of image path used across the app: bundled asset, URL or local file.
 class AppImagePath {
@@ -51,6 +52,20 @@ class AppImagePath {
     ImageErrorWidgetBuilder? errorBuilder,
   }) {
     final value = path.trim();
+    final fallbackErrorBuilder = errorBuilder ??
+        (context, error, stackTrace) => Container(
+              width: width,
+              height: height,
+              color: AppColors.slateDivider,
+              child: const Center(
+                child: Icon(
+                  Icons.image_outlined,
+                  size: 20,
+                  color: AppColors.slateTextMuted,
+                ),
+              ),
+            );
+
     if (isRemote(value)) {
       return Image.network(
         key: key,
@@ -59,7 +74,7 @@ class AppImagePath {
         width: width,
         height: height,
         filterQuality: filterQuality,
-        errorBuilder: errorBuilder,
+        errorBuilder: fallbackErrorBuilder,
         webHtmlElementStrategy: _webStrategy,
       );
     }

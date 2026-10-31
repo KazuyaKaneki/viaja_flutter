@@ -36,9 +36,9 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     'assets/images/feeds/story_background.png',
     'assets/images/feeds/destination_pantai_pink.png',
     'assets/images/feeds/feed_danau_toba.png',
-    'assets/images/search/coban_rondo_hd.jpg',
-    'assets/images/search/kawah_ijen_hd.jpg',
-    'assets/images/search/pantai_pink_hd.jpg',
+    '/storage/destinations/coban-rondo-hd.jpg',
+    '/storage/destinations/kawah-ijen-hd.jpg',
+    '/storage/destinations/pantai-pink-hd.jpg',
     'assets/images/curuglawe.jpg',
     'assets/images/kotatuasemarang.jpg',
   ];
@@ -238,7 +238,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.asset(photoPath, fit: BoxFit.cover),
+                          child: FeedMediaPickerHelper.buildImageWidget(photoPath, fit: BoxFit.cover),
                         ),
                       ),
                     );

@@ -309,9 +309,9 @@ class WriteReviewView extends ConsumerWidget {
             final viewModel = ref.read(searchViewModelProvider.notifier);
             const photos = [
               'assets/images/foto_gallery_1.png',
-              'assets/images/search/ranu_kumbolo_hd.jpg',
-              'assets/images/search/borobudur_hd.jpg',
-              'assets/images/search/kawah_ijen_hd.jpg',
+              '/storage/destinations/ranu-kumbolo-hd.jpg',
+              '/storage/destinations/borobudur-hd.jpg',
+              '/storage/destinations/kawah-ijen-hd.jpg',
             ];
             return Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
@@ -443,10 +443,9 @@ class WriteReviewView extends ConsumerWidget {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              Image.asset(
+                              AppImagePath.image(
                                 path,
                                 fit: BoxFit.cover,
-                                filterQuality: FilterQuality.high,
                               ),
                               if (selected)
                                 Container(

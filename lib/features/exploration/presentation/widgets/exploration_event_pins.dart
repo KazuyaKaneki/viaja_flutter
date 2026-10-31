@@ -77,9 +77,11 @@ class ExplorationEventPinMarker extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Pos event ${stop.location.name}',
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.translucent,
+      child: Material(
+               color: Colors.transparent,
+               child: InkWell(
+                 borderRadius: BorderRadius.circular(12),
+                 onTap: onTap,
         child: ExplorationZoomScaledPin(
           anchor: Alignment.bottomCenter,
           child: Column(
@@ -140,7 +142,8 @@ class ExplorationEventPinMarker extends StatelessWidget {
             ],
           ),
         ),
-      ),
+               ),
+             ),
     );
   }
 }

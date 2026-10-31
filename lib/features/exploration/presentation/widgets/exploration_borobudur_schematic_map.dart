@@ -130,8 +130,11 @@ class _ExplorationBorobudurSchematicMapState
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (isActive)
-                GestureDetector(
-                  key: const ValueKey('active-waypoint-distance-pill'),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    key: const ValueKey('active-waypoint-distance-pill'),
                   onTap: widget.onArriveWaypoint,
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 4),
@@ -159,9 +162,13 @@ class _ExplorationBorobudurSchematicMapState
                       ),
                     ),
                   ),
+                  ),
                 ),
-              GestureDetector(
-                key: isActive
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  key: isActive
                     ? ValueKey('active-waypoint-marker-${wp.number}')
                     : null,
                 onTap: isActive ? widget.onArriveWaypoint : null,
@@ -231,6 +238,7 @@ class _ExplorationBorobudurSchematicMapState
                           size: 14,
                         ),
                       ),
+                ),
               ),
               const SizedBox(height: 2),
               Container(

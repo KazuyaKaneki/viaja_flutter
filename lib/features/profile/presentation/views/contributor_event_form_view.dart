@@ -575,17 +575,20 @@ class _ContributorEventFormViewState
           hint: 'Contoh: Diambil di kantor pengelola dengan KTP',
           maxLines: 2,
         ),
-        GestureDetector(
-          onTap: _isUploading ? null : _pickPrizeImage,
-          child: Container(
-            height: 110,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.pageBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
-            ),
-            clipBehavior: Clip.antiAlias,
+        Material(
+          color: AppColors.pageBackground,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: _isUploading ? null : _pickPrizeImage,
+            child: Container(
+              height: 110,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.slateBorder),
+              ),
             child: _isUploading
                 ? const Center(child: CircularProgressIndicator())
                 : image == null
@@ -602,6 +605,7 @@ class _ContributorEventFormViewState
                     image: destinationImageProvider(image),
                     fit: BoxFit.cover,
                   ),
+            ),
           ),
         ),
       ],

@@ -72,10 +72,13 @@ class EventHeroCard extends ConsumerWidget {
       child: Semantics(
         container: true,
         label: 'Event ${data.title}',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: action,
-          child: AnimatedSwitcher(
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(24),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: action,
+            child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeInCubic,
@@ -83,6 +86,7 @@ class EventHeroCard extends ConsumerWidget {
               key: ValueKey('event-hero-${selected.name}'),
               child: card,
             ),
+          ),
           ),
         ),
       ),

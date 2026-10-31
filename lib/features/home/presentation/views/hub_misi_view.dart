@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -150,21 +151,18 @@ class HubMisiView extends ConsumerWidget {
   /// The quest photo: the server image when there is one, with the asset as
   /// placeholder and fallback.
   Widget _questImage(QuestItem quest, double size) {
-    final asset = Image.asset(
-      quest.imagePath ?? QuestRemoteRepository.fallbackImage,
+    final path = quest.imageUrl ?? quest.imagePath ?? QuestRemoteRepository.fallbackImage;
+    return AppPathImage(
+      path: path,
       width: size,
       height: size,
       fit: BoxFit.cover,
-    );
-    final url = quest.imageUrl;
-    if (url == null) return asset;
-    return Image.network(
-      url,
-      width: size,
-      height: size,
-      fit: BoxFit.cover,
-      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-      errorBuilder: (context, error, stackTrace) => asset,
+      fallback: Container(
+        width: size,
+        height: size,
+        color: AppColors.slateDivider,
+        child: const Icon(Icons.image, color: AppColors.slateTextMuted),
+      ),
     );
   }
 
@@ -355,11 +353,17 @@ class HubMisiView extends ConsumerWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: Image.asset(
-                  'assets/images/destination_borobudur.png',
+                child: AppPathImage(
+                  path: '/storage/destinations/borobudur.jpg',
                   width: 60,
                   height: 60,
                   fit: BoxFit.cover,
+                  fallback: Container(
+                    width: 60,
+                    height: 60,
+                    color: AppColors.slateDivider,
+                    child: const Icon(Icons.image, color: AppColors.slateTextMuted),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

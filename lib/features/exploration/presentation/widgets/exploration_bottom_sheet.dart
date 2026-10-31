@@ -184,9 +184,11 @@ class _ExplorationBottomSheetState
                             ),
                           ),
                           const SizedBox(width: 8),
-                          GestureDetector(
-                            key: const ValueKey('bottom-sheet-list-button'),
-                            behavior: HitTestBehavior.opaque,
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              key: const ValueKey('bottom-sheet-list-button'),
                             onTap: () {
                               viewModel.setViewMode(ExplorationViewMode.list);
                             },
@@ -222,6 +224,7 @@ class _ExplorationBottomSheetState
                                   ),
                                 ],
                               ),
+                            ),
                             ),
                           ),
                         ],
@@ -442,8 +445,11 @@ class _ExplorationBottomSheetState
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(16),
+               onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
@@ -459,7 +465,8 @@ class _ExplorationBottomSheetState
           ),
         ),
       ),
-    );
+             ),
+           );
   }
 
   Widget _buildSubFilterChip({
@@ -468,8 +475,11 @@ class _ExplorationBottomSheetState
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(16),
+               onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
@@ -506,7 +516,8 @@ class _ExplorationBottomSheetState
           ],
         ),
       ),
-    );
+             ),
+           );
   }
 
   String _getSortByLabel(ExplorationSortBy sortBy) {

@@ -16,8 +16,11 @@ class ExplorationMapControls extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        GestureDetector(
-          onTap: onMyLocationTap,
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onMyLocationTap,
           child: Container(
             width: 42,
             height: 42,
@@ -38,10 +41,14 @@ class ExplorationMapControls extends StatelessWidget {
               color: AppColors.brandBlue,
             ),
           ),
+          ),
         ),
         const SizedBox(height: 8),
-        GestureDetector(
-          onTap: onLayersTap,
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onLayersTap,
           child: Container(
             width: 42,
             height: 42,
@@ -61,6 +68,7 @@ class ExplorationMapControls extends StatelessWidget {
               size: 20,
               color: AppColors.slateTextMedium,
             ),
+          ),
           ),
         ),
       ],

@@ -347,9 +347,10 @@ class EventPrizeView extends ConsumerWidget {
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               Container(
                 width: 58,
                 height: 58,
@@ -413,6 +414,7 @@ class EventPrizeView extends ConsumerWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -762,14 +764,15 @@ class EventPrizeView extends ConsumerWidget {
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: AppColors.infoCyanDark.withValues(alpha: 0.25),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: AppColors.infoCyanDark.withValues(alpha: 0.25),
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: AppColors.cyanVibrant.withValues(alpha: 0.5),
@@ -848,6 +851,7 @@ class EventPrizeView extends ConsumerWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

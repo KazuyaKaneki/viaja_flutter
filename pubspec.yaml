@@ -71,8 +71,6 @@ flutter:
   assets:
     - assets/images/
     - assets/images/feeds/
-    - assets/images/search/
-    - assets/images/feeds/
     - assets/svg/
   # assets:
   #   - images/a_dot_burr.jpeg

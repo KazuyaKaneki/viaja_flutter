@@ -322,9 +322,11 @@ class _ExplorationDetailSheetState
             child: Semantics(
               button: true,
               label: 'Tutup detail destinasi',
-              child: GestureDetector(
-                key: const ValueKey('detail-sheet-close-button'),
-                behavior: HitTestBehavior.opaque,
+              child: Material(
+                       color: Colors.transparent,
+                       child: InkWell(
+                         customBorder: const CircleBorder(),
+                         key: const ValueKey('detail-sheet-close-button'),
                 onTap: _close,
                 child: Container(
                   width: 24,
@@ -339,7 +341,8 @@ class _ExplorationDetailSheetState
                     color: AppColors.slateTextMuted,
                   ),
                 ),
-              ),
+                       ),
+                     ),
             ),
           ),
         ],
@@ -631,10 +634,12 @@ class _ExplorationDetailSheetState
     final checkInTime =
         ref.watch(checkedInDestinationsProvider)[destination.id] ?? '';
 
-    final expandLink = GestureDetector(
-      key: const ValueKey('detail-sheet-expand-link'),
+    final expandLink = Material(
+                         color: Colors.transparent,
+                         child: InkWell(
+                           borderRadius: BorderRadius.circular(8),
+                           key: const ValueKey('detail-sheet-expand-link'),
       onTap: _expandToFullSnap,
-      behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
@@ -657,7 +662,8 @@ class _ExplorationDetailSheetState
           ],
         ),
       ),
-    );
+                         ),
+                       );
 
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
@@ -797,9 +803,11 @@ class _ExplorationDetailSheetState
               ),
               if (mission != null) ...[
                 const SizedBox(height: 8),
-                GestureDetector(
-                  key: const ValueKey('detail-sheet-start-mission-button'),
-                  behavior: HitTestBehavior.opaque,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    key: const ValueKey('detail-sheet-start-mission-button'),
                   onTap: () => _showMissionLockedToast(context),
                   child: Container(
                     height: 42,
@@ -831,6 +839,7 @@ class _ExplorationDetailSheetState
                         ),
                       ],
                     ),
+                  ),
                   ),
                 ),
               ],
@@ -1184,8 +1193,11 @@ class _ExplorationDetailSheetState
           Row(
             children: [
               Expanded(
-                child: GestureDetector(
-                  key: const ValueKey('detail-sheet-route-button'),
+                child: Material(
+                         color: Colors.transparent,
+                         child: InkWell(
+                           borderRadius: BorderRadius.circular(12),
+                           key: const ValueKey('detail-sheet-route-button'),
                   onTap: () => _handleRouteTap(context),
                   child: Container(
                     height: 42,
@@ -1218,14 +1230,17 @@ class _ExplorationDetailSheetState
                       ],
                     ),
                   ),
-                ),
+                         ),
+                       ),
               ),
               if (mission != null) ...[
                 const SizedBox(width: 10),
                 Expanded(
-                  child: GestureDetector(
-                    key: const ValueKey('detail-sheet-start-mission-button'),
-                    behavior: HitTestBehavior.opaque,
+                  child: Material(
+                           color: Colors.transparent,
+                           child: InkWell(
+                             borderRadius: BorderRadius.circular(12),
+                             key: const ValueKey('detail-sheet-start-mission-button'),
                     onTap: (isMissionCompleted || isResuming)
                         ? () => _openFinishedOrRunning(
                             context,
@@ -1276,7 +1291,8 @@ class _ExplorationDetailSheetState
                         ],
                       ),
                     ),
-                  ),
+                           ),
+                         ),
                 ),
               ],
             ],
@@ -1646,9 +1662,11 @@ class _ExplorationDetailSheetState
             right: 12,
             child: Row(
               children: [
-                GestureDetector(
-                  key: const ValueKey('detail-sheet-share-button'),
-                  behavior: HitTestBehavior.opaque,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    key: const ValueKey('detail-sheet-share-button'),
                   onTap: () => _shareDestination(context),
                   child: Container(
                     width: 36,
@@ -1663,11 +1681,14 @@ class _ExplorationDetailSheetState
                       color: AppColors.cardWhite,
                     ),
                   ),
+                  ),
                 ),
                 const SizedBox(width: 8),
-                GestureDetector(
-                  key: const ValueKey('detail-sheet-favorite-button'),
-                  behavior: HitTestBehavior.opaque,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    key: const ValueKey('detail-sheet-favorite-button'),
                   onTap: () {
                     ref
                         .read(explorationFavoritesProvider.notifier)
@@ -1690,6 +1711,7 @@ class _ExplorationDetailSheetState
                           : AppColors.cardWhite,
                     ),
                   ),
+                  ),
                 ),
               ],
             ),
@@ -1697,9 +1719,11 @@ class _ExplorationDetailSheetState
           Positioned(
             bottom: 12,
             left: 12,
-            child: GestureDetector(
-              key: const ValueKey('detail-sheet-photos-badge'),
-              behavior: HitTestBehavior.opaque,
+            child: Material(
+                     color: Colors.transparent,
+                     child: InkWell(
+                       borderRadius: BorderRadius.circular(12),
+                       key: const ValueKey('detail-sheet-photos-badge'),
               onTap: () => _openGallery(context),
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -1729,7 +1753,8 @@ class _ExplorationDetailSheetState
                   ],
                 ),
               ),
-            ),
+                     ),
+                   ),
           ),
         ],
       ),
@@ -2167,9 +2192,11 @@ class _ExplorationDetailSheetState
                   ),
                 ),
                 const SizedBox(height: 6),
-                GestureDetector(
-                  key: const ValueKey('detail-sheet-route-card-link'),
-                  behavior: HitTestBehavior.opaque,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    key: const ValueKey('detail-sheet-route-card-link'),
                   onTap: () => _handleRouteTap(context),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -2201,6 +2228,7 @@ class _ExplorationDetailSheetState
                         ),
                       ],
                     ),
+                  ),
                   ),
                 ),
               ],
@@ -2379,9 +2407,11 @@ class _ExplorationDetailSheetState
             ),
           ),
           const SizedBox(height: 6),
-          GestureDetector(
-            key: const ValueKey('detail-sheet-read-more-link'),
-            behavior: HitTestBehavior.opaque,
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(4),
+              key: const ValueKey('detail-sheet-read-more-link'),
             onTap: () {
               setState(() {
                 _isAboutExpanded = !_isAboutExpanded;
@@ -2407,6 +2437,7 @@ class _ExplorationDetailSheetState
                   color: AppColors.brandBlue,
                 ),
               ],
+            ),
             ),
           ),
           if (destination.hashtags.isNotEmpty) ...[
@@ -2507,9 +2538,11 @@ class _ExplorationDetailSheetState
           Row(
             children: [
               Expanded(
-                child: GestureDetector(
-                  key: const ValueKey('detail-sheet-g5-route-button'),
-                  behavior: HitTestBehavior.opaque,
+                child: Material(
+                         color: Colors.transparent,
+                         child: InkWell(
+                           borderRadius: BorderRadius.circular(12),
+                           key: const ValueKey('detail-sheet-g5-route-button'),
                   onTap: () => _handleRouteTap(context),
                   child: Container(
                     height: 44,
@@ -2541,14 +2574,17 @@ class _ExplorationDetailSheetState
                       ],
                     ),
                   ),
-                ),
+                         ),
+                       ),
               ),
               if (mission != null) ...[
                 const SizedBox(width: 10),
                 Expanded(
-                  child: GestureDetector(
-                    key: const ValueKey('detail-sheet-g5-start-mission-button'),
-                    behavior: HitTestBehavior.opaque,
+                  child: Material(
+                           color: Colors.transparent,
+                           child: InkWell(
+                             borderRadius: BorderRadius.circular(12),
+                             key: const ValueKey('detail-sheet-g5-start-mission-button'),
                     onTap: isMissionUnlocked
                         ? () {
                             if (isMissionCompleted) {
@@ -2607,7 +2643,8 @@ class _ExplorationDetailSheetState
                         ],
                       ),
                     ),
-                  ),
+                           ),
+                         ),
                 ),
               ],
             ],

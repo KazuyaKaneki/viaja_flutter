@@ -233,14 +233,18 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: GestureDetector(
-                              onTap: authNotifier.toggleAgreeTerms,
-                              child: Text(
-                                'Saya menyetujui Syarat Layanan dan Kebijakan Privasi.',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.normal,
-                                  color: AppColors.black.withValues(alpha: 0.6),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(4),
+                                onTap: authNotifier.toggleAgreeTerms,
+                                child: Text(
+                                  'Saya menyetujui Syarat Layanan dan Kebijakan Privasi.',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.normal,
+                                    color: AppColors.black.withValues(alpha: 0.6),
+                                  ),
                                 ),
                               ),
                             ),
@@ -308,8 +312,9 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             'Sudah punya akun? ',
@@ -319,37 +324,44 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                               color: AppColors.black.withValues(alpha: 0.55),
                             ),
                           ),
-                          GestureDetector(
-                            onTap: () {
-                              authNotifier.resetForm();
-                              Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(
-                                  builder: (_) => const LoginView(),
-                                ),
-                              );
-                            },
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Masuk',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textRed.withValues(
-                                      alpha: 0.8,
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(6),
+                              onTap: () {
+                                authNotifier.resetForm();
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginView(),
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Masuk',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textRed.withValues(
+                                          alpha: 0.8,
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.arrow_forward,
+                                      size: 14,
+                                      color: AppColors.textRed.withValues(
+                                        alpha: 0.8,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.arrow_forward,
-                                  size: 14,
-                                  color: AppColors.textRed.withValues(
-                                    alpha: 0.8,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ],

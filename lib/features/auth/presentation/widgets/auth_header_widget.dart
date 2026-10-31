@@ -49,20 +49,21 @@ class AuthHeaderWidget extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (showBackButton)
-                    GestureDetector(
-                      onTap: onBack ?? () => Navigator.of(context).maybePop(),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: 0.25),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.arrow_back_ios_new,
-                            color: AppColors.white,
-                            size: 18,
+                    Material(
+                      color: AppColors.white.withValues(alpha: 0.25),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onBack ?? () => Navigator.of(context).maybePop(),
+                        child: const SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: Icon(
+                              Icons.arrow_back_ios_new,
+                              color: AppColors.white,
+                              size: 18,
+                            ),
                           ),
                         ),
                       ),

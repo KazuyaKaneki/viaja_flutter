@@ -614,32 +614,34 @@ class _ExplorationWaypointVerificationViewState
                   color: AppColors.slateTextDark,
                 ),
               ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Masukkan kode unik yang tertera pada plakat fisik '
-                    'Waypoint #${_waypoint.number}.',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: AppColors.slateTextDark,
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Masukkan kode unik yang tertera pada plakat fisik '
+                      'Waypoint #${_waypoint.number}.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.slateTextDark,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const ValueKey('plaque-code-input-field'),
-                    controller: codeController,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: InputDecoration(
-                      hintText: isServerBacked
-                          ? 'Kode pada plakat'
-                          : 'BORO-0${_waypoint.number}',
-                      errorText: errorMessage,
-                      border: const OutlineInputBorder(),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const ValueKey('plaque-code-input-field'),
+                      controller: codeController,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: InputDecoration(
+                        hintText: isServerBacked
+                            ? 'Kode pada plakat'
+                            : 'BORO-0${_waypoint.number}',
+                        errorText: errorMessage,
+                        border: const OutlineInputBorder(),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               actions: [
                 TextButton(

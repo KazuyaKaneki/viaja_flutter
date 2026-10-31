@@ -172,11 +172,13 @@ class BadgePatch extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${badge.name} ${unlocked ? 'terbuka' : 'terkunci'}',
-      child: GestureDetector(
-        key: ValueKey('badge-patch-${badge.id}'),
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('badge-patch-${badge.id}'),
+          borderRadius: BorderRadius.circular(38),
+          onTap: onTap,
+          child: Column(
           children: [
             SizedBox(
               width: 76,
@@ -280,7 +282,8 @@ class BadgePatch extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }
 

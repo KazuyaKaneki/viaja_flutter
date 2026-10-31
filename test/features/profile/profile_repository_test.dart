@@ -83,11 +83,11 @@ void main() {
       final photos = repo.getPhotos();
 
       expect(
-        photos.any((p) => p.imagePath == 'assets/images/kotatuasemarang.jpg'),
+        photos.any((p) => p.imagePath == 'assets/images/kotatuasemarang.jpg' || p.imagePath.contains('kota-lama')),
         isTrue,
       );
       expect(
-        photos.any((p) => p.imagePath == 'assets/images/curuglawe.jpg'),
+        photos.any((p) => p.imagePath == 'assets/images/curuglawe.jpg' || p.imagePath.contains('curug-lawe')),
         isTrue,
       );
 

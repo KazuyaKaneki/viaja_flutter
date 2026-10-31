@@ -127,10 +127,12 @@ class _StoryBubble extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Cerita ${story.name}',
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: SizedBox(
           width: 62,
           child: Column(
             children: [
@@ -180,7 +182,8 @@ class _StoryBubble extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 }
 

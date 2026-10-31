@@ -278,20 +278,23 @@ class _CarouselCard extends StatelessWidget {
             Positioned(
               top: 14,
               right: 14,
-              child: GestureDetector(
-                onTap: onTapClue,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.eventSurfaceDark.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.infoCyan.withValues(alpha: 0.5),
+              child: Material(
+                color: AppColors.eventSurfaceDark.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: onTapClue,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-                  ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.infoCyan.withValues(alpha: 0.5),
+                      ),
+                    ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -314,6 +317,7 @@ class _CarouselCard extends StatelessWidget {
                 ),
               ),
             ),
+              ),
             Positioned(
               bottom: 18,
               left: 16,

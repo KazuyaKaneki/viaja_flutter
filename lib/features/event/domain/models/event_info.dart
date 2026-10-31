@@ -79,7 +79,7 @@ class EventBabak {
     this.winnerBonusXp = 500,
     this.keyHolderBonusXp = 300,
     this.participantBonusXp = 100,
-    this.coverAsset = 'assets/images/search/ranu_kumbolo_hd.jpg',
+    this.coverAsset = '/storage/destinations/ranu-kumbolo-hd.jpg',
     this.rewardXp = 1200,
     this.tagline = 'Eksplorasi sunrise point eksotis',
     this.badgeRewardLabel = 'Lencana Cahaya Timur · Epic',

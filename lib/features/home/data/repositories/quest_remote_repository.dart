@@ -13,7 +13,7 @@ class QuestRemoteRepository {
   const QuestRemoteRepository(this._client);
 
   /// Shown when a quest has no image of its own, or its photo fails to load.
-  static const String fallbackImage = 'assets/images/destination_borobudur.png';
+  static const String fallbackImage = '/storage/destinations/borobudur.jpg';
 
   /// Region of quests without a destination city.
   static const String otherRegionId = 'lainnya';

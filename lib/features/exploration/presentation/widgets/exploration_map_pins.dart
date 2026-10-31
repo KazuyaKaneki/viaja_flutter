@@ -14,9 +14,11 @@ class ExplorationUserMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap ?? () {},
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               customBorder: const CircleBorder(),
+               onTap: onTap ?? () {},
       child: SizedBox(
         width: 40,
         height: 40,
@@ -49,7 +51,8 @@ class ExplorationUserMarker extends StatelessWidget {
           ),
         ),
       ),
-    );
+             ),
+           );
   }
 }
 
@@ -85,9 +88,11 @@ class ExplorationCategoryMarker extends StatelessWidget {
 
     final size = isSelected ? 46.0 : 38.0;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               customBorder: const CircleBorder(),
+               onTap: onTap,
       child: Center(
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -119,7 +124,8 @@ class ExplorationCategoryMarker extends StatelessWidget {
           ),
         ),
       ),
-    );
+             ),
+           );
   }
 }
 
@@ -147,9 +153,11 @@ class ExplorationTrendingMarker extends StatelessWidget {
 
     final size = isSelected ? 48.0 : 42.0;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               customBorder: const CircleBorder(),
+               onTap: onTap,
       child: Center(
         child: Stack(
           clipBehavior: Clip.none,
@@ -221,7 +229,8 @@ class ExplorationTrendingMarker extends StatelessWidget {
           ],
         ),
       ),
-    );
+             ),
+           );
   }
 }
 
@@ -232,9 +241,11 @@ class ExplorationMissionWaypointMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap ?? () {},
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               customBorder: const CircleBorder(),
+               onTap: onTap ?? () {},
       child: Center(
         child: Container(
           width: 26,
@@ -260,7 +271,8 @@ class ExplorationMissionWaypointMarker extends StatelessWidget {
           ),
         ),
       ),
-    );
+             ),
+           );
   }
 }
 

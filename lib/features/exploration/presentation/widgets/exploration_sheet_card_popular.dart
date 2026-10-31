@@ -40,8 +40,11 @@ class ExplorationSheetCardPopular extends StatelessWidget {
           _ => null,
         };
 
-    return GestureDetector(
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(ExplorationSheetCardDimensions.cardRadius),
+               onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(
           bottom: ExplorationSheetCardDimensions.cardBottomMargin,
@@ -196,9 +199,11 @@ class ExplorationSheetCardPopular extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onFavoriteTap,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onFavoriteTap,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Icon(
@@ -210,6 +215,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
                           ? AppColors.socialPink
                           : AppColors.slateTextMuted,
                     ),
+                  ),
                   ),
                 ),
                 Text(
@@ -252,7 +258,8 @@ class ExplorationSheetCardPopular extends StatelessWidget {
           ],
         ),
       ),
-    );
+             ),
+           );
   }
 
   Widget _buildPlaceholder() {

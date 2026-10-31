@@ -88,7 +88,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         widget.initialDestinationName ??
         _extractDestinationName(_selectedLocation);
     _missionTitle =
-        widget.initialMissionName ?? 'Misi Selesai: ' + _destinationName;
+        widget.initialMissionName ?? 'Misi Selesai: $_destinationName';
     _missionXp = widget.initialXp ?? 150;
     _selectedMissionServerId = widget.missionServerId;
     _isMissionBonusEnabled =
@@ -164,14 +164,14 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final cleanName = _cleanDestName(mission.destinationName);
     final displayTitle = mission.title.startsWith('Misi Selesai:')
         ? mission.title
-        : 'Misi Selesai: ' + cleanName;
+        : 'Misi Selesai: $cleanName';
     setState(() {
       _destinationName = cleanName;
       _selectedLocation = mission.regionLabel.isNotEmpty
-          ? cleanName + ', ' + mission.regionLabel
+          ? '$cleanName, ${mission.regionLabel}'
           : cleanName;
       _selectedSpot = mission.waypoints.isNotEmpty
-          ? 'Spot: ' + mission.waypoints.first.name
+          ? 'Spot: ${mission.waypoints.first.name}'
           : 'Spot: Eksplorasi Utama';
       _missionTitle = displayTitle;
       _missionXp = mission.xpEarned;
@@ -333,7 +333,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           final displayTitle =
                               item.title.startsWith('Misi Selesai:')
                               ? item.title
-                              : 'Misi Selesai: ' + cleanName;
+                              : 'Misi Selesai: $cleanName';
                           final isSelected =
                               displayTitle == _missionTitle ||
                               item.title == _missionTitle;
@@ -373,10 +373,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               ),
                             ),
                             subtitle: Text(
-                              item.destinationName +
-                                  ' • +' +
-                                  item.xpEarned.toString() +
-                                  ' XP',
+                              '${item.destinationName} • +${item.xpEarned} XP',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 color: AppColors.slateTextMuted,

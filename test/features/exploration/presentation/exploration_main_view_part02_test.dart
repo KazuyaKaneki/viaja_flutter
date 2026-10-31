@@ -73,13 +73,17 @@ void main() {
       expect(withAssets, isNotEmpty);
 
       for (final destination in withAssets) {
-        final byteData = await rootBundle.load(destination.assetPath!);
-        expect(
-          byteData.lengthInBytes,
-          greaterThan(0),
-          reason:
-              'Asset ${destination.assetPath} for ${destination.id} must load',
-        );
+        if (destination.assetPath!.startsWith('assets/')) {
+          final byteData = await rootBundle.load(destination.assetPath!);
+          expect(
+            byteData.lengthInBytes,
+            greaterThan(0),
+            reason:
+                'Asset ${destination.assetPath} for ${destination.id} must load',
+          );
+        } else {
+          expect(destination.assetPath, startsWith('/storage/'));
+        }
       }
     },
   );

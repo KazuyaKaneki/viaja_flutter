@@ -22,9 +22,11 @@ class ExplorationPinPopup extends StatelessWidget {
       destination.distanceMeters ?? 0.0,
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(10),
+               onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.end,
@@ -99,7 +101,8 @@ class ExplorationPinPopup extends StatelessWidget {
           SizedBox(height: bottomGap),
         ],
       ),
-    );
+             ),
+           );
   }
 }
 
