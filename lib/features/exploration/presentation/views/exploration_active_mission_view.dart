@@ -363,10 +363,13 @@ class _ExplorationActiveMissionViewState
               ),
               const SizedBox(width: 6),
               if (hasTimer)
-                GestureDetector(
-                  key: const ValueKey('active-mission-timer-trigger'),
-                  onTap: _handleTimeUp,
-                  child: Container(
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const ValueKey('active-mission-timer-trigger'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _handleTimeUp,
+                    child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
                       vertical: 3,
@@ -396,6 +399,7 @@ class _ExplorationActiveMissionViewState
                       ],
                     ),
                   ),
+                ),
                 ),
               const Spacer(),
               if (state.stage == ExplorationActiveMissionStage.preparingRoute)
@@ -635,8 +639,11 @@ class _ExplorationActiveMissionViewState
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildDragHandle(),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          Material(
+          color: Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
             onTap: () {
               if (_sheetController.isAttached) {
                 final targetSnap = isVerified ? 0.72 : 0.50;
@@ -718,6 +725,7 @@ class _ExplorationActiveMissionViewState
               ),
             ),
           ),
+        ),
         ],
       ),
     );

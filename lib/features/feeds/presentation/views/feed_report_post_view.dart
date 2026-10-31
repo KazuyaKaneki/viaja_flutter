@@ -431,18 +431,19 @@ class _FeedReportPostViewState extends State<FeedReportPostView> {
         Positioned(
           top: 4,
           right: 4,
-          child: GestureDetector(
-            onTap: onRemove,
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: AppColors.black.withValues(alpha: 0.54),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 12,
-                color: AppColors.cardWhite,
+          child: Material(
+            color: AppColors.black.withValues(alpha: 0.54),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onRemove,
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 12,
+                  color: AppColors.cardWhite,
+                ),
               ),
             ),
           ),

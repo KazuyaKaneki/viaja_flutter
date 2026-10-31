@@ -156,12 +156,14 @@ class _LeaguePodiumItem extends StatelessWidget {
     final isFirst = standing.rank == 1;
     final name = participant.isCurrentUser ? 'Kamu' : participant.name;
 
-    return GestureDetector(
-      key: ValueKey('league-podium-${standing.rank}'),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey('league-podium-'),
+        borderRadius: BorderRadius.circular(style.avatarSize / 2),
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
         children: [
           if (isFirst)
             const SizedBox(
@@ -261,7 +263,8 @@ class _LeaguePodiumItem extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ),
+  );
   }
 }
 

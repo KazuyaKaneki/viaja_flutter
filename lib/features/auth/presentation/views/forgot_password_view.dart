@@ -273,14 +273,21 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           isLoading: authState.isLoading,
         ),
         const SizedBox(height: 20),
-        GestureDetector(
-          onTap: authState.isLoading ? null : _handleResendResetOtp,
-          child: Text(
-            'Kirim Ulang Kode',
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: authState.isLoading ? null : _handleResendResetOtp,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Text(
+                'Kirim Ulang Kode',
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.primaryBlue,
+            ),
+              ),
             ),
           ),
         ),
@@ -453,8 +460,9 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     return Column(
       children: [
         const SizedBox(height: 24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               'Ingat kata sandi? ',
@@ -464,14 +472,21 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                 color: AppColors.black.withValues(alpha: 0.55),
               ),
             ),
-            GestureDetector(
-              onTap: _backToLogin,
-              child: Text(
-                'Masuk',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryBlue,
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: _backToLogin,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Text(
+                    'Masuk',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryBlue,
+                    ),
+                  ),
                 ),
               ),
             ),

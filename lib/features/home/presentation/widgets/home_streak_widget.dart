@@ -15,14 +15,18 @@ class HomeStreakWidget extends ConsumerWidget {
     final streakCount = streak.currentStreak;
     final days = streak.weekDays;
 
-    return GestureDetector(
-      key: const ValueKey('home-streak-card'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const StreakView())),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-        padding: const EdgeInsets.all(16.0),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      child: Material(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: const ValueKey('home-streak-card'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => const StreakView())),
+          child: Container(
+            padding: const EdgeInsets.all(16.0),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(16),
@@ -185,6 +189,8 @@ class HomeStreakWidget extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 }

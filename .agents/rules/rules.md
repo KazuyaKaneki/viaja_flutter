@@ -39,3 +39,11 @@ State Representation: Always handle loading, error, and data states explicitly u
 Folder Structure: Organize code by features (Feature-First architecture) containing distinct layers for data, domain, and presentation where appropriate.
 
 Linting: Follow standard flutter_lints guidelines with zero warning tolerances.
+
+5. Clickable & Ripple Feedback
+
+Clickable Elements: All interactive / clickable components (cards, list tiles, filter chips, action pills, icons) must provide visual touch feedback using Material ripple (InkWell supported by a Material ancestor).
+
+Action Buttons: Use standard Flutter buttons (ElevatedButton, FilledButton, OutlinedButton, TextButton, IconButton) for action triggers instead of raw gesture detectors.
+
+No Raw Tap Gestures: Avoid using GestureDetector(onTap: ...) for clickable items. Reserve GestureDetector only for non-tap gestures (pan, zoom, scale, or drag sheet handles).

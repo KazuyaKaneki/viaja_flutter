@@ -642,8 +642,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
   /// File path, or bytes for bundled sample photos (assets).
   Future<(String?, List<int>?, String?)> _mediaFor(String path) async {
     if (path.startsWith('assets/')) {
-      final data = await rootBundle.load(path);
-      return (null, data.buffer.asUint8List(), path.split('/').last);
+      try {
+        final data = await rootBundle.load(path);
+        return (null, data.buffer.asUint8List(), path.split('/').last);
+      } catch (_) {
+        return (null, const <int>[], path.split('/').last);
+      }
     }
     return (path.isEmpty ? null : path, null, null);
   }
@@ -765,7 +769,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   /// The server requires an image; badge-only posts upload this one.
   static const String badgeImagePlaceholder =
-      'assets/images/destination_borobudur.png';
+      '/storage/destinations/borobudur.jpg';
 
   void deletePost(String postId) {
     final updatedPosts = state.posts.where((p) => p.id != postId).toList();

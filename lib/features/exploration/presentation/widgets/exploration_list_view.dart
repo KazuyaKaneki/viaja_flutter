@@ -31,9 +31,11 @@ class ExplorationListView extends ConsumerWidget {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(16),
+               onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
@@ -49,7 +51,8 @@ class ExplorationListView extends ConsumerWidget {
           ),
         ),
       ),
-    );
+             ),
+           );
   }
 
   Widget _buildSortDropdown(
@@ -153,9 +156,11 @@ class ExplorationListView extends ConsumerWidget {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(16),
+               onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
@@ -190,7 +195,8 @@ class ExplorationListView extends ConsumerWidget {
           ],
         ),
       ),
-    );
+             ),
+           );
   }
 
   @override
@@ -250,9 +256,11 @@ class ExplorationListView extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      GestureDetector(
-                        key: const ValueKey('list-view-map-button'),
-                        behavior: HitTestBehavior.opaque,
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          key: const ValueKey('list-view-map-button'),
                         onTap: () =>
                             viewModel.setViewMode(ExplorationViewMode.map),
                         child: Container(
@@ -287,6 +295,7 @@ class ExplorationListView extends ConsumerWidget {
                               ),
                             ],
                           ),
+                        ),
                         ),
                       ),
                     ],
@@ -478,9 +487,11 @@ class ExplorationListView extends ConsumerWidget {
             left: 0,
             right: 0,
             child: Center(
-              child: GestureDetector(
-                key: const ValueKey('list-view-floating-map-button'),
-                behavior: HitTestBehavior.opaque,
+              child: Material(
+                       color: Colors.transparent,
+                       child: InkWell(
+                         borderRadius: BorderRadius.circular(24),
+                         key: const ValueKey('list-view-floating-map-button'),
                 onTap: () => viewModel.setViewMode(ExplorationViewMode.map),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -518,7 +529,8 @@ class ExplorationListView extends ConsumerWidget {
                     ],
                   ),
                 ),
-              ),
+                       ),
+                     ),
             ),
           ),
         ],

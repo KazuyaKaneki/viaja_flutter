@@ -50,15 +50,18 @@ class HubLeagueHeroCard extends StatelessWidget {
         ? Icons.trending_flat_rounded
         : Icons.trending_up_rounded;
 
-    return GestureDetector(
-      key: const ValueKey('hub-league-card'),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-        decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      child: Material(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          key: const ValueKey('hub-league-card'),
           borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
           border: Border.all(color: palette.border),
           boxShadow: [
             BoxShadow(
@@ -332,7 +335,9 @@ class HubLeagueHeroCard extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 }
 

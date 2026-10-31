@@ -165,7 +165,7 @@ class EventLeaderboardView extends ConsumerWidget {
       fit: StackFit.expand,
       children: [
         Image.asset(
-          'assets/images/destination_kawah_ijen.png',
+          '/storage/destinations/kawah-ijen.jpg',
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) =>
               Container(color: AppColors.eventCardDark),

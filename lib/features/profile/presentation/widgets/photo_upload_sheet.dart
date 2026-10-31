@@ -11,8 +11,8 @@ typedef PhotoFilesUploader = Future<String?> Function(List<String> filePaths);
 
 class PhotoUploadSheet extends StatefulWidget {
   static const List<String> sampleSlotPaths = [
-    'assets/images/search/coban_rondo_hd.jpg',
-    'assets/images/search/kawah_ijen_hd.jpg',
+    '/storage/destinations/coban-rondo-hd.jpg',
+    '/storage/destinations/kawah-ijen-hd.jpg',
   ];
 
   final ValueChanged<ProfilePhoto>? onPhotoUploaded;

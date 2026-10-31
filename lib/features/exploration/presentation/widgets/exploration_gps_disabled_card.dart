@@ -197,9 +197,11 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        GestureDetector(
-          key: const ValueKey('recommendation-borobudur-pill'),
-          behavior: HitTestBehavior.opaque,
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            key: const ValueKey('recommendation-borobudur-pill'),
           onTap: onRecommendationTap,
           child: Container(
             constraints: const BoxConstraints(maxWidth: 340),
@@ -245,6 +247,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           ),
         ),
         if (showBottomPill) ...[

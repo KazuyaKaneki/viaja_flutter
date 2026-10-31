@@ -60,9 +60,10 @@ class SuccessDialog extends StatelessWidget {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             Container(
               width: 60,
               height: 4,
@@ -119,6 +120,7 @@ class SuccessDialog extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

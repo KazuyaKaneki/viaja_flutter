@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -507,7 +508,7 @@ class _CommentPostPreview extends StatelessWidget {
           else
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.asset(
+              child: FeedMediaPickerHelper.buildImageWidget(
                 post.imagePath,
                 width: 44,
                 height: 44,
@@ -686,30 +687,40 @@ class _CommentRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: onReply,
-                      behavior: HitTestBehavior.opaque,
-                      child: Text(
-                        'Balas',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlue,
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: onReply,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          child: Text(
+                            'Balas',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.brandBlue,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                     if (comment.authorId == 'kamu' ||
                         comment.author == 'Kamu') ...[
                       const Spacer(),
-                      GestureDetector(
-                        onTap: onDelete,
-                        behavior: HitTestBehavior.opaque,
-                        child: const Padding(
-                          padding: EdgeInsets.only(left: 4),
-                          child: Icon(
-                            Icons.delete_outline_rounded,
-                            size: 15,
-                            color: AppColors.slateTextMuted,
+                      Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: onDelete,
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 15,
+                              color: AppColors.slateTextMuted,
+                            ),
                           ),
                         ),
                       ),

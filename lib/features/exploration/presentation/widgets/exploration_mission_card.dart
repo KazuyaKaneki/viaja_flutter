@@ -43,7 +43,6 @@ class ExplorationMissionCard extends StatelessWidget {
   }
 
   Widget _leadChipSlot(Widget chip) {
-    if (!compact) return chip;
     return Flexible(
       child: FittedBox(
         fit: BoxFit.scaleDown,

@@ -30,8 +30,11 @@ class ExplorationSheetCardNear extends StatelessWidget {
         '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
     final xpText = '+${destination.xpReward} XP';
 
-    return GestureDetector(
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(ExplorationSheetCardDimensions.cardRadius),
+               onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(
           bottom: ExplorationSheetCardDimensions.cardBottomMargin,
@@ -147,9 +150,11 @@ class ExplorationSheetCardNear extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onFavoriteTap,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onFavoriteTap,
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Icon(
@@ -161,6 +166,7 @@ class ExplorationSheetCardNear extends StatelessWidget {
                           ? AppColors.socialPink
                           : AppColors.slateTextMuted,
                     ),
+                  ),
                   ),
                 ),
                 Text(
@@ -203,7 +209,8 @@ class ExplorationSheetCardNear extends StatelessWidget {
           ],
         ),
       ),
-    );
+             ),
+           );
   }
 
   Widget _buildPlaceholder() {

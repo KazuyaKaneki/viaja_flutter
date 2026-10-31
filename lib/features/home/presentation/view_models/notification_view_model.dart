@@ -124,7 +124,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
       highlight: 'Candi Borobudur',
       destinationId: DestinationCatalog.candiBorobudurId,
       xpReward: 300,
-      thumbnailPath: 'assets/images/search/borobudur_hd.jpg',
+      thumbnailPath: '/storage/destinations/borobudur-hd.jpg',
     ),
     const NotificationItem(
       id: '5',
@@ -138,7 +138,7 @@ class NotificationViewModel extends Notifier<NotificationState> {
       highlight: 'Ranu Kumbolo',
       destinationId: DestinationCatalog.ranuKumboloId,
       statLabel: '1.8k penjelajah minggu ini',
-      thumbnailPath: 'assets/images/search/ranu_kumbolo_hd.jpg',
+      thumbnailPath: '/storage/destinations/ranu-kumbolo-hd.jpg',
     ),
   ];
 

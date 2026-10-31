@@ -20,13 +20,17 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
     );
     if (badge == null || !badge.hasProgress) return const SizedBox.shrink();
 
-    return GestureDetector(
-      key: const Key('home_almost_unlocked_card'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => BadgeDetailSheet.show(context, badge),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-        padding: const EdgeInsets.all(16.0),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      child: Material(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: const Key('home_almost_unlocked_card'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => BadgeDetailSheet.show(context, badge),
+          child: Container(
+            padding: const EdgeInsets.all(16.0),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(16),
@@ -145,7 +149,9 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 }
 

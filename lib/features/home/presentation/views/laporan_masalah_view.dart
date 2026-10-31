@@ -475,18 +475,19 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
         Positioned(
           top: 4,
           right: 4,
-          child: GestureDetector(
-            onTap: onRemove,
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: AppColors.black.withValues(alpha: 0.54),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 12,
-                color: AppColors.white,
+          child: Material(
+            color: AppColors.black.withValues(alpha: 0.54),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onRemove,
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 12,
+                  color: AppColors.white,
+                ),
               ),
             ),
           ),
@@ -521,56 +522,62 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
             final isSelected = _selectedPriority == index;
 
             return Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedPriority = index;
-                  });
-                },
-                child: Container(
-                  margin: EdgeInsets.only(
-                    right: index < priorities.length - 1 ? 8 : 0,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.skyBlueBadge
-                        : AppColors.pageBackgroundAlt,
+              child: Container(
+                margin: EdgeInsets.only(
+                  right: index < priorities.length - 1 ? 8 : 0,
+                ),
+                child: Material(
+                  color: isSelected
+                      ? AppColors.skyBlueBadge
+                      : AppColors.pageBackgroundAlt,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.buttonBlue
-                          : AppColors.slateBorder,
-                      width: isSelected ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        p['title']!,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                    onTap: () {
+                      setState(() {
+                        _selectedPriority = index;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
                           color: isSelected
                               ? AppColors.buttonBlue
-                              : AppColors.slateTextDark,
+                              : AppColors.slateBorder,
+                          width: isSelected ? 1.5 : 1,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        p['subtitle']!,
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
-                          color: AppColors.slateTextMuted,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: Column(
+                        children: [
+                          Text(
+                            p['title']!,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected
+                                  ? AppColors.buttonBlue
+                                  : AppColors.slateTextDark,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            p['subtitle']!,
+                            style: GoogleFonts.poppins(
+                              fontSize: 9,
+                              color: AppColors.slateTextMuted,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

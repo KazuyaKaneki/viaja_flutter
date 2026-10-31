@@ -264,11 +264,14 @@ class _BadgeEarnedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = _buildCard();
     if (onTap == null) return card;
-    return GestureDetector(
-      key: const ValueKey('mission-history-badge-link'),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: card,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey('mission-history-badge-link'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: card,
+      ),
     );
   }
 

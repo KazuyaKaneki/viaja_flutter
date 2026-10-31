@@ -208,17 +208,24 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
             child: Semantics(
               button: true,
               expanded: _isOpen,
-              child: GestureDetector(
-                key: widget.triggerKey,
-                behavior: HitTestBehavior.opaque,
-                onTap: _toggle,
-                child: _RegionDropdownTrigger(
-                  style: widget.triggerStyle,
-                  label: widget.label,
-                  value: widget.selectedLabel,
-                  isOpen: _isOpen,
-                  showBorder: widget.showTriggerBorder,
-                  trailing: widget.trailing,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: widget.triggerKey,
+                  borderRadius: BorderRadius.circular(
+                    widget.triggerStyle == RegionDropdownTriggerStyle.prominent
+                        ? 14.0
+                        : 12.0,
+                  ),
+                  onTap: _toggle,
+                  child: _RegionDropdownTrigger(
+                    style: widget.triggerStyle,
+                    label: widget.label,
+                    value: widget.selectedLabel,
+                    isOpen: _isOpen,
+                    showBorder: widget.showTriggerBorder,
+                    trailing: widget.trailing,
+                  ),
                 ),
               ),
             ),

@@ -63,9 +63,11 @@ class _ExplorationFilterModalState
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      key: key,
-      behavior: HitTestBehavior.opaque,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(16),
+               key: key,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -110,7 +112,8 @@ class _ExplorationFilterModalState
           ],
         ),
       ),
-    );
+             ),
+           );
   }
 
   Widget _buildRatingPill({
@@ -121,9 +124,11 @@ class _ExplorationFilterModalState
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: GestureDetector(
-        key: key,
-        behavior: HitTestBehavior.opaque,
+      child: Material(
+               color: Colors.transparent,
+               child: InkWell(
+                 borderRadius: BorderRadius.circular(10),
+                 key: key,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -147,7 +152,8 @@ class _ExplorationFilterModalState
             ),
           ),
         ),
-      ),
+               ),
+             ),
     );
   }
 
@@ -237,9 +243,11 @@ class _ExplorationFilterModalState
                     ],
                   ),
                 ),
-                GestureDetector(
-                  key: const ValueKey('filter-modal-close-button'),
-                  behavior: HitTestBehavior.opaque,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    key: const ValueKey('filter-modal-close-button'),
                   onTap: () => Navigator.of(context).pop(),
                   child: Container(
                     width: 32,
@@ -253,6 +261,7 @@ class _ExplorationFilterModalState
                       size: 18,
                       color: AppColors.slateTextDark,
                     ),
+                  ),
                   ),
                 ),
               ],
@@ -684,9 +693,11 @@ class _ExplorationFilterModalState
             ),
             child: Row(
               children: [
-                GestureDetector(
-                  key: const ValueKey('filter-modal-reset-button'),
-                  behavior: HitTestBehavior.opaque,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    key: const ValueKey('filter-modal-reset-button'),
                   onTap: () {
                     setState(() {
                       _draftFilters = const ExplorationFilters();
@@ -720,12 +731,15 @@ class _ExplorationFilterModalState
                       ],
                     ),
                   ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: GestureDetector(
-                    key: const ValueKey('filter-modal-apply-button'),
-                    behavior: HitTestBehavior.opaque,
+                  child: Material(
+                           color: Colors.transparent,
+                           child: InkWell(
+                             borderRadius: BorderRadius.circular(12),
+                             key: const ValueKey('filter-modal-apply-button'),
                     onTap: () {
                       ref
                           .read(explorationViewModelProvider.notifier)
@@ -749,7 +763,8 @@ class _ExplorationFilterModalState
                         ),
                       ),
                     ),
-                  ),
+                           ),
+                         ),
                 ),
               ],
             ),

@@ -160,6 +160,41 @@ class ExplorationApiService {
     }
     return _client.get(ApiConstants.destinations, queryParameters: queryParams);
   }
+
+  Future<List<Map<String, dynamic>>> searchDestinations({
+    required String query,
+    String? category,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final queryParams = <String, dynamic>{
+      'q': query,
+      if (category != null && category.isNotEmpty) 'category': category,
+      'latitude': ?latitude,
+      'longitude': ?longitude,
+    };
+    final response = await _client.get(
+      ApiConstants.searchDestinations,
+      queryParameters: queryParams,
+    );
+    if (response is Map<String, dynamic> && response['data'] is List) {
+      return (response['data'] as List)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<List<String>> getSearchKeywords() async {
+    final response = await _client.get(ApiConstants.searchKeywords);
+    if (response is Map<String, dynamic> && response['data'] is List) {
+      return (response['data'] as List)
+          .map((item) => item.toString())
+          .where((k) => k.isNotEmpty)
+          .toList();
+    }
+    return const [];
+  }
 }
 
 final explorationApiServiceProvider = Provider<ExplorationApiService>((ref) {

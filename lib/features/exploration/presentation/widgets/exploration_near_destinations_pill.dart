@@ -14,8 +14,11 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
+    return Material(
+             color: Colors.transparent,
+             child: InkWell(
+               borderRadius: BorderRadius.circular(30),
+               onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
@@ -75,6 +78,7 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
           ),
         ),
       ),
-    );
+             ),
+           );
   }
 }

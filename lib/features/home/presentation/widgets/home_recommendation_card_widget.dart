@@ -105,24 +105,25 @@ class HomeRecommendationCardWidget extends StatelessWidget {
           Positioned(
             top: 6,
             left: 6,
-            child: GestureDetector(
-              key: ValueKey('home-reco-favorite-${item.id}'),
-              onTap: onFavoriteTap,
-              child: Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite.withValues(alpha: 0.9),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isFavorite
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  size: 16,
-                  color: isFavorite
-                      ? AppColors.socialPink
-                      : AppColors.slateTextMuted,
+            child: Material(
+              color: AppColors.cardWhite.withValues(alpha: 0.9),
+              shape: const CircleBorder(),
+              child: InkWell(
+                key: ValueKey('home-reco-favorite-${item.id}'),
+                customBorder: const CircleBorder(),
+                onTap: onFavoriteTap,
+                child: SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Icon(
+                    isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    size: 16,
+                    color: isFavorite
+                        ? AppColors.socialPink
+                        : AppColors.slateTextMuted,
+                  ),
                 ),
               ),
             ),

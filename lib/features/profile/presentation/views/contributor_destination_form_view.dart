@@ -489,18 +489,21 @@ class _ContributorDestinationFormViewState
       title: 'Informasi Utama',
       icon: Icons.landscape_rounded,
       children: [
-        GestureDetector(
-          key: const ValueKey('destination-cover-picker'),
-          onTap: _isUploading ? null : _pickCover,
-          child: Container(
-            height: 150,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.pageBackground,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.slateBorder),
-            ),
-            clipBehavior: Clip.antiAlias,
+        Material(
+          color: AppColors.pageBackground,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('destination-cover-picker'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: _isUploading ? null : _pickCover,
+            child: Container(
+              height: 150,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.slateBorder),
+              ),
             child: _isUploading
                 ? const Center(child: CircularProgressIndicator())
                 : cover == null
@@ -526,6 +529,7 @@ class _ContributorDestinationFormViewState
                     image: destinationImageProvider(cover),
                     fit: BoxFit.cover,
                   ),
+            ),
           ),
         ),
         const SizedBox(height: 12),

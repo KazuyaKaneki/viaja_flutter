@@ -4,6 +4,50 @@
 COMPLETED
 
 ## Last Updated
+2026-10-31 19:39:45
+
+## Current Task
+Audit Menyeluruh Codebase: Search Endpoints, Migrasi Dummy/Storage Images, Standarisasi Clickable (Ripple & Buttons), dan Eliminasi Overflow (Scrollable/Wrap)
+
+## Completed
+- Tahap 1 (Search & Keywords): Integrasi endpoint Laravel GET /api/search/destinations dan GET /api/search/keywords, pembersihan local hard search split, dan penambahan chip kata kunci dinamis.
+- Tahap 2 (Dummy Data & Dynamic Storage): Pembuatan LaravelStorageHelper untuk URL dinamis gambar /storage/..., migrasi seluruh aset dummy dan statis (destinasi, quest, feeds, event) ke jalur storage Laravel, pembersihan aset duplikat di assets/images/, dan pembaruan pubspec.yaml.
+- Tahap 3 (Standarisasi Clickable): Standarisasi seluruh clickable di aplikasi (konversi ~96 GestureDetector(onTap: ...) menjadi Material + InkWell dengan borderRadius/circle yang sesuai atau Material Buttons).
+- Tahap 4 (Responsivitas & Eliminasi Overflow): Pengecekan viewport sempit (320dp/360dp) dan browser, perbaikan layout footer link Auth ke Wrap(alignment: center), penambahan LayoutBuilder + SingleChildScrollView di VerifyEmailView, penambahan scrollable di seluruh modal dialog (SuccessDialog, PlaqueCodeDialog, EventPrizeDialog), serta pembungkus responsif Flexible + FittedBox pada ExplorationMissionCard lead chip.
+- Verifikasi Akhir: flutter analyze 0 issues (bersih tanpa warning/error), seluruh test suite lintas modul (Auth: 27/27, Event: 116/116, Exploration: 289/289, Search: 30/30, Feeds: 93/93, Home: 166/166, Profile: 132/132) lulus 100%.
+
+## In Progress
+None.
+
+## Remaining
+None.
+
+## Decisions
+- LaravelStorageHelper menjadi satu-satunya helper resolusi URL storage Laravel di Flutter.
+- Non-tap gestures seperti pan, scale/pinch, drag sheet handles, dan story gestures tetap mempertahankan GestureDetector.
+- Seluruh elemen yang dapat diklik wajib memberikan visual touch feedback ripple melalui InkWell dengan borderRadius yang pas atau tombol Material standar.
+- Layout yang rentan overflow (chip baris, badge, metadata detail, dialogs) menggunakan Wrap atau Scrollable container (SingleChildScrollView).
+
+## Issues / Blockers
+None.
+
+## Next Step
+Semua tahapan pekerjaan selesai dan terverifikasi penuh.
+
+## Progress History
+
+### 2026-10-31 19:39:45
+- Tahap 4 Selesai: Eliminasi overflow pada viewport sempit (320dp/360dp) dan browser menggunakan Wrap dan SingleChildScrollView; safe fallback errorBuilder pada remote image; seluruh test suite lulus (100%) dan flutter analyze 0 issues. Seluruh 4 tahapan tugas selesai.
+
+### 2026-10-31 19:18:20
+- Tahap 3 Selesai: Seluruh modul telah dikonversi ke Material + InkWell (dengan borderRadius presisi sesuai border/container) dan Material Button. flutter analyze 0 issues, seluruh widget test eksplorasi (289/289), feeds (93/93), home (166/166), event (116/116), auth (27/27) lulus 100%. Lanjut ke Tahap 4 inspeksi overflow.
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-22 18:00:00
 
 ## Current Task
@@ -439,6 +483,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 22:15:17
 - File test dipecah per fitur; 650 test tetap lulus.
 
@@ -477,6 +523,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 22:05:39
 - Klasemen waktu tercepat untuk varian Ekspedisi selesai.
 
@@ -520,6 +568,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 21:29:02
 - Hero tiket diseragamkan & modul Event varian Ekspedisi selesai; 645 test lulus.
 
@@ -558,6 +608,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 18:06:21
 - Profil penjelajah dari pengikut & kartu statistik seragam.
 
@@ -598,6 +650,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 17:27:06
 - Dropdown wilayah & label kartu rekomendasi selesai.
 
@@ -639,6 +693,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 17:01:09
 - Varian hero card event & kartu check-in selesai.
 
@@ -678,6 +734,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 16:15:10
 - Revisi liga, akses streak, modul Jarak Tempuh selesai.
 
@@ -716,6 +774,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 15:44:55
 - Modul Streak & Liga selesai; 547 test lulus.
 
@@ -760,6 +820,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 11:23:00
 - Revisi Search/Misi Harian/Lencana/Rekomendasi/event/pengikut selesai; 519 test lulus.
 
@@ -802,6 +864,8 @@ Konfirmasi pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 10:50:58
 - 5 bug review pengguna diperbaiki; 491 test lulus.
 
@@ -846,6 +910,8 @@ Konfirmasi pengguna, lalu lanjut integrasi API.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-21 06:23:00
 - Audit UI flutter web dan perbaikan seluruh temuan userflow selesai; 451 test lulus.
 
@@ -892,6 +958,8 @@ Menyampaikan laporan hasil perbaikan kepada pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-20 15:35:45
 - Menyelesaikan perbaikan title 'Viaja! Feeds' terpotong di modul Feeds.
 - Menyelesaikan penyesuaian status bar UI (jam & baterai) halaman Home mengikuti warna header biru brandBlue.
@@ -959,6 +1027,8 @@ Menyampaikan laporan komprehensif kepada pengguna.
 
 ## Progress History
 
+### 2026-10-31 17:39:40
+- Tahap 1 Selesai: Hard search diganti ke endpoint Laravel search/destinations & search/keywords; flutter analyze 0 issues, semua unit test search, exploration, dan feeds lulus.
 ### 2026-10-20 15:33:00
 - HomeQuickMenuWidget diubah menjadi ConsumerWidget.
 - Tombol Misi dan Hadiah diarahkan ke setNavIndex(2).

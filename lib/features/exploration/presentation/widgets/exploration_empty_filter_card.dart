@@ -211,9 +211,11 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
         ),
         if (recommendationName != null) ...[
           const SizedBox(height: 16),
-          GestureDetector(
-            key: const ValueKey('empty-filter-recommendation-pill'),
-            behavior: HitTestBehavior.opaque,
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              key: const ValueKey('empty-filter-recommendation-pill'),
             onTap: onRecommendationTap,
             child: Container(
               constraints: const BoxConstraints(maxWidth: 340),
@@ -259,6 +261,7 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ],

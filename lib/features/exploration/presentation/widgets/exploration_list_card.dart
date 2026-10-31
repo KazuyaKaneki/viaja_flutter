@@ -173,11 +173,13 @@ class ExplorationListCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      GestureDetector(
-                        key: ValueKey(
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          key: ValueKey(
                           'list-card-favorite-button-${destination.id}',
                         ),
-                        behavior: HitTestBehavior.opaque,
                         onTap: onFavoriteToggle,
                         child: Container(
                           width: 36,
@@ -195,6 +197,7 @@ class ExplorationListCard extends StatelessWidget {
                                 ? AppColors.badgeRed
                                 : AppColors.cardWhite,
                           ),
+                        ),
                         ),
                       ),
                     ],
@@ -342,9 +345,11 @@ class ExplorationListCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                GestureDetector(
-                  key: ValueKey('list-card-detail-button-${destination.id}'),
-                  behavior: HitTestBehavior.opaque,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    key: ValueKey('list-card-detail-button-${destination.id}'),
                   onTap: onDetailTap,
                   child: Container(
                     height: 44,
@@ -372,6 +377,7 @@ class ExplorationListCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
                   ),
                 ),
               ],

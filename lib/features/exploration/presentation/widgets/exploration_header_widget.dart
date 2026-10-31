@@ -139,8 +139,11 @@ class _ExplorationHeaderWidgetState
                 ),
               ),
               const SizedBox(width: 10),
-              GestureDetector(
-                key: const ValueKey('exploration-header-filter'),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  key: const ValueKey('exploration-header-filter'),
                 onTap:
                     widget.onFilterTap ?? () => showExplorationFilter(context),
                 child: Stack(
@@ -185,6 +188,7 @@ class _ExplorationHeaderWidgetState
                       ),
                   ],
                 ),
+                ),
               ),
             ],
           ),
@@ -196,8 +200,11 @@ class _ExplorationHeaderWidgetState
                 children: selectedCategories.map((category) {
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),
-                    child: GestureDetector(
-                      onTap: () => viewModel.removeCategoryFilter(category),
+                    child: Material(
+                             color: Colors.transparent,
+                             child: InkWell(
+                               borderRadius: BorderRadius.circular(16),
+                               onTap: () => viewModel.removeCategoryFilter(category),
                       child: ViajaChip(
                         label: '${category.label}  ✕',
                         backgroundColor: AppColors.cardWhite,
@@ -208,7 +215,8 @@ class _ExplorationHeaderWidgetState
                           vertical: 4,
                         ),
                       ),
-                    ),
+                             ),
+                           ),
                   );
                 }).toList(),
               ),

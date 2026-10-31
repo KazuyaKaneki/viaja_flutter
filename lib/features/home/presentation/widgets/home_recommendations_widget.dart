@@ -274,21 +274,22 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      key: key,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.brandBlue : AppColors.transparent,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: isActive ? AppColors.cardWhite : AppColors.slateTextMuted,
+    return Material(
+      color: isActive ? AppColors.brandBlue : AppColors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: isActive ? AppColors.cardWhite : AppColors.slateTextMuted,
+            ),
           ),
         ),
       ),
@@ -302,18 +303,21 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      key: key,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.brandBluePastel : AppColors.cardWhite,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
+    return Material(
+      color: isActive ? AppColors.brandBluePastel : AppColors.cardWhite,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
+            ),
           ),
-        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -338,6 +342,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           ],
         ),
       ),
+        ),
     );
   }
 

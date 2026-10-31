@@ -91,6 +91,8 @@ class ApiConstants {
   static const String favoriteDestinations = '/api/me/favorite-destinations';
 
   static const String searchUsers = '/api/search/users';
+  static const String searchDestinations = '/api/search/destinations';
+  static const String searchKeywords = '/api/search/keywords';
   static const String feedsDiscovery = '/api/feeds/discovery';
 
   static String eventDetail(String id) => '/api/events/$id';

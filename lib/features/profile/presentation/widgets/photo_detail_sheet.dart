@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
@@ -334,9 +335,15 @@ class PhotoDetailSheet extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: () {
                     Navigator.of(context).pop();
-                    final destName = photo.location.contains(',')
+                    final rawName = photo.location.contains(',')
                         ? photo.location.split(',').first.trim()
                         : photo.title;
+                    final matchedDest = DestinationCatalog.all.where((d) {
+                      final name = d.name.toLowerCase();
+                      final raw = rawName.toLowerCase();
+                      return name.contains(raw) || raw.contains(name) || photo.title.toLowerCase().contains(name);
+                    }).firstOrNull;
+                    final destName = matchedDest?.name ?? rawName;
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => FeedCreatePostView(

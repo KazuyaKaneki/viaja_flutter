@@ -729,10 +729,12 @@ class _StoryHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onAuthorTap,
-            child: Row(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onAuthorTap,
+              child: Row(
               children: [
                 FeedAvatar(imagePath: story.avatarPath, size: 40),
                 const SizedBox(width: 10),
@@ -855,6 +857,7 @@ class _StoryHeader extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
         if (story.userId == 'kamu' || story.id == 'your-story') ...[
           IconButton(
