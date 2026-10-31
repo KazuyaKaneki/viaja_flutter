@@ -83,6 +83,8 @@ class ApiConstants {
 
   static const String events = '/api/events';
   static const String activeEvent = '/api/events/active';
+  static const String upcomingEvent = '/api/events/upcoming';
+  static const String recentFinishedEvent = '/api/events/recent-finished';
   static const String activeEventLeaderboard = '/api/events/leaderboard';
   static const String eventValidateCode = '/api/events/validate-code';
 

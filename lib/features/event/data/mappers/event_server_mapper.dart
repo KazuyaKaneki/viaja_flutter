@@ -17,6 +17,9 @@ class ServerEventSnapshot {
   final List<DateTime> claimTimes;
   final bool isJoined;
 
+  /// Posts of an announced event: only their number is public until it starts.
+  final int postsCount;
+
   const ServerEventSnapshot({
     required this.eventId,
     required this.babak,
@@ -26,6 +29,7 @@ class ServerEventSnapshot {
     required this.role,
     required this.claimTimes,
     this.isJoined = false,
+    this.postsCount = 0,
   });
 }
 
@@ -91,7 +95,9 @@ class EventServerMapper {
     final locations = [
       for (final raw in rawLocations) _location(raw, photoFor: photoFor),
     ];
-    final total = locations.length;
+    final total = locations.isNotEmpty
+        ? locations.length
+        : _int(json['posts_count']);
     final totalPoints = _int(json['total_points']);
     final hasEnded = json['has_ended'] == true || now.isAfter(endsAt);
     final prizeName = json['grand_prize_name']?.toString();
@@ -174,6 +180,7 @@ class EventServerMapper {
       endsAt: endsAt,
       role: role(progress['role']),
       isJoined: json['is_joined'] == true,
+      postsCount: _int(json['posts_count']),
       claimTimes: [
         for (final location in locations)
           if (location.claimedAt != null) location.claimedAt!,

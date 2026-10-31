@@ -47,6 +47,16 @@ void openEventView(BuildContext context) {
     EventJoinDialog.show(context);
     return;
   }
+  // Announced events have nothing to open yet.
+  if (eventState.joinStatus == EventJoinStatus.notStarted) return;
+  // A finished event the user joined: "Lihat Hasil" goes to its leaderboard.
+  if (eventState.joinStatus == EventJoinStatus.ended &&
+      eventState.isServerBacked) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => eventLeaderboardPage(context)),
+    );
+    return;
+  }
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => !hasEvent

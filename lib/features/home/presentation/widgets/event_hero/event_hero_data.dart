@@ -77,7 +77,8 @@ class EventHeroData {
     String? actionOverride,
   }) {
     final babak = state.activeBabak;
-    final isCompleted = babak.status == EventStatus.completed;
+    final join = state.joinStatus;
+    final isCompleted = join == EventJoinStatus.ended;
     final sorted = List<EventLocation>.of(state.locations)
       ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
     final nextIndex = isCompleted
@@ -94,7 +95,6 @@ class EventHeroData {
     ];
     final roundParts = _roundParts(babak.roundTitle);
     final rank = state.currentUserEntry.rank;
-    final join = state.joinStatus;
 
     return EventHeroData(
       title: babak.title,
@@ -106,9 +106,19 @@ class EventHeroData {
       tagline: babak.tagline,
       coverAsset: babak.coverAsset,
       isCompleted: isCompleted,
-      badgeLabel: isCompleted ? 'EVENT SELESAI' : 'EVENT AKTIF',
-      countdownCaption: isCompleted ? 'STATUS' : 'SELESAI DALAM',
-      countdownValue: state.remainingTimeFormatted,
+      badgeLabel: switch (join) {
+        EventJoinStatus.ended => 'EVENT SELESAI',
+        EventJoinStatus.notStarted => 'SEGERA DIMULAI',
+        _ => 'EVENT AKTIF',
+      },
+      countdownCaption: switch (join) {
+        EventJoinStatus.ended => 'STATUS',
+        EventJoinStatus.notStarted => 'MULAI DALAM',
+        _ => 'SELESAI DALAM',
+      },
+      countdownValue: join == EventJoinStatus.notStarted
+          ? state.untilStartFormatted
+          : state.remainingTimeFormatted,
       keysCount: state.userKeysCount,
       totalKeys: stops.isEmpty ? 3 : stops.length,
       percentage: state.userProgressPercentage,
