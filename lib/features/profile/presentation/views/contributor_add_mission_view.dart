@@ -27,6 +27,10 @@ class _StepRow {
   LatLng? point;
   int radius;
   final bool hadPlaque;
+
+  /// Every step is a photo step. A step loaded from an older GPS mission
+  /// stays false until the contributor converts it, so it is never saved
+  /// as a GPS step again.
   bool isPhotoCheck;
   final List<String> referenceUrls;
   bool isUploading = false;
@@ -43,7 +47,7 @@ class _StepRow {
       point = step == null ? null : LatLng(step.latitude, step.longitude),
       radius = step?.radiusMeters ?? 50,
       hadPlaque = step?.hasPlaque ?? false,
-      isPhotoCheck = step?.isPhotoCheck ?? false,
+      isPhotoCheck = step == null || step.isPhotoCheck,
       referenceUrls = [...?step?.photoReferenceUrls];
 
   void dispose() {
@@ -78,9 +82,8 @@ class _StepRow {
   );
 }
 
-/// Proposes a mission of GPS check-in or photo steps around one
-/// destination, or
-/// changes a proposal that is not published yet.
+/// Proposes a mission of photo steps around one destination, or changes a
+/// proposal that is not published yet.
 class ContributorAddMissionView extends ConsumerStatefulWidget {
   final ContributorMission? mission;
   final int? initialDestinationId;
@@ -174,6 +177,10 @@ class _ContributorAddMissionViewState
   String? _problem(DestinationOption? destination) {
     if (destination == null) return 'Pilih destinasi misi.';
     for (var i = 0; i < _steps.length; i++) {
+      if (!_steps[i].isPhotoCheck) {
+        return 'Langkah ${i + 1} masih check-in GPS. Ganti menjadi langkah '
+            'foto objek sebelum menyimpan.';
+      }
       final km = _stepDistanceKm(destination, _steps[i].point);
       if (km == null) return 'Taruh titik langkah ${i + 1} di peta.';
       if (km > missionStepMaxDistanceKm) {
@@ -254,10 +261,11 @@ class _ContributorAddMissionViewState
                   'Langkah (${_steps.length}/$missionMaxSteps) · $totalXp XP',
               icon: Icons.route_rounded,
               subtitle:
-                  'Penjelajah check-in dengan GPS di setiap titik, sesuai '
-                  'urutan. Taruh titik di tempat yang aman dan bisa dicapai, '
-                  'paling jauh ${missionStepMaxDistanceKm.toStringAsFixed(0)} km '
-                  'dari destinasi.',
+                  'Penjelajah memotret objek yang kamu tentukan di setiap '
+                  'titik, sesuai urutan. Taruh titik di tempat yang aman dan '
+                  'bisa dicapai, paling jauh '
+                  '${missionStepMaxDistanceKm.toStringAsFixed(0)} km dari '
+                  'destinasi.',
               children: [
                 for (var i = 0; i < _steps.length; i++)
                   _stepCard(i, destination),
@@ -362,11 +370,10 @@ class _ContributorAddMissionViewState
     final km = _stepDistanceKm(destination, step.point);
     final tooFar = km != null && km > missionStepMaxDistanceKm;
     final centre =
-        step.point ??
         (index > 0 ? _steps[index - 1].point : null) ??
         (destination != null && destination.hasCoordinates
             ? LatLng(destination.latitude!, destination.longitude!)
-            : const LatLng(-7.0, 110.4));
+            : null);
     return Container(
       key: ValueKey('mission-step-$index'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -404,7 +411,7 @@ class _ContributorAddMissionViewState
           TextFormField(
             controller: step.title,
             decoration: contributorInputDecoration(
-              'Judul, mis. Check-in di Gerbang Utama',
+              'Judul, mis. Foto Gerbang Utama',
             ),
             validator: requiredField('Judul langkah'),
           ),
@@ -421,6 +428,7 @@ class _ContributorAddMissionViewState
           const SizedBox(height: 8),
           ContributorLocationPicker(
             key: ValueKey('mission-step-picker-$index'),
+            title: 'Titik langkah ${index + 1}',
             selected: step.point,
             initialCenter: centre,
             otherPoints: [
@@ -434,7 +442,7 @@ class _ContributorAddMissionViewState
           const SizedBox(height: 6),
           Text(
             km == null
-                ? 'Ketuk peta untuk menaruh titik.'
+                ? 'Ketuk peta di atas untuk menaruh titik.'
                 : '${km.toStringAsFixed(2)} km dari ${destination!.name}'
                       '${tooFar ? ' — terlalu jauh' : ''}',
             style: GoogleFonts.poppins(
@@ -443,7 +451,7 @@ class _ContributorAddMissionViewState
             ),
           ),
           Text(
-            'Radius check-in: ${step.radius} m',
+            'Radius area foto: ${step.radius} m',
             style: GoogleFonts.poppins(fontSize: 12),
           ),
           Slider(
@@ -551,30 +559,36 @@ class _ContributorAddMissionViewState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Cara verifikasi',
-          style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
-        SegmentedButton<bool>(
-          key: ValueKey('mission-step-verification-$index'),
-          segments: const [
-            ButtonSegment(
-              value: false,
-              icon: Icon(Icons.location_on_outlined),
-              label: Text('Check-in GPS'),
+        if (!step.isPhotoCheck)
+          Container(
+            key: ValueKey('mission-step-gps-notice-$index'),
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.rewardAmberPastel,
+              borderRadius: BorderRadius.circular(10),
             ),
-            ButtonSegment(
-              value: true,
-              icon: Icon(Icons.photo_camera_outlined),
-              label: Text('Foto Objek'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Langkah ini masih check-in GPS. Misi sekarang hanya memakai '
+                  'foto objek, jadi ganti langkah ini menjadi foto sebelum '
+                  'menyimpan.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.rewardAmberText,
+                  ),
+                ),
+                TextButton.icon(
+                  key: ValueKey('mission-step-convert-photo-$index'),
+                  onPressed: () => setState(() => step.isPhotoCheck = true),
+                  icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                  label: const Text('Ganti jadi langkah foto'),
+                ),
+              ],
             ),
-          ],
-          selected: {step.isPhotoCheck},
-          showSelectedIcon: false,
-          onSelectionChanged: (value) =>
-              setState(() => step.isPhotoCheck = value.first),
-        ),
+          ),
         if (step.isPhotoCheck) ...[
           const SizedBox(height: 8),
           TextFormField(

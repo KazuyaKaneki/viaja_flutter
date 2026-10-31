@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
@@ -104,8 +105,16 @@ final isExplorationRegionCoveredProvider = Provider<bool>((ref) {
       .any((region) => region.id == selected.id);
 });
 
+/// A region whose center is this close to the user counts as the user's own
+/// region: the nearby search is measured from the user, not the region center.
+/// Without it a region center (the mean of its destinations) can sit more than
+/// the radius away from a destination that is right next to the user, and the
+/// destination would vanish from the nearby list.
+const double explorationNearRegionKm = 25;
+
 /// Center of the nearby search: the user's position inside their own
-/// region, the region center elsewhere. Null means "use the user".
+/// region (or close to its center), the region center elsewhere. Null means
+/// "use the user".
 final explorationSearchCenterProvider = Provider<LatLng?>((ref) {
   final selected = ref.watch(explorationSelectedRegionProvider);
   final regions = ref.watch(explorationRegionListProvider);
@@ -113,7 +122,16 @@ final explorationSearchCenterProvider = Provider<LatLng?>((ref) {
   if (region == null) return null;
   final user = ref.watch(explorationUserLocationProvider);
   final userRegion = ExplorationRegions.nearest(regions, user);
-  return userRegion?.id == region.id ? null : region.center;
+  if (userRegion?.id == region.id) return null;
+  final metersToRegion = HaversineDistanceCalculator.calculateDistanceMeters(
+    user.latitude,
+    user.longitude,
+    region.latitude,
+    region.longitude,
+  );
+  return metersToRegion / 1000 <= explorationNearRegionKm
+      ? null
+      : region.center;
 });
 
 final explorationRegionOptionsProvider = Provider<List<RegionDropdownItem>>((

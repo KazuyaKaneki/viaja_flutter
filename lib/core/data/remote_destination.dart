@@ -81,15 +81,29 @@ class RemoteDestination {
     return text.isEmpty ? null : text;
   }
 
-  factory RemoteDestination.fromJson(Map<String, dynamic> json) {
+  /// The API sends `categories` (list of objects); older payloads sent one
+  /// `category` object. The first category names the destination.
+  static String _readCategoryName(Map<String, dynamic> json) {
+    final categories = json['categories'];
+    if (categories is List) {
+      for (final item in categories) {
+        if (item is Map) {
+          final name = _readText(item['name']);
+          if (name != null) return name;
+        }
+      }
+    }
     final category = json['category'];
+    if (category is Map) return _readText(category['name']) ?? '';
+    return '';
+  }
+
+  factory RemoteDestination.fromJson(Map<String, dynamic> json) {
     return RemoteDestination(
       id: _readInt(json['id']) ?? 0,
       name: _readText(json['name']) ?? '',
       slug: _readText(json['slug']),
-      categoryName: category is Map<String, dynamic>
-          ? (_readText(category['name']) ?? '')
-          : '',
+      categoryName: _readCategoryName(json),
       city: _readText(json['city']),
       province: _readText(json['province']),
       address: _readText(json['address']),

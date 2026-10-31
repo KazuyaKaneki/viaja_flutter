@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/contributor_photo.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
 
 /// How a day of the week is open.
-enum _DayMode { unknown, closed, open, allDay }
+enum _DayMode { unset, unknown, closed, open, allDay }
 
 class _DayHours {
   _DayMode mode;
@@ -27,6 +27,16 @@ class _DayHours {
 
   _DayHours copy() => _DayHours(mode: mode, start: start, end: end);
 }
+
+class _GalleryPhoto {
+  final String title;
+  final String url;
+
+  const _GalleryPhoto(this.title, this.url);
+}
+
+/// Photos besides the cover that a contributor may add.
+const int _maxGalleryPhotos = 4;
 
 class _PriceRow {
   String type;
@@ -141,6 +151,8 @@ class _ContributorDestinationFormViewState
 
   int? _categoryId;
   String? _coverUrl;
+  final List<_GalleryPhoto> _gallery = [];
+  bool _coverMissing = false;
   LatLng? _center;
   LatLng? _checkIn;
   int _checkInRadius = 100;
@@ -158,8 +170,6 @@ class _ContributorDestinationFormViewState
 
   bool get _isEdit => widget.entry?.destinationId != null;
 
-  static const _defaultCenter = LatLng(-7.0, 110.4);
-
   @override
   void initState() {
     super.initState();
@@ -171,6 +181,17 @@ class _ContributorDestinationFormViewState
     _description.text = fields['description']?.toString() ?? '';
     _categoryId = (fields['category_id'] as num?)?.toInt();
     _coverUrl = fields['cover_image_url']?.toString();
+    final spots = fields['visual_spots'];
+    if (spots is List) {
+      for (final spot in spots) {
+        if (spot is! Map) continue;
+        final url = spot['image_url']?.toString() ?? '';
+        if (url.isEmpty) continue;
+        _gallery.add(
+          _GalleryPhoto(spot['title']?.toString() ?? '', url),
+        );
+      }
+    }
     final lat = (fields['latitude'] as num?)?.toDouble();
     final lng = (fields['longitude'] as num?)?.toDouble();
     if (lat != null && lng != null) _center = LatLng(lat, lng);
@@ -212,6 +233,12 @@ class _ContributorDestinationFormViewState
         );
       }
       _accessNote.text = access.note ?? '';
+    }
+    if (!_isEdit && info.schedule == null) {
+      _everyDay = _DayHours(mode: _DayMode.unset);
+      for (var i = 0; i < 7; i++) {
+        _days[i] = _DayHours(mode: _DayMode.unset);
+      }
     }
     _rules.addAll(info.safetyRules);
     _emergency.text = info.emergencyContact ?? '';
@@ -289,6 +316,7 @@ class _ContributorDestinationFormViewState
 
   List<List<String>>? _rangesFor(_DayHours day) {
     switch (day.mode) {
+      case _DayMode.unset:
       case _DayMode.unknown:
         return null;
       case _DayMode.closed:
@@ -316,6 +344,9 @@ class _ContributorDestinationFormViewState
 
   String? _hoursError() {
     final days = _sameEveryDay ? [_everyDay] : _days;
+    if (days.any((day) => day.mode == _DayMode.unset)) {
+      return 'Isi jam buka: pilih Buka, 24 jam, Tutup, atau Belum tahu.';
+    }
     for (final day in days) {
       if (day.mode != _DayMode.open) continue;
       final start = day.start.hour * 60 + day.start.minute;
@@ -360,6 +391,15 @@ class _ContributorDestinationFormViewState
       'province': text(_province),
       'description': text(_description),
       'cover_image_url': _coverUrl,
+      'visual_spots': [
+        for (var i = 0; i < _gallery.length; i++)
+          {
+            'title': _gallery[i].title.isEmpty
+                ? 'Foto galeri ${i + 1}'
+                : _gallery[i].title,
+            'image_url': _gallery[i].url,
+          },
+      ],
       'latitude': _center!.latitude,
       'longitude': _center!.longitude,
       'checkin_latitude': _checkIn?.latitude,
@@ -387,32 +427,63 @@ class _ContributorDestinationFormViewState
     };
   }
 
-  Future<void> _pickCover() async {
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 85,
+  /// Checks type and size, then uploads. Returns the stored URL, or null
+  /// after showing why the photo was refused.
+  Future<String?> _uploadPhoto(String path) async {
+    final problem = validateContributorPhoto(
+      path: path,
+      bytes: await contributorPhotoBytes(path),
     );
-    if (file == null || !mounted) return;
-    setState(() => _isUploading = true);
+    if (problem != null) {
+      if (mounted) showContributorSnack(context, problem);
+      return null;
+    }
     final (url, error) = await ref
         .read(contributorViewModelProvider.notifier)
-        .uploadImage(file.path);
+        .uploadImage(path);
+    if (error != null && mounted) showContributorSnack(context, error);
+    return url;
+  }
+
+  Future<void> _pickCover() async {
+    final files = await pickContributorPhotos();
+    if (files.isEmpty || !mounted) return;
+    setState(() => _isUploading = true);
+    final url = await _uploadPhoto(files.first.path);
     if (!mounted) return;
     setState(() {
       _isUploading = false;
-      if (url != null) _coverUrl = url;
+      if (url != null) {
+        _coverUrl = url;
+        _coverMissing = false;
+      }
     });
-    if (error != null) showContributorSnack(context, error);
+  }
+
+  Future<void> _addGalleryPhotos() async {
+    final room = _maxGalleryPhotos - _gallery.length;
+    if (room <= 0) return;
+    final files = await pickContributorPhotos(limit: room);
+    if (files.isEmpty || !mounted) return;
+    setState(() => _isUploading = true);
+    for (final file in files.take(room)) {
+      final url = await _uploadPhoto(file.path);
+      if (!mounted) return;
+      if (url != null) setState(() => _gallery.add(_GalleryPhoto('', url)));
+    }
+    if (mounted) setState(() => _isUploading = false);
   }
 
   Future<void> _submit() async {
     final formValid = _formKey.currentState?.validate() ?? false;
     String? problem;
+    final coverMissing = _coverUrl == null || _coverUrl!.isEmpty;
     if (_categoryId == null) problem = 'Pilih kategori destinasi.';
+    if (coverMissing) problem ??= 'Unggah foto sampul destinasi.';
     if (_center == null) problem ??= 'Taruh titik destinasi di peta.';
     problem ??= _hoursError();
     if (!formValid || problem != null) {
+      setState(() => _coverMissing = coverMissing);
       if (problem != null) showContributorSnack(context, problem);
       return;
     }
@@ -502,7 +573,11 @@ class _ContributorDestinationFormViewState
               width: double.infinity,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.slateBorder),
+                border: Border.all(
+                  color: _coverMissing
+                      ? AppColors.badgeRed
+                      : AppColors.slateBorder,
+                ),
               ),
             child: _isUploading
                 ? const Center(child: CircularProgressIndicator())
@@ -517,7 +592,7 @@ class _ContributorDestinationFormViewState
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Unggah foto sampul (maks 5 MB)',
+                        'Unggah foto sampul (wajib, maks 5 MB)',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           color: AppColors.slateTextMuted,
@@ -532,6 +607,20 @@ class _ContributorDestinationFormViewState
             ),
           ),
         ),
+        if (_coverMissing)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Foto sampul wajib diunggah.',
+              key: const ValueKey('destination-cover-error'),
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppColors.badgeRed,
+              ),
+            ),
+          ),
+        const SizedBox(height: 12),
+        _galleryPicker(),
         const SizedBox(height: 12),
         ContributorTextField(
           fieldKey: const ValueKey('destination-name-field'),
@@ -597,6 +686,83 @@ class _ContributorDestinationFormViewState
     );
   }
 
+  Widget _galleryPicker() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Galeri foto (maks $_maxGalleryPhotos)',
+          style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final photo in _gallery)
+              Stack(
+                key: ObjectKey(photo),
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image(
+                      image: destinationImageProvider(photo.url),
+                      width: 72,
+                      height: 72,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned(
+                    top: 2,
+                    right: 2,
+                    child: InkWell(
+                      onTap: () => setState(() => _gallery.remove(photo)),
+                      child: const CircleAvatar(
+                        radius: 11,
+                        backgroundColor: AppColors.badgeRed,
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: AppColors.cardWhite,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            if (_gallery.length < _maxGalleryPhotos)
+              InkWell(
+                key: const ValueKey('destination-gallery-add'),
+                onTap: _isUploading ? null : _addGalleryPhotos,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: AppColors.pageBackground,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.slateBorder),
+                  ),
+                  child: _isUploading
+                      ? const Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : const Icon(
+                          Icons.add_photo_alternate_outlined,
+                          color: AppColors.brandBlue,
+                        ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _locationSection() {
     return ContributorSectionCard(
       title: 'Lokasi & Titik Check-in',
@@ -612,8 +778,8 @@ class _ContributorDestinationFormViewState
         const SizedBox(height: 6),
         ContributorLocationPicker(
           key: const ValueKey('destination-center-picker'),
+          title: 'Titik destinasi',
           selected: _center,
-          initialCenter: _center ?? _defaultCenter,
           onPicked: (point) => setState(() => _center = point),
         ),
         const SizedBox(height: 14),
@@ -637,8 +803,9 @@ class _ContributorDestinationFormViewState
         ),
         ContributorLocationPicker(
           key: const ValueKey('destination-checkin-picker'),
+          title: 'Titik check-in',
           selected: _checkIn,
-          initialCenter: _checkIn ?? _center ?? _defaultCenter,
+          initialCenter: _center,
           otherPoints: [?_center],
           radiusMeters: _checkInRadius,
           onPicked: (point) => setState(() => _checkIn = point),
