@@ -560,7 +560,7 @@ void main() {
   testWidgets(
     'T86: Tapping map markers (category pin, trending pin, mission waypoint flag, user location dot) does not trigger MapOptions.onTap to clear selected destination',
     (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.physicalSize = const Size(800, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

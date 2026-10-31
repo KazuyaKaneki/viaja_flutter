@@ -1,4 +1,6 @@
 import 'package:viaja_app/core/data/destination_info.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/server_url.dart';
 
 class RemoteDestination {
   final int id;
@@ -18,6 +20,9 @@ class RemoteDestination {
   final int checkInRadiusMeters;
   final int xpReward;
   final String? coverImageUrl;
+
+  /// Gallery photos (`visual_spots[].image_url`), after the cover.
+  final List<String> galleryUrls;
 
   /// Average review rating and number of reviews; null when the server
   /// does not send them (the catalog numbers are kept then).
@@ -44,10 +49,18 @@ class RemoteDestination {
     this.checkInRadiusMeters = 100,
     this.xpReward = 150,
     this.coverImageUrl,
+    this.galleryUrls = const [],
     this.rating,
     this.reviewCount,
     this.info,
   });
+
+  /// Cover plus gallery, without repeats.
+  int get photoCount {
+    final cover = coverImageUrl;
+    final hasCover = cover != null && cover.isNotEmpty;
+    return (hasCover ? 1 : 0) + galleryUrls.where((url) => url != cover).length;
+  }
 
   bool get hasReviewStats => reviewCount != null;
 
@@ -73,6 +86,18 @@ class RemoteDestination {
     if (value is num) return value.toInt();
     if (value is String) return int.tryParse(value);
     return null;
+  }
+
+  static List<String> _readGallery(dynamic spots) {
+    if (spots is! List) return const [];
+    final urls = <String>[];
+    for (final spot in spots) {
+      final raw = spot is Map ? _readText(spot['image_url']) : _readText(spot);
+      if (raw == null) continue;
+      final url = resolveServerUrl(raw, ApiConstants.baseUrl);
+      if (!urls.contains(url)) urls.add(url);
+    }
+    return urls;
   }
 
   static String? _readText(dynamic value) {
@@ -115,6 +140,7 @@ class RemoteDestination {
       checkInRadiusMeters: _readInt(json['checkin_radius_m']) ?? 100,
       xpReward: _readInt(json['xp_reward']) ?? 150,
       coverImageUrl: _readText(json['cover_image_url']),
+      galleryUrls: _readGallery(json['visual_spots']),
       rating: _readDouble(json['reviews_avg_rating']),
       reviewCount: _readInt(json['reviews_count']),
       info:

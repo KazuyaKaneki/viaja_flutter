@@ -350,11 +350,11 @@ void main() {
       expect(find.text('Jalan kaki ±5 mnt'), findsOneWidget);
       expect(find.byType(ExplorationMissionCard), findsOneWidget);
 
-      final detailThumbnail = find.descendant(
-        of: find.byType(ExplorationDetailSheet),
-        matching: find.byType(Image),
-      );
-      expect(tester.getSize(detailThumbnail), equals(const Size(72, 72)));
+      // The compact sheet leads with a full-width banner, not a thumbnail.
+      final banner = find.byKey(const ValueKey('detail-sheet-compact-banner'));
+      expect(banner, findsOneWidget);
+      expect(tester.getSize(banner).height, lessThanOrEqualTo(120));
+      expect(tester.getSize(banner).width, greaterThan(300));
 
       final navOpacityAfter = tester.widget<AnimatedOpacity>(
         find.byType(AnimatedOpacity).last,

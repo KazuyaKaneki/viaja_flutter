@@ -410,7 +410,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(sheetController.size, closeTo(0.55, 0.05));
+      expect(sheetController.size, closeTo(0.68, 0.05));
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
       expect(
         find.byKey(const ValueKey('detail-sheet-expand-link')),
@@ -579,7 +579,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(frameSizes, isNotEmpty);
-      expect(sheetController.size, closeTo(0.55, 0.05));
+      expect(sheetController.size, closeTo(0.68, 0.05));
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
       expect(
         find.byKey(const ValueKey('detail-sheet-expand-link')),
