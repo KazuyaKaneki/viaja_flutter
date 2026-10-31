@@ -128,7 +128,16 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
 
   void _pickPlace(GeoPlace place) {
     _focus.unfocus();
+    _timer?.cancel();
+    _requestId++;
     ref.read(geoSearchHistoryProvider.notifier).add(place);
+    // Keep the chosen name in the field and fold the list away.
+    setState(() {
+      _controller.text = place.name;
+      _phase = _Phase.idle;
+      _places = const [];
+      _failed = false;
+    });
     widget.onPlaceSelected(place);
   }
 
@@ -155,7 +164,9 @@ class _LocationSearchBoxState extends ConsumerState<LocationSearchBox> {
 
   bool get _showPanel =>
       _phase != _Phase.idle ||
-      (_focus.hasFocus && ref.watch(geoSearchHistoryProvider).isNotEmpty);
+      (_focus.hasFocus &&
+          _controller.text.isEmpty &&
+          ref.watch(geoSearchHistoryProvider).isNotEmpty);
 
   Widget _buildField() {
     const radius = BorderRadius.all(Radius.circular(12));
