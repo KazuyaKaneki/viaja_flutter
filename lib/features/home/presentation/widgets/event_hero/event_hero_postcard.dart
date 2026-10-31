@@ -80,10 +80,11 @@ class EventHeroPostcard extends StatelessWidget {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            EventHeroXpChip(label: data.xpLabel),
+                            if (data.showXp)
+                              EventHeroXpChip(label: data.xpLabel),
                             ViajaChip(
-                              label: data.rankShort,
-                              icon: Icons.emoji_events_rounded,
+                              label: data.metaChipLabel,
+                              icon: data.metaChipIcon,
                               iconColor: AppColors.rewardAmber,
                               backgroundColor: palette.softFill,
                               textColor: palette.rankText,
@@ -153,14 +154,16 @@ class EventHeroPostcard extends StatelessWidget {
           textColor: palette.title,
           accentColor: palette.accent,
         ),
-        const SizedBox(height: 6),
-        EventHeroSegmentBar(
-          filled: data.keysCount,
-          total: data.totalKeys,
-          filledColor: palette.trackFilled,
-          emptyColor: palette.trackEmpty,
-          height: 5,
-        ),
+        if (!data.isAnnouncement) ...[
+          const SizedBox(height: 6),
+          EventHeroSegmentBar(
+            filled: data.keysCount,
+            total: data.totalKeys,
+            filledColor: palette.trackFilled,
+            emptyColor: palette.trackEmpty,
+            height: 5,
+          ),
+        ],
       ],
     );
   }

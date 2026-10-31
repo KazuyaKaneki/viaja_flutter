@@ -126,8 +126,10 @@ class EventHeroPoster extends StatelessWidget {
                           textColor: AppColors.cardWhite,
                           accentColor: AppColors.infoCyan,
                         ),
-                        const SizedBox(height: 10),
-                        EventKeyTrail(stops: data.stops),
+                        if (!data.isAnnouncement) ...[
+                          const SizedBox(height: 10),
+                          EventKeyTrail(stops: data.stops),
+                        ],
                       ],
                     ),
                   ),
@@ -140,10 +142,11 @@ class EventHeroPoster extends StatelessWidget {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            EventHeroXpChip(label: data.xpLabel),
+                            if (data.showXp)
+                              EventHeroXpChip(label: data.xpLabel),
                             EventHeroGlassChip(
-                              label: data.rankShort,
-                              icon: Icons.emoji_events_rounded,
+                              label: data.metaChipLabel,
+                              icon: data.metaChipIcon,
                               iconColor: AppColors.rewardAmber,
                               textColor: AppColors.goldPillText,
                             ),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +12,8 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
+import 'package:viaja_app/features/home/domain/models/event_hero_variant.dart';
+import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_data.dart';
 
 import '../../helpers/fake_auth_repository.dart';
@@ -190,5 +193,64 @@ void main() {
     final state = container.read(eventViewModelProvider);
     expect(state.joinStatus, EventJoinStatus.canJoin);
     expect(EventHeroData.fromState(state).actionLabel, 'Ikuti Event');
+  });
+
+  group('announced event hero shows no empty numbers', () {
+    for (final variant in EventHeroVariant.values) {
+      testWidgets('${variant.name}: pos, peserta and start time', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(390, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final container = await _signedIn(_FakeServer(_Source.upcoming));
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: EventHeroCard(
+                    placement: EventHeroPlacement.home,
+                    variant: variant,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Segera dimulai'), findsOneWidget);
+        expect(find.text('4 pos · 4 peserta'), findsOneWidget);
+        expect(find.textContaining('Mulai '), findsWidgets);
+        expect(find.textContaining('XP'), findsNothing);
+        expect(find.textContaining('0/4 kunci'), findsNothing);
+        expect(find.text('0%'), findsNothing);
+        expect(find.textContaining('#0'), findsNothing);
+        expect(find.text('Peringkat'), findsNothing);
+
+        // The pending "start refresh" timer dies with the provider.
+        await tester.pumpWidget(const SizedBox());
+        container.dispose();
+      });
+    }
+
+    test('the XP chip only shows when the event pays XP', () async {
+      final container = await _signedIn(_FakeServer(_Source.upcoming));
+      final upcoming = EventHeroData.fromState(
+        container.read(eventViewModelProvider),
+      );
+      expect(upcoming.isAnnouncement, isTrue);
+      expect(upcoming.showXp, isFalse);
+
+      final finished = EventHeroData.fromState(
+        (await _signedIn(_FakeServer(_Source.finished)))
+            .read(eventViewModelProvider),
+      );
+      expect(finished.isAnnouncement, isFalse);
+    });
   });
 }

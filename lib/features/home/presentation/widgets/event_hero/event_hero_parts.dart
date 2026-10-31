@@ -327,6 +327,26 @@ class EventHeroProgressHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (data.isAnnouncement) {
+      return Row(
+        children: [
+          Icon(Icons.place_rounded, size: 13, color: accentColor),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              data.announcementInfo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Row(
       children: [
         Icon(Icons.vpn_key_rounded, size: 13, color: accentColor),
