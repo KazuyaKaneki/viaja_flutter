@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/geo/geo_place.dart';
+import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/home_recommendation_repository.dart';
@@ -102,6 +105,30 @@ class HomeRecommendationViewModel extends Notifier<HomeRecommendationState> {
   }
 }
 
+/// Place searched for on Beranda; leaves the other pages untouched.
+final homeSearchedPlaceProvider =
+    NotifierProvider<SearchedPlaceNotifier, GeoPlace?>(
+      SearchedPlaceNotifier.new,
+    );
+
+/// Recommendation items of [items] within [searchedPlaceRadiusKm] of [place].
+List<DestinationItem> homeItemsNearPlace(
+  GeoPlace place,
+  List<DestinationItem> items,
+) {
+  return [
+    for (final item in items)
+      if (DestinationCatalog.byId(item.id) case final d?)
+        if (isNearPlace(place, d.latitude, d.longitude)) item,
+  ];
+}
+
+double _kmFromPlaceOf(GeoPlace place, String id) {
+  final d = DestinationCatalog.byId(id);
+  if (d == null) return double.infinity;
+  return kmFromPlace(place, d.latitude, d.longitude);
+}
+
 final homeRecommendationViewModelProvider =
     NotifierProvider<HomeRecommendationViewModel, HomeRecommendationState>(
       HomeRecommendationViewModel.new,
@@ -168,8 +195,14 @@ final homeRecommendationResultsProvider =
       final favorites = ref.watch(explorationFavoritesProvider);
       final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
 
+      final place = ref.watch(homeSearchedPlaceProvider);
       final region = filters.selectedRegion;
-      final pool = region == null
+      final pool = place != null
+          ? homeItemsNearPlace(
+              place,
+              query.items,
+            ).map(repository.withServerRating).toList()
+          : region == null
           ? query.items.map(repository.withServerRating).toList()
           : repository.destinationsInRegion(region);
 
@@ -203,9 +236,14 @@ final homeRecommendationResultsProvider =
       switch (filters.sortBy) {
         case HomeRecommendationSort.distance:
           filtered.sort(
-            (a, b) => repository
-                .distanceKmOf(a.id)
-                .compareTo(repository.distanceKmOf(b.id)),
+            (a, b) => place != null
+                ? _kmFromPlaceOf(
+                    place,
+                    a.id,
+                  ).compareTo(_kmFromPlaceOf(place, b.id))
+                : repository
+                      .distanceKmOf(a.id)
+                      .compareTo(repository.distanceKmOf(b.id)),
           );
         case HomeRecommendationSort.rating:
           filtered.sort((a, b) => b.rating.compareTo(a.rating));
