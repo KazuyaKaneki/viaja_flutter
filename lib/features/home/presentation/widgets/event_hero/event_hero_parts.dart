@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -99,8 +100,8 @@ class EventHeroPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      asset,
+    return Image(
+      image: destinationImageProvider(asset),
       width: width,
       height: height,
       fit: fit,

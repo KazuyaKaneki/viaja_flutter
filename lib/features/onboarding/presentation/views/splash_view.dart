@@ -34,7 +34,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
   void _routeFromSession(UserSession session) {
     if (_hasRouted) return;
     Widget? destination;
-    if (session.isLoggedIn) {
+    if (session.isLoggedIn && session.hasAccessToken) {
       destination = const MainNavigationScaffold();
     } else if (session.hasSeenOnboarding) {
       destination = const WelcomeView();

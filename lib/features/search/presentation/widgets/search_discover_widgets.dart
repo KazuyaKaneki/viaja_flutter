@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -268,20 +269,12 @@ class PopularDestinationCard extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(14),
-                      child: Image.asset(
-                        destination.imagePath,
+                      child: DestinationImage(
+                        imagePath: destination.imagePath,
                         width: 82,
                         height: 82,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          width: 82,
-                          height: 82,
-                          color: AppColors.brandBluePastel,
-                          child: const Icon(
-                            Icons.landscape_rounded,
-                            color: AppColors.brandBlue,
-                          ),
-                        ),
+                        iconSize: 32,
                       ),
                     ),
                     Positioned(

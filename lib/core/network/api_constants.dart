@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConstants {
-  static const String defaultBaseUrl = 'https://pbl2601ikd04.informatikapolines.id';
-  static const String emulatorBaseUrl = 'https://pbl2601ikd04.informatikapolines.id';
+  static const String defaultBaseUrl =
+      'https://pbl2601ikd04.informatikapolines.id';
+  static const String emulatorBaseUrl =
+      'https://pbl2601ikd04.informatikapolines.id';
   static const String definedBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   static String resolveBaseUrl({
@@ -29,14 +31,12 @@ class ApiConstants {
     bool isRelease = kReleaseMode,
   }) {
     if (!isRelease) return null;
-    final value = defined.trim();
-    if (value.isEmpty) {
-      return 'Alamat server belum diatur. Build ulang APK dengan '
-          '--dart-define=API_BASE_URL=https://alamat-server.';
-    }
-    final uri = Uri.tryParse(value);
+    final effectiveUrl = defined.trim().isNotEmpty
+        ? defined.trim()
+        : defaultBaseUrl;
+    final uri = Uri.tryParse(effectiveUrl);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      return 'Alamat server harus memakai https (sekarang: $value).';
+      return 'Alamat server harus memakai https (sekarang: $effectiveUrl).';
     }
     return null;
   }

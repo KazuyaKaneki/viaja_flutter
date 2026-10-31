@@ -64,6 +64,9 @@ class CatalogDestination {
       hasServerStats || SampleData.enabled ? _reviewCount : 0;
 
   CatalogDestination copyWith({
+    String? name,
+    String? location,
+    String? category,
     double? latitude,
     double? longitude,
     int? xpReward,
@@ -72,13 +75,14 @@ class CatalogDestination {
     String? openingHours,
     String? ticketPrice,
     int? ticketPriceValue,
+    String? imagePath,
     DestinationInfo? info,
   }) {
     return CatalogDestination(
       id: id,
-      name: name,
-      location: location,
-      category: category,
+      name: name ?? this.name,
+      location: location ?? this.location,
+      category: category ?? this.category,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       rating: rating ?? _rating,
@@ -88,7 +92,7 @@ class CatalogDestination {
       openingHours: openingHours ?? this.openingHours,
       ticketPrice: ticketPrice ?? this.ticketPrice,
       ticketPriceValue: ticketPriceValue ?? this.ticketPriceValue,
-      imagePath: imagePath,
+      imagePath: imagePath ?? this.imagePath,
       mission: mission,
       info: info ?? this.info,
     );

@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
@@ -388,23 +389,14 @@ class HomeNearbyMapWidget extends ConsumerWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: imagePath != null
-                ? Image.asset(
-                    imagePath,
-                    width: 22,
-                    height: 22,
-                    fit: BoxFit.cover,
-                  )
-                : Container(
-                    width: 22,
-                    height: 22,
-                    color: AppColors.brandBluePastel,
-                    child: const Icon(
-                      Icons.temple_buddhist_rounded,
-                      size: 14,
-                      color: AppColors.brandBlue,
-                    ),
-                  ),
+            child: DestinationImage(
+              imagePath: imagePath,
+              width: 22,
+              height: 22,
+              fit: BoxFit.cover,
+              iconSize: 14,
+              placeholderIcon: Icons.landscape_rounded,
+            ),
           ),
           const SizedBox(width: 6),
           Flexible(
@@ -541,23 +533,14 @@ class _NearbySpotRow extends StatelessWidget {
             const SizedBox(width: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: spot.imagePath != null
-                  ? Image.asset(
-                      spot.imagePath!,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      width: 40,
-                      height: 40,
-                      color: AppColors.brandBluePastel,
-                      child: const Icon(
-                        Icons.temple_buddhist_rounded,
-                        size: 20,
-                        color: AppColors.brandBlue,
-                      ),
-                    ),
+              child: DestinationImage(
+                imagePath: spot.imagePath,
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+                iconSize: 20,
+                placeholderIcon: Icons.landscape_rounded,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(

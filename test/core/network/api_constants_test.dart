@@ -53,7 +53,7 @@ void main() {
     test('release builds need an https API_BASE_URL', () {
       expect(
         ApiConstants.releaseConfigError(defined: '', isRelease: true),
-        contains('API_BASE_URL'),
+        isNull,
       );
       expect(
         ApiConstants.releaseConfigError(
