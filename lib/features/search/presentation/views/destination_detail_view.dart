@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 
 import 'package:flutter/material.dart';
@@ -314,18 +315,10 @@ class _HeroCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                destination.imagePath,
+              DestinationImage(
+                imagePath: destination.imagePath,
                 fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: AppColors.brandBluePastel,
-                  child: const Icon(
-                    Icons.image_not_supported_outlined,
-                    color: AppColors.brandBlue,
-                    size: 40,
-                  ),
-                ),
+                iconSize: 52,
               ),
               Positioned(
                 top: 12,

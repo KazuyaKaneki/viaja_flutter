@@ -19,16 +19,24 @@ class DestinationItem {
     this.tag,
   });
 
-  DestinationItem copyWith({double? rating}) {
+  DestinationItem copyWith({
+    String? title,
+    String? location,
+    double? rating,
+    int? xpReward,
+    String? imagePath,
+    String? category,
+    String? tag,
+  }) {
     return DestinationItem(
       id: id,
-      title: title,
-      location: location,
+      title: title ?? this.title,
+      location: location ?? this.location,
       rating: rating ?? this.rating,
-      xpReward: xpReward,
-      imagePath: imagePath,
-      category: category,
-      tag: tag,
+      xpReward: xpReward ?? this.xpReward,
+      imagePath: imagePath ?? this.imagePath,
+      category: category ?? this.category,
+      tag: tag ?? this.tag,
     );
   }
 }

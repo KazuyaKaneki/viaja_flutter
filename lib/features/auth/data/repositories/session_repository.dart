@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -16,7 +17,8 @@ class SessionRepository {
   Future<SharedPreferences?> _preferences() async {
     try {
       return await SharedPreferences.getInstance();
-    } catch (_) {
+    } catch (e, stack) {
+      debugPrint('SessionRepository._preferences error: $e\n$stack');
       return null;
     }
   }
@@ -24,25 +26,41 @@ class SessionRepository {
   Future<UserSession> load() async {
     final prefs = await _preferences();
     if (prefs == null) return const UserSession();
+    try {
+      await prefs.reload();
+    } catch (e) {
+      debugPrint('SessionRepository.load reload warning: $e');
+    }
+
+    final isLoggedIn = prefs.getBool(_isLoggedInKey) ?? false;
+    final token = prefs.getString(_accessTokenKey);
+    final hasValidToken = token != null && token.isNotEmpty;
+
     return UserSession(
       hasSeenOnboarding: prefs.getBool(_hasSeenOnboardingKey) ?? false,
-      isLoggedIn: prefs.getBool(_isLoggedInKey) ?? false,
+      isLoggedIn: isLoggedIn && hasValidToken,
       hasCompletedPermissions:
           prefs.getBool(_hasCompletedPermissionsKey) ?? false,
       userName: prefs.getString(_userNameKey),
       userEmail: prefs.getString(_userEmailKey),
       userId: prefs.getString(_userIdKey),
       userRole: prefs.getString(_userRoleKey),
-      accessToken: prefs.getString(_accessTokenKey),
+      accessToken: token,
     );
   }
 
   Future<void> save(UserSession session) async {
     final prefs = await _preferences();
-    if (prefs == null) return;
+    if (prefs == null) {
+      debugPrint('SessionRepository.save: prefs is null, cannot persist session');
+      return;
+    }
     try {
       await prefs.setBool(_hasSeenOnboardingKey, session.hasSeenOnboarding);
-      await prefs.setBool(_isLoggedInKey, session.isLoggedIn);
+      await prefs.setBool(
+        _isLoggedInKey,
+        session.isLoggedIn && session.hasAccessToken,
+      );
       await prefs.setBool(
         _hasCompletedPermissionsKey,
         session.hasCompletedPermissions,
@@ -52,8 +70,8 @@ class SessionRepository {
       await _writeString(prefs, _userIdKey, session.userId);
       await _writeString(prefs, _userRoleKey, session.userRole);
       await _writeString(prefs, _accessTokenKey, session.accessToken);
-    } catch (_) {
-      return;
+    } catch (e, stack) {
+      debugPrint('SessionRepository.save error: $e\n$stack');
     }
   }
 

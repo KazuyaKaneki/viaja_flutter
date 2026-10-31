@@ -53,12 +53,24 @@ class DestinationOverlay {
     final remote = byCatalogId[catalog.id];
     if (remote == null) return catalog;
     var result = catalog;
+    if (remote.name.isNotEmpty) {
+      result = result.copyWith(name: remote.name);
+    }
+    if (remote.city != null || remote.province != null) {
+      result = result.copyWith(location: remote.locationLabel);
+    }
+    if (remote.categoryName.isNotEmpty) {
+      result = result.copyWith(category: remote.categoryName);
+    }
     if (remote.hasCoordinates) {
       result = result.copyWith(
         latitude: remote.latitude,
         longitude: remote.longitude,
         xpReward: remote.xpReward,
       );
+    }
+    if (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty) {
+      result = result.copyWith(imagePath: remote.coverImageUrl);
     }
     if (remote.hasReviewStats) {
       result = result.copyWith(

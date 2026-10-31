@@ -87,6 +87,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   ) {
     return _withInfo(
       destination.copyWith(
+        name: remote.name.isNotEmpty ? remote.name : destination.name,
         latitude: remote.latitude,
         longitude: remote.longitude,
         xpReward: remote.xpReward,
@@ -95,6 +96,9 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         regionLabel: remote.city == null ? null : remote.locationLabel,
         rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
         reviewCount: remote.reviewCount,
+        assetPath: (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty)
+            ? remote.coverImageUrl
+            : destination.assetPath,
       ),
       remote,
     );

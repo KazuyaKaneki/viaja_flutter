@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -517,11 +518,12 @@ class _ReviewDestinationCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              imagePath,
+            child: DestinationImage(
+              imagePath: imagePath,
               width: 68,
               height: 58,
               fit: BoxFit.cover,
+              iconSize: 26,
             ),
           ),
           const SizedBox(width: 11),

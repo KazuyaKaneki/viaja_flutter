@@ -34,8 +34,14 @@ class HomeRecommendationRepository {
   /// [item] with the server's review rating when the server sent one.
   DestinationItem withServerRating(DestinationItem item) {
     final destination = _catalog(item.id);
-    if (destination == null || destination.rating == item.rating) return item;
-    return item.copyWith(rating: destination.rating);
+    if (destination == null) return item;
+    return item.copyWith(
+      title: destination.name,
+      location: destination.location,
+      rating: destination.rating,
+      imagePath: destination.imagePath,
+      xpReward: destination.xpReward,
+    );
   }
 
   static const int hiddenGemMaxReviews = 500;

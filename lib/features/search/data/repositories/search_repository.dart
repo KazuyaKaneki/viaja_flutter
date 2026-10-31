@@ -558,6 +558,9 @@ class SearchRepository {
     final latitude = remote.latitude!;
     final longitude = remote.longitude!;
     final description = remote.description ?? '';
+    final coverImage = (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty)
+        ? remote.coverImageUrl!
+        : '';
     return Destination(
       id: remote.catalogStyleId,
       name: remote.name,
@@ -572,7 +575,7 @@ class SearchRepository {
         latitude,
         longitude,
       ),
-      imagePath: remoteImagePlaceholder,
+      imagePath: coverImage,
       category: remote.categoryName.isEmpty ? 'Destinasi' : remote.categoryName,
       tags: [remote.categoryName].where((tag) => tag.isNotEmpty).toList(),
       xpReward: remote.xpReward,

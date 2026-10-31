@@ -6,7 +6,9 @@ import 'package:viaja_app/core/widgets/config_error_app.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
+import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
+import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,13 +47,24 @@ class MyApp extends ConsumerWidget {
       ref.read(sessionProvider.notifier).acknowledgeExpiry();
     });
 
+    final session = ref.watch(sessionProvider).value;
+
+    final Widget initialScreen;
+    if (session != null && session.isLoggedIn && session.hasAccessToken) {
+      initialScreen = const MainNavigationScaffold();
+    } else if (session != null && session.hasSeenOnboarding) {
+      initialScreen = const WelcomeView();
+    } else {
+      initialScreen = const SplashView();
+    }
+
     return MaterialApp(
       title: 'Viaja',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       navigatorKey: appNavigatorKey,
       scaffoldMessengerKey: appMessengerKey,
-      home: const SplashView(),
+      home: initialScreen,
     );
   }
 }
