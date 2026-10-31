@@ -654,6 +654,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
   }
 
   void deleteStoryItem(String storyId, String itemId) {
+    _remote.deleteStoryItem(itemId);
     final updatedStories = state.stories.map((story) {
       if (story.id == storyId || story.userId == storyId) {
         final updatedItems = story.items

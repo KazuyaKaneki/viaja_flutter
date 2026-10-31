@@ -102,6 +102,10 @@ class FeedsApiService {
     return _client.get(ApiConstants.stories);
   }
 
+  Future<dynamic> deleteStory(String id) async {
+    return _client.delete('${ApiConstants.stories}/$id');
+  }
+
   /// POST /api/stories (multipart); story XP is awarded by the server.
   Future<dynamic> createStory({
     required String caption,

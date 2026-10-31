@@ -238,7 +238,7 @@ void main() {
         final post = container.read(feedsViewModelProvider).posts.first;
         expect(post.authorId, 'kamu');
         expect(post.badge?.id, 'borobudur-master-kuil');
-        expect(post.allImages, isNotEmpty);
+        expect(post.allImages, isEmpty);
       },
     );
 

@@ -624,6 +624,14 @@ class FeedsRemoteRepository implements FeedsRepository {
     );
   }
 
+  Future<void> deleteStoryItem(String itemId) async {
+    try {
+      await _apiService.deleteStory(itemId);
+    } catch (_) {
+      // Offline fallback: deletion happens locally in state
+    }
+  }
+
   Future<bool> likePost(String postId) async {
     final response = await _apiService.likePost(postId);
     final index = _cachedPosts.indexWhere((p) => p.id == postId);
