@@ -1,4 +1,5 @@
 import 'package:viaja_app/core/widgets/destination_image.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -252,7 +253,7 @@ class EventHeroGlassChip extends StatelessWidget {
 class EventHeroActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Color background;
   final Color foreground;
   final double height;
@@ -278,6 +279,8 @@ class EventHeroActionButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
+          disabledBackgroundColor: background.withValues(alpha: 0.45),
+          disabledForegroundColor: foreground.withValues(alpha: 0.7),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

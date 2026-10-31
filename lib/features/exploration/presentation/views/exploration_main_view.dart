@@ -9,6 +9,7 @@ import 'package:viaja_app/features/event/presentation/providers/event_location_p
 import 'package:viaja_app/features/event/presentation/utils/event_navigation.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_scan_view.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_join_dialog.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
@@ -234,11 +235,15 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       stop: stop,
       eventTitle: ref.read(eventViewModelProvider).activeBabak.title,
       onClose: pinNotifier.clear,
-      onScan: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => EventScanView(locationId: stop.location.id),
-        ),
-      ),
+      onScan: () async {
+        if (!await ensureEventJoined(context)) return;
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => EventScanView(locationId: stop.location.id),
+          ),
+        );
+      },
       onOpenEvent: () => openEventView(context),
     );
   }
@@ -638,8 +643,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             currentRadiusKm: state.filters.maxRadiusKm,
                             onResetTap: viewModel.resetFilters,
                             onExpandRadiusTap: viewModel.expandRadius,
-                            recommendationName:
-                                viewModel.recommendedDestination()?.name,
+                            recommendationName: viewModel
+                                .recommendedDestination()
+                                ?.name,
                             onRecommendationTap: () {
                               viewModel.selectRecommendation();
                               final recommended = viewModel

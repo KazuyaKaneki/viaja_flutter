@@ -37,6 +37,7 @@ class EventState {
   final DateTime? serverStartsAt;
   final DateTime? serverEndsAt;
   final EventParticipantRole? serverRole;
+  final bool serverJoined;
 
   const EventState({
     this.isLoading = false,
@@ -55,6 +56,7 @@ class EventState {
     this.serverStartsAt,
     this.serverEndsAt,
     this.serverRole,
+    this.serverJoined = false,
   });
 
   bool get isServerBacked => serverEventId != null;
@@ -62,6 +64,22 @@ class EventState {
   /// Whether there is an event to show: the server's running event, or the
   /// offline demo event while sample content is allowed (debug builds).
   bool get hasEvent => isServerBacked || SampleData.enabled;
+
+  /// Button state of the event. The offline demo event has no join step.
+  EventJoinStatus get joinStatus {
+    if (activeBabak.status == EventStatus.completed) {
+      return EventJoinStatus.ended;
+    }
+    if (!isServerBacked) return EventJoinStatus.joined;
+    final now = DateTime.now();
+    if (serverEndsAt != null && now.isAfter(serverEndsAt!)) {
+      return EventJoinStatus.ended;
+    }
+    if (serverStartsAt != null && now.isBefore(serverStartsAt!)) {
+      return EventJoinStatus.notStarted;
+    }
+    return serverJoined ? EventJoinStatus.joined : EventJoinStatus.canJoin;
+  }
 
   EventLocation get selectedLocation {
     return locations.firstWhere(
@@ -125,6 +143,7 @@ class EventState {
     DateTime? Function()? serverStartsAt,
     DateTime? Function()? serverEndsAt,
     EventParticipantRole? Function()? serverRole,
+    bool? serverJoined,
   }) {
     return EventState(
       isLoading: isLoading ?? this.isLoading,
@@ -149,6 +168,7 @@ class EventState {
           : this.serverStartsAt,
       serverEndsAt: serverEndsAt != null ? serverEndsAt() : this.serverEndsAt,
       serverRole: serverRole != null ? serverRole() : this.serverRole,
+      serverJoined: serverJoined ?? this.serverJoined,
     );
   }
 }
@@ -177,6 +197,9 @@ final eventDemoScenarioProvider =
 /// demo event is shown and gives no XP.
 class EventViewModel extends Notifier<EventState> {
   late EventRepository _repository;
+
+  static const String mustJoinMessage =
+      'Ikuti event dulu untuk mengklaim kode.';
 
   static const String networkErrorMessage =
       'Tidak dapat terhubung ke server. Coba lagi.';
@@ -278,6 +301,7 @@ class EventViewModel extends Notifier<EventState> {
         serverStartsAt: () => snapshot.startsAt,
         serverEndsAt: () => snapshot.endsAt,
         serverRole: () => snapshot.role,
+        serverJoined: snapshot.isJoined,
         clearError: true,
       );
     } catch (_) {
@@ -342,6 +366,29 @@ class EventViewModel extends Notifier<EventState> {
     message: 'Validasi sedang berjalan.',
   );
 
+  static const EventValidationResult _mustJoin = EventValidationResult(
+    status: EventValidationStatus.invalidCode,
+    message: mustJoinMessage,
+  );
+
+  /// Joins the running server event. Returns null on success, otherwise the
+  /// message to show.
+  Future<String?> joinEvent() async {
+    final eventId = state.serverEventId;
+    if (eventId == null) return 'Tidak ada event yang bisa diikuti.';
+    try {
+      await _api.joinEvent(eventId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(serverJoined: true);
+      await refreshFromServer();
+      return null;
+    } on ApiException catch (error) {
+      return error.message;
+    } catch (_) {
+      return networkErrorMessage;
+    }
+  }
+
   /// Offline demo claim (no XP). Use [claimKey] for the real flow.
   EventValidationResult validateCode(String locationId, String code) {
     if (state.isValidating) return _busy;
@@ -378,6 +425,7 @@ class EventViewModel extends Notifier<EventState> {
   Future<EventValidationResult> claimKey(String locationId, String code) async {
     if (!state.isServerBacked) return validateCode(locationId, code);
     if (state.isValidating) return _busy;
+    if (state.joinStatus == EventJoinStatus.canJoin) return _mustJoin;
     state = state.copyWith(isValidating: true);
 
     EventValidationResult result;

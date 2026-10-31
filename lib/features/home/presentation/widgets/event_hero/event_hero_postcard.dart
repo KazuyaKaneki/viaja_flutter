@@ -96,7 +96,7 @@ class EventHeroPostcard extends StatelessWidget {
                       EventHeroActionButton(
                         label: data.actionLabel,
                         icon: data.actionIcon,
-                        onPressed: onAction,
+                        onPressed: data.actionEnabled ? onAction : null,
                         background: palette.buttonBackground,
                         foreground: palette.buttonForeground,
                         height: 36,

@@ -41,6 +41,7 @@ class EventHeroData {
   final String rewardBadgeLabel;
   final String actionLabel;
   final IconData actionIcon;
+  final bool actionEnabled;
   final List<EventHeroStop> stops;
 
   const EventHeroData({
@@ -66,6 +67,7 @@ class EventHeroData {
     required this.rewardBadgeLabel,
     required this.actionLabel,
     required this.actionIcon,
+    this.actionEnabled = true,
     required this.stops,
   });
 
@@ -92,6 +94,7 @@ class EventHeroData {
     ];
     final roundParts = _roundParts(babak.roundTitle);
     final rank = state.currentUserEntry.rank;
+    final join = state.joinStatus;
 
     return EventHeroData(
       title: babak.title,
@@ -114,14 +117,24 @@ class EventHeroData {
       rankText: 'Peringkat #$rank',
       xpLabel: '+${AppNumberFormatter.formatThousands(babak.rewardXp)} XP',
       rewardBadgeLabel: babak.badgeRewardLabel,
-      actionLabel:
-          actionOverride ?? (isCompleted ? 'Lihat Hasil' : 'Lanjutkan Event'),
-      actionIcon: isCompleted
-          ? Icons.emoji_events_rounded
-          : Icons.play_arrow_rounded,
+      actionLabel: actionOverride ?? _actionLabel(join),
+      actionIcon: switch (join) {
+        EventJoinStatus.ended => Icons.emoji_events_rounded,
+        EventJoinStatus.notStarted => Icons.schedule_rounded,
+        EventJoinStatus.canJoin => Icons.flag_rounded,
+        EventJoinStatus.joined => Icons.play_arrow_rounded,
+      },
+      actionEnabled: join != EventJoinStatus.notStarted,
       stops: stops,
     );
   }
+
+  static String _actionLabel(EventJoinStatus status) => switch (status) {
+    EventJoinStatus.notStarted => 'Segera dimulai',
+    EventJoinStatus.canJoin => 'Ikuti Event',
+    EventJoinStatus.joined => 'Lanjutkan Event',
+    EventJoinStatus.ended => 'Lihat Hasil',
+  };
 
   static String _rarityOf(String label) {
     final parts = label.split('·');

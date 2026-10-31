@@ -247,6 +247,12 @@ class EventApiService {
     return _extractMap(response) ?? const <String, dynamic>{};
   }
 
+  /// POST /api/events/{id}/join: joins the running event. Idempotent.
+  Future<Map<String, dynamic>> joinEvent(String eventId) async {
+    final response = await _client.post(ApiConstants.eventJoin(eventId));
+    return _extractMap(response) ?? const <String, dynamic>{};
+  }
+
   /// POST /api/events/{id}/claim-bonus: end-of-event bonus by role.
   Future<Map<String, dynamic>> claimBonus(String eventId) async {
     final response = await _client.post(ApiConstants.eventClaimBonus(eventId));

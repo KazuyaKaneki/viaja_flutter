@@ -15,6 +15,7 @@ class ServerEventSnapshot {
   final DateTime endsAt;
   final EventParticipantRole role;
   final List<DateTime> claimTimes;
+  final bool isJoined;
 
   const ServerEventSnapshot({
     required this.eventId,
@@ -24,12 +25,14 @@ class ServerEventSnapshot {
     required this.endsAt,
     required this.role,
     required this.claimTimes,
+    this.isJoined = false,
   });
 }
 
 /// Maps the Laravel event endpoints to the app's event models.
 class EventServerMapper {
-  static const String defaultPhoto = '/storage/destinations/ranu-kumbolo-hd.jpg';
+  static const String defaultPhoto =
+      '/storage/destinations/ranu-kumbolo-hd.jpg';
 
   static const List<String> _months = [
     '',
@@ -104,7 +107,9 @@ class EventServerMapper {
           json['description']?.toString() ??
           'Pilih lokasi, baca petunjuk, lalu temukan kodenya.',
       periodText: period,
-      totalParticipants: _int(json['total_participants']),
+      totalParticipants: _int(
+        json['participants_count'] ?? json['total_participants'],
+      ),
       status: hasEnded ? EventStatus.completed : EventStatus.active,
       bonusClaimed: progress['bonus_claimed'] == true,
       winnerBonusXp: winnerXp,
@@ -168,6 +173,7 @@ class EventServerMapper {
       startsAt: startsAt,
       endsAt: endsAt,
       role: role(progress['role']),
+      isJoined: json['is_joined'] == true,
       claimTimes: [
         for (final location in locations)
           if (location.claimedAt != null) location.claimedAt!,

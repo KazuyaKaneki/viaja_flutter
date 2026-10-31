@@ -1,5 +1,9 @@
 enum EventStatus { active, completed }
 
+/// What the event button offers. Joining is only possible while the event
+/// runs, and only joined players can claim keys.
+enum EventJoinStatus { notStarted, canJoin, joined, ended }
+
 enum EventParticipantRole { winner, keyHolder, participant, nonParticipant }
 
 class EventBonusClaimResult {

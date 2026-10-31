@@ -97,6 +97,7 @@ class ApiConstants {
 
   static String eventDetail(String id) => '/api/events/$id';
   static String eventDestinations(String id) => '/api/events/$id/destinations';
+  static String eventJoin(String id) => '/api/events/$id/join';
   static String eventCollect(String id) => '/api/events/$id/collect';
   static String eventLeaderboard(String id) => '/api/events/$id/leaderboard';
   static String eventClaimBonus(String id) => '/api/events/$id/claim-bonus';

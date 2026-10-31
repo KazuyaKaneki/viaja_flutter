@@ -154,7 +154,7 @@ class EventHeroPoster extends StatelessWidget {
                       EventHeroActionButton(
                         label: data.actionLabel,
                         icon: data.actionIcon,
-                        onPressed: onAction,
+                        onPressed: data.actionEnabled ? onAction : null,
                         background: AppColors.cardWhite,
                         foreground: AppColors.navyDarkText,
                       ),
