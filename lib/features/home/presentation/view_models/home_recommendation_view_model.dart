@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/home_recommendation_repository.dart';
 import 'package:viaja_app/features/home/data/repositories/mission_repository.dart';
@@ -111,22 +112,37 @@ final homeSearchedPlaceProvider =
       SearchedPlaceNotifier.new,
     );
 
-/// Recommendation items of [items] within [searchedPlaceRadiusKm] of [place].
-List<DestinationItem> homeItemsNearPlace(
-  GeoPlace place,
-  List<DestinationItem> items,
-) {
-  return [
-    for (final item in items)
-      if (DestinationCatalog.byId(item.id) case final d?)
-        if (isNearPlace(place, d.latitude, d.longitude)) item,
-  ];
-}
+/// Every destination Eksplorasi knows (catalog and server-only ones) within
+/// [searchedPlaceRadiusKm] of the searched place, by id; empty without a
+/// place.
+final homePlaceDestinationsProvider =
+    Provider<Map<String, ExplorationDestination>>((ref) {
+      final place = ref.watch(homeSearchedPlaceProvider);
+      if (place == null) return const {};
+      final destinations = ref
+          .watch(explorationRepositoryProvider)
+          .getAllDestinations();
+      return {
+        for (final d in destinations)
+          if (isNearPlace(place, d.latitude, d.longitude)) d.id: d,
+      };
+    });
 
-double _kmFromPlaceOf(GeoPlace place, String id) {
-  final d = DestinationCatalog.byId(id);
-  if (d == null) return double.infinity;
-  return kmFromPlace(place, d.latitude, d.longitude);
+DestinationItem _itemFromExploration(ExplorationDestination d) {
+  final category = switch (d.category) {
+    ExplorationCategory.wisataBudaya => 'Budaya',
+    ExplorationCategory.bahari => 'Bahari',
+    _ => 'Alam',
+  };
+  return DestinationItem(
+    id: d.id,
+    title: d.name,
+    location: d.address,
+    rating: d.rating,
+    xpReward: d.xpReward,
+    imagePath: d.assetPath ?? '',
+    category: category,
+  );
 }
 
 final homeRecommendationViewModelProvider =
@@ -197,11 +213,22 @@ final homeRecommendationResultsProvider =
 
       final place = ref.watch(homeSearchedPlaceProvider);
       final region = filters.selectedRegion;
+      final nearPlace = ref.watch(homePlaceDestinationsProvider);
+      bool isHiddenGem(DestinationItem item) => place != null
+          ? nearPlace[item.id]?.isHiddenGem ?? false
+          : repository.isHiddenGem(item);
+      int reviewCount(String id) => place != null
+          ? nearPlace[id]?.reviewCount ?? 0
+          : repository.reviewCountOf(id);
+      double kmFrom(String id) {
+        final d = nearPlace[id];
+        return d == null
+            ? double.infinity
+            : kmFromPlace(place!, d.latitude, d.longitude);
+      }
+
       final pool = place != null
-          ? homeItemsNearPlace(
-              place,
-              query.items,
-            ).map(repository.withServerRating).toList()
+          ? nearPlace.values.map(_itemFromExploration).toList()
           : region == null
           ? query.items.map(repository.withServerRating).toList()
           : repository.destinationsInRegion(region);
@@ -217,7 +244,7 @@ final homeRecommendationResultsProvider =
           return false;
         }
         if (subFilters.contains(HomeRecommendationSubFilter.hiddenGems) &&
-            !repository.isHiddenGem(item)) {
+            !isHiddenGem(item)) {
           return false;
         }
         return true;
@@ -225,9 +252,7 @@ final homeRecommendationResultsProvider =
 
       if (filters.tab == HomeRecommendationTab.popular) {
         filtered.sort((a, b) {
-          final byReviews = repository
-              .reviewCountOf(b.id)
-              .compareTo(repository.reviewCountOf(a.id));
+          final byReviews = reviewCount(b.id).compareTo(reviewCount(a.id));
           return byReviews != 0 ? byReviews : b.rating.compareTo(a.rating);
         });
         return List.unmodifiable(filtered);
@@ -237,10 +262,7 @@ final homeRecommendationResultsProvider =
         case HomeRecommendationSort.distance:
           filtered.sort(
             (a, b) => place != null
-                ? _kmFromPlaceOf(
-                    place,
-                    a.id,
-                  ).compareTo(_kmFromPlaceOf(place, b.id))
+                ? kmFrom(a.id).compareTo(kmFrom(b.id))
                 : repository
                       .distanceKmOf(a.id)
                       .compareTo(repository.distanceKmOf(b.id)),
@@ -267,13 +289,19 @@ final homeRecommendationCardsProvider =
       final repository = ref.watch(homeRecommendationRepositoryProvider);
       final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
       final now = ref.watch(homeClockProvider)();
+      final nearPlace = ref.watch(homePlaceDestinationsProvider);
+      final hasPlace = ref.watch(homeSearchedPlaceProvider) != null;
 
       return List.unmodifiable([
         for (var index = 0; index < results.length; index++)
           HomeRecommendationCard(
             item: results[index],
-            isOpen: repository.isOpenAt(results[index].id, now),
-            isHiddenGem: repository.isHiddenGem(results[index]),
+            isOpen: hasPlace
+                ? nearPlace[results[index].id]?.isOpen
+                : repository.isOpenAt(results[index].id, now),
+            isHiddenGem: hasPlace
+                ? nearPlace[results[index].id]?.isHiddenGem ?? false
+                : repository.isHiddenGem(results[index]),
             isVisited: visitedNames.contains(
               results[index].title.toLowerCase(),
             ),

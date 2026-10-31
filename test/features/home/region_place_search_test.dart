@@ -37,6 +37,22 @@ const _tembalang = GeoPlace(
 );
 const _jayapura = GeoPlace(name: 'Jayapura', latLng: LatLng(-2.53, 140.7));
 
+class _FakeDestinations extends DestinationRemoteRepository {
+  _FakeDestinations() : super(ApiClient(baseUrl: 'http://fake.local'));
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchAllRaw() async => [
+    {
+      'id': 901,
+      'name': 'Desa Adat Uji',
+      'latitude': -7.0540,
+      'longitude': 110.4420,
+      'city': 'Semarang',
+      'province': 'Jawa Tengah',
+    },
+  ];
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -106,6 +122,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           homeClockProvider.overrideWithValue(() => DateTime(2026, 10, 21, 18)),
+          destinationRemoteRepositoryProvider.overrideWithValue(
+            _FakeDestinations(),
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -147,12 +166,28 @@ void main() {
 
       expect(find.textContaining('Tembalang, Semarang'), findsOneWidget);
       final shown = ids(container);
-      expect(shown.toSet(), nearbyIds.toSet());
+      expect(shown, containsAll(nearbyIds));
       expect(shown.first, DestinationCatalog.lawangSewuId);
       expect(
         find.byKey(const ValueKey('home-searched-place-clear')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a server-only destination near the place comes first', (
+      tester,
+    ) async {
+      final container = await pumpHome(tester);
+      await tester.runAsync(
+        () => container.read(destinationDirectoryProvider.notifier).refresh(),
+      );
+      container.read(homeSearchedPlaceProvider.notifier).select(_tembalang);
+      await tester.pumpAndSettle();
+
+      final shown = ids(container);
+      expect(shown.first, startsWith('srv-'));
+      expect(shown, contains(DestinationCatalog.lawangSewuId));
+      expect(find.text('Desa Adat Uji'), findsOneWidget);
     });
 
     testWidgets('no destination near the place shows the empty text', (
