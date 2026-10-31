@@ -18,7 +18,10 @@ import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/home/presentation/providers/home_clock_provider.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_nearby_map_widget.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_recommendation_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
@@ -47,6 +50,23 @@ class _FakeDestinations extends DestinationRemoteRepository {
       'name': 'Desa Adat Uji',
       'latitude': -7.0540,
       'longitude': 110.4420,
+      'city': 'Semarang',
+      'province': 'Jawa Tengah',
+    },
+  ];
+}
+
+// An approved contributor destination 30 m from the Polines GPS fix.
+class _FakeNearUser extends DestinationRemoteRepository {
+  _FakeNearUser() : super(ApiClient(baseUrl: 'http://fake.local'));
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchAllRaw() async => [
+    {
+      'id': 902,
+      'name': 'Desa Adat Dekat',
+      'latitude': -7.0530,
+      'longitude': 110.4356,
       'city': 'Semarang',
       'province': 'Jawa Tengah',
     },
@@ -374,6 +394,112 @@ void main() {
       container.read(hubSearchedPlaceProvider.notifier).clear();
       expect(container.read(homeSearchedPlaceProvider), _jayapura);
       expect(container.read(explorationSearchedPlaceProvider), _jayapura);
+    });
+  });
+
+  group('Beranda tanpa tempat terpilih', () {
+    Future<ProviderContainer> pumpDefault(
+      WidgetTester tester,
+      Widget body, {
+      bool gps = true,
+    }) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final container = ProviderContainer(
+        overrides: [
+          homeClockProvider.overrideWithValue(() => DateTime(2026, 10, 21, 18)),
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+          destinationRemoteRepositoryProvider.overrideWithValue(
+            _FakeNearUser(),
+          ),
+          locationServiceProvider.overrideWithValue(
+            FakeLocationService(
+              current: gps
+                  ? FakeLocationService.gpsFix(
+                      latitude: -7.0527,
+                      longitude: 110.4354,
+                      accuracy: 5,
+                    )
+                  : null,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.runAsync(() async {
+        await container.read(destinationDirectoryProvider.notifier).refresh();
+        await container.read(userLocationProvider.notifier).refreshFix();
+      });
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(body: SingleChildScrollView(child: body)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    final items = HomeRecommendationsWidget.catalogItems(
+      DestinationCatalog.nearbyRecommendationIds,
+    );
+
+    testWidgets('a server destination next to the user comes first', (
+      tester,
+    ) async {
+      final container = await pumpDefault(
+        tester,
+        HomeRecommendationsWidget(items: items),
+      );
+
+      final shown = container.read(
+        homeRecommendationResultsProvider(HomeRecommendationQuery(items)),
+      );
+      expect(shown.first.id, startsWith('srv-'));
+      expect(shown.first.title, 'Desa Adat Dekat');
+      expect(
+        shown.map((i) => i.id),
+        containsAll(DestinationCatalog.nearbyRecommendationIds),
+      );
+      expect(find.text('Desa Adat Dekat'), findsOneWidget);
+    });
+
+    testWidgets('Peta Terdekat lists it with its real distance', (
+      tester,
+    ) async {
+      await pumpDefault(tester, const HomeNearbyMapWidget(playful: true));
+
+      expect(find.text('Desa Adat Dekat'), findsOneWidget);
+      expect(find.textContaining('dari lokasimu'), findsWidgets);
+    });
+
+    testWidgets('Terdekat darimu is that destination too', (tester) async {
+      final container = await pumpDefault(tester, const SizedBox());
+
+      final arrival = container.read(homeArrivalViewModelProvider);
+      expect(arrival.destinationName, 'Desa Adat Dekat');
+      expect(arrival.distanceLabel, endsWith(' m'));
+    });
+
+    testWidgets('without location permission no distance is shown', (
+      tester,
+    ) async {
+      await pumpDefault(
+        tester,
+        const HomeNearbyMapWidget(isLocationEnabled: false),
+        gps: false,
+      );
+
+      // The locked card overflows by a few pixels with the test font.
+      tester.takeException();
+      expect(find.textContaining('dari lokasimu'), findsNothing);
+      expect(find.text('Desa Adat Dekat'), findsNothing);
     });
   });
 }

@@ -1,14 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/home_recommendation_repository.dart';
 import 'package:viaja_app/features/home/data/repositories/mission_repository.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
+import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart';
+
 import 'package:viaja_app/features/home/domain/models/home_recommendation_card.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
 import 'package:viaja_app/features/home/presentation/providers/home_clock_provider.dart';
@@ -112,19 +117,18 @@ final homeSearchedPlaceProvider =
       SearchedPlaceNotifier.new,
     );
 
-/// Every destination Eksplorasi knows (catalog and server-only ones) within
-/// [searchedPlaceRadiusKm] of the searched place, by id; empty without a
-/// place.
-final homePlaceDestinationsProvider =
+/// Every destination Eksplorasi knows (catalog and server-only ones), by id;
+/// within [searchedPlaceRadiusKm] of the searched place when one is set.
+final homeSourceDestinationsProvider =
     Provider<Map<String, ExplorationDestination>>((ref) {
       final place = ref.watch(homeSearchedPlaceProvider);
-      if (place == null) return const {};
-      final destinations = ref
-          .watch(explorationRepositoryProvider)
-          .getAllDestinations();
+      final destinations = homeDestinationPool(
+        ref.watch(explorationRepositoryProvider).getAllDestinations(),
+      );
       return {
         for (final d in destinations)
-          if (isNearPlace(place, d.latitude, d.longitude)) d.id: d,
+          if (place == null || isNearPlace(place, d.latitude, d.longitude))
+            d.id: d,
       };
     });
 
@@ -137,7 +141,7 @@ DestinationItem _itemFromExploration(ExplorationDestination d) {
   return DestinationItem(
     id: d.id,
     title: d.name,
-    location: d.address,
+    location: d.regionLabel ?? d.address,
     rating: d.rating,
     xpReward: d.xpReward,
     imagePath: d.assetPath ?? '',
@@ -213,25 +217,48 @@ final homeRecommendationResultsProvider =
 
       final place = ref.watch(homeSearchedPlaceProvider);
       final region = filters.selectedRegion;
-      final nearPlace = ref.watch(homePlaceDestinationsProvider);
-      bool isHiddenGem(DestinationItem item) => place != null
-          ? nearPlace[item.id]?.isHiddenGem ?? false
-          : repository.isHiddenGem(item);
-      int reviewCount(String id) => place != null
-          ? nearPlace[id]?.reviewCount ?? 0
-          : repository.reviewCountOf(id);
-      double kmFrom(String id) {
-        final d = nearPlace[id];
-        return d == null
-            ? double.infinity
-            : kmFromPlace(place!, d.latitude, d.longitude);
+      final source = ref.watch(homeSourceDestinationsProvider);
+      final isCatalog = DestinationCatalog.byId;
+      bool isHiddenGem(DestinationItem item) => isCatalog(item.id) != null
+          ? repository.isHiddenGem(item)
+          : source[item.id]?.isHiddenGem ?? false;
+      int reviewCount(String id) => isCatalog(id) != null
+          ? repository.reviewCountOf(id)
+          : source[id]?.reviewCount ?? 0;
+      double km(String id) {
+        final d = source[id];
+        if (d == null) {
+          return place != null ? double.infinity : repository.distanceKmOf(id);
+        }
+        if (place != null) return kmFromPlace(place, d.latitude, d.longitude);
+        return HaversineDistanceCalculator.calculateDistanceMeters(
+              repository.origin.latitude,
+              repository.origin.longitude,
+              d.latitude,
+              d.longitude,
+            ) /
+            1000;
       }
 
-      final pool = place != null
-          ? nearPlace.values.map(_itemFromExploration).toList()
-          : region == null
-          ? query.items.map(repository.withServerRating).toList()
-          : repository.destinationsInRegion(region);
+      bool inRegion(String location) =>
+          place != null ||
+          region == null ||
+          repository.isInRegion(location, region.id);
+
+      // With sample data the fixed catalog list passed in is the base and
+      // server-only destinations join it; otherwise only Eksplorasi's list.
+      final base = place == null && SampleData.enabled
+          ? (region == null
+                ? query.items.map(repository.withServerRating).toList()
+                : repository.destinationsInRegion(region))
+          : <DestinationItem>[];
+      final pool = [
+        ...base,
+        for (final d in source.values)
+          if ((place != null || !SampleData.enabled) ||
+              DestinationCatalog.byId(d.id) == null)
+            if (inRegion(d.regionLabel ?? d.address)) _itemFromExploration(d),
+      ];
 
       final filtered = pool.where((item) {
         final subFilters = filters.subFilters;
@@ -260,13 +287,7 @@ final homeRecommendationResultsProvider =
 
       switch (filters.sortBy) {
         case HomeRecommendationSort.distance:
-          filtered.sort(
-            (a, b) => place != null
-                ? kmFrom(a.id).compareTo(kmFrom(b.id))
-                : repository
-                      .distanceKmOf(a.id)
-                      .compareTo(repository.distanceKmOf(b.id)),
-          );
+          filtered.sort((a, b) => km(a.id).compareTo(km(b.id)));
         case HomeRecommendationSort.rating:
           filtered.sort((a, b) => b.rating.compareTo(a.rating));
         case HomeRecommendationSort.xp:
@@ -289,19 +310,18 @@ final homeRecommendationCardsProvider =
       final repository = ref.watch(homeRecommendationRepositoryProvider);
       final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
       final now = ref.watch(homeClockProvider)();
-      final nearPlace = ref.watch(homePlaceDestinationsProvider);
-      final hasPlace = ref.watch(homeSearchedPlaceProvider) != null;
+      final source = ref.watch(homeSourceDestinationsProvider);
 
       return List.unmodifiable([
         for (var index = 0; index < results.length; index++)
           HomeRecommendationCard(
             item: results[index],
-            isOpen: hasPlace
-                ? nearPlace[results[index].id]?.isOpen
-                : repository.isOpenAt(results[index].id, now),
-            isHiddenGem: hasPlace
-                ? nearPlace[results[index].id]?.isHiddenGem ?? false
-                : repository.isHiddenGem(results[index]),
+            isOpen:
+                repository.isOpenAt(results[index].id, now) ??
+                source[results[index].id]?.isOpen,
+            isHiddenGem: DestinationCatalog.byId(results[index].id) != null
+                ? repository.isHiddenGem(results[index])
+                : source[results[index].id]?.isHiddenGem ?? false,
             isVisited: visitedNames.contains(
               results[index].title.toLowerCase(),
             ),
