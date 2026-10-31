@@ -16,6 +16,50 @@ class FeedMediaPickerHelper {
     return _pickImage(ImageSource.gallery, context: context);
   }
 
+  static Future<String?> pickMedia({BuildContext? context}) async {
+    try {
+      final XFile? file = await _picker.pickMedia(
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (file == null) {
+        return null;
+      }
+      return file.path;
+    } on PlatformException catch (_) {
+      if (context != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Akses media / file tidak diizinkan atau tidak tersedia.',
+              style: GoogleFonts.poppins(fontSize: 12),
+            ),
+            backgroundColor: AppColors.navyDarkText,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<List<String>> pickMultipleImages({BuildContext? context}) async {
+    try {
+      final List<XFile> files = await _picker.pickMultiImage(
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+        limit: 4,
+      );
+      return files.map((f) => f.path).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   static Future<String?> _pickImage(
     ImageSource source, {
     BuildContext? context,

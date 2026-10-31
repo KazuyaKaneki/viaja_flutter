@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
@@ -11,6 +15,10 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachm
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
+import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart'
+    as history_models;
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 class FeedCreatePostView extends ConsumerStatefulWidget {
@@ -54,192 +62,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   late String _destinationName;
   late String _missionTitle;
   late int _missionXp;
+  int? _selectedMissionServerId;
   late final List<String> _photos;
   late List<String> _suggestedHashtags;
   FeedBadgeAttachment? _selectedBadge;
   int _activePhotoIndex = 0;
   int _rotationTurns = 0;
-
-  static const List<Map<String, dynamic>> _availableMissions = [
-    {
-      'destination': 'Danau Toba',
-      'location': 'Danau Toba, Sumatera Utara',
-      'spot': 'Spot: Bukit Holbung Samosir',
-      'mission': 'Misi Selesai: Danau Toba',
-      'quest': 'Quest: Eksplorasi Danau Toba',
-      'xp': 150,
-      'tag': '#DanauToba',
-    },
-    {
-      'destination': 'Candi Borobudur',
-      'location': 'Candi Borobudur, Magelang',
-      'spot': 'Spot: Pintu Gerbang Utama & Stupa',
-      'mission': 'Misi Selesai: Candi Borobudur',
-      'quest': 'Quest: Eksplorasi Candi Borobudur',
-      'xp': 150,
-      'tag': '#Borobudur',
-    },
-    {
-      'destination': 'Pantai Pink',
-      'location': 'Pantai Pink, Lombok Timur',
-      'spot': 'Spot: Tebing Tanjung Ringgit',
-      'mission': 'Misi Selesai: Pantai Pink',
-      'quest': 'Quest: Eksplorasi Pantai Pink',
-      'xp': 120,
-      'tag': '#PantaiPink',
-    },
-    {
-      'destination': 'Kawah Ijen',
-      'location': 'Kawah Ijen, Banyuwangi',
-      'spot': 'Spot: Blue Fire & Kawah Asam',
-      'mission': 'Misi Selesai: Kawah Ijen',
-      'quest': 'Quest: Eksplorasi Kawah Ijen',
-      'xp': 150,
-      'tag': '#KawahIjen',
-    },
-    {
-      'destination': 'Curug Lawe',
-      'location': 'Curug Lawe, Semarang',
-      'spot': 'Spot: Jembatan Romantis Air Terjun',
-      'mission': 'Misi Selesai: Curug Lawe',
-      'quest': 'Quest: Eksplorasi Curug Lawe',
-      'xp': 100,
-      'tag': '#CurugLawe',
-    },
-    {
-      'destination': 'Candi Gedong Songo',
-      'location': 'Candi Gedong Songo, Bandungan',
-      'spot': 'Spot: Candi III Lereng Gunung Ungaran',
-      'mission': 'Misi Selesai: Candi Gedong Songo',
-      'quest': 'Quest: Eksplorasi Gedong Songo',
-      'xp': 120,
-      'tag': '#GedongSongo',
-    },
-    {
-      'destination': 'Lawang Sewu',
-      'location': 'Lawang Sewu, Semarang',
-      'spot': 'Spot: Lorong Utama Pintu Seribu',
-      'mission': 'Misi Selesai: Lawang Sewu',
-      'quest': 'Quest: Eksplorasi Lawang Sewu',
-      'xp': 100,
-      'tag': '#LawangSewu',
-    },
-    {
-      'destination': 'Kota Lama',
-      'location': 'Kota Lama, Semarang',
-      'spot': 'Spot: Gereja Blenduk & Titik Nol KM',
-      'mission': 'Misi Selesai: Kota Lama',
-      'quest': 'Quest: Eksplorasi Kota Lama',
-      'xp': 100,
-      'tag': '#KotaLama',
-    },
-    {
-      'destination': 'Gunung Rinjani',
-      'location': 'Gunung Rinjani, Lombok',
-      'spot': 'Spot: Plawangan Sembalun & Segara Anak',
-      'mission': 'Misi Selesai: Gunung Rinjani',
-      'quest': 'Quest: Eksplorasi Gunung Rinjani',
-      'xp': 200,
-      'tag': '#GunungRinjani',
-    },
-    {
-      'destination': 'Labuan Bajo',
-      'location': 'Labuan Bajo, NTT',
-      'spot': 'Spot: Puncak Pulau Padar',
-      'mission': 'Misi Selesai: Labuan Bajo',
-      'quest': 'Quest: Eksplorasi Labuan Bajo',
-      'xp': 180,
-      'tag': '#LabuanBajo',
-    },
-    {
-      'destination': 'Raja Ampat',
-      'location': 'Raja Ampat, Papua Barat',
-      'spot': 'Spot: Pianemo Lookout',
-      'mission': 'Misi Selesai: Raja Ampat',
-      'quest': 'Quest: Eksplorasi Raja Ampat',
-      'xp': 250,
-      'tag': '#RajaAmpat',
-    },
-    {
-      'destination': 'Gunung Bromo',
-      'location': 'Gunung Bromo, Jawa Timur',
-      'spot': 'Spot: Penanjakan 1 Sunrise View',
-      'mission': 'Misi Selesai: Gunung Bromo',
-      'quest': 'Quest: Eksplorasi Gunung Bromo',
-      'xp': 150,
-      'tag': '#GunungBromo',
-    },
-  ];
-
-  final List<Map<String, String>> _availablePhotos = const [
-    {
-      'path': 'assets/images/destination_pantai_pink.png',
-      'name': 'Pantai Pink, Lombok Timur',
-    },
-    {
-      'path': 'assets/images/destination_borobudur.png',
-      'name': 'Candi Borobudur, Magelang',
-    },
-    {
-      'path': 'assets/images/destination_kawah_ijen.png',
-      'name': 'Kawah Ijen, Banyuwangi',
-    },
-    {
-      'path': 'assets/images/destination_curug_lawe.png',
-      'name': 'Curug Lawe, Semarang',
-    },
-    {
-      'path': 'assets/images/destination_gedong_songo.png',
-      'name': 'Candi Gedong Songo, Bandungan',
-    },
-    {
-      'path': 'assets/images/destination_kota_lama.png',
-      'name': 'Kota Lama, Semarang',
-    },
-    {
-      'path': 'assets/images/destination_lawang_sewu.png',
-      'name': 'Lawang Sewu, Semarang',
-    },
-  ];
-
-  final List<Map<String, String>> _allSpots = const [
-    {
-      'loc': 'Danau Toba, Sumatera Utara',
-      'spot': 'Spot: Bukit Holbung Samosir',
-    },
-    {
-      'loc': 'Pantai Pink, Lombok Timur',
-      'spot': 'Spot: Tebing Tanjung Ringgit',
-    },
-    {
-      'loc': 'Candi Borobudur, Magelang',
-      'spot': 'Spot: Pintu Gerbang Utama & Stupa',
-    },
-    {'loc': 'Kawah Ijen, Banyuwangi', 'spot': 'Spot: Blue Fire & Kawah Asam'},
-    {
-      'loc': 'Curug Lawe, Semarang',
-      'spot': 'Spot: Jembatan Romantis Air Terjun',
-    },
-    {
-      'loc': 'Candi Gedong Songo, Bandungan',
-      'spot': 'Spot: Candi III Lereng Gunung Ungaran',
-    },
-    {'loc': 'Lawang Sewu, Semarang', 'spot': 'Spot: Lorong Utama Pintu Seribu'},
-    {
-      'loc': 'Kota Lama, Semarang',
-      'spot': 'Spot: Gereja Blenduk & Titik Nol KM',
-    },
-    {
-      'loc': 'Gunung Rinjani, Lombok',
-      'spot': 'Spot: Plawangan Sembalun & Segara Anak',
-    },
-    {'loc': 'Labuan Bajo, NTT', 'spot': 'Spot: Puncak Pulau Padar'},
-    {'loc': 'Raja Ampat, Papua Barat', 'spot': 'Spot: Pianemo Lookout'},
-    {
-      'loc': 'Gunung Bromo, Jawa Timur',
-      'spot': 'Spot: Penanjakan 1 Sunrise View',
-    },
-  ];
 
   @override
   void initState() {
@@ -247,69 +75,69 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     _captionController = TextEditingController(
       text: widget.initialCaption ?? '',
     );
-    _isMissionBonusEnabled = true;
     _selectedAudience = 'Publik';
-    _selectedLocation = widget.initialLocation ?? 'Danau Toba, Sumatera Utara';
+    _selectedLocation =
+        widget.initialLocation ??
+        (widget.initialBadge?.location != null &&
+                widget.initialBadge!.location.isNotEmpty
+            ? widget.initialBadge!.location
+            : 'Danau Toba, Sumatera Utara');
     _selectedSpot = widget.initialSpot ?? 'Spot: Bukit Holbung Samosir';
     _selectedBadge = widget.initialBadge;
-
-    final badgeLocation = widget.initialBadge?.location ?? '';
-    final badgeDestination = badgeLocation.isEmpty
-        ? ''
-        : _extractDestinationName(badgeLocation);
-    final badgeMatched =
-        widget.initialDestinationName == null &&
-            widget.initialLocation == null &&
-            badgeDestination.isNotEmpty
-        ? _findMatchingMission(badgeDestination, badgeLocation)
-        : null;
-
-    final matched =
-        badgeMatched ??
-        _findMatchingMission(
-          widget.initialDestinationName ??
-              _extractDestinationName(_selectedLocation),
-          _selectedLocation,
-        );
-
-    if (matched != null) {
-      _destinationName = matched['destination'] as String;
-      _missionTitle =
-          widget.initialMissionName ?? (matched['mission'] as String);
-      _missionXp = widget.initialXp ?? (matched['xp'] as int);
-      if (widget.initialLocation == null) {
-        _selectedLocation = matched['location'] as String;
-      }
-      if (widget.initialSpot == null) {
-        _selectedSpot = matched['spot'] as String;
-      }
-    } else {
-      _destinationName =
-          widget.initialDestinationName ??
-          _extractDestinationName(_selectedLocation);
-      _missionTitle =
-          widget.initialMissionName ?? 'Misi Selesai: $_destinationName';
-      _missionXp = widget.initialXp ?? 150;
-    }
+    _destinationName =
+        widget.initialDestinationName ??
+        _extractDestinationName(_selectedLocation);
+    _missionTitle =
+        widget.initialMissionName ?? 'Misi Selesai: ' + _destinationName;
+    _missionXp = widget.initialXp ?? 150;
+    _selectedMissionServerId = widget.missionServerId;
+    _isMissionBonusEnabled =
+        widget.initialMissionName != null || widget.missionServerId != null;
 
     _photos = [
       if (widget.initialImagePath != null &&
           widget.initialImagePath!.isNotEmpty)
-        widget.initialImagePath!
-      else if (widget.initialBadge == null)
-        'assets/images/feeds/feed_danau_toba.png',
+        widget.initialImagePath!,
     ];
 
     _updateHashtags();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final notifier = ref.read(serverMissionHistoryProvider.notifier);
+        notifier.refresh().then((_) {
+          if (!mounted) return;
+          final missions = ref.read(serverMissionHistoryProvider);
+          if (missions != null && missions.isNotEmpty) {
+            if (widget.initialMissionName == null &&
+                widget.initialDestinationName == null &&
+                widget.missionServerId == null) {
+              final matched = _findMatchingServerMission(
+                missions,
+                _destinationName,
+                _selectedLocation,
+              );
+              if (matched != null) {
+                _applyCompletedMission(matched);
+              }
+            }
+          }
+        });
+      }
+    });
   }
 
-  Map<String, dynamic>? _findMatchingMission(String destName, String location) {
+  history_models.CompletedMission? _findMatchingServerMission(
+    List<history_models.CompletedMission> missions,
+    String destName,
+    String location,
+  ) {
     final cleanDest = destName.toLowerCase();
     final cleanLoc = location.toLowerCase();
 
-    for (final m in _availableMissions) {
-      final mDest = (m['destination'] as String).toLowerCase();
-      final mLoc = (m['location'] as String).toLowerCase();
+    for (final m in missions) {
+      final mDest = m.destinationName.toLowerCase();
+      final mLoc = m.regionLabel.toLowerCase();
 
       if (cleanDest.contains(mDest) || mDest.contains(cleanDest)) {
         return m;
@@ -321,6 +149,36 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       }
     }
     return null;
+  }
+
+  String _cleanDestName(String raw) {
+    if (raw.contains('&')) return raw.split('&').first.trim();
+    if (raw.contains('/')) return raw.split('/').first.trim();
+    return raw.trim();
+  }
+
+  void _applyCompletedMission(history_models.CompletedMission mission) {
+    final missionIdInt = int.tryParse(
+      mission.missionId.replaceFirst('srv-', ''),
+    );
+    final cleanName = _cleanDestName(mission.destinationName);
+    final displayTitle = mission.title.startsWith('Misi Selesai:')
+        ? mission.title
+        : 'Misi Selesai: ' + cleanName;
+    setState(() {
+      _destinationName = cleanName;
+      _selectedLocation = mission.regionLabel.isNotEmpty
+          ? cleanName + ', ' + mission.regionLabel
+          : cleanName;
+      _selectedSpot = mission.waypoints.isNotEmpty
+          ? 'Spot: ' + mission.waypoints.first.name
+          : 'Spot: Eksplorasi Utama';
+      _missionTitle = displayTitle;
+      _missionXp = mission.xpEarned;
+      _selectedMissionServerId = missionIdInt;
+      _isMissionBonusEnabled = true;
+      _updateHashtags();
+    });
   }
 
   String _extractDestinationName(String location) {
@@ -336,6 +194,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   void _showMissionSelectionSheet() {
+    if (ref.read(serverMissionHistoryProvider) == null) {
+      ref.read(serverMissionHistoryProvider.notifier).refresh();
+    }
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.cardWhite,
@@ -399,74 +261,139 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 ),
                 const SizedBox(height: 14),
                 Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: _availableMissions.length,
-                    separatorBuilder: (context, index) =>
-                        const Divider(height: 1, color: AppColors.slateBorder),
-                    itemBuilder: (context, index) {
-                      final item = _availableMissions[index];
-                      final isSelected = item['mission'] == _missionTitle;
+                  child: Consumer(
+                    builder: (context, ref, child) {
+                      final server = ref.watch(serverMissionHistoryProvider);
+                      final missions = [
+                        ...?server,
+                        if (server == null)
+                          ...ref
+                              .watch(missionHistoryRepositoryProvider)
+                              .getCompletedMissions(),
+                      ];
 
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                        leading: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.brandBlue
-                                : AppColors.rewardAmberPastel,
-                            shape: BoxShape.circle,
+                      if (missions.isEmpty) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 36,
+                              horizontal: 20,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.rewardAmberPastel,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.emoji_events_outlined,
+                                    size: 40,
+                                    color: AppColors.rewardAmberDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'Belum Ada Misi Selesai',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.navyDarkText,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Selesaikan misi petualangan di menu eksplorasi untuk menyertakan verifikasi rute dan mendapatkan reward XP pada postinganmu.',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: AppColors.slateTextMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          child: Icon(
-                            Icons.emoji_events_rounded,
-                            color: isSelected
-                                ? AppColors.cardWhite
-                                : AppColors.rewardAmber,
-                            size: 19,
-                          ),
+                        );
+                      }
+
+                      return ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: missions.length,
+                        separatorBuilder: (context, index) => const Divider(
+                          height: 1,
+                          color: AppColors.slateBorder,
                         ),
-                        title: Text(
-                          item['mission'] as String,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
-                            color: isSelected
-                                ? AppColors.brandBlue
-                                : AppColors.navyDarkText,
-                          ),
-                        ),
-                        subtitle: Text(
-                          '${item['location']} • +${item['xp']} XP',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: AppColors.slateTextMuted,
-                          ),
-                        ),
-                        trailing: isSelected
-                            ? const Icon(
-                                Icons.check_circle_rounded,
-                                color: AppColors.brandBlue,
-                                size: 20,
-                              )
-                            : null,
-                        onTap: () {
-                          setState(() {
-                            _destinationName = item['destination'] as String;
-                            _selectedLocation = item['location'] as String;
-                            _selectedSpot = item['spot'] as String;
-                            _missionTitle = item['mission'] as String;
-                            _missionXp = item['xp'] as int;
-                            _isMissionBonusEnabled = true;
-                            _updateHashtags();
-                          });
-                          Navigator.of(sheetContext).pop();
+                        itemBuilder: (context, index) {
+                          final item = missions[index];
+                          final cleanName = _cleanDestName(
+                            item.destinationName,
+                          );
+                          final displayTitle =
+                              item.title.startsWith('Misi Selesai:')
+                              ? item.title
+                              : 'Misi Selesai: ' + cleanName;
+                          final isSelected =
+                              displayTitle == _missionTitle ||
+                              item.title == _missionTitle;
+
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            leading: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.brandBlue
+                                    : AppColors.rewardAmberPastel,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.emoji_events_rounded,
+                                color: isSelected
+                                    ? AppColors.cardWhite
+                                    : AppColors.rewardAmber,
+                                size: 19,
+                              ),
+                            ),
+                            title: Text(
+                              displayTitle,
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: isSelected
+                                    ? AppColors.brandBlue
+                                    : AppColors.navyDarkText,
+                              ),
+                            ),
+                            subtitle: Text(
+                              item.destinationName +
+                                  ' • +' +
+                                  item.xpEarned.toString() +
+                                  ' XP',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                            trailing: isSelected
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: AppColors.brandBlue,
+                                    size: 20,
+                                  )
+                                : null,
+                            onTap: () {
+                              _applyCompletedMission(item);
+                              Navigator.of(sheetContext).pop();
+                            },
+                          );
                         },
                       );
                     },
@@ -568,6 +495,49 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     );
   }
 
+  void _onDestinationSelected(Map<String, dynamic> item) {
+    final name = (item['name'] ?? '').toString();
+    final city = (item['city'] ?? '').toString();
+    final province = (item['province'] ?? '').toString();
+    final region = [city, province].where((s) => s.isNotEmpty).join(', ');
+    final loc = region.isNotEmpty ? '$name, $region' : name;
+
+    String spot = 'Spot: Eksplorasi Utama';
+    if (item['main_route'] != null &&
+        item['main_route'].toString().trim().isNotEmpty) {
+      spot = 'Spot: ${item['main_route']}';
+    } else if (item['visual_spots'] is List &&
+        (item['visual_spots'] as List).isNotEmpty) {
+      final firstSpot = (item['visual_spots'] as List).first;
+      if (firstSpot is Map<String, dynamic> && firstSpot['title'] != null) {
+        spot = 'Spot: ${firstSpot['title']}';
+      }
+    }
+
+    setState(() {
+      _destinationName = name;
+      _selectedLocation = loc;
+      _selectedSpot = spot;
+
+      final missions = ref.read(serverMissionHistoryProvider);
+      final matched = missions != null
+          ? _findMatchingServerMission(missions, name, loc)
+          : null;
+      if (matched != null) {
+        _applyCompletedMission(matched);
+      } else {
+        _missionTitle = 'Misi Selesai: $name';
+        _missionXp = item['xp_reward'] is num
+            ? (item['xp_reward'] as num).toInt()
+            : 150;
+        _selectedMissionServerId = item['id'] is num
+            ? (item['id'] as num).toInt()
+            : null;
+      }
+      _updateHashtags();
+    });
+  }
+
   void _changeLocation() {
     showModalBottomSheet<void>(
       context: context,
@@ -576,241 +546,14 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) {
-        String searchQuery = '';
-        final searchController = TextEditingController();
-
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final filteredSpots = _allSpots.where((s) {
-              final locMatches = s['loc']!.toLowerCase().contains(
-                searchQuery.toLowerCase(),
-              );
-              final spotMatches = s['spot']!.toLowerCase().contains(
-                searchQuery.toLowerCase(),
-              );
-              return locMatches || spotMatches;
-            }).toList();
-
-            return Container(
-              height: MediaQuery.of(sheetContext).size.height * 0.75,
-              padding: EdgeInsets.fromLTRB(
-                20,
-                16,
-                20,
-                MediaQuery.of(sheetContext).viewInsets.bottom + 20,
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.slateDivider,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Pilih Lokasi & Spot Petualangan',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navyDarkText,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: searchController,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: AppColors.navyDarkText,
-                    ),
-                    onChanged: (val) {
-                      setModalState(() => searchQuery = val);
-                    },
-                    decoration: InputDecoration(
-                      hintText: 'Cari destinasi atau spot...',
-                      hintStyle: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.slateTextMuted,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: AppColors.brandBlue,
-                        size: 20,
-                      ),
-                      suffixIcon: searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(
-                                Icons.clear_rounded,
-                                color: AppColors.slateTextMuted,
-                                size: 18,
-                              ),
-                              onPressed: () {
-                                searchController.clear();
-                                setModalState(() => searchQuery = '');
-                              },
-                            )
-                          : null,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      filled: true,
-                      fillColor: AppColors.pageBackgroundAlt,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.slateBorder,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.slateBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppColors.brandBlue,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: filteredSpots.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.search_off_rounded,
-                                  size: 48,
-                                  color: AppColors.slateTextMuted,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Destinasi Tidak Ditemukan',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.navyDarkText,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Coba cari dengan nama destinasi atau kota lain',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: AppColors.slateTextMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : ListView.separated(
-                            itemCount: filteredSpots.length,
-                            separatorBuilder: (context, index) => const Divider(
-                              height: 1,
-                              color: AppColors.slateBorder,
-                            ),
-                            itemBuilder: (context, index) {
-                              final spot = filteredSpots[index];
-                              final isSelected =
-                                  spot['loc'] == _selectedLocation &&
-                                  spot['spot'] == _selectedSpot;
-
-                              return ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                leading: Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.brandBlue
-                                        : AppColors.brandBluePastel,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.location_on_rounded,
-                                    color: isSelected
-                                        ? AppColors.cardWhite
-                                        : AppColors.brandBlue,
-                                    size: 18,
-                                  ),
-                                ),
-                                title: Text(
-                                  spot['loc']!,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w600,
-                                    color: isSelected
-                                        ? AppColors.brandBlue
-                                        : AppColors.navyDarkText,
-                                  ),
-                                ),
-                                subtitle: Text(
-                                  spot['spot']!,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    color: AppColors.slateTextMuted,
-                                  ),
-                                ),
-                                trailing: isSelected
-                                    ? const Icon(
-                                        Icons.check_circle_rounded,
-                                        color: AppColors.brandBlue,
-                                        size: 20,
-                                      )
-                                    : null,
-                                onTap: () {
-                                  setState(() {
-                                    _selectedLocation = spot['loc']!;
-                                    _selectedSpot = spot['spot']!;
-                                    final matched = _findMatchingMission(
-                                      _extractDestinationName(
-                                        _selectedLocation,
-                                      ),
-                                      _selectedLocation,
-                                    );
-                                    if (matched != null) {
-                                      _destinationName =
-                                          matched['destination'] as String;
-                                      _missionTitle =
-                                          matched['mission'] as String;
-                                      _missionXp = matched['xp'] as int;
-                                    } else {
-                                      _destinationName =
-                                          _extractDestinationName(
-                                            _selectedLocation,
-                                          );
-                                      _missionTitle =
-                                          'Misi Selesai: $_destinationName';
-                                      _missionXp = 150;
-                                    }
-                                    _updateHashtags();
-                                  });
-                                  Navigator.of(sheetContext).pop();
-                                },
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      builder: (sheetContext) => _LocationSearchSheet(
+        currentLocation: _selectedLocation,
+        currentSpot: _selectedSpot,
+        onSelect: (dest) {
+          _onDestinationSelected(dest);
+          Navigator.of(sheetContext).pop();
+        },
+      ),
     );
   }
 
@@ -859,17 +602,24 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Pilih foto dari destinasi petualanganmu (Maksimal 4 foto)',
+                'Pilih foto dari penyimpanan perangkat atau ambil baru (Maksimal 4 foto)',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   color: AppColors.slateTextMuted,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
-                    child: InkWell(
+                    child: _buildPickerActionButton(
+                      icon: Icons.photo_camera_rounded,
+                      label: 'Kamera',
+                      textColor: AppColors.brandBlue,
+                      bgColor: AppColors.brandBluePastel.withValues(
+                        alpha: 0.35,
+                      ),
+                      borderColor: AppColors.brandBlue.withValues(alpha: 0.4),
                       onTap: () async {
                         Navigator.of(sheetContext).pop();
                         final path = await FeedMediaPickerHelper.pickFromCamera(
@@ -883,43 +633,20 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           });
                         }
                       },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel.withValues(
-                            alpha: 0.35,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.brandBlue.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.photo_camera_rounded,
-                              size: 18,
-                              color: AppColors.brandBlue,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Kamera',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlue,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: InkWell(
+                    child: _buildPickerActionButton(
+                      icon: Icons.photo_library_rounded,
+                      label: 'Galeri HP',
+                      textColor: AppColors.successGreen,
+                      bgColor: AppColors.successGreenPastel.withValues(
+                        alpha: 0.35,
+                      ),
+                      borderColor: AppColors.successGreen.withValues(
+                        alpha: 0.4,
+                      ),
                       onTap: () async {
                         Navigator.of(sheetContext).pop();
                         final path =
@@ -934,134 +661,74 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           });
                         }
                       },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: AppColors.successGreenPastel.withValues(
-                            alpha: 0.35,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.successGreen.withValues(
-                              alpha: 0.4,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.photo_library_rounded,
-                              size: 18,
-                              color: AppColors.successGreen,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Galeri HP',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.successGreen,
-                              ),
-                            ),
-                          ],
-                        ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildPickerActionButton(
+                      icon: Icons.folder_open_rounded,
+                      label: 'Media / File',
+                      textColor: AppColors.rewardAmberDark,
+                      bgColor: AppColors.rewardAmberPastel.withValues(
+                        alpha: 0.45,
                       ),
+                      borderColor: AppColors.rewardAmber.withValues(alpha: 0.4),
+                      onTap: () async {
+                        Navigator.of(sheetContext).pop();
+                        final path = await FeedMediaPickerHelper.pickMedia(
+                          context: context,
+                        );
+                        if (path != null && mounted) {
+                          setState(() {
+                            _photos.add(path);
+                            _activePhotoIndex = _photos.length - 1;
+                            _rotationTurns = 0;
+                          });
+                        }
+                      },
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 140,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _availablePhotos.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 12),
-                  itemBuilder: (context, index) {
-                    final item = _availablePhotos[index];
-                    final alreadyAdded = _photos.contains(item['path']);
-
-                    return InkWell(
-                      onTap: alreadyAdded
-                          ? null
-                          : () {
-                              setState(() {
-                                _photos.add(item['path']!);
-                                _activePhotoIndex = _photos.length - 1;
-                                _rotationTurns = 0;
-                              });
-                              Navigator.of(sheetContext).pop();
-                            },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        width: 120,
-                        decoration: BoxDecoration(
-                          color: AppColors.pageBackgroundAlt,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: alreadyAdded
-                                ? AppColors.brandBlue
-                                : AppColors.slateBorder,
-                            width: alreadyAdded ? 2 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(13),
-                              ),
-                              child: Stack(
-                                children: [
-                                  Image.asset(
-                                    item['path']!,
-                                    width: 120,
-                                    height: 80,
-                                    fit: BoxFit.cover,
-                                  ),
-                                  if (alreadyAdded)
-                                    Container(
-                                      width: 120,
-                                      height: 80,
-                                      color: AppColors.navyDarkText.withValues(
-                                        alpha: 0.45,
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: const Icon(
-                                        Icons.check_circle_rounded,
-                                        color: AppColors.cardWhite,
-                                        size: 24,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: Text(
-                                item['name']!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.navyDarkText,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPickerActionButton({
+    required IconData icon,
+    required String label,
+    required Color textColor,
+    required Color bgColor,
+    required Color borderColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 22, color: textColor),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1074,20 +741,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   void _deleteActivePhoto() {
-    if (_photos.length <= 1 && _selectedBadge == null) {
-      _showInfoDialog(
-        'Foto Utama Wajib',
-        'Postingan petualangan harus memuat minimal 1 foto agar rute dan lencana dapat diverifikasi.',
-        Icons.info_outline_rounded,
-        AppColors.brandBlue,
-      );
-      return;
-    }
-
     setState(() {
       _photos.removeAt(_activePhotoIndex);
-      if (_activePhotoIndex >= _photos.length) {
-        _activePhotoIndex = _photos.isEmpty ? 0 : _photos.length - 1;
+      if (_photos.isEmpty) {
+        _activePhotoIndex = 0;
+      } else if (_activePhotoIndex >= _photos.length) {
+        _activePhotoIndex = _photos.length - 1;
       }
       _rotationTurns = 0;
     });
@@ -1381,7 +1040,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           completedMission: _isMissionBonusEnabled
               ? CompletedMission(name: _missionTitle, xp: _missionXp)
               : null,
-          missionId: widget.missionServerId,
+          missionId: _selectedMissionServerId ?? widget.missionServerId,
         );
     if (!mounted) return;
     setState(() => _isPublishing = false);
@@ -1751,6 +1410,48 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     );
   }
 
+  Widget _buildPlaceholderQuickButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.navyDarkText.withValues(alpha: 0.04),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMediaCard() {
     final hasPhotos = _photos.isNotEmpty;
 
@@ -1772,7 +1473,189 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (hasPhotos) ...[
+          if (!hasPhotos) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'FOTO PETUALANGAN',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextMuted,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                InkWell(
+                  onTap: _showAddPhotoSheet,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.add_rounded,
+                          size: 14,
+                          color: AppColors.brandBlue,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '+Foto',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.brandBlue,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            InkWell(
+              onTap: _showAddPhotoSheet,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 24,
+                  horizontal: 16,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.pageBackgroundAlt,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.brandBlue.withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Icon Tambah Gambar
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.brandBluePastel.withValues(alpha: 0.6),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.add_photo_alternate_rounded,
+                        size: 32,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Judul
+                    Text(
+                      'Tambahkan Gambar',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navyDarkText,
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    // Deskripsi
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        'Pilih media dari galeri, file, atau buka kamera',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Tombol pilihan media responsif
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 10,
+                      children: [
+                        // Buka Kamera
+                        _buildPlaceholderQuickButton(
+                          icon: Icons.photo_camera_rounded,
+                          label: 'Buka Kamera',
+                          color: AppColors.brandBlue,
+                          onTap: () async {
+                            final path =
+                                await FeedMediaPickerHelper.pickFromCamera(
+                                  context: context,
+                                );
+
+                            if (path != null && mounted) {
+                              setState(() {
+                                _photos.add(path);
+                                _activePhotoIndex = _photos.length - 1;
+                                _rotationTurns = 0;
+                              });
+                            }
+                          },
+                        ),
+
+                        // Pilih Galeri
+                        _buildPlaceholderQuickButton(
+                          icon: Icons.photo_library_rounded,
+                          label: 'Pilih Galeri',
+                          color: AppColors.successGreen,
+                          onTap: () async {
+                            final path =
+                                await FeedMediaPickerHelper.pickFromGallery(
+                                  context: context,
+                                );
+
+                            if (path != null && mounted) {
+                              setState(() {
+                                _photos.add(path);
+                                _activePhotoIndex = _photos.length - 1;
+                                _rotationTurns = 0;
+                              });
+                            }
+                          },
+                        ),
+
+                        // Pilih Media / File
+                        _buildPlaceholderQuickButton(
+                          icon: Icons.folder_open_rounded,
+                          label: 'Pilih Media / File',
+                          color: AppColors.rewardAmberDark,
+                          onTap: () async {
+                            final path = await FeedMediaPickerHelper.pickMedia(
+                              context: context,
+                            );
+
+                            if (path != null && mounted) {
+                              setState(() {
+                                _photos.add(path);
+                                _activePhotoIndex = _photos.length - 1;
+                                _rotationTurns = 0;
+                              });
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
             Stack(
               children: [
                 ClipRRect(
@@ -1941,83 +1824,85 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               ],
             ),
             const SizedBox(height: 14),
-          ],
-          Row(
-            children: [
-              ..._photos.asMap().entries.map((entry) {
-                final index = entry.key;
-                final photoPath = entry.value;
-                final isCurrent = index == _activePhotoIndex;
+            Row(
+              children: [
+                ..._photos.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final photoPath = entry.value;
+                  final isCurrent = index == _activePhotoIndex;
 
-                return Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: InkWell(
-                    onTap: () {
-                      setState(() {
-                        _activePhotoIndex = index;
-                        _rotationTurns = 0;
-                      });
-                    },
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: InkWell(
+                      onTap: () {
+                        setState(() {
+                          _activePhotoIndex = index;
+                          _rotationTurns = 0;
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isCurrent
+                                ? AppColors.brandBlue
+                                : AppColors.slateBorder,
+                            width: isCurrent ? 2 : 1,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: FeedMediaPickerHelper.buildImageWidget(
+                            photoPath,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+                if (_photos.length < 4)
+                  InkWell(
+                    onTap: _showAddPhotoSheet,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
+                        color: AppColors.brandBluePastel.withValues(
+                          alpha: 0.35,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isCurrent
-                              ? AppColors.brandBlue
-                              : AppColors.slateBorder,
-                          width: isCurrent ? 2 : 1,
+                          color: AppColors.brandBlue.withValues(alpha: 0.4),
                         ),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: FeedMediaPickerHelper.buildImageWidget(
-                          photoPath,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
-              if (_photos.length < 4)
-                InkWell(
-                  onTap: _showAddPhotoSheet,
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.brandBlue.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.add_rounded,
-                          size: 20,
-                          color: AppColors.brandBlue,
-                        ),
-                        Text(
-                          '+Foto',
-                          style: GoogleFonts.poppins(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.add_rounded,
+                            size: 20,
                             color: AppColors.brandBlue,
                           ),
-                        ),
-                      ],
+                          Text(
+                            '+Foto',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.brandBlue,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           if (_selectedBadge != null) ...[
             FeedBadgeAttachmentCard(
@@ -2316,6 +2201,403 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LocationSearchSheet extends ConsumerStatefulWidget {
+  final String currentLocation;
+  final String currentSpot;
+  final void Function(Map<String, dynamic> destination) onSelect;
+
+  const _LocationSearchSheet({
+    required this.currentLocation,
+    required this.currentSpot,
+    required this.onSelect,
+  });
+
+  @override
+  ConsumerState<_LocationSearchSheet> createState() =>
+      _LocationSearchSheetState();
+}
+
+class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  Timer? _debounce;
+
+  final List<Map<String, dynamic>> _destinations = [];
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  bool _hasError = false;
+  int _currentPage = 1;
+  int _lastPage = 1;
+  String _activeQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchDestinations(page: 1);
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients &&
+        _scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 80 &&
+        !_isLoading &&
+        !_isLoadingMore &&
+        _currentPage < _lastPage) {
+      _fetchDestinations(page: _currentPage + 1, isLoadMore: true);
+    }
+  }
+
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      _activeQuery = query.trim();
+      _fetchDestinations(page: 1);
+    });
+  }
+
+  Future<void> _fetchDestinations({
+    required int page,
+    bool isLoadMore = false,
+  }) async {
+    if (isLoadMore) {
+      setState(() => _isLoadingMore = true);
+    } else {
+      setState(() {
+        _isLoading = true;
+        _hasError = false;
+      });
+    }
+
+    try {
+      final client = ref.read(apiClientProvider);
+      final queryParams = <String, dynamic>{'page': page, 'per_page': 15};
+      if (_activeQuery.isNotEmpty) {
+        queryParams['search'] = _activeQuery;
+      }
+
+      final response = await client.get(
+        ApiConstants.destinations,
+        queryParameters: queryParams,
+      );
+
+      if (!mounted) return;
+
+      if (response is Map<String, dynamic>) {
+        final list = response['data'] is List
+            ? (response['data'] as List)
+            : const [];
+        final items = list.whereType<Map<String, dynamic>>().toList();
+        final last = response['last_page'] is num
+            ? (response['last_page'] as num).toInt()
+            : 1;
+
+        setState(() {
+          if (isLoadMore) {
+            _destinations.addAll(items);
+            _isLoadingMore = false;
+          } else {
+            _destinations.clear();
+            _destinations.addAll(items);
+            _isLoading = false;
+          }
+          _currentPage = page;
+          _lastPage = last;
+          _hasError = false;
+        });
+      } else {
+        setState(() {
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isLoadingMore = false;
+          if (!isLoadMore) {
+            _hasError = true;
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.75,
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.slateDivider,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Pilih Lokasi & Spot Petualangan',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.navyDarkText,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _searchController,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              color: AppColors.navyDarkText,
+            ),
+            onChanged: _onSearchChanged,
+            decoration: InputDecoration(
+              hintText: 'Cari destinasi atau kota di database...',
+              hintStyle: GoogleFonts.poppins(
+                fontSize: 13,
+                color: AppColors.slateTextMuted,
+              ),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppColors.brandBlue,
+                size: 20,
+              ),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.clear_rounded,
+                        color: AppColors.slateTextMuted,
+                        size: 18,
+                      ),
+                      onPressed: () {
+                        _searchController.clear();
+                        _onSearchChanged('');
+                      },
+                    )
+                  : null,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 10,
+              ),
+              filled: true,
+              fillColor: AppColors.pageBackgroundAlt,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.slateBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.slateBorder),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: AppColors.brandBlue,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(child: _buildBody()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(strokeWidth: 2.5),
+            SizedBox(height: 12),
+            Text(
+              'Memuat destinasi dari database...',
+              style: TextStyle(fontSize: 12, color: AppColors.slateTextMuted),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_hasError) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 40,
+              color: AppColors.badgeRed,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Gagal Memuat Destinasi',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyDarkText,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: () => _fetchDestinations(page: 1),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandBlue,
+                foregroundColor: AppColors.cardWhite,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_destinations.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.search_off_rounded,
+              size: 48,
+              color: AppColors.slateTextMuted,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Destinasi Tidak Ditemukan',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyDarkText,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Coba cari dengan nama destinasi atau kota lain',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      controller: _scrollController,
+      itemCount: _destinations.length + (_isLoadingMore ? 1 : 0),
+      separatorBuilder: (context, index) =>
+          const Divider(height: 1, color: AppColors.slateBorder),
+      itemBuilder: (context, index) {
+        if (index == _destinations.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          );
+        }
+
+        final item = _destinations[index];
+        final name = (item['name'] ?? '').toString();
+        final city = (item['city'] ?? '').toString();
+        final province = (item['province'] ?? '').toString();
+        final region = [city, province].where((s) => s.isNotEmpty).join(', ');
+        final loc = region.isNotEmpty ? '$name, $region' : name;
+
+        String spot = 'Spot: Eksplorasi Utama';
+        if (item['main_route'] != null &&
+            item['main_route'].toString().trim().isNotEmpty) {
+          spot = 'Spot: ${item['main_route']}';
+        } else if (item['visual_spots'] is List &&
+            (item['visual_spots'] as List).isNotEmpty) {
+          final firstSpot = (item['visual_spots'] as List).first;
+          if (firstSpot is Map<String, dynamic> && firstSpot['title'] != null) {
+            spot = 'Spot: ${firstSpot['title']}';
+          }
+        }
+
+        final isSelected = widget.currentLocation.contains(name);
+
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 4,
+          ),
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppColors.brandBlue
+                  : AppColors.brandBluePastel,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.location_on_rounded,
+              color: isSelected ? AppColors.cardWhite : AppColors.brandBlue,
+              size: 18,
+            ),
+          ),
+          title: Text(
+            loc,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+              color: isSelected ? AppColors.brandBlue : AppColors.navyDarkText,
+            ),
+          ),
+          subtitle: Text(
+            spot,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          trailing: isSelected
+              ? const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.brandBlue,
+                  size: 20,
+                )
+              : null,
+          onTap: () => widget.onSelect(item),
+        );
+      },
     );
   }
 }
