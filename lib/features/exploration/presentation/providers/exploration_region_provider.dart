@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -50,7 +51,10 @@ class ExplorationPickedRegionNotifier extends Notifier<String?> {
         .read(explorationRegionsProvider)
         .where((r) => r.id == id)
         .firstOrNull;
-    if (region != null) state = region.id;
+    if (region != null) {
+      state = region.id;
+      ref.read(explorationSearchedPlaceProvider.notifier).clear();
+    }
     return region;
   }
 
@@ -60,7 +64,10 @@ class ExplorationPickedRegionNotifier extends Notifier<String?> {
   }
 
   /// Back to the automatic region (GPS or Magelang).
-  void reset() => state = null;
+  void reset() {
+    state = null;
+    ref.read(explorationSearchedPlaceProvider.notifier).clear();
+  }
 }
 
 final explorationPickedRegionProvider =
@@ -68,10 +75,63 @@ final explorationPickedRegionProvider =
       ExplorationPickedRegionNotifier.new,
     );
 
+/// Radius around a searched place (the filter's own radius if it is wider).
+const double explorationSearchedPlaceRadiusKm = 50;
+
+/// A place found by free-text search ("Tembalang"). While set it stands in
+/// for the region: the map and the nearby list center on it. Clearing it
+/// returns to the region picked before, else GPS.
+class ExplorationSearchedPlaceNotifier extends Notifier<GeoPlace?> {
+  @override
+  GeoPlace? build() => null;
+
+  void select(GeoPlace place) => state = place;
+
+  void clear() => state = null;
+}
+
+final explorationSearchedPlaceProvider =
+    NotifierProvider<ExplorationSearchedPlaceNotifier, GeoPlace?>(
+      ExplorationSearchedPlaceNotifier.new,
+    );
+
+/// Destinations within [explorationSearchedPlaceRadiusKm] of the searched
+/// place, 0 when no place is searched.
+final explorationSearchedPlaceCountProvider = Provider<int>((ref) {
+  final place = ref.watch(explorationSearchedPlaceProvider);
+  if (place == null) return 0;
+  final destinations = ref.watch(explorationRepositoryProvider).getAllDestinations();
+  return destinations
+      .where(
+        (d) =>
+            HaversineDistanceCalculator.calculateDistanceMeters(
+              place.latLng.latitude,
+              place.latLng.longitude,
+              d.latitude,
+              d.longitude,
+            ) /
+                1000 <=
+            explorationSearchedPlaceRadiusKm,
+      )
+      .length;
+});
+
+/// Id of the stand-in region while a place is searched.
+const String explorationSearchedPlaceRegionId = 'search-place';
+
 /// The shown region: the user's pick, else the region of the live GPS
 /// position, else Magelang. A plain derived value, so it never lags behind
 /// the position and has no state to read before it is built.
 final explorationSelectedRegionProvider = Provider<RegionItem>((ref) {
+  final searched = ref.watch(explorationSearchedPlaceProvider);
+  if (searched != null) {
+    return RegionItem(
+      id: explorationSearchedPlaceRegionId,
+      name: searched.fullName,
+      shortName: searched.name,
+      missionCount: ref.watch(explorationSearchedPlaceCountProvider),
+    );
+  }
   final regions = ref.watch(explorationRegionListProvider);
   final picked = ref.watch(explorationPickedRegionProvider);
   // Coarse (about 550 m) so GPS jitter does not recompute the region on
@@ -99,6 +159,9 @@ final explorationSelectedRegionProvider = Provider<RegionItem>((ref) {
 /// Every listed region has destinations; the default one too unless the
 /// catalog is empty.
 final isExplorationRegionCoveredProvider = Provider<bool>((ref) {
+  if (ref.watch(explorationSearchedPlaceProvider) != null) {
+    return ref.watch(explorationSearchedPlaceCountProvider) > 0;
+  }
   final selected = ref.watch(explorationSelectedRegionProvider);
   return ref
       .watch(explorationRegionListProvider)
@@ -116,6 +179,8 @@ const double explorationNearRegionKm = 25;
 /// region (or close to its center), the region center elsewhere. Null means
 /// "use the user".
 final explorationSearchCenterProvider = Provider<LatLng?>((ref) {
+  final searched = ref.watch(explorationSearchedPlaceProvider);
+  if (searched != null) return searched.latLng;
   final selected = ref.watch(explorationSelectedRegionProvider);
   final regions = ref.watch(explorationRegionListProvider);
   final region = regions.where((r) => r.id == selected.id).firstOrNull;

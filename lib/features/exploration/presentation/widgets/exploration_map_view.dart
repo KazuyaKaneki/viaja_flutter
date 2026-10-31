@@ -17,6 +17,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_pins.dart';
@@ -114,6 +115,7 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
 
     final selected = state.selectedDestination;
     final destinations = state.destinations;
+    final searchedPlace = ref.watch(explorationSearchedPlaceProvider);
 
     final markers = <Marker>[];
     final eventStops = ref.watch(eventStopsProximityProvider);
@@ -337,6 +339,23 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
                 MarkerLayer(markers: missionMarkers),
               if (eventMarkers.isNotEmpty) MarkerLayer(markers: eventMarkers),
               MarkerLayer(markers: markers),
+              if (searchedPlace != null)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      key: const ValueKey('exploration-searched-place-pin'),
+                      point: searchedPlace.latLng,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.topCenter,
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        size: 44,
+                        color: AppColors.badgeRed,
+                      ),
+                    ),
+                  ],
+                ),
               if (popupMarker != null) MarkerLayer(markers: [popupMarker]),
             ],
           ),

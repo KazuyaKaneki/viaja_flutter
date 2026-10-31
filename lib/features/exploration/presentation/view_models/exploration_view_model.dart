@@ -77,12 +77,16 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     const initialTab = ExplorationTab.nearest;
     const initialSortBy = ExplorationSortBy.distance;
 
-    final user = ref.read(userLocationProvider).effectiveFix.latLng;
+    final searchedPlace = ref.read(explorationSearchedPlaceProvider);
+    // Around a searched place, distances and order count from that place.
+    final user =
+        searchedPlace?.latLng ??
+        ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
     final checkedInMap = ref.read(checkedInDestinationsProvider);
 
     final destinations = repository.queryDestinations(
-      filters: initialFilters,
+      filters: _withSearchedPlaceRadius(initialFilters, searchedPlace != null),
       tab: initialTab,
       sortBy: initialSortBy,
       query: '',
@@ -110,6 +114,19 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       isCompactSheetOpen: false,
       isListSheetOpen: false,
     );
+  }
+
+  /// A searched place looks [explorationSearchedPlaceRadiusKm] around, or
+  /// further when the user's own radius filter is wider.
+  ExplorationFilters _withSearchedPlaceRadius(
+    ExplorationFilters filters,
+    bool hasSearchedPlace,
+  ) {
+    if (!hasSearchedPlace ||
+        filters.maxRadiusKm >= explorationSearchedPlaceRadiusKm) {
+      return filters;
+    }
+    return filters.copyWith(maxRadiusKm: explorationSearchedPlaceRadiusKm);
   }
 
   void setListSheetOpen(bool isOpen) {
@@ -283,13 +300,16 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final clock = ref.read(currentTimeProvider);
     final homeState = ref.read(homeViewModelProvider);
     final isGpsEnabled = homeState.isGpsEnabled;
-    final user = ref.read(userLocationProvider).effectiveFix.latLng;
+    final searchedPlace = ref.read(explorationSearchedPlaceProvider);
+    final user =
+        searchedPlace?.latLng ??
+        ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
     final effectiveCheckedInIds =
         checkedInIds ?? ref.read(checkedInDestinationsProvider).keys.toSet();
 
     final newDestinations = repository.queryDestinations(
-      filters: effectiveFilters,
+      filters: _withSearchedPlaceRadius(effectiveFilters, searchedPlace != null),
       tab: effectiveTab,
       sortBy: effectiveSortBy,
       query: effectiveQuery,

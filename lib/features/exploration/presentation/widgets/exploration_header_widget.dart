@@ -15,11 +15,19 @@ class ExplorationHeaderWidget extends ConsumerStatefulWidget {
   final ValueChanged<RegionItem>? onRegionSelected;
   final RegionDropdownController? regionDropdownController;
 
+  /// Opens the free place search (e.g. "Tembalang").
+  final VoidCallback? onSearchPlaceTap;
+
+  /// Leaves the searched place and returns to the region before it.
+  final VoidCallback? onClearSearchedPlace;
+
   const ExplorationHeaderWidget({
     super.key,
     this.onFilterTap,
     this.onRegionSelected,
     this.regionDropdownController,
+    this.onSearchPlaceTap,
+    this.onClearSearchedPlace,
   });
 
   @override
@@ -121,6 +129,24 @@ class _ExplorationHeaderWidgetState
             items: ref.watch(explorationRegionOptionsProvider),
             selectedId: selectedRegion.id,
             selectedLabel: selectedRegion.name,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (ref.watch(explorationSearchedPlaceProvider) != null)
+                  _PlaceActionButton(
+                    key: const ValueKey('exploration-searched-place-clear'),
+                    icon: Icons.my_location_rounded,
+                    tooltip: 'Kembali ke wilayah semula',
+                    onTap: widget.onClearSearchedPlace,
+                  ),
+                _PlaceActionButton(
+                  key: const ValueKey('exploration-search-place'),
+                  icon: Icons.travel_explore_rounded,
+                  tooltip: 'Cari tempat lain',
+                  onTap: widget.onSearchPlaceTap,
+                ),
+              ],
+            ),
             onSelected: (item) {
               final region = ref
                   .read(explorationPickedRegionProvider.notifier)
@@ -224,6 +250,33 @@ class _ExplorationHeaderWidgetState
           ],
         ],
       ),
+    );
+  }
+}
+
+class _PlaceActionButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  const _PlaceActionButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      icon: Icon(icon, size: 20, color: AppColors.brandBlue),
     );
   }
 }
