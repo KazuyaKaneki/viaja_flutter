@@ -45,10 +45,7 @@ class ProfileDialogs {
                 ),
               ),
               const SizedBox(height: 20),
-              const AppLogo(
-                variant: AppLogoVariant.backgroundCircle,
-                size: AppLogo.statusDialogSize,
-              ),
+              const StatusDialogLogo(),
               const SizedBox(height: 16),
               Text(
                 title,

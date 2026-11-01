@@ -116,9 +116,18 @@ void main() {
       );
       await tester.pump();
 
-      final logo = tester.widget<AppLogo>(find.byType(AppLogo));
+      final logo = tester.widget<AppLogo>(
+        find.descendant(
+          of: find.byType(StatusDialogLogo),
+          matching: find.byType(AppLogo),
+        ),
+      );
       expect(logo.size, AppLogo.statusDialogSize);
       expect(AppLogo.statusDialogSize, greaterThan(120));
+      expect(
+        tester.getSize(find.byType(StatusDialogLogo)).height,
+        lessThan(AppLogo.statusDialogSize),
+      );
       expect(tester.takeException(), isNull);
     });
   });
