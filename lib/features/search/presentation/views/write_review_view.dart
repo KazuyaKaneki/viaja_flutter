@@ -744,7 +744,10 @@ class _ReviewSuccessDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const AppLogo(variant: AppLogoVariant.backgroundCircle, size: 92),
+            const AppLogo(
+              variant: AppLogoVariant.backgroundCircle,
+              size: AppLogo.statusDialogSize,
+            ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),

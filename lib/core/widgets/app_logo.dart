@@ -9,6 +9,9 @@ class AppLogo extends StatelessWidget {
   final double size;
   final double paddingFactor;
 
+  /// Ukuran logo pada dialog status (berhasil/gagal), dipakai bersama.
+  static const double statusDialogSize = 168;
+
   const AppLogo({
     super.key,
     required this.variant,

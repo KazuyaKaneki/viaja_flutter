@@ -47,7 +47,7 @@ class FeedDialogs {
               const SizedBox(height: 20),
               const AppLogo(
                 variant: AppLogoVariant.backgroundCircle,
-                size: 110,
+                size: AppLogo.statusDialogSize,
               ),
               const SizedBox(height: 16),
               Text(
