@@ -89,7 +89,7 @@ class ContributorContentManagementSection extends StatelessWidget {
                 iconColor: AppColors.rewardAmberDark,
                 iconBgColor: AppColors.rewardAmberPastel,
                 title: 'Misi & Tantangan Jelajah',
-                subtitle: 'Langkah GPS & plakat di destinasi',
+                subtitle: 'Langkah foto objek di destinasi',
                 badgeText: '$activeMissionsCount Tayang',
                 badgeColor: AppColors.rewardAmberPastel,
                 badgeTextColor: AppColors.rewardAmberDark,

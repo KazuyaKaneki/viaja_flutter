@@ -3,10 +3,12 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_map_picker_page.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
 /// Shared building blocks of the contributor workspace screens.
@@ -486,24 +488,39 @@ void showContributorSnack(BuildContext context, String message) {
     );
 }
 
-/// Map where the contributor taps to place a point (a check-in spot or a
-/// mission step). Shows the other points of the same form as context.
+/// Fallback map centre when nothing else is known (around Semarang).
+const LatLng contributorMapFallbackCenter = LatLng(-7.0, 110.4);
+
+/// Read-only map preview of one point (a destination, a check-in spot or a
+/// mission step). Tapping it opens a full-screen map where the point is
+/// placed, so panning never fights the page scroll. Shows the other points
+/// of the same form as context.
+///
+/// The preview starts at the chosen point, else [initialCenter] (context of
+/// the form, e.g. the destination), else the user's GPS position, else
+/// [contributorMapFallbackCenter].
 class ContributorLocationPicker extends ConsumerStatefulWidget {
   final LatLng? selected;
-  final LatLng initialCenter;
+  final LatLng? initialCenter;
   final List<LatLng> otherPoints;
   final int? radiusMeters;
   final ValueChanged<LatLng> onPicked;
   final double height;
+  final String title;
+
+  /// Room for a place-search field in the full-screen picker.
+  final Widget? searchBar;
 
   const ContributorLocationPicker({
     super.key,
     required this.selected,
-    required this.initialCenter,
+    this.initialCenter,
     this.otherPoints = const [],
     this.radiusMeters,
     required this.onPicked,
     this.height = 220,
+    this.title = 'Pilih titik',
+    this.searchBar,
   });
 
   @override
@@ -513,115 +530,168 @@ class ContributorLocationPicker extends ConsumerStatefulWidget {
 
 class _ContributorLocationPickerState
     extends ConsumerState<ContributorLocationPicker> {
-  final _mapController = MapController();
+  /// First GPS position seen; later fixes do not move the preview.
+  LatLng? _gps;
 
   @override
-  void didUpdateWidget(ContributorLocationPicker oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // initialCenter only applies on the first build; follow a new centre
-    // (e.g. the destination was just chosen) while no point is placed.
-    if (widget.selected == null &&
-        widget.initialCenter != oldWidget.initialCenter) {
-      _mapController.move(widget.initialCenter, _mapController.camera.zoom);
-    }
+  void initState() {
+    super.initState();
+    _gps = _gpsOf(ref.read(userLocationProvider));
+    ref.listenManual<LatLng?>(userLocationProvider.select(_gpsOf), (_, next) {
+      if (_gps == null && next != null && mounted) {
+        setState(() => _gps = next);
+      }
+    });
   }
 
-  @override
-  void dispose() {
-    _mapController.dispose();
-    super.dispose();
+  static LatLng? _gpsOf(UserLocationState state) =>
+      (state.demoFix ?? state.fix)?.latLng;
+
+  LatLng get _target =>
+      widget.selected ??
+      widget.initialCenter ??
+      _gps ??
+      contributorMapFallbackCenter;
+
+  Future<void> _openPicker() async {
+    final picked = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        builder: (_) => ContributorMapPickerPage(
+          title: widget.title,
+          selected: widget.selected,
+          startCenter: _target,
+          otherPoints: widget.otherPoints,
+          radiusMeters: widget.radiusMeters,
+          searchBar: widget.searchBar,
+        ),
+      ),
+    );
+    if (picked != null) widget.onPicked(picked);
   }
 
   @override
   Widget build(BuildContext context) {
     final tileLayer = ref.watch(tileLayerBuilderProvider);
     final selected = widget.selected;
+    final target = _target;
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         height: widget.height,
         child: Stack(
           children: [
-            FlutterMap(
-              mapController: _mapController,
-              options: MapOptions(
-                initialCenter: selected ?? widget.initialCenter,
-                initialZoom: 16,
-                minZoom: 5,
-                maxZoom: 18,
-                onTap: (_, point) => widget.onPicked(point),
-              ),
-              children: [
-                tileLayer(context),
-                if (selected != null && widget.radiusMeters != null)
-                  CircleLayer(
-                    circles: [
-                      CircleMarker(
-                        point: selected,
-                        radius: widget.radiusMeters!.toDouble(),
-                        useRadiusInMeter: true,
-                        color: AppColors.brandBlue.withValues(alpha: 0.15),
-                        borderColor: AppColors.brandBlue,
-                        borderStrokeWidth: 1.5,
-                      ),
-                    ],
+            // Keyed by the centre so the preview follows a new point or a
+            // late GPS fix; it takes no gestures, so the page keeps scrolling.
+            IgnorePointer(
+              child: FlutterMap(
+                key: ValueKey(
+                  'preview-${target.latitude}-${target.longitude}',
+                ),
+                options: MapOptions(
+                  initialCenter: target,
+                  initialZoom: 16,
+                  minZoom: 5,
+                  maxZoom: 18,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.none,
                   ),
-                MarkerLayer(
-                  markers: [
-                    for (final point in widget.otherPoints)
-                      Marker(
-                        point: point,
-                        width: 16,
-                        height: 16,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.slateTextLight,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.cardWhite,
-                              width: 2,
+                ),
+                children: [
+                  tileLayer(context),
+                  if (selected != null && widget.radiusMeters != null)
+                    CircleLayer(
+                      circles: [
+                        CircleMarker(
+                          point: selected,
+                          radius: widget.radiusMeters!.toDouble(),
+                          useRadiusInMeter: true,
+                          color: AppColors.brandBlue.withValues(alpha: 0.15),
+                          borderColor: AppColors.brandBlue,
+                          borderStrokeWidth: 1.5,
+                        ),
+                      ],
+                    ),
+                  MarkerLayer(
+                    markers: [
+                      for (final point in widget.otherPoints)
+                        Marker(
+                          point: point,
+                          width: 16,
+                          height: 16,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.slateTextLight,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.cardWhite,
+                                width: 2,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    if (selected != null)
-                      Marker(
-                        point: selected,
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.topCenter,
-                        child: const Icon(
-                          Icons.location_on_rounded,
-                          size: 36,
-                          color: AppColors.badgeRed,
+                      if (selected != null)
+                        Marker(
+                          key: const ValueKey('contributor-picker-marker'),
+                          point: selected,
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.topCenter,
+                          child: const Icon(
+                            Icons.location_on_rounded,
+                            size: 36,
+                            color: AppColors.badgeRed,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const ValueKey('contributor-picker-open'),
+                  onTap: _openPicker,
                 ),
-              ],
+              ),
             ),
             Positioned(
               left: 8,
               right: 8,
               bottom: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  selected == null
-                      ? 'Ketuk peta untuk menaruh titik'
-                      : 'Titik: ${selected.latitude.toStringAsFixed(5)}, '
-                            '${selected.longitude.toStringAsFixed(5)}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextDark,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardWhite.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          selected == null
+                              ? 'Ketuk untuk memilih titik di peta'
+                              : 'Titik: ${selected.latitude.toStringAsFixed(5)}, '
+                                    '${selected.longitude.toStringAsFixed(5)}',
+                          key: const ValueKey('contributor-picker-status'),
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.fullscreen_rounded,
+                        size: 18,
+                        color: AppColors.brandBlue,
+                      ),
+                    ],
                   ),
                 ),
               ),
