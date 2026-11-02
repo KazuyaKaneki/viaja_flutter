@@ -1,6 +1,5 @@
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
-import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_playful/home_playful_section_header.dart';
@@ -24,17 +24,20 @@ class _NearbySpot {
 /// Number of nearby destinations pinned on the Home mini map.
 const int _nearbySpotCount = 2;
 
-/// Nearest catalog destinations to [userLocation], with server coordinates.
+/// Nearest destinations to [userLocation]: everything Eksplorasi knows
+/// (catalog and approved server destinations).
 List<_NearbySpot> _spotsFor(WidgetRef ref, LatLng userLocation) {
   return [
-    for (final (destination, _) in MockHomeArrivalRepository.nearestCatalog(
-      userLocation,
-      overlay: ref.watch(destinationDirectoryProvider),
-      count: _nearbySpotCount,
-    ))
+    for (final (destination, _)
+        in MockHomeArrivalRepository.rank(
+          userLocation,
+          homeDestinationPool(
+            ref.watch(explorationRepositoryProvider).getAllDestinations(),
+          ),
+        ).take(_nearbySpotCount))
       _NearbySpot(
         title: destination.name,
-        imagePath: destination.imagePath,
+        imagePath: destination.assetPath,
         point: LatLng(destination.latitude, destination.longitude),
       ),
   ];

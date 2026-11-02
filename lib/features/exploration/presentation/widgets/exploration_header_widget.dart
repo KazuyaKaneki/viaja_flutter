@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
@@ -15,11 +16,19 @@ class ExplorationHeaderWidget extends ConsumerStatefulWidget {
   final ValueChanged<RegionItem>? onRegionSelected;
   final RegionDropdownController? regionDropdownController;
 
+  /// Opens the free place search (e.g. "Tembalang").
+  final VoidCallback? onSearchPlaceTap;
+
+  /// Leaves the searched place and returns to the region before it.
+  final VoidCallback? onClearSearchedPlace;
+
   const ExplorationHeaderWidget({
     super.key,
     this.onFilterTap,
     this.onRegionSelected,
     this.regionDropdownController,
+    this.onSearchPlaceTap,
+    this.onClearSearchedPlace,
   });
 
   @override
@@ -121,6 +130,12 @@ class _ExplorationHeaderWidgetState
             items: ref.watch(explorationRegionOptionsProvider),
             selectedId: selectedRegion.id,
             selectedLabel: selectedRegion.name,
+            trailing: RegionPlaceActions(
+              keyPrefix: 'exploration',
+              hasPlace: ref.watch(explorationSearchedPlaceProvider) != null,
+              onSearchTap: widget.onSearchPlaceTap,
+              onClear: widget.onClearSearchedPlace,
+            ),
             onSelected: (item) {
               final region = ref
                   .read(explorationPickedRegionProvider.notifier)

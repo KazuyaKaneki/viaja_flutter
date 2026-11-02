@@ -15,7 +15,6 @@ import 'package:viaja_app/features/home/presentation/widgets/home_event_banner_w
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_header_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_nearby_map_widget.dart';
-import 'package:viaja_app/features/home/presentation/widgets/home_quick_menu_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_recommendations_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_streak_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_weather_widget.dart';
@@ -38,7 +37,6 @@ class HomeMainView extends ConsumerWidget {
           const HomeHeaderWidget(),
           HomeEventBannerWidget(onAction: () => openEventView(context)),
           const HomeCheckInCard(),
-          const HomeQuickMenuWidget(),
           const HomeStreakWidget(),
           const HomeDailyQuestsWidget(),
           if (playful)

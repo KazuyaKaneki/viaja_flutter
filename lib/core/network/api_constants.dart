@@ -83,6 +83,8 @@ class ApiConstants {
 
   static const String events = '/api/events';
   static const String activeEvent = '/api/events/active';
+  static const String upcomingEvent = '/api/events/upcoming';
+  static const String recentFinishedEvent = '/api/events/recent-finished';
   static const String activeEventLeaderboard = '/api/events/leaderboard';
   static const String eventValidateCode = '/api/events/validate-code';
 
@@ -93,10 +95,12 @@ class ApiConstants {
   static const String searchUsers = '/api/search/users';
   static const String searchDestinations = '/api/search/destinations';
   static const String searchKeywords = '/api/search/keywords';
+  static const String geoSearch = '/api/geo/search';
   static const String feedsDiscovery = '/api/feeds/discovery';
 
   static String eventDetail(String id) => '/api/events/$id';
   static String eventDestinations(String id) => '/api/events/$id/destinations';
+  static String eventJoin(String id) => '/api/events/$id/join';
   static String eventCollect(String id) => '/api/events/$id/collect';
   static String eventLeaderboard(String id) => '/api/events/$id/leaderboard';
   static String eventClaimBonus(String id) => '/api/events/$id/claim-bonus';

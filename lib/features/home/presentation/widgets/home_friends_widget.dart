@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
-import 'package:viaja_app/core/data/avatar_paths.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_data.dart';
 
@@ -68,20 +68,21 @@ class HomeFriendsWidget extends ConsumerWidget {
             const HomeFriendsEmptyStories()
           else
             SizedBox(
-              height: 80,
+              height: 106,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
                 itemCount: friendStories.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 14),
+                separatorBuilder: (context, index) => const SizedBox(width: 10),
                 itemBuilder: (context, index) {
                   final story = friendStories[index];
                   final storyIndex = allStories.indexOf(story);
-                  final isViewed = feedsState.viewedStoryUserIds.contains(
-                    story.userId,
-                  );
-
-                  return InkWell(
+                  return StoryAvatar(
+                    imagePath: story.avatarPath,
+                    name: story.name,
+                    isViewed: feedsState.viewedStoryUserIds.contains(
+                      story.userId,
+                    ),
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -91,39 +92,6 @@ class HomeFriendsWidget extends ConsumerWidget {
                         ),
                       );
                     },
-                    borderRadius: BorderRadius.circular(26),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isViewed
-                                  ? AppColors.slateBorder
-                                  : AppColors.buttonBlue,
-                              width: 2,
-                            ),
-                            image: DecorationImage(
-                              image:
-                                  AppImagePath.provider(story.avatarPath) ??
-                                  const AssetImage(AvatarPaths.neutral),
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          story.name,
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextDark,
-                          ),
-                        ),
-                      ],
-                    ),
                   );
                 },
               ),

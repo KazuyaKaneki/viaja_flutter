@@ -8,22 +8,13 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_data.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_playful/home_playful_section_header.dart';
 
 class HomeFriendsPostcard extends ConsumerWidget {
   const HomeFriendsPostcard({super.key});
-
-  static const LinearGradient _storyRing = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      AppColors.rewardAmber,
-      AppColors.streakOrange,
-      AppColors.brandBlue,
-    ],
-  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,23 +50,21 @@ class HomeFriendsPostcard extends ConsumerWidget {
             const HomeFriendsEmptyStories()
           else
             SizedBox(
-              height: 92,
+              height: 106,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 itemCount: friendStories.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
+                separatorBuilder: (context, index) => const SizedBox(width: 10),
                 itemBuilder: (context, index) {
                   final story = friendStories[index];
                   final storyIndex = allStories.indexOf(story);
-                  final isViewed = feedsState.viewedStoryUserIds.contains(
-                    story.userId,
-                  );
-                  return _StoryBubble(
-                    story: story,
-                    isViewed: isViewed,
-                    ring: _storyRing,
-                    tilt: index.isEven ? -0.05 : 0.05,
+                  return StoryAvatar(
+                    imagePath: story.avatarPath,
+                    name: story.name,
+                    isViewed: feedsState.viewedStoryUserIds.contains(
+                      story.userId,
+                    ),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => FeedStoryView(
@@ -104,86 +93,6 @@ class HomeFriendsPostcard extends ConsumerWidget {
         ],
       ),
     );
-  }
-}
-
-class _StoryBubble extends StatelessWidget {
-  final FeedStory story;
-  final bool isViewed;
-  final Gradient ring;
-  final double tilt;
-  final VoidCallback onTap;
-
-  const _StoryBubble({
-    required this.story,
-    required this.isViewed,
-    required this.ring,
-    required this.tilt,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Cerita ${story.name}',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: SizedBox(
-          width: 62,
-          child: Column(
-            children: [
-              Transform.rotate(
-                angle: tilt,
-                child: Container(
-                  width: 60,
-                  height: 60,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    gradient: isViewed ? null : ring,
-                    color: isViewed ? AppColors.slateBorder : null,
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
-                      borderRadius: BorderRadius.circular(17),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(15),
-                      child: AppImagePath.image(
-                        story.avatarPath,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) =>
-                            const ColoredBox(color: AppColors.brandBluePastel),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                story.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: isViewed ? FontWeight.w500 : FontWeight.w700,
-                  color: isViewed
-                      ? AppColors.slateTextMuted
-                      : AppColors.slateTextDark,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
   }
 }
 

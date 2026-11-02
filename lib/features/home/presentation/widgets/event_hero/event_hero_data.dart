@@ -41,6 +41,20 @@ class EventHeroData {
   final String rewardBadgeLabel;
   final String actionLabel;
   final IconData actionIcon;
+  final bool actionEnabled;
+
+  /// Announced event that has not started: no XP, keys or rank to show yet.
+  final bool isAnnouncement;
+
+  /// "N pos · M peserta", shown instead of the key progress.
+  final String announcementInfo;
+
+  /// Start time of an announced event, e.g. "Mulai 4 Nov, 08.00".
+  final String startLabel;
+
+  /// Short date and time for the ticket stub of an announced event.
+  final String startDay;
+  final String startTime;
   final List<EventHeroStop> stops;
 
   const EventHeroData({
@@ -66,8 +80,24 @@ class EventHeroData {
     required this.rewardBadgeLabel,
     required this.actionLabel,
     required this.actionIcon,
+    this.actionEnabled = true,
+    this.isAnnouncement = false,
+    this.announcementInfo = '',
+    this.startLabel = '',
+    this.startDay = '',
+    this.startTime = '',
     required this.stops,
   });
+
+  /// The XP chip only shows when the event pays XP.
+  bool get showXp => !isAnnouncement && xpLabel != '+0 XP';
+
+  /// Rank chip text, or the start time while the event is announced.
+  String get metaChipLabel => isAnnouncement ? startLabel : rankShort;
+
+  IconData get metaChipIcon =>
+      isAnnouncement ? Icons.schedule_rounded : Icons.emoji_events_rounded;
+
 
   factory EventHeroData.fromState(
     EventState state, {
@@ -75,7 +105,8 @@ class EventHeroData {
     String? actionOverride,
   }) {
     final babak = state.activeBabak;
-    final isCompleted = babak.status == EventStatus.completed;
+    final join = state.joinStatus;
+    final isCompleted = join == EventJoinStatus.ended;
     final sorted = List<EventLocation>.of(state.locations)
       ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
     final nextIndex = isCompleted
@@ -103,9 +134,19 @@ class EventHeroData {
       tagline: babak.tagline,
       coverAsset: babak.coverAsset,
       isCompleted: isCompleted,
-      badgeLabel: isCompleted ? 'EVENT SELESAI' : 'EVENT AKTIF',
-      countdownCaption: isCompleted ? 'STATUS' : 'SELESAI DALAM',
-      countdownValue: state.remainingTimeFormatted,
+      badgeLabel: switch (join) {
+        EventJoinStatus.ended => 'EVENT SELESAI',
+        EventJoinStatus.notStarted => 'SEGERA DIMULAI',
+        _ => 'EVENT AKTIF',
+      },
+      countdownCaption: switch (join) {
+        EventJoinStatus.ended => 'STATUS',
+        EventJoinStatus.notStarted => 'MULAI DALAM',
+        _ => 'SELESAI DALAM',
+      },
+      countdownValue: join == EventJoinStatus.notStarted
+          ? state.untilStartFormatted
+          : state.remainingTimeFormatted,
       keysCount: state.userKeysCount,
       totalKeys: stops.isEmpty ? 3 : stops.length,
       percentage: state.userProgressPercentage,
@@ -114,14 +155,52 @@ class EventHeroData {
       rankText: 'Peringkat #$rank',
       xpLabel: '+${AppNumberFormatter.formatThousands(babak.rewardXp)} XP',
       rewardBadgeLabel: babak.badgeRewardLabel,
-      actionLabel:
-          actionOverride ?? (isCompleted ? 'Lihat Hasil' : 'Lanjutkan Event'),
-      actionIcon: isCompleted
-          ? Icons.emoji_events_rounded
-          : Icons.play_arrow_rounded,
+      actionLabel: actionOverride ?? _actionLabel(join),
+      actionIcon: switch (join) {
+        EventJoinStatus.ended => Icons.emoji_events_rounded,
+        EventJoinStatus.notStarted => Icons.schedule_rounded,
+        EventJoinStatus.canJoin => Icons.flag_rounded,
+        EventJoinStatus.joined => Icons.play_arrow_rounded,
+      },
+      actionEnabled: join != EventJoinStatus.notStarted,
+      isAnnouncement: join == EventJoinStatus.notStarted,
+      announcementInfo:
+          '${state.totalDestinations} pos · ${babak.totalParticipants} peserta',
+      startLabel:
+          'Mulai ${_day(state.eventStartsAt)}, ${_time(state.eventStartsAt)}',
+      startDay: _day(state.eventStartsAt),
+      startTime: _time(state.eventStartsAt),
       stops: stops,
     );
   }
+
+  static const List<String> _months = [
+    '',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Ags',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  static String _day(DateTime at) => '${at.day} ${_months[at.month]}';
+
+  static String _time(DateTime at) =>
+      '${at.hour.toString().padLeft(2, '0')}.${at.minute.toString().padLeft(2, '0')}';
+
+  static String _actionLabel(EventJoinStatus status) => switch (status) {
+    EventJoinStatus.notStarted => 'Segera dimulai',
+    EventJoinStatus.canJoin => 'Ikuti Event',
+    EventJoinStatus.joined => 'Lanjutkan Event',
+    EventJoinStatus.ended => 'Lihat Hasil',
+  };
 
   static String _rarityOf(String label) {
     final parts = label.split('·');
