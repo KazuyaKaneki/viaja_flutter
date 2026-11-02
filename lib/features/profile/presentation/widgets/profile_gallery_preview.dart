@@ -33,6 +33,9 @@ class ProfileGalleryPreview extends StatelessWidget {
     );
   }
 
+  static const int columns = 3;
+  static const int maxPhotoCells = 5;
+
   static const List<String> categories = [
     'Gunung & Alam',
     'Wisata Budaya',
@@ -184,72 +187,39 @@ class ProfileGalleryPreview extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: displayedPhotos.isNotEmpty
-                          ? _buildPhotoThumbnail(displayedPhotos[0])
-                          : const SizedBox(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: displayedPhotos.length > 1
-                          ? _buildPhotoThumbnail(displayedPhotos[1])
-                          : const SizedBox(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: displayedPhotos.length > 2
-                          ? _buildPhotoThumbnail(displayedPhotos[2])
-                          : const SizedBox(),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: displayedPhotos.length > 3
-                          ? _buildPhotoThumbnail(displayedPhotos[3])
-                          : const SizedBox(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: displayedPhotos.length > 4
-                          ? _buildPhotoThumbnail(displayedPhotos[4])
-                          : const SizedBox(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: _buildUploadActionButton(),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          _buildGrid(displayedPhotos),
         ],
       ),
     );
+  }
+
+  /// Foto (maks. [maxPhotoCells]) diikuti kotak "Unggah Foto" sebagai sel
+  /// berikutnya; baris terakhir diisi sel kosong agar lebar sel tetap sama.
+  Widget _buildGrid(List<ProfilePhoto> displayedPhotos) {
+    final cells = <Widget>[
+      for (final photo in displayedPhotos.take(maxPhotoCells))
+        _buildPhotoThumbnail(photo),
+      _buildUploadActionButton(),
+    ];
+    final rows = <Widget>[];
+    for (var start = 0; start < cells.length; start += columns) {
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
+      final children = <Widget>[];
+      for (var i = 0; i < columns; i++) {
+        if (i > 0) children.add(const SizedBox(width: 8));
+        final index = start + i;
+        children.add(
+          Expanded(
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: index < cells.length ? cells[index] : const SizedBox(),
+            ),
+          ),
+        );
+      }
+      rows.add(Row(children: children));
+    }
+    return Column(children: rows);
   }
 
   Widget _buildPhotoThumbnail(ProfilePhoto photo) {
