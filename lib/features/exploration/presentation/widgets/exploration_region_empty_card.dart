@@ -7,11 +7,20 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
   final VoidCallback onBackToCoveredRegion;
   final VoidCallback onChangeRegion;
 
+  /// Wording for a searched place instead of a region (all three go
+  /// together); null keeps the region texts.
+  final String? title;
+  final String? message;
+  final String? backLabel;
+
   const ExplorationRegionEmptyCard({
     super.key,
     required this.regionName,
     required this.onBackToCoveredRegion,
     required this.onChangeRegion,
+    this.title,
+    this.message,
+    this.backLabel,
   });
 
   @override
@@ -53,7 +62,7 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Belum ada destinasi di $regionName',
+            title ?? 'Belum ada destinasi di $regionName',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 17,
@@ -63,7 +72,8 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Destinasi eksplorasi di wilayah ini sedang dikurasi. Jelajahi Magelang dulu atau pilih wilayah lain.',
+            message ??
+                'Destinasi eksplorasi di wilayah ini sedang dikurasi. Jelajahi Magelang dulu atau pilih wilayah lain.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 12,
@@ -85,7 +95,7 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
                 color: AppColors.cardWhite,
               ),
               label: Text(
-                'Jelajahi Magelang',
+                backLabel ?? 'Jelajahi Magelang',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

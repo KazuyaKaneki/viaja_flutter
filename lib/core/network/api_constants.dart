@@ -95,6 +95,7 @@ class ApiConstants {
   static const String searchUsers = '/api/search/users';
   static const String searchDestinations = '/api/search/destinations';
   static const String searchKeywords = '/api/search/keywords';
+  static const String geoSearch = '/api/geo/search';
   static const String feedsDiscovery = '/api/feeds/discovery';
 
   static String eventDetail(String id) => '/api/events/$id';

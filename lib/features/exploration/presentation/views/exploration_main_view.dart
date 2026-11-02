@@ -1,4 +1,7 @@
+import 'package:viaja_app/core/geo/geo_place.dart';
+import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -263,6 +266,63 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     } catch (_) {}
   }
 
+  /// Opens the free place search; a chosen place becomes the active
+  /// "region": the map moves there, a pin marks it and the nearby list
+  /// counts from it.
+  Future<void> _openPlaceSearch() async {
+    final repository = ref.read(explorationRepositoryProvider);
+    final user = ref.read(explorationUserLocationProvider);
+    List<LocalSearchHit> localMatches(String query) {
+      final terms = query
+          .toLowerCase()
+          .split(RegExp(r'[\s,]+'))
+          .where((t) => t.isNotEmpty)
+          .toList();
+      return [
+        for (final d in repository.getAllDestinations())
+          if (terms.every(
+            (t) => '${d.name} ${d.address}'.toLowerCase().contains(t),
+          ))
+            LocalSearchHit(
+              id: d.id,
+              title: d.name,
+              subtitle: d.address,
+              latLng: LatLng(d.latitude, d.longitude),
+            ),
+      ].take(4).toList();
+    }
+
+    await showPlaceSearchSheet(
+      context,
+      near: user,
+      localSearch: localMatches,
+      onPlaceSelected: _handlePlaceSelected,
+      onLocalSelected: (hit) {
+        final destination = repository.getDestinationById(hit.id);
+        if (destination != null) {
+          ref
+              .read(explorationFocusDestinationProvider.notifier)
+              .focus(destination.id);
+        }
+      },
+    );
+  }
+
+  void _handlePlaceSelected(GeoPlace place) {
+    ref.read(explorationSearchedPlaceProvider.notifier).select(place);
+    final viewModel = ref.read(explorationViewModelProvider.notifier);
+    viewModel.clearSelectedDestination();
+    viewModel.setViewMode(ExplorationViewMode.map);
+    try {
+      _mapController.move(place.latLng, ExplorationMapView.initialMapZoom);
+    } catch (_) {}
+  }
+
+  void _handleClearSearchedPlace() {
+    ref.read(explorationSearchedPlaceProvider.notifier).clear();
+    _handleRegionSelected(ref.read(explorationSelectedRegionProvider));
+  }
+
   void _updateHeaderHeight() {
     final renderObject = _headerKey.currentContext?.findRenderObject();
     if (renderObject is RenderBox && renderObject.hasSize) {
@@ -385,6 +445,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final isDetailOpen = state.isCompactSheetOpen && selected != null;
     final isRegionCovered = ref.watch(isExplorationRegionCoveredProvider);
     final selectedRegion = ref.watch(explorationSelectedRegionProvider);
+    final searchedPlace = ref.watch(explorationSearchedPlaceProvider);
     final attributionLabel = ExplorationOsmAttribution.labelFor(
       ref.watch(explorationMapStyleProvider),
     );
@@ -570,9 +631,25 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: ExplorationRegionEmptyCard(
                             regionName: selectedRegion.shortName,
-                            onBackToCoveredRegion: () => ref
-                                .read(explorationPickedRegionProvider.notifier)
-                                .reset(),
+                            title: searchedPlace == null
+                                ? null
+                                : 'Belum ada destinasi di sekitar sini',
+                            message: searchedPlace == null
+                                ? null
+                                : 'Belum ada destinasi Viaja dalam '
+                                      '${explorationSearchedPlaceRadiusKm.round()} km '
+                                      'dari ${searchedPlace.name}. Coba cari tempat lain.',
+                            backLabel: searchedPlace == null
+                                ? null
+                                : 'Kembali ke wilayah semula',
+                            onBackToCoveredRegion: searchedPlace == null
+                                ? () => ref
+                                      .read(
+                                        explorationPickedRegionProvider
+                                            .notifier,
+                                      )
+                                      .reset()
+                                : _handleClearSearchedPlace,
                             onChangeRegion: _openRegionDropdown,
                           ),
                         ),
@@ -750,6 +827,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     onFilterTap: () => showExplorationFilter(context),
                     regionDropdownController: _regionDropdownController,
                     onRegionSelected: _handleRegionSelected,
+                    onSearchPlaceTap: _openPlaceSearch,
+                    onClearSearchedPlace: _handleClearSearchedPlace,
                   ),
                 ),
               ],

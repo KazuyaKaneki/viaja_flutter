@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/geo/geo_place.dart';
+import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -157,7 +159,7 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
         : state.selectedRegion;
     final quests = await _repository.getQuestsByRegion(defaultRegion.id);
     if (!ref.mounted) return;
-    final sorted = _sortQuests(quests, state.selectedSort);
+    final sorted = sortQuests(quests, state.selectedSort);
     state = state.copyWith(
       regions: regions,
       selectedRegion: defaultRegion,
@@ -180,7 +182,7 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
     state = state.copyWith(
       regions: regions,
       selectedRegion: selected,
-      regionalQuests: _sortQuests(
+      regionalQuests: sortQuests(
         quests.where((q) => q.regionId == selected.id).toList(),
         state.selectedSort,
       ),
@@ -222,13 +224,13 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
           .toList();
       state = state.copyWith(
         selectedRegion: region,
-        regionalQuests: _sortQuests(quests, state.selectedSort),
+        regionalQuests: sortQuests(quests, state.selectedSort),
       );
       return;
     }
     final quests = await _repository.getQuestsByRegion(region.id);
     if (!ref.mounted) return;
-    final sorted = _sortQuests(quests, state.selectedSort);
+    final sorted = sortQuests(quests, state.selectedSort);
     state = state.copyWith(selectedRegion: region, regionalQuests: sorted);
   }
 
@@ -239,11 +241,11 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
   }
 
   void setSortOption(MissionSortOption sortOption) {
-    final sorted = _sortQuests(List.of(state.regionalQuests), sortOption);
+    final sorted = sortQuests(List.of(state.regionalQuests), sortOption);
     state = state.copyWith(selectedSort: sortOption, regionalQuests: sorted);
   }
 
-  List<QuestItem> _sortQuests(
+  List<QuestItem> sortQuests(
     List<QuestItem> list,
     MissionSortOption sortOption,
   ) {
@@ -313,3 +315,32 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
 final hubMisiViewModelProvider =
     NotifierProvider<HubMisiViewModel, HubMisiState>(HubMisiViewModel.new);
 final hubMisiProvider = hubMisiViewModelProvider;
+
+/// Place searched for on Hub Misi; leaves the other pages untouched.
+final hubSearchedPlaceProvider =
+    NotifierProvider<SearchedPlaceNotifier, GeoPlace?>(
+      SearchedPlaceNotifier.new,
+    );
+
+/// Quests shown in the list: the selected region's, or, while a place is
+/// searched, every quest within [searchedPlaceRadiusKm] of it with its
+/// distance measured from that place, in the chosen order.
+final hubVisibleQuestsProvider = Provider<List<QuestItem>>((ref) {
+  final state = ref.watch(hubMisiViewModelProvider);
+  final place = ref.watch(hubSearchedPlaceProvider);
+  if (place == null) return state.regionalQuests;
+  final pool = state.isServerBacked ? state.serverQuests : state.regionalQuests;
+  final near = [
+    for (final quest in pool)
+      if (quest.hasCoordinates &&
+          isNearPlace(place, quest.latitude!, quest.longitude!))
+        quest.copyWith(
+          distanceKm: kmFromPlace(place, quest.latitude!, quest.longitude!),
+        ),
+  ];
+  return List.unmodifiable(
+    ref
+        .read(hubMisiViewModelProvider.notifier)
+        .sortQuests(near, state.selectedSort),
+  );
+});

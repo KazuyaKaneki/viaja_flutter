@@ -3,8 +3,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/location_search_box.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 
 /// Full-screen map where the contributor places one point. The map owns every
@@ -17,7 +19,7 @@ class ContributorMapPickerPage extends ConsumerStatefulWidget {
   final List<LatLng> otherPoints;
   final int? radiusMeters;
 
-  /// Room for a place-search field (filled in by the location search work).
+  /// Replaces the built-in place search field when given.
   final Widget? searchBar;
 
   const ContributorMapPickerPage({
@@ -42,6 +44,7 @@ class _ContributorMapPickerPageState
 
   final _mapController = MapController();
   LatLng? _picked;
+  LatLng? _searchedPoint;
   bool _locating = false;
 
   @override
@@ -61,6 +64,16 @@ class _ContributorMapPickerPageState
     _mapController.move(
       camera.center,
       (camera.zoom + delta).clamp(_minZoom, _maxZoom),
+    );
+  }
+
+  /// Moves the camera to a searched place. The point is not chosen for the
+  /// contributor: they still tap the map to place it.
+  void _goToPlace(GeoPlace place) {
+    setState(() => _searchedPoint = place.latLng);
+    _mapController.move(
+      place.latLng,
+      _mapController.camera.zoom < 15 ? 15 : _mapController.camera.zoom,
     );
   }
 
@@ -165,6 +178,19 @@ class _ContributorMapPickerPageState
                           ),
                         ),
                       ),
+                    if (_searchedPoint != null)
+                      Marker(
+                        key: const ValueKey('contributor-map-picker-search-pin'),
+                        point: _searchedPoint!,
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.topCenter,
+                        child: const Icon(
+                          Icons.place_rounded,
+                          size: 30,
+                          color: AppColors.brandBlue,
+                        ),
+                      ),
                     if (picked != null)
                       Marker(
                         key: const ValueKey('contributor-map-picker-marker'),
@@ -183,13 +209,19 @@ class _ContributorMapPickerPageState
               ],
             ),
           ),
-          if (widget.searchBar != null)
-            Positioned(
-              top: 12,
-              left: 12,
-              right: 12,
-              child: widget.searchBar!,
-            ),
+          Positioned(
+            top: 12,
+            left: 12,
+            right: 12,
+            child:
+                widget.searchBar ??
+                LocationSearchBox(
+                  key: const ValueKey('contributor-map-picker-search'),
+                  near: _searchedPoint ?? picked ?? widget.startCenter,
+                  maxResultsHeight: 280,
+                  onPlaceSelected: _goToPlace,
+                ),
+          ),
           Positioned(
             right: 12,
             bottom: 132,
