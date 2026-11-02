@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
+import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -75,24 +76,12 @@ final explorationPickedRegionProvider =
       ExplorationPickedRegionNotifier.new,
     );
 
-/// Radius around a searched place (the filter's own radius if it is wider).
-const double explorationSearchedPlaceRadiusKm = 50;
-
-/// A place found by free-text search ("Tembalang"). While set it stands in
-/// for the region: the map and the nearby list center on it. Clearing it
-/// returns to the region picked before, else GPS.
-class ExplorationSearchedPlaceNotifier extends Notifier<GeoPlace?> {
-  @override
-  GeoPlace? build() => null;
-
-  void select(GeoPlace place) => state = place;
-
-  void clear() => state = null;
-}
+/// Radius around a searched place (shared with Beranda and Hub Misi).
+const double explorationSearchedPlaceRadiusKm = searchedPlaceRadiusKm;
 
 final explorationSearchedPlaceProvider =
-    NotifierProvider<ExplorationSearchedPlaceNotifier, GeoPlace?>(
-      ExplorationSearchedPlaceNotifier.new,
+    NotifierProvider<SearchedPlaceNotifier, GeoPlace?>(
+      SearchedPlaceNotifier.new,
     );
 
 /// Destinations within [explorationSearchedPlaceRadiusKm] of the searched
@@ -100,19 +89,11 @@ final explorationSearchedPlaceProvider =
 final explorationSearchedPlaceCountProvider = Provider<int>((ref) {
   final place = ref.watch(explorationSearchedPlaceProvider);
   if (place == null) return 0;
-  final destinations = ref.watch(explorationRepositoryProvider).getAllDestinations();
+  final destinations = ref
+      .watch(explorationRepositoryProvider)
+      .getAllDestinations();
   return destinations
-      .where(
-        (d) =>
-            HaversineDistanceCalculator.calculateDistanceMeters(
-              place.latLng.latitude,
-              place.latLng.longitude,
-              d.latitude,
-              d.longitude,
-            ) /
-                1000 <=
-            explorationSearchedPlaceRadiusKm,
-      )
+      .where((d) => isNearPlace(place, d.latitude, d.longitude))
       .length;
 });
 

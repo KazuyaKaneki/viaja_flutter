@@ -1,7 +1,7 @@
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
-import 'package:viaja_app/core/widgets/location_search_box.dart';
+import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -292,40 +292,19 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       ].take(4).toList();
     }
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          16 + MediaQuery.viewInsetsOf(sheetContext).bottom,
-        ),
-        child: LocationSearchBox(
-          autofocus: true,
-          near: user,
-          maxResultsHeight: 360,
-          localSearch: localMatches,
-          onPlaceSelected: (place) {
-            Navigator.of(sheetContext).pop();
-            _handlePlaceSelected(place);
-          },
-          onLocalSelected: (hit) {
-            Navigator.of(sheetContext).pop();
-            final destination = repository.getDestinationById(hit.id);
-            if (destination != null) {
-              ref
-                  .read(explorationFocusDestinationProvider.notifier)
-                  .focus(destination.id);
-            }
-          },
-        ),
-      ),
+    await showPlaceSearchSheet(
+      context,
+      near: user,
+      localSearch: localMatches,
+      onPlaceSelected: _handlePlaceSelected,
+      onLocalSelected: (hit) {
+        final destination = repository.getDestinationById(hit.id);
+        if (destination != null) {
+          ref
+              .read(explorationFocusDestinationProvider.notifier)
+              .focus(destination.id);
+        }
+      },
     );
   }
 

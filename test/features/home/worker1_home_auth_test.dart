@@ -13,7 +13,6 @@ import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_nearby_map_widget.dart';
-import 'package:viaja_app/features/home/presentation/widgets/home_quick_menu_widget.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_recommendations_widget.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
@@ -141,28 +140,6 @@ void main() {
     // Manual codes are event post codes: they belong to the Event page.
     expect(find.text('Check-in Pos Berhasil!'), findsNothing);
     expect(find.text(ScanQrViewModel.eventPostMessage), findsOneWidget);
-  });
-
-  testWidgets('HomeQuickMenuWidget opens HubMisiView when Hadiah is tapped', (
-    WidgetTester tester,
-  ) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const MaterialApp(home: Scaffold(body: HomeQuickMenuWidget())),
-      ),
-    );
-    await tester.pump();
-
-    final hadiahItem = find.text('Hadiah');
-    expect(hadiahItem, findsOneWidget);
-    await tester.tap(hadiahItem);
-    await tester.pumpAndSettle();
-
-    expect(container.read(homeViewModelProvider).selectedNavIndex, 2);
   });
 
   testWidgets('HomeNearbyMapWidget opens map exploration', (

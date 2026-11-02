@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
@@ -129,23 +130,11 @@ class _ExplorationHeaderWidgetState
             items: ref.watch(explorationRegionOptionsProvider),
             selectedId: selectedRegion.id,
             selectedLabel: selectedRegion.name,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (ref.watch(explorationSearchedPlaceProvider) != null)
-                  _PlaceActionButton(
-                    key: const ValueKey('exploration-searched-place-clear'),
-                    icon: Icons.my_location_rounded,
-                    tooltip: 'Kembali ke wilayah semula',
-                    onTap: widget.onClearSearchedPlace,
-                  ),
-                _PlaceActionButton(
-                  key: const ValueKey('exploration-search-place'),
-                  icon: Icons.travel_explore_rounded,
-                  tooltip: 'Cari tempat lain',
-                  onTap: widget.onSearchPlaceTap,
-                ),
-              ],
+            trailing: RegionPlaceActions(
+              keyPrefix: 'exploration',
+              hasPlace: ref.watch(explorationSearchedPlaceProvider) != null,
+              onSearchTap: widget.onSearchPlaceTap,
+              onClear: widget.onClearSearchedPlace,
             ),
             onSelected: (item) {
               final region = ref
@@ -250,33 +239,6 @@ class _ExplorationHeaderWidgetState
           ],
         ],
       ),
-    );
-  }
-}
-
-class _PlaceActionButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onTap;
-
-  const _PlaceActionButton({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onTap,
-      padding: EdgeInsets.zero,
-      style: IconButton.styleFrom(
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-      icon: Icon(icon, size: 20, color: AppColors.brandBlue),
     );
   }
 }

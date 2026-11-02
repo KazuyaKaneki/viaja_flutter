@@ -73,7 +73,7 @@ class SuccessDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            const AppLogo(variant: AppLogoVariant.backgroundCircle, size: 120),
+            const StatusDialogLogo(),
             const SizedBox(height: 16),
             Text(
               title,

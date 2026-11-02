@@ -6,8 +6,10 @@ import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
+import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart';
 
 /// The destination the user is at ("tiba"), or the nearest one. An arrival
 /// ends by itself when the user moves [leaveDistanceMeters] away from the
@@ -51,10 +53,19 @@ class HomeArrivalViewModel extends Notifier<HomeArrival> {
   }
 
   HomeArrival _nearest() {
-    return ref
-        .read(homeArrivalRepositoryProvider)
-        .nearestTo(
-          ref.read(userLocationProvider).effectiveFix.latLng,
+    final repository = ref.read(homeArrivalRepositoryProvider);
+    final user = ref.read(userLocationProvider).effectiveFix.latLng;
+    // Every destination Eksplorasi knows, so approved server destinations
+    // count too; the fixed catalog only stands in while none is loaded.
+    final known = repository.nearestAmong(
+      user,
+      homeDestinationPool(
+        ref.read(explorationRepositoryProvider).getAllDestinations(),
+      ),
+    );
+    return known ??
+        repository.nearestTo(
+          user,
           overlay: ref.read(destinationDirectoryProvider),
         );
   }
