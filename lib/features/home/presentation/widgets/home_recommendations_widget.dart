@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/core/widgets/region_place_actions.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
@@ -92,7 +95,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           const SizedBox(height: 10),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: _buildRegionSelector(ref, filters, viewModel),
+            child: _buildRegionSelector(context, ref, filters, viewModel),
           ),
           const SizedBox(height: 10),
           Padding(
@@ -222,7 +225,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           if (cards.isEmpty)
-            _buildEmptyState()
+            _buildEmptyState(ref.watch(homeSearchedPlaceProvider) != null)
           else
             SizedBox(
               height: HomeRecommendationCardWidget.height,
@@ -254,17 +257,35 @@ class HomeRecommendationsWidget extends ConsumerWidget {
   }
 
   Widget _buildRegionSelector(
+    BuildContext context,
     WidgetRef ref,
     HomeRecommendationState filters,
     HomeRecommendationViewModel viewModel,
   ) {
+    final place = ref.watch(homeSearchedPlaceProvider);
     return RegionDropdownSelector(
       triggerKey: const ValueKey('home-reco-wilayah'),
       keyPrefix: 'home-region',
       items: ref.watch(homeRecommendationRegionOptionsProvider(items.length)),
-      selectedId: filters.selectedRegionId,
-      selectedLabel: filters.regionLabel,
-      onSelected: (item) => viewModel.selectRegionById(item.id),
+      selectedId: place == null
+          ? filters.selectedRegionId
+          : searchedPlaceRegionId,
+      selectedLabel: place?.fullName ?? filters.regionLabel,
+      trailing: RegionPlaceActions(
+        keyPrefix: 'home',
+        hasPlace: place != null,
+        onSearchTap: () => showPlaceSearchSheet(
+          context,
+          near: ref.read(userLocationProvider).effectiveFix.latLng,
+          onPlaceSelected: (picked) =>
+              ref.read(homeSearchedPlaceProvider.notifier).select(picked),
+        ),
+        onClear: () => ref.read(homeSearchedPlaceProvider.notifier).clear(),
+      ),
+      onSelected: (item) {
+        ref.read(homeSearchedPlaceProvider.notifier).clear();
+        viewModel.selectRegionById(item.id);
+      },
     );
   }
 
@@ -318,35 +339,35 @@ class HomeRecommendationsWidget extends ConsumerWidget {
               color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
             ),
           ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 13,
-              color: isActive
-                  ? AppColors.brandBlueDark
-                  : AppColors.slateTextMuted,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 13,
                 color: isActive
                     ? AppColors.brandBlueDark
                     : AppColors.slateTextMuted,
               ),
-            ),
-          ],
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: isActive
+                      ? AppColors.brandBlueDark
+                      : AppColors.slateTextMuted,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-        ),
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(bool nearPlace) {
     return Container(
       key: const ValueKey('home-reco-empty'),
       width: double.infinity,
@@ -366,7 +387,9 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Belum ada destinasi yang cocok',
+            nearPlace
+                ? 'Belum ada destinasi di sekitar sini'
+                : 'Belum ada destinasi yang cocok',
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -375,7 +398,9 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Coba ganti wilayah atau matikan beberapa filter.',
+            nearPlace
+                ? 'Coba cari tempat lain atau matikan beberapa filter.'
+                : 'Coba ganti wilayah atau matikan beberapa filter.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 11,

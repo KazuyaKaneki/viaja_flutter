@@ -364,6 +364,9 @@ void main() {
       await _pumpExploration(tester, container);
 
       await _openBorobudurFromList(tester);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('detail-sheet-expand-link')),
+      );
       await _mouseClick(
         tester,
         find.byKey(const ValueKey('detail-sheet-expand-link')),

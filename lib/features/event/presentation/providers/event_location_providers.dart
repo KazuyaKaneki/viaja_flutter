@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -94,9 +95,16 @@ double? eventDistanceMeters(LatLng user, EventLocation location) {
 }
 
 final eventStopsProximityProvider = Provider<List<EventStopProximity>>((ref) {
-  final locations = ref.watch(
-    eventViewModelProvider.select((state) => state.locations),
+  // A finished server event only offers its results, no pins to visit.
+  final finished = ref.watch(
+    eventViewModelProvider.select(
+      (state) =>
+          state.isServerBacked && state.joinStatus == EventJoinStatus.ended,
+    ),
   );
+  final locations = finished
+      ? const <EventLocation>[]
+      : ref.watch(eventViewModelProvider.select((state) => state.locations));
   final user = ref.watch(eventUserLocationProvider);
   final sorted = List<EventLocation>.of(locations)
     ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));

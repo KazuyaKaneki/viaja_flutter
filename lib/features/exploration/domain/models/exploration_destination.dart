@@ -33,6 +33,9 @@ class ExplorationDestination {
   final ExplorationMission? mission;
   final double? distanceMeters;
   final String? assetPath;
+
+  /// Extra photos from the server (`visual_spots`), after the cover.
+  final List<String> galleryUrls;
   final int? serverId;
   final int checkInRadiusMeters;
 
@@ -56,6 +59,7 @@ class ExplorationDestination {
     this.isVisited = false,
     this.isHiddenGem = false,
     this.photosCount = 0,
+    this.galleryUrls = const [],
     required this.address,
     this.regionLabel,
     required this.description,
@@ -97,6 +101,16 @@ class ExplorationDestination {
     return (meters / 80.0).ceil();
   }
 
+  /// Cover first, then the gallery, without repeats; what the photo gallery
+  /// shows and what [photosCount] counts for server destinations.
+  List<String> get photoUrls {
+    final cover = assetPath?.trim() ?? '';
+    return [
+      if (cover.isNotEmpty) cover,
+      ...galleryUrls.where((url) => url.trim().isNotEmpty && url != cover),
+    ];
+  }
+
   ExplorationDestination copyWith({
     String? id,
     String? name,
@@ -114,6 +128,7 @@ class ExplorationDestination {
     bool? isVisited,
     bool? isHiddenGem,
     int? photosCount,
+    List<String>? galleryUrls,
     String? address,
     String? regionLabel,
     String? description,
@@ -146,6 +161,7 @@ class ExplorationDestination {
       isVisited: isVisited ?? this.isVisited,
       isHiddenGem: isHiddenGem ?? this.isHiddenGem,
       photosCount: photosCount ?? this.photosCount,
+      galleryUrls: galleryUrls ?? this.galleryUrls,
       address: address ?? this.address,
       regionLabel: regionLabel ?? this.regionLabel,
       description: description ?? this.description,
@@ -181,6 +197,7 @@ class ExplorationDestination {
       'isVisited': isVisited,
       'isHiddenGem': isHiddenGem,
       'photosCount': photosCount,
+      if (galleryUrls.isNotEmpty) 'galleryUrls': galleryUrls,
       'address': address,
       if (regionLabel != null) 'regionLabel': regionLabel,
       'description': description,
@@ -219,6 +236,11 @@ class ExplorationDestination {
       isVisited: json['isVisited'] as bool? ?? false,
       isHiddenGem: json['isHiddenGem'] as bool? ?? false,
       photosCount: (json['photosCount'] as num?)?.toInt() ?? 0,
+      galleryUrls:
+          (json['galleryUrls'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
       address: json['address'] as String? ?? '',
       regionLabel: json['regionLabel'] as String?,
       description: json['description'] as String? ?? '',
@@ -269,6 +291,7 @@ class ExplorationDestination {
         other.isVisited == isVisited &&
         other.isHiddenGem == isHiddenGem &&
         other.photosCount == photosCount &&
+        _sameList(other.galleryUrls, galleryUrls) &&
         other.address == address &&
         other.regionLabel == regionLabel &&
         other.description == description &&
@@ -296,8 +319,17 @@ class ExplorationDestination {
     isVisited,
     isHiddenGem,
     photosCount,
+    Object.hashAll(galleryUrls),
     address,
     regionLabel,
     mission,
   );
+
+  static bool _sameList(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }

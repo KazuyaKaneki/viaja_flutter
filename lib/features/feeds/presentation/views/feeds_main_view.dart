@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +13,6 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_prof
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
@@ -495,11 +495,8 @@ class _FeedStories extends StatelessWidget {
   Widget build(BuildContext context) {
     const horizontalInset = 20.0;
     const storyGap = 10.0;
-    const itemWidth = 68.0;
-    const avatarSize = 56.0;
-    // Your story comes first; the add-friend circle follows it (or leads when
-    // there is no story at all) so it stays in view without scrolling.
-    final addFriendPosition = stories.isEmpty ? 0 : 1;
+    // Your story, then every friend's story, then the add-friend circle last.
+    final addFriendPosition = stories.length;
 
     return SizedBox(
       height: 106,
@@ -516,74 +513,21 @@ class _FeedStories extends StatelessWidget {
         itemBuilder: (context, position) {
           if (position == addFriendPosition) {
             return _AddFriendCircle(
-              width: itemWidth,
-              size: avatarSize,
+              width: StoryAvatar.itemWidth,
+              size: StoryAvatar.avatarSize,
               onTap: onAddFriend,
             );
           }
-          final index = position < addFriendPosition ? position : position - 1;
-          final story = stories[index];
-          return SizedBox(
-            width: itemWidth,
-            child: InkWell(
-              onTap: () => onStoryTap(index),
-              borderRadius: BorderRadius.circular(36),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: avatarSize + 6,
-                    height: avatarSize + 6,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        FeedAvatar(
-                          imagePath: story.avatarPath,
-                          size: avatarSize,
-                          showStoryRing: index != 0 || story.items.isNotEmpty,
-                          isViewed: viewedStoryUserIds.contains(story.userId),
-                        ),
-                        if (index == 0)
-                          Positioned(
-                            right: 1,
-                            bottom: 1,
-                            child: Container(
-                              width: 17,
-                              height: 17,
-                              decoration: BoxDecoration(
-                                color: AppColors.rewardAmber,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.cardWhite,
-                                  width: 2,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.add_rounded,
-                                size: 11,
-                                color: AppColors.cardWhite,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    index == 0 ? 'Your Story' : story.name,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: index == 0
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      color: AppColors.slateTextDark,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          final story = stories[position];
+          final isOwn = position == 0;
+          return StoryAvatar(
+            imagePath: story.avatarPath,
+            name: isOwn ? 'Your Story' : story.name,
+            showRing: !isOwn || story.items.isNotEmpty,
+            isViewed: viewedStoryUserIds.contains(story.userId),
+            showAddBadge: isOwn,
+            emphasizeName: isOwn,
+            onTap: () => onStoryTap(position),
           );
         },
       ),

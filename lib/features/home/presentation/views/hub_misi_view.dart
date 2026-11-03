@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/geo/searched_place.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
+import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/core/widgets/daily_mission_section.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/data/repositories/quest_remote_repository.dart';
@@ -151,7 +154,10 @@ class HubMisiView extends ConsumerWidget {
   /// The quest photo: the server image when there is one, with the asset as
   /// placeholder and fallback.
   Widget _questImage(QuestItem quest, double size) {
-    final path = quest.imageUrl ?? quest.imagePath ?? QuestRemoteRepository.fallbackImage;
+    final path =
+        quest.imageUrl ??
+        quest.imagePath ??
+        QuestRemoteRepository.fallbackImage;
     return AppPathImage(
       path: path,
       width: size,
@@ -362,7 +368,10 @@ class HubMisiView extends ConsumerWidget {
                     width: 60,
                     height: 60,
                     color: AppColors.slateDivider,
-                    child: const Icon(Icons.image, color: AppColors.slateTextMuted),
+                    child: const Icon(
+                      Icons.image,
+                      color: AppColors.slateTextMuted,
+                    ),
                   ),
                 ),
               ),
@@ -505,6 +514,8 @@ class HubMisiView extends ConsumerWidget {
     HubMisiViewModel viewModel,
     WidgetRef ref,
   ) {
+    final place = ref.watch(hubSearchedPlaceProvider);
+    final quests = ref.watch(hubVisibleQuestsProvider);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       child: Column(
@@ -531,15 +542,42 @@ class HubMisiView extends ConsumerWidget {
               label: 'Wilayah',
               countSuffix: 'misi',
               items: state.regionOptions,
-              selectedId: state.selectedRegion.id,
-              selectedLabel: state.selectedRegion.name,
-              onSelected: (item) => viewModel.selectRegionById(item.id),
-              trailing: ViajaChip(
-                label: '${state.regionalQuests.length} misi',
-                backgroundColor: AppColors.brandBluePastel,
-                textColor: AppColors.brandBlue,
-                fontSize: 11,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              selectedId: place == null
+                  ? state.selectedRegion.id
+                  : searchedPlaceRegionId,
+              selectedLabel: place?.fullName ?? state.selectedRegion.name,
+              onSelected: (item) {
+                ref.read(hubSearchedPlaceProvider.notifier).clear();
+                viewModel.selectRegionById(item.id);
+              },
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RegionPlaceActions(
+                    keyPrefix: 'hub',
+                    hasPlace: place != null,
+                    onSearchTap: () => showPlaceSearchSheet(
+                      context,
+                      near: ref.read(userLocationProvider).effectiveFix.latLng,
+                      onPlaceSelected: (picked) => ref
+                          .read(hubSearchedPlaceProvider.notifier)
+                          .select(picked),
+                    ),
+                    onClear: () =>
+                        ref.read(hubSearchedPlaceProvider.notifier).clear(),
+                  ),
+                  const SizedBox(width: 4),
+                  ViajaChip(
+                    label: '${quests.length} misi',
+                    backgroundColor: AppColors.brandBluePastel,
+                    textColor: AppColors.brandBlue,
+                    fontSize: 11,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -551,7 +589,7 @@ class HubMisiView extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${state.regionalQuests.length} misi tersedia · urut ${viewModel.getSortLabel(state.selectedSort).toLowerCase()}',
+                    '${quests.length} misi tersedia · urut ${viewModel.getSortLabel(state.selectedSort).toLowerCase()}',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       color: AppColors.slateTextMuted,
@@ -598,16 +636,60 @@ class HubMisiView extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            itemCount: state.regionalQuests.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final quest = state.regionalQuests[index];
-              return _buildQuestCard(context, quest, state, viewModel, ref);
-            },
+          if (place != null && quests.isEmpty)
+            _buildNearPlaceEmpty()
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              itemCount: quests.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final quest = quests[index];
+                return _buildQuestCard(context, quest, state, viewModel, ref);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNearPlaceEmpty() {
+    return Container(
+      key: const ValueKey('hub-misi-empty'),
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 20.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.travel_explore_rounded,
+            size: 28,
+            color: AppColors.slateTextLight,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Belum ada misi di sekitar sini',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Coba cari tempat lain atau kembali ke lokasimu.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: AppColors.slateTextMuted,
+            ),
           ),
         ],
       ),

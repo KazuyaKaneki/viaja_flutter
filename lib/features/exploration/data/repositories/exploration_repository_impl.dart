@@ -96,9 +96,15 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         regionLabel: remote.city == null ? null : remote.locationLabel,
         rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
         reviewCount: remote.reviewCount,
-        assetPath: (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty)
+        assetPath:
+            (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty)
             ? remote.coverImageUrl
             : destination.assetPath,
+        galleryUrls: remote.galleryUrls,
+        // Sample photo counts stay only for entries the server has no photos for.
+        photosCount: remote.photoCount > 0
+            ? remote.photoCount
+            : destination.photosCount,
       ),
       remote,
     );
@@ -112,6 +118,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   ) {
     return destination.copyWith(
       description: remote.description ?? '',
+      photosCount: remote.photoCount,
       weatherText: '',
       uvIndexText: '',
       hashtags: const [],
@@ -178,6 +185,8 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       serverId: remote.id,
       checkInRadiusMeters: remote.checkInRadiusMeters,
       assetPath: remote.coverImageUrl,
+      galleryUrls: remote.galleryUrls,
+      photosCount: remote.photoCount,
     );
   }
 

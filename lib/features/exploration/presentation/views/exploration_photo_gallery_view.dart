@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 
 class ExplorationPhotoGalleryView extends StatefulWidget {
@@ -9,9 +10,7 @@ class ExplorationPhotoGalleryView extends StatefulWidget {
   const ExplorationPhotoGalleryView({super.key, required this.destination});
 
   static List<String> galleryImagesFor(ExplorationDestination destination) {
-    final assetPath = destination.assetPath;
-    if (assetPath == null || assetPath.isEmpty) return const [];
-    return [assetPath];
+    return destination.photoUrls;
   }
 
   @override
@@ -77,7 +76,7 @@ class _ExplorationPhotoGalleryViewState
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '${destination.photosCount} foto dari penjelajah',
+                          '$total foto',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -122,8 +121,8 @@ class _ExplorationPhotoGalleryViewState
                           minScale: 1.0,
                           maxScale: 4.0,
                           child: Center(
-                            child: Image.asset(
-                              images[index],
+                            child: Image(
+                              image: destinationImageProvider(images[index]),
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) =>
                                   _buildEmptyState(),

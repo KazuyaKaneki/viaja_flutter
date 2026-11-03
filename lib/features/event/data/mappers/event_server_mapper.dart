@@ -15,6 +15,10 @@ class ServerEventSnapshot {
   final DateTime endsAt;
   final EventParticipantRole role;
   final List<DateTime> claimTimes;
+  final bool isJoined;
+
+  /// Posts of an announced event: only their number is public until it starts.
+  final int postsCount;
 
   const ServerEventSnapshot({
     required this.eventId,
@@ -24,12 +28,15 @@ class ServerEventSnapshot {
     required this.endsAt,
     required this.role,
     required this.claimTimes,
+    this.isJoined = false,
+    this.postsCount = 0,
   });
 }
 
 /// Maps the Laravel event endpoints to the app's event models.
 class EventServerMapper {
-  static const String defaultPhoto = '/storage/destinations/ranu-kumbolo-hd.jpg';
+  static const String defaultPhoto =
+      '/storage/destinations/ranu-kumbolo-hd.jpg';
 
   static const List<String> _months = [
     '',
@@ -88,7 +95,9 @@ class EventServerMapper {
     final locations = [
       for (final raw in rawLocations) _location(raw, photoFor: photoFor),
     ];
-    final total = locations.length;
+    final total = locations.isNotEmpty
+        ? locations.length
+        : _int(json['posts_count']);
     final totalPoints = _int(json['total_points']);
     final hasEnded = json['has_ended'] == true || now.isAfter(endsAt);
     final prizeName = json['grand_prize_name']?.toString();
@@ -104,7 +113,9 @@ class EventServerMapper {
           json['description']?.toString() ??
           'Pilih lokasi, baca petunjuk, lalu temukan kodenya.',
       periodText: period,
-      totalParticipants: _int(json['total_participants']),
+      totalParticipants: _int(
+        json['participants_count'] ?? json['total_participants'],
+      ),
       status: hasEnded ? EventStatus.completed : EventStatus.active,
       bonusClaimed: progress['bonus_claimed'] == true,
       winnerBonusXp: winnerXp,
@@ -168,6 +179,8 @@ class EventServerMapper {
       startsAt: startsAt,
       endsAt: endsAt,
       role: role(progress['role']),
+      isJoined: json['is_joined'] == true,
+      postsCount: _int(json['posts_count']),
       claimTimes: [
         for (final location in locations)
           if (location.claimedAt != null) location.claimedAt!,

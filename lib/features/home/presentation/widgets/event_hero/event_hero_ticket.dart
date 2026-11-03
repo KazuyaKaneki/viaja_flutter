@@ -102,7 +102,7 @@ class EventHeroTicket extends StatelessWidget {
               ),
               const Spacer(),
               Semantics(
-                label: data.rankText,
+                label: data.isAnnouncement ? data.startLabel : data.rankText,
                 excludeSemantics: true,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,15 +110,17 @@ class EventHeroTicket extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.emoji_events_rounded,
+                        Icon(
+                          data.metaChipIcon,
                           size: 12,
                           color: AppColors.rewardAmber,
                         ),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(
-                            'Peringkat',
+                            data.isAnnouncement
+                                ? 'Mulai ${data.startTime}'
+                                : 'Peringkat',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
@@ -131,7 +133,7 @@ class EventHeroTicket extends StatelessWidget {
                       ],
                     ),
                     Text(
-                      data.rankShort,
+                      data.isAnnouncement ? data.startDay : data.rankShort,
                       maxLines: 1,
                       style: GoogleFonts.poppins(
                         fontSize: 28,
@@ -187,8 +189,10 @@ class EventHeroTicket extends StatelessWidget {
             captionColor: palette.muted,
             child: Row(
               children: [
-                EventHeroXpChip(label: data.xpLabel),
-                const SizedBox(width: 4),
+                if (data.showXp) ...[
+                  EventHeroXpChip(label: data.xpLabel),
+                  const SizedBox(width: 4),
+                ],
                 Flexible(
                   child: EventHeroRewardBadgeChip(
                     label: data.rewardBadgeLabel,
@@ -204,18 +208,20 @@ class EventHeroTicket extends StatelessWidget {
             textColor: palette.title,
             accentColor: palette.accent,
           ),
-          const SizedBox(height: 6),
-          EventHeroSegmentBar(
-            filled: data.keysCount,
-            total: data.totalKeys,
-            filledColor: palette.trackFilled,
-            emptyColor: palette.trackEmpty,
-          ),
+          if (!data.isAnnouncement) ...[
+            const SizedBox(height: 6),
+            EventHeroSegmentBar(
+              filled: data.keysCount,
+              total: data.totalKeys,
+              filledColor: palette.trackFilled,
+              emptyColor: palette.trackEmpty,
+            ),
+          ],
           const SizedBox(height: 12),
           EventHeroActionButton(
             label: data.actionLabel,
             icon: data.actionIcon,
-            onPressed: onAction,
+            onPressed: data.actionEnabled ? onAction : null,
             background: palette.buttonBackground,
             foreground: palette.buttonForeground,
             expand: true,
