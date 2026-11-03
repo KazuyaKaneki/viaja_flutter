@@ -12,6 +12,7 @@ import 'package:viaja_app/features/event/presentation/views/event_prize_view.dar
 import 'package:viaja_app/features/event/presentation/views/event_scanner_view.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_carousel_section.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_header_widget.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_join_dialog.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_list_section.dart';
 
 enum EventPageVariant { expedition, classic }
@@ -39,7 +40,23 @@ Widget eventLeaderboardPage(BuildContext context) {
 void openEventView(BuildContext context) {
   final container = ProviderScope.containerOf(context);
   final variant = container.read(eventPageVariantProvider);
-  final hasEvent = container.read(eventViewModelProvider).hasEvent;
+  final eventState = container.read(eventViewModelProvider);
+  final hasEvent = eventState.hasEvent;
+  // "Ikuti Event" asks for confirmation first; the page opens on the next tap.
+  if (eventState.joinStatus == EventJoinStatus.canJoin) {
+    EventJoinDialog.show(context);
+    return;
+  }
+  // Announced events have nothing to open yet.
+  if (eventState.joinStatus == EventJoinStatus.notStarted) return;
+  // A finished event the user joined: "Lihat Hasil" goes to its leaderboard.
+  if (eventState.joinStatus == EventJoinStatus.ended &&
+      eventState.isServerBacked) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => eventLeaderboardPage(context)),
+    );
+    return;
+  }
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => !hasEvent
@@ -85,7 +102,9 @@ class EventView extends ConsumerWidget {
                         currentUserEntry: state.currentUserEntry,
                         isEventCompleted:
                             state.activeBabak.status == EventStatus.completed,
-                        onScan: (loc) {
+                        onScan: (loc) async {
+                          if (!await ensureEventJoined(context)) return;
+                          if (!context.mounted) return;
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) =>
@@ -111,7 +130,9 @@ class EventView extends ConsumerWidget {
                             viewModel.selectLocation(state.locations[idx].id);
                           }
                         },
-                        onScan: (loc) {
+                        onScan: (loc) async {
+                          if (!await ensureEventJoined(context)) return;
+                          if (!context.mounted) return;
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) =>

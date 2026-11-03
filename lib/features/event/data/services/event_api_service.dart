@@ -247,6 +247,32 @@ class EventApiService {
     return _extractMap(response) ?? const <String, dynamic>{};
   }
 
+  /// GET /api/events/upcoming: the next event within two weeks, announced
+  /// without posts or clues. Null when there is none.
+  Future<Map<String, dynamic>?> getUpcomingEventJson() async {
+    final response = await _client.get(ApiConstants.upcomingEvent);
+    return response is Map<String, dynamic> &&
+            response['data'] is Map<String, dynamic>
+        ? response['data'] as Map<String, dynamic>
+        : null;
+  }
+
+  /// GET /api/events/recent-finished: the event the user joined that ended in
+  /// the last three days. Null when there is none.
+  Future<Map<String, dynamic>?> getRecentFinishedEventJson() async {
+    final response = await _client.get(ApiConstants.recentFinishedEvent);
+    return response is Map<String, dynamic> &&
+            response['data'] is Map<String, dynamic>
+        ? response['data'] as Map<String, dynamic>
+        : null;
+  }
+
+  /// POST /api/events/{id}/join: joins the running event. Idempotent.
+  Future<Map<String, dynamic>> joinEvent(String eventId) async {
+    final response = await _client.post(ApiConstants.eventJoin(eventId));
+    return _extractMap(response) ?? const <String, dynamic>{};
+  }
+
   /// POST /api/events/{id}/claim-bonus: end-of-event bonus by role.
   Future<Map<String, dynamic>> claimBonus(String eventId) async {
     final response = await _client.post(ApiConstants.eventClaimBonus(eventId));

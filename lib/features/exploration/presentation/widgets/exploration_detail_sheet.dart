@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
@@ -27,10 +29,10 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 
 class ExplorationDetailSheet extends ConsumerStatefulWidget {
-  static const double compactHeightWithMissionDp = 440.0;
-  static const double compactHeightWithoutMissionDp = 232.0;
+  static const double compactHeightWithMissionDp = 572.0;
+  static const double compactHeightWithoutMissionDp = 364.0;
   static const double minSnapRatio = 0.25;
-  static const double maxCompactSnapRatio = 0.58;
+  static const double maxCompactSnapRatio = 0.70;
 
   final ExplorationDestination destination;
   final bool isAtLocation;
@@ -76,6 +78,7 @@ class ExplorationDetailSheet extends ConsumerStatefulWidget {
 
 class _ExplorationDetailSheetState
     extends ConsumerState<ExplorationDetailSheet> {
+  ScrollController? _sheetScrollController;
   double? _cachedScreenHeight;
   double? _cachedHeaderHeight;
   bool? _cachedHasMission;
@@ -196,12 +199,17 @@ class _ExplorationDetailSheetState
     _cachedScreenHeight = screenHeight;
     _cachedHeaderHeight = widget.headerHeight;
     _cachedHasMission = hasMission;
-    final computedCompact = ExplorationDetailSheet.computeCompactSnap(
-      screenHeight: screenHeight,
-      hasMission: hasMission,
-    );
     final availableHeight = screenHeight - widget.headerHeight;
     final computedExpanded = (availableHeight / screenHeight).clamp(0.60, 0.95);
+    // The banner makes the compact sheet taller; on short screens it must
+    // still stay clearly below the expanded snap.
+    final computedCompact = math.min(
+      ExplorationDetailSheet.computeCompactSnap(
+        screenHeight: screenHeight,
+        hasMission: hasMission,
+      ),
+      computedExpanded - 0.10,
+    );
 
     if (widget.initialExpanded) {
       _compactSnap = computedCompact;
@@ -376,6 +384,12 @@ class _ExplorationDetailSheetState
 
   void _expandToFullSnap() {
     widget.onExpandTap?.call();
+    // The compact content may be scrolled to reach this link; the expanded
+    // content starts at its top.
+    final scroll = _sheetScrollController;
+    if (scroll != null && scroll.hasClients && scroll.offset > 0) {
+      scroll.jumpTo(0);
+    }
     if (widget.sheetController.isAttached) {
       widget.sheetController.animateTo(
         _expandedSnap,
@@ -564,6 +578,7 @@ class _ExplorationDetailSheetState
       snap: true,
       snapSizes: _snapSizes,
       builder: (context, scrollController) {
+        _sheetScrollController = scrollController;
         return Container(
           decoration: BoxDecoration(
             color: AppColors.cardWhite,
@@ -689,6 +704,7 @@ class _ExplorationDetailSheetState
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildSheetTopBar(bottomGap: 12),
+              _buildCompactBanner(context, destination),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -884,6 +900,7 @@ class _ExplorationDetailSheetState
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildSheetTopBar(bottomGap: 12),
+              _buildCompactBanner(context, destination),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -1062,23 +1079,10 @@ class _ExplorationDetailSheetState
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildSheetTopBar(bottomGap: 14),
+          _buildCompactBanner(context, destination),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: destination.assetPath != null
-                    ? Image(
-                        image: destinationImageProvider(destination.assetPath!),
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            _buildThumbnailPlaceholder(),
-                      )
-                    : _buildThumbnailPlaceholder(),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1331,20 +1335,6 @@ class _ExplorationDetailSheetState
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: destination.assetPath != null
-              ? Image(
-                  image: destinationImageProvider(destination.assetPath!),
-                  width: 72,
-                  height: 72,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) =>
-                      _buildThumbnailPlaceholder(),
-                )
-              : _buildThumbnailPlaceholder(),
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1602,6 +1592,84 @@ class _ExplorationDetailSheetState
     );
   }
 
+  /// Banner at the top of the compact sheet; tap opens the photo gallery.
+  Widget _buildCompactBanner(
+    BuildContext context,
+    ExplorationDestination destination,
+  ) {
+    final path = destination.assetPath?.trim() ?? '';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final height = (constraints.maxWidth * 9 / 16).clamp(0.0, 120.0);
+          return GestureDetector(
+            key: const ValueKey('detail-sheet-compact-banner'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _openGallery(context),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: height,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    path.isEmpty
+                        ? _buildHeroPlaceholder()
+                        : Image(
+                            image: destinationImageProvider(path),
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                _buildHeroPlaceholder(),
+                          ),
+                    if (destination.photosCount > 0)
+                      Positioned(
+                        left: 10,
+                        bottom: 10,
+                        child: Container(
+                          key: const ValueKey(
+                            'detail-sheet-compact-photo-count',
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.mapPhotoOverlay,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.photo_camera_outlined,
+                                size: 14,
+                                color: AppColors.cardWhite,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${destination.photosCount} Foto',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.cardWhite,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildHeroPhoto(
     BuildContext context,
     ExplorationDestination destination,
@@ -1615,18 +1683,23 @@ class _ExplorationDetailSheetState
       borderRadius: BorderRadius.circular(20),
       child: Stack(
         children: [
-          Container(
-            height: 200,
-            width: double.infinity,
-            color: AppColors.pageBackground,
-            child: destination.assetPath != null
-                ? Image(
-                    image: destinationImageProvider(destination.assetPath!),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        _buildHeroPlaceholder(),
-                  )
-                : _buildHeroPlaceholder(),
+          GestureDetector(
+            key: const ValueKey('detail-sheet-hero-banner'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _openGallery(context),
+            child: Container(
+              height: 200,
+              width: double.infinity,
+              color: AppColors.pageBackground,
+              child: destination.assetPath != null
+                  ? Image(
+                      image: destinationImageProvider(destination.assetPath!),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _buildHeroPlaceholder(),
+                    )
+                  : _buildHeroPlaceholder(),
+            ),
           ),
           Positioned(
             top: 12,
@@ -2667,21 +2740,6 @@ class _ExplorationDetailSheetState
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _buildThumbnailPlaceholder() {
-    return Container(
-      width: 72,
-      height: 72,
-      color: AppColors.pageBackground,
-      child: const Center(
-        child: Icon(
-          Icons.image_outlined,
-          size: 26,
-          color: AppColors.slateTextMuted,
-        ),
       ),
     );
   }

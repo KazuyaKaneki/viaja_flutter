@@ -12,6 +12,7 @@ import 'package:viaja_app/features/event/presentation/views/event_prize_view.dar
 import 'package:viaja_app/features/event/presentation/views/event_scan_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_clue_sheet.dart';
+import 'package:viaja_app/features/event/presentation/widgets/event_join_dialog.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_ketentuan_dialog.dart';
 import 'package:viaja_app/features/event/presentation/widgets/expedition/expedition_header.dart';
 import 'package:viaja_app/features/event/presentation/widgets/expedition/expedition_info_cards.dart';
@@ -22,7 +23,9 @@ class EventExpeditionView extends ConsumerWidget {
 
   static const double _heroOverlap = 44;
 
-  void _openScan(BuildContext context, String? locationId) {
+  Future<void> _openScan(BuildContext context, String? locationId) async {
+    if (!await ensureEventJoined(context)) return;
+    if (!context.mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EventScanView(locationId: locationId),
@@ -73,7 +76,18 @@ class EventExpeditionView extends ConsumerWidget {
     final IconData ctaIcon;
     final VoidCallback? ctaAction;
     String? ctaCaption;
-    if (!isActive) {
+    final join = state.joinStatus;
+    if (join == EventJoinStatus.notStarted) {
+      ctaLabel = 'Segera dimulai';
+      ctaIcon = Icons.schedule_rounded;
+      ctaAction = null;
+      ctaCaption = 'Tombol ikut aktif saat event dimulai';
+    } else if (join == EventJoinStatus.canJoin) {
+      ctaLabel = 'Ikuti Event';
+      ctaIcon = Icons.flag_rounded;
+      ctaAction = () => EventJoinDialog.show(context);
+      ctaCaption = 'Ikuti dulu untuk bisa mengklaim kode';
+    } else if (!isActive) {
       ctaLabel = 'Lihat Hasil Klasemen';
       ctaIcon = Icons.emoji_events_rounded;
       ctaAction = () => _openLeaderboard(context);

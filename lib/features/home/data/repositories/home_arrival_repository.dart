@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
 
 abstract class HomeArrivalRepository {
@@ -15,6 +16,13 @@ abstract class HomeArrivalRepository {
   });
 
   HomeArrival arrivalAt(CatalogDestination destination);
+
+  /// Nearest of [destinations] (catalog and server ones) to [user], or null
+  /// when the list is empty.
+  HomeArrival? nearestAmong(
+    LatLng user,
+    Iterable<ExplorationDestination> destinations,
+  );
 }
 
 class MockHomeArrivalRepository implements HomeArrivalRepository {
@@ -44,6 +52,24 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
         ),
     ]..sort((a, b) => a.$2.compareTo(b.$2));
     return ranked.take(count).toList();
+  }
+
+  /// [destinations] sorted by distance (metres) from [user].
+  static List<(ExplorationDestination, double)> rank(
+    LatLng user,
+    Iterable<ExplorationDestination> destinations,
+  ) {
+    return [
+      for (final destination in destinations)
+        (
+          destination,
+          _distance.as(
+            LengthUnit.Meter,
+            user,
+            LatLng(destination.latitude, destination.longitude),
+          ),
+        ),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
   }
 
   static String formatDistance(double meters) {
@@ -94,6 +120,28 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       distanceLabel: formatDistance(meters),
       travelLabel: travelLabelFor(meters),
       openUntilLabel: _openUntil(destination),
+      isAtDestination: false,
+    );
+  }
+
+  @override
+  HomeArrival? nearestAmong(
+    LatLng user,
+    Iterable<ExplorationDestination> destinations,
+  ) {
+    final ranked = rank(user, destinations);
+    if (ranked.isEmpty) return null;
+    final (destination, meters) = ranked.first;
+    return HomeArrival(
+      destinationId: destination.id,
+      destinationName: destination.name,
+      photoAsset: destination.assetPath ?? '',
+      xpReward: destination.xpReward,
+      distanceLabel: formatDistance(meters),
+      travelLabel: travelLabelFor(meters),
+      openUntilLabel: destination.openingHours.contains('–')
+          ? 'Buka sampai ${destination.openingHours.split('–').last}'
+          : destination.openingHours,
       isAtDestination: false,
     );
   }

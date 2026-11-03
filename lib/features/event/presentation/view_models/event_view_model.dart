@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -37,6 +39,10 @@ class EventState {
   final DateTime? serverStartsAt;
   final DateTime? serverEndsAt;
   final EventParticipantRole? serverRole;
+  final bool serverJoined;
+
+  /// Number of posts while their list is still secret (announced event).
+  final int serverPostsCount;
 
   const EventState({
     this.isLoading = false,
@@ -55,6 +61,8 @@ class EventState {
     this.serverStartsAt,
     this.serverEndsAt,
     this.serverRole,
+    this.serverJoined = false,
+    this.serverPostsCount = 0,
   });
 
   bool get isServerBacked => serverEventId != null;
@@ -62,6 +70,22 @@ class EventState {
   /// Whether there is an event to show: the server's running event, or the
   /// offline demo event while sample content is allowed (debug builds).
   bool get hasEvent => isServerBacked || SampleData.enabled;
+
+  /// Button state of the event. The offline demo event has no join step.
+  EventJoinStatus get joinStatus {
+    if (activeBabak.status == EventStatus.completed) {
+      return EventJoinStatus.ended;
+    }
+    if (!isServerBacked) return EventJoinStatus.joined;
+    final now = DateTime.now();
+    if (serverEndsAt != null && now.isAfter(serverEndsAt!)) {
+      return EventJoinStatus.ended;
+    }
+    if (serverStartsAt != null && now.isBefore(serverStartsAt!)) {
+      return EventJoinStatus.notStarted;
+    }
+    return serverJoined ? EventJoinStatus.joined : EventJoinStatus.canJoin;
+  }
 
   EventLocation get selectedLocation {
     return locations.firstWhere(
@@ -76,7 +100,9 @@ class EventState {
   }
 
   int get userKeysCount => currentUserEntry.keysCount;
-  int get totalDestinations => locations.isEmpty ? 3 : locations.length;
+  int get totalDestinations => locations.isNotEmpty
+      ? locations.length
+      : (serverPostsCount > 0 ? serverPostsCount : 3);
   int get userProgressPercentage =>
       ((userKeysCount / totalDestinations) * 100).round().clamp(0, 100);
   String get userProgressText => '$userKeysCount/$totalDestinations kunci';
@@ -85,13 +111,20 @@ class EventState {
       serverEndsAt ?? DateTime(2026, 10, 24, 23, 59, 59);
   DateTime get eventStartsAt => serverStartsAt ?? DateTime(2026, 10, 10);
 
+  /// Countdown to the start of an announced event.
+  String get untilStartFormatted =>
+      _span(eventStartsAt.difference(DateTime.now())) ?? 'Segera';
+
   String get remainingTimeFormatted {
     if (activeBabak.status == EventStatus.completed) {
       return 'Berakhir';
     }
-    final diff = eventEndsAt.difference(referenceDate);
+    return _span(eventEndsAt.difference(referenceDate)) ?? 'Berakhir';
+  }
+
+  static String? _span(Duration diff) {
     if (diff.isNegative || diff.inSeconds <= 0) {
-      return 'Berakhir';
+      return null;
     }
     final days = diff.inDays;
     final hours = diff.inHours.remainder(24);
@@ -125,6 +158,8 @@ class EventState {
     DateTime? Function()? serverStartsAt,
     DateTime? Function()? serverEndsAt,
     EventParticipantRole? Function()? serverRole,
+    bool? serverJoined,
+    int? serverPostsCount,
   }) {
     return EventState(
       isLoading: isLoading ?? this.isLoading,
@@ -149,6 +184,8 @@ class EventState {
           : this.serverStartsAt,
       serverEndsAt: serverEndsAt != null ? serverEndsAt() : this.serverEndsAt,
       serverRole: serverRole != null ? serverRole() : this.serverRole,
+      serverJoined: serverJoined ?? this.serverJoined,
+      serverPostsCount: serverPostsCount ?? this.serverPostsCount,
     );
   }
 }
@@ -177,6 +214,10 @@ final eventDemoScenarioProvider =
 /// demo event is shown and gives no XP.
 class EventViewModel extends Notifier<EventState> {
   late EventRepository _repository;
+  Timer? _startTimer;
+
+  static const String mustJoinMessage =
+      'Ikuti event dulu untuk mengklaim kode.';
 
   static const String networkErrorMessage =
       'Tidak dapat terhubung ke server. Coba lagi.';
@@ -184,6 +225,7 @@ class EventViewModel extends Notifier<EventState> {
   @override
   EventState build() {
     _repository = ref.read(eventRepositoryProvider);
+    ref.onDispose(() => _startTimer?.cancel());
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final wasOnline = previous?.value?.hasAccessToken ?? false;
       final isOnline = next.value?.hasAccessToken ?? false;
@@ -228,61 +270,112 @@ class EventViewModel extends Notifier<EventState> {
     return localId == null ? null : DestinationCatalog.byId(localId)?.imagePath;
   }
 
-  /// Loads the running event and leaderboard from the server. Keeps the
-  /// current event when offline or when no event is running.
+  /// Loads the event to show from the server: the running event, else the
+  /// next announced one, else the one that just ended and the user joined.
+  /// Keeps the current event when offline.
   Future<void> refreshFromServer() async {
     if (!_isOnline) return;
     try {
-      final json = await _api.getActiveEventJson();
+      var json = await _api.getActiveEventJson();
       if (!ref.mounted) return;
       if (json == null) {
-        // No running event. Without sample content, drop an event that has
+        final upcoming = await _api.getUpcomingEventJson();
+        if (!ref.mounted) return;
+        if (upcoming != null) {
+          _applyUpcoming(upcoming);
+          return;
+        }
+        final finished = await _api.getRecentFinishedEventJson();
+        if (!ref.mounted) return;
+        if (finished != null) {
+          json = await _api.getEventDetail('${finished['id']}');
+          if (!ref.mounted) return;
+        }
+      }
+      if (json == null || json.isEmpty) {
+        // Nothing to show. Without sample content, drop an event that has
         // ended instead of keeping it on screen.
         if (!SampleData.enabled) state = _demoState();
         return;
       }
-      final snapshot = EventServerMapper.snapshot(json, photoFor: _photoFor);
-      final board = await _api.getEventLeaderboardRaw(snapshot.eventId);
-      if (!ref.mounted) return;
-      final boardJson = board is Map<String, dynamic> && board['data'] is Map
-          ? board['data'] as Map<String, dynamic>
-          : const <String, dynamic>{};
-      final total = snapshot.locations.length;
-      final myRank = boardJson['my_rank'] is Map<String, dynamic>
-          ? boardJson['my_rank'] as Map<String, dynamic>
-          : null;
-      final current = EventServerMapper.currentUser(myRank, snapshot: snapshot);
-      final leaderboard = [
-        for (final entry in EventServerMapper.leaderboard(
-          boardJson,
-          myUserId: _session?.userId,
-          totalLocations: total,
-        ))
-          entry.isCurrentUser ? current : entry,
-      ];
-      final keepSelection = snapshot.locations.any(
-        (l) => l.id == state.selectedLocationId,
-      );
-      state = state.copyWith(
-        activeBabak: snapshot.babak,
-        locations: snapshot.locations,
-        selectedLocationId: keepSelection
-            ? state.selectedLocationId
-            : (snapshot.locations.isNotEmpty
-                  ? snapshot.locations.first.id
-                  : ''),
-        leaderboard: leaderboard,
-        currentUserEntry: current,
-        referenceDate: DateTime.now(),
-        serverEventId: () => snapshot.eventId,
-        serverStartsAt: () => snapshot.startsAt,
-        serverEndsAt: () => snapshot.endsAt,
-        serverRole: () => snapshot.role,
-        clearError: true,
-      );
+      await _applyEventJson(json);
     } catch (_) {
       // Offline or server error: keep the current event.
     }
+  }
+
+  /// Announced event: no posts, clues or leaderboard until it starts.
+  void _applyUpcoming(Map<String, dynamic> json) {
+    final snapshot = EventServerMapper.snapshot(json, photoFor: _photoFor);
+    state = state.copyWith(
+      activeBabak: snapshot.babak,
+      locations: const <EventLocation>[],
+      selectedLocationId: '',
+      leaderboard: const <EventLeaderboardEntry>[],
+      currentUserEntry: EventServerMapper.currentUser(null, snapshot: snapshot),
+      referenceDate: DateTime.now(),
+      serverEventId: () => snapshot.eventId,
+      serverStartsAt: () => snapshot.startsAt,
+      serverEndsAt: () => snapshot.endsAt,
+      serverRole: () => snapshot.role,
+      serverJoined: snapshot.isJoined,
+      serverPostsCount: snapshot.postsCount,
+      clearError: true,
+    );
+    _scheduleStartRefresh(snapshot.startsAt);
+  }
+
+  /// When the start time passes while the app is open, reload so the button
+  /// turns from "Segera dimulai" into "Ikuti Event".
+  void _scheduleStartRefresh(DateTime startsAt) {
+    _startTimer?.cancel();
+    final wait = startsAt.difference(DateTime.now());
+    if (wait.isNegative) return;
+    _startTimer = Timer(wait + const Duration(seconds: 1), () {
+      if (ref.mounted) refreshFromServer();
+    });
+  }
+
+  Future<void> _applyEventJson(Map<String, dynamic> json) async {
+    final snapshot = EventServerMapper.snapshot(json, photoFor: _photoFor);
+    final board = await _api.getEventLeaderboardRaw(snapshot.eventId);
+    if (!ref.mounted) return;
+    final boardJson = board is Map<String, dynamic> && board['data'] is Map
+        ? board['data'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final total = snapshot.locations.length;
+    final myRank = boardJson['my_rank'] is Map<String, dynamic>
+        ? boardJson['my_rank'] as Map<String, dynamic>
+        : null;
+    final current = EventServerMapper.currentUser(myRank, snapshot: snapshot);
+    final leaderboard = [
+      for (final entry in EventServerMapper.leaderboard(
+        boardJson,
+        myUserId: _session?.userId,
+        totalLocations: total,
+      ))
+        entry.isCurrentUser ? current : entry,
+    ];
+    final keepSelection = snapshot.locations.any(
+      (l) => l.id == state.selectedLocationId,
+    );
+    state = state.copyWith(
+      activeBabak: snapshot.babak,
+      locations: snapshot.locations,
+      selectedLocationId: keepSelection
+          ? state.selectedLocationId
+          : (snapshot.locations.isNotEmpty ? snapshot.locations.first.id : ''),
+      leaderboard: leaderboard,
+      currentUserEntry: current,
+      referenceDate: DateTime.now(),
+      serverEventId: () => snapshot.eventId,
+      serverStartsAt: () => snapshot.startsAt,
+      serverEndsAt: () => snapshot.endsAt,
+      serverRole: () => snapshot.role,
+      serverJoined: snapshot.isJoined,
+      serverPostsCount: 0,
+      clearError: true,
+    );
   }
 
   void selectLocation(String locationId) {
@@ -342,6 +435,29 @@ class EventViewModel extends Notifier<EventState> {
     message: 'Validasi sedang berjalan.',
   );
 
+  static const EventValidationResult _mustJoin = EventValidationResult(
+    status: EventValidationStatus.invalidCode,
+    message: mustJoinMessage,
+  );
+
+  /// Joins the running server event. Returns null on success, otherwise the
+  /// message to show.
+  Future<String?> joinEvent() async {
+    final eventId = state.serverEventId;
+    if (eventId == null) return 'Tidak ada event yang bisa diikuti.';
+    try {
+      await _api.joinEvent(eventId);
+      if (!ref.mounted) return null;
+      state = state.copyWith(serverJoined: true);
+      await refreshFromServer();
+      return null;
+    } on ApiException catch (error) {
+      return error.message;
+    } catch (_) {
+      return networkErrorMessage;
+    }
+  }
+
   /// Offline demo claim (no XP). Use [claimKey] for the real flow.
   EventValidationResult validateCode(String locationId, String code) {
     if (state.isValidating) return _busy;
@@ -378,6 +494,7 @@ class EventViewModel extends Notifier<EventState> {
   Future<EventValidationResult> claimKey(String locationId, String code) async {
     if (!state.isServerBacked) return validateCode(locationId, code);
     if (state.isValidating) return _busy;
+    if (state.joinStatus == EventJoinStatus.canJoin) return _mustJoin;
     state = state.copyWith(isValidating: true);
 
     EventValidationResult result;
