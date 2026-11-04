@@ -11,6 +11,7 @@ import 'package:viaja_app/features/profile/presentation/view_models/profile_view
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
+import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 
 class _BadgeCategoryConfig {
   final BadgeCategory category;
@@ -131,7 +132,12 @@ class BadgesListView extends ConsumerWidget {
           ),
         ),
       ),
-      body: SingleChildScrollView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await ref.read(serverBadgesProvider.notifier).refresh();
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,6 +291,7 @@ class BadgesListView extends ConsumerWidget {
             const SizedBox(height: 40),
           ],
         ),
+      ),
       ),
     );
   }

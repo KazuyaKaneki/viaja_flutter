@@ -67,7 +67,12 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await viewModel.refreshServerPhotos();
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           children: [
@@ -495,6 +500,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
             const SizedBox(height: 30),
           ],
         ),
+      ),
       ),
     );
   }

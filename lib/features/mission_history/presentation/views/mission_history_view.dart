@@ -8,6 +8,7 @@ import 'package:viaja_app/features/profile/presentation/view_models/profile_view
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 import 'package:viaja_app/features/mission_history/presentation/view_models/mission_history_view_model.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/presentation/widgets/mission_history_detail_sheet.dart';
 import 'package:viaja_app/features/mission_history/presentation/widgets/mission_history_parts.dart';
 
@@ -52,7 +53,12 @@ class MissionHistoryView extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
-      body: CustomScrollView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await ref.read(serverMissionHistoryProvider.notifier).refresh();
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
         key: const ValueKey('mission-history-scroll'),
         slivers: [
           SliverToBoxAdapter(
@@ -120,6 +126,7 @@ class MissionHistoryView extends ConsumerWidget {
             child: SizedBox(height: 32 + MediaQuery.of(context).padding.bottom),
           ),
         ],
+      ),
       ),
     );
   }

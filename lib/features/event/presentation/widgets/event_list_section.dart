@@ -27,6 +27,7 @@ class EventListSection extends StatelessWidget {
       children: [
         Expanded(
           child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             itemCount: locations.length,
             separatorBuilder: (context, index) => const SizedBox(height: 12),

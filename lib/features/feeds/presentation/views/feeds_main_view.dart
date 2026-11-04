@@ -35,6 +35,7 @@ class FeedsMainView extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: AppColors.pageBackground,
         body: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
               child: _FeedsHeader(

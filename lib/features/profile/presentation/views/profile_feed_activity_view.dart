@@ -265,9 +265,15 @@ class _ProfileFeedActivityViewState
           ),
           const SizedBox(height: 6),
           Expanded(
-            child: filteredPosts.isEmpty
-                ? _buildEmptyState(activeBaseList.isEmpty)
-                : ListView.separated(
+            child: RefreshIndicator(
+              onRefresh: () => viewModel.refreshFromServer(),
+              child: filteredPosts.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [_buildEmptyState(activeBaseList.isEmpty)],
+                    )
+                  : ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                     itemCount: filteredPosts.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -293,8 +299,9 @@ class _ProfileFeedActivityViewState
                           post: post,
                         ),
                       );
-                    },
-                  ),
+                  },
+                ),
+            ),
           ),
         ],
       ),

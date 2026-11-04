@@ -65,7 +65,12 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
           total: total,
           onBack: () => Navigator.of(context).maybePop(),
         ),
-        body: CustomScrollView(
+        body: RefreshIndicator(
+          onRefresh: () async {
+            await ref.read(eventViewModelProvider.notifier).refreshFromServer();
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
               child: _BoardHeader(
@@ -153,6 +158,7 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

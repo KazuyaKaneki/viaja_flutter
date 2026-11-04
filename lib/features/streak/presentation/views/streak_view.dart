@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
+import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_app_bar.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_bottom_bar.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_calendar_card.dart';
@@ -34,7 +35,12 @@ class StreakView extends ConsumerWidget {
             onShare: () => _share(context, state.shareText),
           ),
           Expanded(
-            child: ListView(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await ref.read(serverStreakProvider.notifier).refresh();
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
                 StreakHeroCard(state: state),
@@ -59,6 +65,7 @@ class StreakView extends ConsumerWidget {
                 const SizedBox(height: 14),
                 StreakTargetCard(state: state),
               ],
+            ),
             ),
           ),
         ],

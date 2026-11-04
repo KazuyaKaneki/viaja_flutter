@@ -121,7 +121,12 @@ class EventExpeditionView extends ConsumerWidget {
           onPressed: ctaAction,
           caption: ctaCaption,
         ),
-        body: CustomScrollView(
+        body: RefreshIndicator(
+          onRefresh: () async {
+            await viewModel.refreshFromServer();
+          },
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
               child: Stack(
@@ -251,6 +256,7 @@ class EventExpeditionView extends ConsumerWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

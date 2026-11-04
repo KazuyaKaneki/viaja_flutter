@@ -217,6 +217,7 @@ class ExplorationListView extends ConsumerWidget {
           Positioned.fill(
             top: headerHeight,
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(0, 16, 0, 96),
               children: [
                 Padding(

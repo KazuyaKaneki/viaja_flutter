@@ -66,6 +66,7 @@ class HubMisiView extends ConsumerWidget {
         centerTitle: true,
       ),
       body: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
             _buildMergedLeagueCard(

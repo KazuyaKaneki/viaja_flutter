@@ -72,9 +72,17 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
               onSelected: viewModel.selectCategory,
             ),
             Expanded(
-              child: today.isEmpty && yesterday.isEmpty && older.isEmpty
-                  ? const _EmptyNotifications()
-                  : ListView(
+              child: RefreshIndicator(
+                onRefresh: () => viewModel.refresh(),
+                child: today.isEmpty && yesterday.isEmpty && older.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: const [
+                          SizedBox(height: 180, child: _EmptyNotifications()),
+                        ],
+                      )
+                    : ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
                       children: [
                         if (today.isNotEmpty) ...[
@@ -109,6 +117,7 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
                         ],
                       ],
                     ),
+              ),
             ),
           ],
         ),

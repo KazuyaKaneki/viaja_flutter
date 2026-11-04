@@ -310,7 +310,16 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
             ),
           ),
           Expanded(
-            child: ListView(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                if (query.trim().isNotEmpty) {
+                  await viewModel.searchOnServer(query);
+                } else {
+                  await viewModel.refreshFromServer();
+                }
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               children: [
                 if (query.isNotEmpty) ...[
@@ -501,6 +510,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         ],

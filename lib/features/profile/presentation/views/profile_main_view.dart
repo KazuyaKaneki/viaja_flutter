@@ -118,6 +118,7 @@ class ProfileMainView extends ConsumerWidget {
         ],
       ),
       body: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
             if (isExplorer)

@@ -62,7 +62,12 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
             onBack: () => Navigator.of(context).maybePop(),
           ),
           Expanded(
-            child: SingleChildScrollView(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await viewModel.loadReviews(destinationId);
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -101,6 +106,7 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
                   const SizedBox(height: 36),
                 ],
               ),
+            ),
             ),
           ),
         ],
