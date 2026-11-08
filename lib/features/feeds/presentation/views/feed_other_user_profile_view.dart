@@ -283,8 +283,19 @@ class FeedOtherUserProfileView extends ConsumerWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          if (viewModel.isOnline && FeedsViewModel.isServerUserId(userId)) {
+            await ref
+                .refresh(feedTravelerProfileProvider(userId).future)
+                .then<void>((_) {});
+          } else {
+            await viewModel.refreshFromServer();
+          }
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
           children: [
             if (isExplorer)
               ProfileExplorerIdCard(
@@ -345,6 +356,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

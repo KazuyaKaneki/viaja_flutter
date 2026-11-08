@@ -71,7 +71,12 @@ class _DestinationReviewsViewState
           style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
-      body: CustomScrollView(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await viewModel.loadReviews(destinationId);
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
@@ -93,6 +98,7 @@ class _DestinationReviewsViewState
             ),
           ),
         ],
+      ),
       ),
     );
   }

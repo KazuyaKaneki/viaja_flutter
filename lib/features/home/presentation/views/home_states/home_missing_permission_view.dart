@@ -25,6 +25,7 @@ class HomeMissingPermissionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         children: [
           const HomeHeaderWidget(),

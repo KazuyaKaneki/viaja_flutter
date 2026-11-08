@@ -194,7 +194,10 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
             ),
           ),
           Expanded(
-            child: ListView.separated(
+            child: RefreshIndicator(
+              onRefresh: () => viewModel.loadFollowLists(),
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               itemCount: filteredUsers.length,
               separatorBuilder: (ctx, i) => const SizedBox(height: 10),
@@ -217,6 +220,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                   },
                 );
               },
+            ),
             ),
           ),
         ],

@@ -96,51 +96,70 @@ class EventView extends ConsumerWidget {
                 },
               ),
               Expanded(
-                child: state.isListView
-                    ? EventListSection(
-                        locations: state.locations,
-                        currentUserEntry: state.currentUserEntry,
-                        isEventCompleted:
-                            state.activeBabak.status == EventStatus.completed,
-                        onScan: (loc) async {
-                          if (!await ensureEventJoined(context)) return;
-                          if (!context.mounted) return;
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  EventScannerView(locationId: loc.id),
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    await viewModel.refreshFromServer();
+                  },
+                  child: state.isListView
+                      ? EventListSection(
+                          locations: state.locations,
+                          currentUserEntry: state.currentUserEntry,
+                          isEventCompleted:
+                              state.activeBabak.status ==
+                              EventStatus.completed,
+                          onScan: (loc) async {
+                            if (!await ensureEventJoined(context)) return;
+                            if (!context.mounted) return;
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    EventScannerView(locationId: loc.id),
+                              ),
+                            );
+                          },
+                          onOpenLeaderboard: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const EventLeaderboardView(),
+                              ),
+                            );
+                          },
+                        )
+                      : CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: EventCarouselSection(
+                                locations: state.locations,
+                                initialIndex: state.selectedLocationIndex,
+                                isEventCompleted:
+                                    state.activeBabak.status ==
+                                    EventStatus.completed,
+                                onPageChanged: (idx) {
+                                  if (idx >= 0 &&
+                                      idx < state.locations.length) {
+                                    viewModel.selectLocation(
+                                      state.locations[idx].id,
+                                    );
+                                  }
+                                },
+                                onScan: (loc) async {
+                                  if (!await ensureEventJoined(context)) return;
+                                  if (!context.mounted) return;
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => EventScannerView(
+                                        locationId: loc.id,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
-                          );
-                        },
-                        onOpenLeaderboard: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const EventLeaderboardView(),
-                            ),
-                          );
-                        },
-                      )
-                    : EventCarouselSection(
-                        locations: state.locations,
-                        initialIndex: state.selectedLocationIndex,
-                        isEventCompleted:
-                            state.activeBabak.status == EventStatus.completed,
-                        onPageChanged: (idx) {
-                          if (idx >= 0 && idx < state.locations.length) {
-                            viewModel.selectLocation(state.locations[idx].id);
-                          }
-                        },
-                        onScan: (loc) async {
-                          if (!await ensureEventJoined(context)) return;
-                          if (!context.mounted) return;
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  EventScannerView(locationId: loc.id),
-                            ),
-                          );
-                        },
-                      ),
+                          ],
+                        ),
+                ),
               ),
             ],
           ),

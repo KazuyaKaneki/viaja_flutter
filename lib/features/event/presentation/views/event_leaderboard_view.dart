@@ -64,9 +64,26 @@ class EventLeaderboardView extends ConsumerWidget {
                       ),
                     ),
                     Expanded(
-                      child: leaderboard.isEmpty
-                          ? _buildEmptyState()
-                          : CustomScrollView(
+                      child: RefreshIndicator(
+                        onRefresh: () async {
+                          await ref
+                              .read(eventViewModelProvider.notifier)
+                              .refreshFromServer();
+                        },
+                        child: leaderboard.isEmpty
+                            ? ListView(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                children: [
+                                  SizedBox(
+                                    height: MediaQuery.sizeOf(context).height,
+                                    child: _buildEmptyState(),
+                                  ),
+                                ],
+                              )
+                            : CustomScrollView(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
                               slivers: [
                                 SliverToBoxAdapter(
                                   child: EventLeaderboardPodiumWidget(
@@ -140,6 +157,7 @@ class EventLeaderboardView extends ConsumerWidget {
                                 ),
                               ],
                             ),
+                      ),
                     ),
                   ],
                 ),

@@ -11,6 +11,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.d
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,7 +56,12 @@ class FeedsNotificationsView extends ConsumerWidget {
               },
             ),
             Expanded(
-              child: ListView(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  await ref.read(serverNotificationsProvider.notifier).refresh();
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
                 children: [
                   if (today.isNotEmpty) ...[
@@ -88,6 +94,7 @@ class FeedsNotificationsView extends ConsumerWidget {
                     ),
                   ],
                 ],
+              ),
               ),
             ),
           ],

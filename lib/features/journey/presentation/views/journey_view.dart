@@ -7,6 +7,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
 import 'package:viaja_app/features/journey/presentation/view_models/journey_view_model.dart';
+import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/journey/presentation/widgets/journey_app_bar.dart';
 import 'package:viaja_app/features/journey/presentation/widgets/journey_bottom_bar.dart';
 import 'package:viaja_app/features/journey/presentation/widgets/journey_hero_card.dart';
@@ -34,8 +35,13 @@ class JourneyView extends ConsumerWidget {
             onShare: () => _share(context, state.shareText),
           ),
           Expanded(
-            child: ListView(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await ref.read(serverJourneyProvider.notifier).refresh();
+              },
+              child: ListView(
               key: const ValueKey('journey-scroll'),
+                physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
                 JourneyHeroCard(state: state),
@@ -51,6 +57,7 @@ class JourneyView extends ConsumerWidget {
                 const SizedBox(height: 14),
                 JourneyMilestoneCard(state: state),
               ],
+            ),
             ),
           ),
         ],

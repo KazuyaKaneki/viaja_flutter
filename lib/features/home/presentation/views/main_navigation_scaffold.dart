@@ -1,4 +1,5 @@
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,11 +14,13 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_main_view.dart';
+import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/event_hero_variant.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/event_hero_variant_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_main_view.dart';
 import 'package:viaja_app/features/home/presentation/views/home_states/home_missing_permission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -83,7 +86,13 @@ class MainNavigationScaffold extends ConsumerWidget {
                     homeState.selectedNavIndex == 4))
             ? Stack(
                 children: [
-                  Positioned.fill(child: currentBody),
+                  Positioned.fill(
+                    child: RefreshIndicator(
+                      onRefresh: () =>
+                          _refreshSelectedTab(ref, homeState.selectedNavIndex),
+                      child: currentBody,
+                    ),
+                  ),
                   Positioned(
                     right: 0,
                     top: MediaQuery.sizeOf(context).height * 0.42,
@@ -113,7 +122,11 @@ class MainNavigationScaffold extends ConsumerWidget {
                   ),
                 ],
               )
-            : currentBody,
+            : RefreshIndicator(
+                onRefresh: () =>
+                    _refreshSelectedTab(ref, homeState.selectedNavIndex),
+                child: currentBody,
+              ),
         bottomNavigationBar: IgnorePointer(
           ignoring: hideNavbar,
           child: AnimatedSlide(
@@ -129,6 +142,32 @@ class MainNavigationScaffold extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _refreshSelectedTab(WidgetRef ref, int selectedNavIndex) async {
+    switch (selectedNavIndex) {
+      case 0:
+        await Future.wait([
+          ref.read(accountSyncProvider.notifier).refresh(),
+          ref.read(eventViewModelProvider.notifier).refreshFromServer(),
+        ]);
+        break;
+      case 1:
+        await ref.read(destinationDirectoryProvider.notifier).refresh();
+        break;
+      case 2:
+        await Future.wait([
+          ref.read(hubMisiViewModelProvider.notifier).refresh(),
+          ref.read(eventViewModelProvider.notifier).refreshFromServer(),
+        ]);
+        break;
+      case 3:
+        await ref.read(feedsViewModelProvider.notifier).refreshFromServer();
+        break;
+      case 4:
+        await ref.read(accountSyncProvider.notifier).refresh();
+        break;
+    }
   }
 
   Widget _buildStateSwitcher(

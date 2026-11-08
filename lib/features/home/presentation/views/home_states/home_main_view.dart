@@ -32,6 +32,7 @@ class HomeMainView extends ConsumerWidget {
     final playful =
         ref.watch(homeSectionStyleProvider) == HomeSectionStyle.playful;
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         children: [
           const HomeHeaderWidget(),
