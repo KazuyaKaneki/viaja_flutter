@@ -1064,6 +1064,32 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
   }
 
+  /// Loads the current server comments when a comment sheet is opened.
+  Future<void> loadComments(String postId) async {
+    if (!_isOnline || !isServerPostId(postId)) return;
+
+    try {
+      final serverComments = await _remote.fetchComments(postId);
+      if (!ref.mounted) return;
+
+      final pendingComments = (state.commentsByPost[postId] ?? const [])
+          .where((comment) => comment.id.startsWith('c-user-'))
+          .where(
+            (pending) => !serverComments.any(
+              (server) =>
+                  server.text == pending.text &&
+                  server.author == pending.author,
+            ),
+          );
+      final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
+        ..[postId] = [...serverComments, ...pendingComments];
+
+      state = state.copyWith(commentsByPost: comments);
+    } catch (_) {
+      // Keep the current comments visible if the server is unavailable.
+    }
+  }
+
   void toggleShareTarget(String targetId) {
     final selected = {...state.selectedShareTargetIds};
     if (!selected.add(targetId)) selected.remove(targetId);

@@ -1,10 +1,11 @@
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -22,6 +23,8 @@ class FeedInteractionSheets {
     required WidgetRef ref,
     required FeedPost post,
   }) {
+    unawaited(ref.read(feedsViewModelProvider.notifier).loadComments(post.id));
+
     return _showBlurredPopup(
       context: context,
       label: 'Komentar dan suka',
