@@ -11,11 +11,13 @@ import 'package:viaja_app/features/league/presentation/widgets/league_card_palet
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/core/data/avatar_paths.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class HubLeagueHeroCard extends StatelessWidget {
   final UserProgress userProgress;
   final LeagueState league;
   final StreakState streak;
+  final String avatarPath;
   final String rankDeltaLabel;
   final VoidCallback onTap;
   final VoidCallback onStreakTap;
@@ -25,6 +27,7 @@ class HubLeagueHeroCard extends StatelessWidget {
     required this.userProgress,
     required this.league,
     required this.streak,
+    required this.avatarPath,
     required this.rankDeltaLabel,
     required this.onTap,
     required this.onStreakTap,
@@ -90,9 +93,15 @@ class HubLeagueHeroCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(13),
                       border: Border.all(color: AppColors.cardWhite, width: 2),
-                      image: const DecorationImage(
-                        image: AssetImage(AvatarPaths.neutral),
-                        fit: BoxFit.cover,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: AppPathImage(
+                        path: avatarPath,
+                        fallback: Image.asset(
+                          AvatarPaths.neutral,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                   ),

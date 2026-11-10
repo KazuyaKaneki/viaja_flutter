@@ -20,6 +20,7 @@ import 'package:viaja_app/features/home/presentation/view_models/user_progress_v
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_card.dart';
 import 'package:viaja_app/features/home/presentation/widgets/hub_misi_hero_cards.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_state.dart';
 import 'package:viaja_app/features/journey/presentation/view_models/journey_view_model.dart';
 import 'package:viaja_app/features/journey/presentation/views/journey_view.dart';
@@ -44,6 +45,11 @@ class HubMisiView extends ConsumerWidget {
     final state = ref.watch(hubMisiViewModelProvider);
     final viewModel = ref.read(hubMisiViewModelProvider.notifier);
     final userProgress = ref.watch(userProgressProvider);
+    final avatarPath = ref.watch(
+      profileViewModelProvider.select(
+        (profileState) => profileState.userProfile.avatarPath,
+      ),
+    );
     final leagueState = ref.watch(leagueViewModelProvider);
     final journeyState = ref.watch(journeyViewModelProvider);
     final streakState = ref.watch(streakViewModelProvider);
@@ -74,6 +80,7 @@ class HubMisiView extends ConsumerWidget {
               userProgress,
               leagueState,
               streakState,
+              avatarPath,
             ),
             _buildTwoWeeklyStatCards(context, journeyState, streakState),
             const EventHeroCard(placement: EventHeroPlacement.hubMisi),
@@ -100,11 +107,13 @@ class HubMisiView extends ConsumerWidget {
     UserProgress userProgress,
     LeagueState league,
     StreakState streak,
+    String avatarPath,
   ) {
     return HubLeagueHeroCard(
       userProgress: userProgress,
       league: league,
       streak: streak,
+      avatarPath: avatarPath,
       rankDeltaLabel: _rankDeltaLabel(league),
       onTap: () => LeagueSheet.show(context),
       onStreakTap: () => _openStreak(context),
