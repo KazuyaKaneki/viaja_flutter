@@ -76,6 +76,7 @@ void main() {
                 userProgress: container.read(userProgressProvider),
                 league: leagueIn(base, kind),
                 streak: container.read(streakViewModelProvider),
+                avatarPath: 'assets/images/avatar_default.png',
                 rankDeltaLabel: 'naik',
                 onTap: () {},
                 onStreakTap: () {},
