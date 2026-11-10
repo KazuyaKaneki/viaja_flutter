@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -247,7 +249,21 @@ class FeedsMainView extends ConsumerWidget {
                         post: post,
                       ),
                       onSave: () => viewModel.toggleSaved(post.id),
-                      onDelete: () => viewModel.deletePost(post.id),
+                      onDelete: () {
+                        unawaited(() async {
+                          final deleted = await viewModel.deletePost(post.id);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                deleted
+                                    ? 'Postingan berhasil dihapus.'
+                                    : 'Gagal menghapus postingan. Coba lagi.',
+                              ),
+                            ),
+                          );
+                        }());
+                      },
                       onAuthorTap: () =>
                           _openUserProfile(context, post.authorId),
                     );

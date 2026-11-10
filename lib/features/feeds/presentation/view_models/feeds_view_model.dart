@@ -771,19 +771,41 @@ class FeedsViewModel extends Notifier<FeedsState> {
   static const String badgeImagePlaceholder =
       '/storage/destinations/borobudur.jpg';
 
-  void deletePost(String postId) {
-    final updatedPosts = state.posts.where((p) => p.id != postId).toList();
+  Future<bool> deletePost(String postId) async {
+    if (isServerPostId(postId)) {
+      if (!_isOnline) return false;
+
+      try {
+        await _remote.deletePost(postId);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    List<FeedPost> withoutDeletedPost(List<FeedPost> posts) =>
+        posts.where((post) => post.id != postId).toList();
+
+    final followingPosts = state.followingPosts;
     final updatedLiked = {...state.likedPostIds}..remove(postId);
     final updatedSaved = {...state.savedPostIds}..remove(postId);
     final updatedComments = Map<String, List<FeedComment>>.from(
       state.commentsByPost,
     )..remove(postId);
     state = state.copyWith(
-      posts: updatedPosts,
+      posts: withoutDeletedPost(state.posts),
+      followingPosts: followingPosts == null
+          ? null
+          : withoutDeletedPost(followingPosts),
+      serverSearchPosts: withoutDeletedPost(state.serverSearchPosts),
+      authorPosts: {
+        for (final entry in state.authorPosts.entries)
+          entry.key: withoutDeletedPost(entry.value),
+      },
       likedPostIds: updatedLiked,
       savedPostIds: updatedSaved,
       commentsByPost: updatedComments,
     );
+    return true;
   }
 
   FeedOtherUserProfile? getTravelerProfile(String id) {
