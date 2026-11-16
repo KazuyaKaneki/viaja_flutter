@@ -590,6 +590,7 @@ class FeedsRemoteRepository implements FeedsRepository {
           ),
           handle: group['handle']?.toString() ?? '',
           level: group['level']?.toString() ?? '',
+          isViewed: group['has_unseen'] == false,
           items: [
             for (final item
                 in (group['items'] as List? ?? const [])
@@ -606,6 +607,14 @@ class FeedsRemoteRepository implements FeedsRepository {
           ],
         ),
     ];
+  }
+
+  Future<void> markStoryViewed(String storyId) async {
+    try {
+      await _apiService.markStoryViewed(storyId);
+    } catch (_) {
+      // Keep the optimistic local state if the server is temporarily offline.
+    }
   }
 
   Future<void> createStory({

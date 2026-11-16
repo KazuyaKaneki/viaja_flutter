@@ -245,6 +245,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final wasOnline = previous?.value?.hasAccessToken ?? false;
       final isOnline = next.value?.hasAccessToken ?? false;
+      if (previous?.value?.userId != next.value?.userId) {
+        state = state.copyWith(viewedStoryUserIds: const {});
+      }
       if (isOnline && !wasOnline) Future.microtask(refreshFromServer);
     });
     if (_isOnline) Future.microtask(refreshFromServer);
@@ -354,6 +357,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
         for (final story in stories)
           if (story.userId == myId) ...story.items,
       ];
+      final serverViewedUserIds = stories
+          .where((story) => story.isViewed)
+          .map((story) => story.userId == myId ? 'kamu' : story.userId)
+          .toSet();
       final yourStory = state.stories.where(
         (story) => story.userId == 'kamu' || story.id == 'your-story',
       );
@@ -361,6 +368,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
         posts: mappedPosts,
         likedPostIds: _remote.likedPostIds,
         savedPostIds: _remote.savedPostIds,
+        viewedStoryUserIds: {
+          ...state.viewedStoryUserIds,
+          ...serverViewedUserIds,
+        },
         stories: [
           for (final story in yourStory)
             FeedStory(
@@ -558,6 +569,17 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(
       viewedStoryUserIds: {...state.viewedStoryUserIds, userId},
     );
+
+    if (!_isOnline || !isServerUserId(userId)) return;
+    final story = state.stories
+        .where((item) => item.userId == userId)
+        .firstOrNull;
+    if (story == null) return;
+    for (final item in story.items) {
+      if (int.tryParse(item.id) != null) {
+        unawaited(_remote.markStoryViewed(item.id));
+      }
+    }
   }
 
   void addStory({

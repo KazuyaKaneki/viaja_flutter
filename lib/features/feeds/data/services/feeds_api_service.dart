@@ -102,6 +102,10 @@ class FeedsApiService {
     return _client.get(ApiConstants.stories);
   }
 
+  Future<dynamic> markStoryViewed(String storyId) async {
+    return _client.post(ApiConstants.storyView(storyId));
+  }
+
   Future<dynamic> deleteStory(String id) async {
     return _client.delete('${ApiConstants.stories}/$id');
   }
