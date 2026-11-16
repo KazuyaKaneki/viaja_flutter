@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 
 class ExplorationBorobudurSchematicMap extends ConsumerStatefulWidget {
   final List<ExplorationWaypointTask> waypoints;
@@ -51,19 +53,13 @@ class _ExplorationBorobudurSchematicMapState
       widget.onMyLocationTap!();
       return;
     }
-    if (widget.waypoints.isNotEmpty &&
-        widget.currentWaypointIndex >= 0 &&
-        widget.currentWaypointIndex < widget.waypoints.length) {
-      final activeWp = widget.waypoints[widget.currentWaypointIndex];
-      _mapController.move(LatLng(activeWp.latitude, activeWp.longitude), 16.8);
-    } else {
-      _mapController.move(_borobudurCenter, 16.8);
-    }
+    _mapController.move(ref.read(explorationUserLocationProvider), 16.8);
   }
 
   @override
   Widget build(BuildContext context) {
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
+    final userLocation = ref.watch(explorationUserLocationProvider);
 
     final polylines = <Polyline>[];
     for (int i = 0; i < widget.waypoints.length - 1; i++) {
@@ -266,6 +262,17 @@ class _ExplorationBorobudurSchematicMapState
         ),
       );
     }
+
+    markers.add(
+      Marker(
+        key: const ValueKey('mission-user-location-marker'),
+        point: userLocation,
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        child: ExplorationUserMarker(onTap: _handleMyLocation),
+      ),
+    );
 
     return Stack(
       children: [
