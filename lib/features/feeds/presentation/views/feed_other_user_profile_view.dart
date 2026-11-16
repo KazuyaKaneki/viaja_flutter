@@ -20,6 +20,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_other_user_po
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
 
@@ -296,67 +297,97 @@ class FeedOtherUserProfileView extends ConsumerWidget {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
-          children: [
-            if (isExplorer)
-              ProfileExplorerIdCard(
-                name: profile.name,
-                username: profile.handle,
-                levelTitle: profile.levelTitle,
-                bio: profile.bio,
-                avatarPath: profile.avatarPath,
-                coverPath: profile.coverPath,
-                footer: _FollowButton(
+            children: [
+              if (isExplorer)
+                ProfileExplorerIdCard(
+                  name: profile.name,
+                  username: profile.handle,
+                  levelTitle: profile.levelTitle,
+                  bio: profile.bio,
+                  avatarPath: profile.avatarPath,
+                  coverPath: profile.coverPath,
+                  footer: _FollowButton(
+                    isFollowed: isFollowed,
+                    onTap: onFollowToggle,
+                  ),
+                )
+              else
+                _OtherUserHeader(
+                  profile: profile,
                   isFollowed: isFollowed,
-                  onTap: onFollowToggle,
+                  onFollowToggle: onFollowToggle,
                 ),
-              )
-            else
-              _OtherUserHeader(
-                profile: profile,
-                isFollowed: isFollowed,
-                onFollowToggle: onFollowToggle,
-              ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  if (isExplorer)
-                    ProfileTravelOdometer(
-                      distanceKm: profile.distanceKm,
-                      destinationsCount: profile.destinationsCount,
-                      followersCount: followersCount,
-                      photosCount: photosCount,
-                    )
-                  else
-                    ProfileStatsCard.values(
-                      destinationsCount: profile.destinationsCount,
-                      followersCount: followersCount,
-                      distanceKm: profile.distanceKm,
-                      photosCount: photosCount,
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  children: [
+                    if (isExplorer)
+                      ProfileTravelOdometer(
+                        distanceKm: profile.distanceKm,
+                        destinationsCount: profile.destinationsCount,
+                        followersCount: followersCount,
+                        photosCount: photosCount,
+                        onFollowersTap: () => _openFollowList(
+                          context,
+                          profile,
+                          followersCount,
+                          FollowTab.followers,
+                        ),
+                      )
+                    else
+                      ProfileStatsCard.values(
+                        destinationsCount: profile.destinationsCount,
+                        followersCount: followersCount,
+                        distanceKm: profile.distanceKm,
+                        photosCount: photosCount,
+                        onFollowersTap: () => _openFollowList(
+                          context,
+                          profile,
+                          followersCount,
+                          FollowTab.followers,
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    _OtherUserBadgesShowcase(profile: profile),
+                    const SizedBox(height: 16),
+                    FeedOtherUserPostsSection(
+                      userId: profile.id,
+                      userName: profile.name,
                     ),
-                  const SizedBox(height: 16),
-                  _OtherUserBadgesShowcase(profile: profile),
-                  const SizedBox(height: 16),
-                  FeedOtherUserPostsSection(
-                    userId: profile.id,
-                    userName: profile.name,
-                  ),
-                  const SizedBox(height: 16),
-                  FeedOtherUserGalleryPreview(
-                    photos: profile.photos,
-                    // Server photos are posts: use the real like/unlike.
-                    onLikeChanged: isServerProfile
-                        ? (photo, liked) =>
-                              viewModel.setPostLiked(photo.id, liked)
-                        : null,
-                  ),
-                  const SizedBox(height: 40),
-                ],
+                    const SizedBox(height: 16),
+                    FeedOtherUserGalleryPreview(
+                      photos: profile.photos,
+                      // Server photos are posts: use the real like/unlike.
+                      onLikeChanged: isServerProfile
+                          ? (photo, liked) =>
+                                viewModel.setPostLiked(photo.id, liked)
+                          : null,
+                    ),
+                    const SizedBox(height: 40),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  void _openFollowList(
+    BuildContext context,
+    FeedOtherUserProfile profile,
+    int visibleFollowersCount,
+    FollowTab initialTab,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FollowersView(
+          profileUserId: profile.id,
+          followersCount: visibleFollowersCount,
+          followingCount: profile.followingCount,
+          initialTab: initialTab,
         ),
       ),
     );

@@ -1,17 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/follower_avatar.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
+final _otherUserFollowListsProvider = FutureProvider.autoDispose
+    .family<(List<FollowerUser>, List<FollowerUser>), String>((
+      ref,
+      userId,
+    ) async {
+      final repository = ref.read(feedsRemoteRepositoryProvider);
+      return await (
+        repository.fetchFollowers(userId),
+        repository.fetchFollowing(userId),
+      ).wait;
+    });
+
 class FollowersView extends ConsumerStatefulWidget {
   final FollowTab initialTab;
+  final String? profileUserId;
+  final int? followersCount;
+  final int? followingCount;
 
-  const FollowersView({super.key, this.initialTab = FollowTab.followers});
+  const FollowersView({
+    super.key,
+    this.initialTab = FollowTab.followers,
+    this.profileUserId,
+    this.followersCount,
+    this.followingCount,
+  });
 
   @override
   ConsumerState<FollowersView> createState() => _FollowersViewState();
@@ -24,10 +47,14 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
   @override
   void initState() {
     super.initState();
-    // Signed in: refresh the lists from the server (no-op when offline).
-    Future.microtask(
-      () => ref.read(profileViewModelProvider.notifier).loadFollowLists(),
-    );
+    Future.microtask(() {
+      ref
+          .read(profileViewModelProvider.notifier)
+          .setFollowTab(widget.initialTab);
+      if (widget.profileUserId == null) {
+        ref.read(profileViewModelProvider.notifier).loadFollowLists();
+      }
+    });
   }
 
   @override
@@ -41,8 +68,18 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
     final state = ref.watch(profileViewModelProvider);
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final isFollowersTab = state.activeFollowTab == FollowTab.followers;
-
-    final displayedUsers = isFollowersTab ? state.followers : state.following;
+    final otherUserLists = widget.profileUserId == null
+        ? null
+        : ref.watch(_otherUserFollowListsProvider(widget.profileUserId!));
+    final targetFollowers = otherUserLists?.valueOrNull?.$1;
+    final targetFollowing = otherUserLists?.valueOrNull?.$2;
+    final displayedUsers = widget.profileUserId == null
+        ? (isFollowersTab ? state.followers : state.following)
+        : (isFollowersTab ? targetFollowers : targetFollowing) ?? const [];
+    final followersCount =
+        widget.followersCount ?? state.userProfile.followersCount;
+    final followingCount =
+        widget.followingCount ?? state.userProfile.followingCount;
     final filteredUsers = displayedUsers.where((u) {
       if (_searchQuery.isEmpty) return true;
       final q = _searchQuery.toLowerCase();
@@ -95,7 +132,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                       ),
                       child: Center(
                         child: Text(
-                          '1.8k Pengikut',
+                          '${AppNumberFormatter.formatCompact(followersCount)} Pengikut',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: isFollowersTab
@@ -127,7 +164,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                       ),
                       child: Center(
                         child: Text(
-                          '420 Mengikuti',
+                          '${AppNumberFormatter.formatCompact(followingCount)} Mengikuti',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: !isFollowersTab
@@ -195,32 +232,85 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => viewModel.loadFollowLists(),
+              onRefresh: () async {
+                if (widget.profileUserId == null) {
+                  await viewModel.loadFollowLists();
+                } else {
+                  await ref.refresh(
+                    _otherUserFollowListsProvider(widget.profileUserId!).future,
+                  );
+                }
+              },
               child: ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: filteredUsers.length,
-              separatorBuilder: (ctx, i) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final user = filteredUsers[index];
-                return _buildUserCard(
-                  user,
-                  onFollowToggle: () {
-                    viewModel.toggleFollow(user.id);
-                  },
-                  onCardTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => FeedOtherUserProfileView(
-                          userId: user.id,
-                          follower: user,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                itemCount:
+                    widget.profileUserId != null && otherUserLists!.isLoading
+                    ? 1
+                    : widget.profileUserId != null && otherUserLists!.hasError
+                    ? 1
+                    : filteredUsers.length,
+                separatorBuilder: (ctx, i) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  if (widget.profileUserId != null &&
+                      otherUserLists!.isLoading) {
+                    return const Padding(
+                      padding: EdgeInsets.only(top: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (widget.profileUserId != null &&
+                      otherUserLists!.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 48),
+                      child: Center(
+                        child: Text(
+                          'Daftar tidak dapat dimuat. Tarik ke bawah untuk mencoba lagi.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            color: AppColors.slateTextMuted,
+                          ),
                         ),
                       ),
                     );
-                  },
-                );
-              },
-            ),
+                  }
+                  if (filteredUsers.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 48),
+                      child: Center(
+                        child: Text(
+                          isFollowersTab
+                              ? 'Belum ada pengikut'
+                              : 'Belum mengikuti siapa pun',
+                          style: GoogleFonts.poppins(
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  final user = filteredUsers[index];
+                  return _buildUserCard(
+                    user,
+                    onFollowToggle: () {
+                      viewModel.toggleFollow(user.id);
+                    },
+                    onCardTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => FeedOtherUserProfileView(
+                            userId: user.id,
+                            follower: user,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ],
