@@ -420,17 +420,30 @@ class _ExplorationDetailSheetState
     }
   }
 
-  /// Opens a finished or running mission. A finished one can only be played
-  /// again at the spot, and only where replays exist (sample builds), because
-  /// the server refuses to verify a completed mission.
-  void _openFinishedOrRunning(
+  /// Opens a finished mission as a local practice replay, or resumes a run.
+  Future<void> _openFinishedOrRunning(
     BuildContext context,
     ExplorationDestination destination,
     DestinationStageInfo info, {
     required bool activeHere,
-  }) {
+  }) async {
+    final activeState = ref.read(explorationActiveMissionViewModelProvider);
+    final isPausedPracticeHere =
+        activeState.isPracticeReplay &&
+        activeState.isPaused &&
+        !activeState.isMissionCompleted &&
+        activeState.destination?.id == destination.id;
+    if (isPausedPracticeHere) {
+      ref
+          .read(explorationActiveMissionViewModelProvider.notifier)
+          .resumeMission();
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      );
+      return;
+    }
     if (info.stage == DestinationStage.missionDone) {
-      if (!ExplorationActiveMissionViewModel.canReplay) {
+      if (!ExplorationActiveMissionViewModel.canPracticeReplay) {
         _showMissionLockedToast(context, message: 'Misi ini sudah selesai.');
         return;
       }
@@ -441,9 +454,20 @@ class _ExplorationDetailSheetState
         );
         return;
       }
-      ref
+      final started = await ref
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .restartMissionForReplay(destination);
+          .startPracticeReplay(destination);
+      if (!context.mounted) return;
+      if (!started) {
+        final error = ref
+            .read(explorationActiveMissionViewModelProvider.notifier)
+            .lastStartError;
+        _showMissionLockedToast(
+          context,
+          message: error ?? 'Rute latihan misi tidak tersedia.',
+        );
+        return;
+      }
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
       );
@@ -1001,7 +1025,7 @@ class _ExplorationDetailSheetState
                       const SizedBox(width: 8),
                       Text(
                         isMissionCompleted
-                            ? (ExplorationActiveMissionViewModel.canReplay
+                            ? (ExplorationActiveMissionViewModel.canPracticeReplay
                                   ? 'Ulangi Misi'
                                   : 'Misi Tuntas')
                             : (isResuming ? resumeLabel : 'Mulai Misi'),
@@ -1278,7 +1302,7 @@ class _ExplorationDetailSheetState
                           const SizedBox(width: 6),
                           Text(
                             isMissionCompleted
-                                ? (ExplorationActiveMissionViewModel.canReplay
+                                ? (ExplorationActiveMissionViewModel.canPracticeReplay
                                       ? 'Ulangi Misi'
                                       : 'Misi Tuntas')
                                 : (isResuming
@@ -2698,7 +2722,7 @@ class _ExplorationDetailSheetState
                           Flexible(
                             child: Text(
                               isMissionCompleted
-                                  ? (ExplorationActiveMissionViewModel.canReplay
+                                  ? (ExplorationActiveMissionViewModel.canPracticeReplay
                                         ? 'Ulangi Misi'
                                         : 'Misi Tuntas')
                                   : (isResuming ? resumeLabel : 'Mulai Misi'),

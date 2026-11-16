@@ -3,6 +3,14 @@ import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 
+class FeedPostImageUpload {
+  final String? filePath;
+  final List<int>? bytes;
+  final String? fileName;
+
+  const FeedPostImageUpload({this.filePath, this.bytes, this.fileName});
+}
+
 class FeedsApiService {
   final ApiClient _client;
 
@@ -71,6 +79,7 @@ class FeedsApiService {
     List<String> hashtags = const [],
     int? missionId,
     String? destinationId,
+    List<FeedPostImageUpload> images = const [],
     http.MultipartFile? imageFile,
     String? imageFilePath,
     List<int>? imageBytes,
@@ -84,22 +93,40 @@ class FeedsApiService {
       if (destinationId != null && destinationId.isNotEmpty)
         'destination_id': destinationId,
     };
-    final image = await _file(
-      'image',
-      file: imageFile,
-      filePath: imageFilePath,
-      bytes: imageBytes,
-      fileName: imageFileName,
-    );
+    final files = <http.MultipartFile>[];
+    for (var index = 0; index < images.length; index++) {
+      final upload = images[index];
+      final file = await _file(
+        'images[$index]',
+        filePath: upload.filePath,
+        bytes: upload.bytes,
+        fileName: upload.fileName,
+      );
+      if (file != null) files.add(file);
+    }
+    if (files.isEmpty) {
+      final image = await _file(
+        'image',
+        file: imageFile,
+        filePath: imageFilePath,
+        bytes: imageBytes,
+        fileName: imageFileName,
+      );
+      if (image != null) files.add(image);
+    }
     return _client.postMultipart(
       ApiConstants.posts,
       fields: fields,
-      files: image == null ? null : [image],
+      files: files.isEmpty ? null : files,
     );
   }
 
   Future<dynamic> getStories() async {
     return _client.get(ApiConstants.stories);
+  }
+
+  Future<dynamic> markStoryViewed(String storyId) async {
+    return _client.post(ApiConstants.storyView(storyId));
   }
 
   Future<dynamic> deleteStory(String id) async {

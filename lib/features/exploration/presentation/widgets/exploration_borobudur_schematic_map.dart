@@ -3,9 +3,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 
 class ExplorationBorobudurSchematicMap extends ConsumerStatefulWidget {
   final List<ExplorationWaypointTask> waypoints;
@@ -40,6 +42,19 @@ class _ExplorationBorobudurSchematicMapState
 
   static const LatLng _borobudurCenter = LatLng(-7.607874, 110.203751);
 
+  LatLng? _currentUserLocation(UserLocationState location) {
+    final demoFix = location.demoFix;
+    if (demoFix != null) return demoFix.latLng;
+
+    final fix = location.fix;
+    if (fix == null || !fix.isLive || fix.isMocked) return null;
+    if (DateTime.now().difference(fix.timestamp) >
+        UserLocationState.maxFixAge) {
+      return null;
+    }
+    return fix.latLng;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -51,19 +66,14 @@ class _ExplorationBorobudurSchematicMapState
       widget.onMyLocationTap!();
       return;
     }
-    if (widget.waypoints.isNotEmpty &&
-        widget.currentWaypointIndex >= 0 &&
-        widget.currentWaypointIndex < widget.waypoints.length) {
-      final activeWp = widget.waypoints[widget.currentWaypointIndex];
-      _mapController.move(LatLng(activeWp.latitude, activeWp.longitude), 16.8);
-    } else {
-      _mapController.move(_borobudurCenter, 16.8);
-    }
+    final location = _currentUserLocation(ref.read(userLocationProvider));
+    if (location != null) _mapController.move(location, 16.8);
   }
 
   @override
   Widget build(BuildContext context) {
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
+    final userLocation = _currentUserLocation(ref.watch(userLocationProvider));
 
     final polylines = <Polyline>[];
     for (int i = 0; i < widget.waypoints.length - 1; i++) {
@@ -263,6 +273,19 @@ class _ExplorationBorobudurSchematicMapState
               ),
             ],
           ),
+        ),
+      );
+    }
+
+    if (userLocation != null) {
+      markers.add(
+        Marker(
+          key: const ValueKey('mission-user-location-marker'),
+          point: userLocation,
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          child: ExplorationUserMarker(onTap: _handleMyLocation),
         ),
       );
     }

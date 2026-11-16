@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
+import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -245,6 +246,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final wasOnline = previous?.value?.hasAccessToken ?? false;
       final isOnline = next.value?.hasAccessToken ?? false;
+      if (previous?.value?.userId != next.value?.userId) {
+        state = state.copyWith(viewedStoryUserIds: const {});
+      }
       if (isOnline && !wasOnline) Future.microtask(refreshFromServer);
     });
     if (_isOnline) Future.microtask(refreshFromServer);
@@ -354,6 +358,14 @@ class FeedsViewModel extends Notifier<FeedsState> {
         for (final story in stories)
           if (story.userId == myId) ...story.items,
       ];
+      final serverViewedUserIds = stories
+          .where((story) => story.isViewed)
+          .map((story) => story.userId == myId ? 'kamu' : story.userId)
+          .toSet();
+      final serverStoryUserIds = stories
+          .map((story) => story.userId == myId ? 'kamu' : story.userId)
+          .where(isServerUserId)
+          .toSet();
       final yourStory = state.stories.where(
         (story) => story.userId == 'kamu' || story.id == 'your-story',
       );
@@ -361,6 +373,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
         posts: mappedPosts,
         likedPostIds: _remote.likedPostIds,
         savedPostIds: _remote.savedPostIds,
+        viewedStoryUserIds: {
+          ...state.viewedStoryUserIds.difference(serverStoryUserIds),
+          ...serverViewedUserIds,
+        },
         stories: [
           for (final story in yourStory)
             FeedStory(
@@ -558,6 +574,17 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(
       viewedStoryUserIds: {...state.viewedStoryUserIds, userId},
     );
+
+    if (!_isOnline || !isServerUserId(userId)) return;
+    final story = state.stories
+        .where((item) => item.userId == userId)
+        .firstOrNull;
+    if (story == null) return;
+    for (final item in story.items) {
+      if (int.tryParse(item.id) != null) {
+        unawaited(_remote.markStoryViewed(item.id));
+      }
+    }
   }
 
   void addStory({
@@ -735,19 +762,29 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return const FeedPublishResult.offline();
     }
     try {
-      final media = await _mediaFor(
-        imagePath.isNotEmpty
-            ? imagePath
-            : (images.isNotEmpty ? images.first : badgeImagePlaceholder),
-      );
+      final postImagePaths = images.where((path) => path.isNotEmpty).toList();
+      if (postImagePaths.isEmpty) {
+        postImagePaths.add(
+          imagePath.isNotEmpty ? imagePath : badgeImagePlaceholder,
+        );
+      }
+      final uploadedImages = <FeedPostImageUpload>[];
+      for (final path in postImagePaths) {
+        final media = await _mediaFor(path);
+        uploadedImages.add(
+          FeedPostImageUpload(
+            filePath: media.$1,
+            bytes: media.$2,
+            fileName: media.$3,
+          ),
+        );
+      }
       final created = await _remote.createPost(
         caption: caption,
         location: location,
         hashtags: hashtags,
         missionId: missionId,
-        imageFilePath: media.$1,
-        imageBytes: media.$2,
-        imageFileName: media.$3,
+        images: uploadedImages,
       );
       if (!ref.mounted) return const FeedPublishResult.online(0);
       final profile = ref.read(profileViewModelProvider).userProfile;

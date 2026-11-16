@@ -555,6 +555,7 @@ class FeedsRemoteRepository implements FeedsRepository {
     String? location,
     List<String> hashtags = const [],
     int? missionId,
+    List<FeedPostImageUpload> images = const [],
     String? imageFilePath,
     List<int>? imageBytes,
     String? imageFileName,
@@ -564,6 +565,7 @@ class FeedsRemoteRepository implements FeedsRepository {
       location: location,
       hashtags: [for (final tag in hashtags) tag.replaceFirst('#', '')],
       missionId: missionId,
+      images: images,
       imageFilePath: imageFilePath,
       imageBytes: imageBytes,
       imageFileName: imageFileName,
@@ -590,6 +592,7 @@ class FeedsRemoteRepository implements FeedsRepository {
           ),
           handle: group['handle']?.toString() ?? '',
           level: group['level']?.toString() ?? '',
+          isViewed: group['has_unseen'] == false,
           items: [
             for (final item
                 in (group['items'] as List? ?? const [])
@@ -606,6 +609,14 @@ class FeedsRemoteRepository implements FeedsRepository {
           ],
         ),
     ];
+  }
+
+  Future<void> markStoryViewed(String storyId) async {
+    try {
+      await _apiService.markStoryViewed(storyId);
+    } catch (_) {
+      // Keep the optimistic local state if the server is temporarily offline.
+    }
   }
 
   Future<void> createStory({

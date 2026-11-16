@@ -370,6 +370,7 @@ class FeedStory {
   final String handle;
   final String level;
   final List<FeedStoryItem> items;
+  final bool isViewed;
 
   const FeedStory({
     required this.id,
@@ -378,6 +379,7 @@ class FeedStory {
     required this.avatarPath,
     this.handle = '',
     this.level = '',
+    this.isViewed = false,
     required this.items,
   });
 
@@ -395,6 +397,7 @@ class FeedStory {
     String? handle,
     String? level,
     List<FeedStoryItem>? items,
+    bool? isViewed,
   }) {
     return FeedStory(
       id: id ?? this.id,
@@ -404,6 +407,7 @@ class FeedStory {
       handle: handle ?? this.handle,
       level: level ?? this.level,
       items: items ?? this.items,
+      isViewed: isViewed ?? this.isViewed,
     );
   }
 }

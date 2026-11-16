@@ -78,6 +78,7 @@ class ApiConstants {
   static const String missions = '/api/missions';
   static const String posts = '/api/posts';
   static const String stories = '/api/stories';
+  static String storyView(String id) => '$stories/$id/view';
   static const String users = '/api/users';
   static const String postComments = '/api/post-comments';
 

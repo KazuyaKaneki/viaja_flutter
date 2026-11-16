@@ -18,6 +18,8 @@ import '../../helpers/fake_auth_repository.dart';
 class _FakeServer {
   int totalXp = 3600;
   final List<http.BaseRequest> requests = [];
+  List<Map<String, dynamic>> stories = [];
+  List<String> createdPostImages = [];
 
   Map<String, dynamic> _post(int id, int userId, String caption) => {
     'id': id,
@@ -48,10 +50,19 @@ class _FakeServer {
     }
     if (path == '/api/posts' && request.method == 'POST') {
       totalXp += 150;
-      return json({'data': _post(9, 42, 'Baru'), 'message': 'ok'}, 201);
+      final post = _post(9, 42, 'Baru');
+      if (createdPostImages.isNotEmpty) {
+        post['image_url'] = createdPostImages.first;
+        post['images'] = createdPostImages;
+      }
+      return json({'data': post, 'message': 'ok'}, 201);
     }
     if (path == '/api/stories' && request.method == 'GET') {
-      return json({'data': []});
+      return json({'data': stories});
+    }
+    if (RegExp(r'^/api/stories/\d+/view$').hasMatch(path) &&
+        request.method == 'POST') {
+      return json({'data': {}});
     }
     if (path == '/api/stories' && request.method == 'POST') {
       totalXp += 50;
@@ -134,9 +145,64 @@ void main() {
     );
     final body = latin1.decode(upload.bodyBytes);
     expect(body, contains('name="hashtags[0]"'));
-    expect(body, contains('name="image"'));
+    expect(body, contains('name="images[0]"'));
     expect(container.read(feedsViewModelProvider).posts.first.authorId, 'kamu');
   });
+
+  test(
+    'publishing several photos sends one post with an ordered gallery',
+    () async {
+      final (container, server) = await _signedIn();
+      container
+          .read(userProgressProvider.notifier)
+          .applyCheckInXp(awarded: 0, newTotalXp: 3600);
+      server.createdPostImages = [
+        '/storage/posts/9-first.jpg',
+        '/storage/posts/9-second.jpg',
+        '/storage/posts/9-third.jpg',
+      ];
+
+      final result = await container
+          .read(feedsViewModelProvider.notifier)
+          .publishPost(
+            caption: 'Trip bareng',
+            location: 'Magelang',
+            images: const [
+              'assets/images/destination_borobudur.png',
+              'assets/images/destination_pantai_pink.png',
+              'assets/images/feeds/feed_danau_toba.png',
+            ],
+          );
+
+      expect(result.isSuccess, isTrue);
+      expect(result.xpGained, 150);
+      expect(server.totalXp, 3750);
+      expect(
+        server.requests.where(
+          (request) =>
+              request.method == 'POST' && request.url.path == '/api/posts',
+        ),
+        hasLength(1),
+      );
+      final upload = server.requests.whereType<http.Request>().singleWhere(
+        (request) =>
+            request.method == 'POST' && request.url.path == '/api/posts',
+      );
+      final body = latin1.decode(upload.bodyBytes);
+      expect(body, contains('name="images[0]"'));
+      expect(body, contains('name="images[1]"'));
+      expect(body, contains('name="images[2]"'));
+      expect(body, isNot(contains('name="image"')));
+
+      final post = container.read(feedsViewModelProvider).posts.first;
+      expect(post.id, '9');
+      expect(post.allImages, [
+        'http://fake.local/storage/posts/9-first.jpg',
+        'http://fake.local/storage/posts/9-second.jpg',
+        'http://fake.local/storage/posts/9-third.jpg',
+      ]);
+    },
+  );
 
   test('publishStory uploads and reports the story XP', () async {
     final (container, server) = await _signedIn();
@@ -178,6 +244,56 @@ void main() {
     expect(calls, containsAll(['/api/posts/8/like', '/api/posts/8/save']));
     expect(calls.where((p) => p.contains('post-sample')), isEmpty);
   });
+
+  test(
+    'a new story from an already-viewed author becomes unseen again',
+    () async {
+      final (container, server) = await _signedIn();
+      server.stories = [
+        {
+          'user_id': '15',
+          'name': 'Ana',
+          'has_unseen': false,
+          'items': [
+            {'id': '101', 'image_path': '/stories/101.jpg'},
+          ],
+        },
+      ];
+      final notifier = container.read(feedsViewModelProvider.notifier);
+      await notifier.refreshFromServer();
+      expect(
+        container.read(feedsViewModelProvider).viewedStoryUserIds,
+        contains('15'),
+      );
+
+      server.stories = [
+        {
+          'user_id': '15',
+          'name': 'Ana',
+          'has_unseen': true,
+          'items': [
+            {'id': '102', 'image_path': '/stories/102.jpg'},
+          ],
+        },
+      ];
+      await notifier.refreshFromServer();
+      expect(
+        container.read(feedsViewModelProvider).viewedStoryUserIds,
+        isNot(contains('15')),
+      );
+
+      notifier.markStoryAsViewed('15');
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        server.requests.any(
+          (request) =>
+              request.method == 'POST' &&
+              request.url.path == '/api/stories/102/view',
+        ),
+        isTrue,
+      );
+    },
+  );
 
   test('without sign-in, posts stay on the device with no XP', () async {
     SharedPreferences.setMockInitialValues({});
