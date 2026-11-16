@@ -361,6 +361,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
           .where((story) => story.isViewed)
           .map((story) => story.userId == myId ? 'kamu' : story.userId)
           .toSet();
+      final serverStoryUserIds = stories
+          .map((story) => story.userId == myId ? 'kamu' : story.userId)
+          .where(isServerUserId)
+          .toSet();
       final yourStory = state.stories.where(
         (story) => story.userId == 'kamu' || story.id == 'your-story',
       );
@@ -369,7 +373,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
         likedPostIds: _remote.likedPostIds,
         savedPostIds: _remote.savedPostIds,
         viewedStoryUserIds: {
-          ...state.viewedStoryUserIds,
+          ...state.viewedStoryUserIds.difference(serverStoryUserIds),
           ...serverViewedUserIds,
         },
         stories: [
