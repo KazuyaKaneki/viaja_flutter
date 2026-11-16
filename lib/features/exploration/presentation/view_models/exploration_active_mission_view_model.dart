@@ -33,6 +33,7 @@ class ExplorationActiveMissionState {
   final bool hasTimer;
   final bool isFinalRewardClaimed;
   final bool isMissionCompleted;
+  final bool isPracticeReplay;
 
   /// Server mission id when the waypoints come from the server; null for
   /// the offline demo mission (which gives no XP).
@@ -59,6 +60,7 @@ class ExplorationActiveMissionState {
     this.hasTimer = true,
     this.isFinalRewardClaimed = false,
     this.isMissionCompleted = false,
+    this.isPracticeReplay = false,
     this.serverMissionId,
     this.missionTitle,
     this.awardedCompletionBonusXp = 0,
@@ -100,8 +102,11 @@ class ExplorationActiveMissionState {
   int get totalPossibleXp =>
       waypoints.fold<int>(0, (sum, wp) => sum + wp.xpReward);
 
-  int get completionBonusXp =>
-      isServerBacked ? awardedCompletionBonusXp : demoCompletionBonusXp;
+  int get completionBonusXp => isPracticeReplay
+      ? 0
+      : isServerBacked
+      ? awardedCompletionBonusXp
+      : demoCompletionBonusXp;
 
   /// The timer challenge gives no extra XP; only the server awards XP.
   int get challengeBonusXp => 0;
@@ -123,7 +128,9 @@ class ExplorationActiveMissionState {
     bool? hasTimer,
     bool? isFinalRewardClaimed,
     bool? isMissionCompleted,
+    bool? isPracticeReplay,
     int? Function()? serverMissionId,
+    String? missionTitle,
     int? awardedCompletionBonusXp,
     bool? isVerifying,
   }) {
@@ -141,10 +148,11 @@ class ExplorationActiveMissionState {
       hasTimer: hasTimer ?? this.hasTimer,
       isFinalRewardClaimed: isFinalRewardClaimed ?? this.isFinalRewardClaimed,
       isMissionCompleted: isMissionCompleted ?? this.isMissionCompleted,
+      isPracticeReplay: isPracticeReplay ?? this.isPracticeReplay,
       serverMissionId: serverMissionId != null
           ? serverMissionId()
           : this.serverMissionId,
-      missionTitle: missionTitle,
+      missionTitle: missionTitle ?? this.missionTitle,
       awardedCompletionBonusXp:
           awardedCompletionBonusXp ?? this.awardedCompletionBonusXp,
       isVerifying: isVerifying ?? this.isVerifying,
@@ -223,7 +231,7 @@ class ExplorationActiveMissionViewModel
   }) {
     lastStartError = null;
     if (state.isPaused &&
-        state.completedWaypointIds.isNotEmpty &&
+        (state.completedWaypointIds.isNotEmpty || state.isPracticeReplay) &&
         !state.isMissionCompleted &&
         state.destination?.id == destination.id) {
       state = state.copyWith(
@@ -286,6 +294,10 @@ class ExplorationActiveMissionViewModel
   /// current position. Returns an error message, or null when verified.
   /// Only sample builds accept a waypoint without the server (no XP).
   Future<String?> verifyCurrentWaypointOnServer(String code) async {
+    if (state.isPracticeReplay) {
+      markCurrentWaypointVerified();
+      return null;
+    }
     final missionId = state.serverMissionId;
     final stepId = state.waypoints.isEmpty
         ? null
@@ -375,6 +387,13 @@ class ExplorationActiveMissionViewModel
     required List<int> photoBytes,
     required String fileName,
   }) async {
+    if (state.isPracticeReplay) {
+      markCurrentWaypointVerified();
+      return const WaypointPhotoResult(
+        status: WaypointPhotoStatus.approved,
+        message: 'Waypoint latihan selesai. Progres server dan XP tidak berubah.',
+      );
+    }
     final missionId = state.serverMissionId;
     final stepId = state.waypoints.isEmpty
         ? null
@@ -439,9 +458,56 @@ class ExplorationActiveMissionViewModel
   }
 
   /// Whether a finished mission can be played again. The server refuses
-  /// verification once a mission is complete, so only sample builds replay
-  /// it (as an offline demo without XP).
+  /// verification once a mission is complete. This keeps the legacy local
+  /// replay entry point limited to sample builds.
   static bool get canReplay => SampleData.enabled;
+
+  /// Completed server missions can be replayed locally as practice without
+  /// changing the completed server progress or awarding XP again.
+  static bool get canPracticeReplay => true;
+
+  Future<bool> startPracticeReplay(
+    ExplorationDestination destination, {
+    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
+    List<ExplorationWaypointTask>? waypoints,
+    String? missionTitle,
+  }) async {
+    lastStartError = null;
+    ServerMissionRun? serverRun;
+    if ((waypoints == null || waypoints.isEmpty) &&
+        destination.serverId != null) {
+      serverRun = await _fetchRun(destination);
+      waypoints = serverRun?.waypoints;
+      missionTitle ??= serverRun?.title;
+    }
+
+    final replayWaypoints = waypoints?.isNotEmpty == true
+        ? waypoints!
+        : _localWaypointsFor(destination);
+    if (replayWaypoints.isEmpty) {
+      lastStartError = 'Rute misi belum tersedia untuk latihan ulang.';
+      return false;
+    }
+
+    state = ExplorationActiveMissionState(
+      destination: destination,
+      playMode: playMode,
+      stage: ExplorationActiveMissionStage.preparingRoute,
+      waypoints: List.unmodifiable(replayWaypoints),
+      currentWaypointIndex: 0,
+      completedWaypointIds: const {},
+      earnedWaypointXp: 0,
+      isPaused: false,
+      startedAt: ref.read(missionClockProvider)(),
+      hasTimer: playMode == ExplorationMissionPlayMode.challenge,
+      isFinalRewardClaimed: false,
+      isMissionCompleted: false,
+      isPracticeReplay: true,
+      serverMissionId: null,
+      missionTitle: missionTitle ?? destination.mission?.title ?? destination.name,
+    );
+    return true;
+  }
 
   void restartMissionForReplay(
     ExplorationDestination destination, {
@@ -487,7 +553,8 @@ class ExplorationActiveMissionViewModel
       ..add(currentWp.id);
     final newEarnedXp = isAlreadyCompletedInRun
         ? state.earnedWaypointXp
-        : state.earnedWaypointXp + currentWp.xpReward;
+        : state.earnedWaypointXp +
+              (state.isPracticeReplay ? 0 : currentWp.xpReward);
 
     final isAllCompleted = updatedCompleted.length >= state.waypoints.length;
 

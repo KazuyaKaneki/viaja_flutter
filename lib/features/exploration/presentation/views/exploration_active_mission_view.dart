@@ -169,8 +169,10 @@ class _ExplorationActiveMissionViewState
     final state = ref.watch(explorationActiveMissionViewModelProvider);
     final destinationName =
         state.destination?.name.replaceFirst('Candi ', '') ?? 'Destinasi';
-    final missionTitle = 'Misi $destinationName';
-    final modeLabel = state.playMode == ExplorationMissionPlayMode.challenge
+    final missionTitle = state.missionTitle ?? 'Misi $destinationName';
+    final modeLabel = state.isPracticeReplay
+        ? 'Mode Latihan · tanpa XP'
+        : state.playMode == ExplorationMissionPlayMode.challenge
         ? 'Mode Tantangan'
         : 'Mode Santai';
 
@@ -210,7 +212,9 @@ class _ExplorationActiveMissionViewState
               ),
             ),
             Text(
-              state.stage == ExplorationActiveMissionStage.waypointVerified
+              state.isPracticeReplay
+                  ? modeLabel
+                  : state.stage == ExplorationActiveMissionStage.waypointVerified
                   ? 'Jejak Nusantara · Babak 02'
                   : modeLabel,
               style: GoogleFonts.poppins(
@@ -416,6 +420,25 @@ class _ExplorationActiveMissionViewState
                     '$totalWaypoints waypoint',
                     style: GoogleFonts.poppins(
                       fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.brandBlueDark,
+                    ),
+                  ),
+                )
+              else if (state.isPracticeReplay)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'LATIHAN · TANPA XP',
+                    style: GoogleFonts.poppins(
+                      fontSize: 9,
                       fontWeight: FontWeight.w700,
                       color: AppColors.brandBlueDark,
                     ),
@@ -699,7 +722,9 @@ class _ExplorationActiveMissionViewState
                           isNear
                               ? '● Dalam jangkauan scan (${currentWp.scanRadiusMeters} m)'
                               : isVerified
-                              ? 'Terverifikasi (+${currentWp.xpReward} XP)'
+                              ? state.isPracticeReplay
+                                    ? 'Selesai di mode latihan · tanpa XP'
+                                    : 'Terverifikasi (+${currentWp.xpReward} XP)'
                               : '${currentWp.distanceText} · ${currentWp.durationText}',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
@@ -1853,7 +1878,9 @@ class _ExplorationActiveMissionViewState
             child: Column(
               children: [
                 Text(
-                  '+${currentWp.xpReward} XP',
+                  state.isPracticeReplay
+                      ? 'Latihan'
+                      : '+${currentWp.xpReward} XP',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -1862,7 +1889,7 @@ class _ExplorationActiveMissionViewState
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Reward waypoint',
+                  state.isPracticeReplay ? 'Tanpa XP' : 'Reward waypoint',
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     color: AppColors.slateTextMuted,

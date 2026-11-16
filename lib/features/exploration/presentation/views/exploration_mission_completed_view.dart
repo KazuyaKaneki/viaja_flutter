@@ -131,7 +131,9 @@ class _ExplorationMissionCompletedViewState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          state.isServerBacked
+          state.isPracticeReplay
+              ? 'Latihan selesai. Progres misi asli dan XP tetap aman.'
+              : state.isServerBacked
               ? 'Misi selesai! +${_formatXp(totalXp)} XP sudah masuk ke akunmu'
               : 'Misi demo selesai. XP diberikan untuk misi di server.',
           style: GoogleFonts.poppins(
@@ -180,7 +182,9 @@ class _ExplorationMissionCompletedViewState
                   _buildStatusPill(),
                   const SizedBox(height: 10),
                   Text(
-                    '$_missionTitle Tuntas!',
+                    state.isPracticeReplay
+                        ? 'Latihan $_missionTitle Selesai'
+                        : '$_missionTitle Tuntas!',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 20,
@@ -190,7 +194,9 @@ class _ExplorationMissionCompletedViewState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Hebat! Kamu berhasil menuntaskan semua waypoint di kawasan $_placeName.',
+                    state.isPracticeReplay
+                        ? 'Semua waypoint latihan di $_placeName selesai. Progres misi asli tidak berubah dan XP tidak diberikan.'
+                        : 'Hebat! Kamu berhasil menuntaskan semua waypoint di kawasan $_placeName.',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 13,
@@ -200,12 +206,16 @@ class _ExplorationMissionCompletedViewState
                   ),
                   const SizedBox(height: 20),
                   _buildRewardCard(state),
-                  const SizedBox(height: 16),
-                  _buildBadgeCard(),
+                  if (!state.isPracticeReplay) ...[
+                    const SizedBox(height: 16),
+                    _buildBadgeCard(),
+                  ],
                   const SizedBox(height: 16),
                   _buildStatsRow(state),
-                  const SizedBox(height: 16),
-                  _buildActionCards(),
+                  if (!state.isPracticeReplay) ...[
+                    const SizedBox(height: 16),
+                    _buildActionCards(),
+                  ],
                 ],
               ),
             ),
@@ -298,6 +308,7 @@ class _ExplorationMissionCompletedViewState
   }
 
   Widget _buildStatusPill() {
+    final state = ref.watch(explorationActiveMissionViewModelProvider);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -319,7 +330,9 @@ class _ExplorationMissionCompletedViewState
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'Misi Selesai · $_waypointProgress Waypoint',
+              state.isPracticeReplay
+                  ? 'Mode Latihan · $_waypointProgress Waypoint'
+                  : 'Misi Selesai · $_waypointProgress Waypoint',
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
@@ -335,6 +348,37 @@ class _ExplorationMissionCompletedViewState
   }
 
   Widget _buildRewardCard(ExplorationActiveMissionState state) {
+    if (state.isPracticeReplay) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.brandBluePastel,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.school_rounded,
+              color: AppColors.brandBlueDark,
+              size: 28,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Mode latihan selesai. Tidak ada XP atau hadiah tambahan.',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandBlueDark,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -753,7 +797,9 @@ class _ExplorationMissionCompletedViewState
                 ),
               ),
               child: Text(
-                'Klaim Hadiah & Lihat Lencana →',
+                ref.watch(explorationActiveMissionViewModelProvider).isPracticeReplay
+                    ? 'Selesai · Kembali →'
+                    : 'Klaim Hadiah & Lihat Lencana →',
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,

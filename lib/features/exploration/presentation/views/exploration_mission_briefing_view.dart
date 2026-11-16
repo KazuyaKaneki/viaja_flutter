@@ -11,6 +11,7 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 
 /// The "what you will do" lines of a briefing, built from the mission's own
@@ -667,21 +668,36 @@ class _ExplorationMissionBriefingViewState
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
     );
+    final serverId = widget.destination.serverId;
+    final run = serverId == null
+        ? null
+        : ref.watch(serverMissionRunProvider(serverId)).value;
+    final stageInfo = ref.watch(destinationStageProvider(widget.destination));
     final isResuming =
         activeMissionState.isPaused &&
-        activeMissionState.completedWaypointIds.isNotEmpty &&
+        (activeMissionState.completedWaypointIds.isNotEmpty ||
+            activeMissionState.isPracticeReplay) &&
         !activeMissionState.isMissionCompleted &&
         activeMissionState.destination?.id == widget.destination.id;
 
-    final isMissionCompleted =
-        activeMissionState.isMissionCompleted &&
+    final activePracticeHere =
+        activeMissionState.isPracticeReplay &&
         activeMissionState.destination?.id == widget.destination.id;
+    final isPracticeInProgress =
+        activePracticeHere && !activeMissionState.isMissionCompleted;
+    final isMissionCompleted =
+        !isPracticeInProgress &&
+        ((activeMissionState.isMissionCompleted &&
+                activeMissionState.destination?.id == widget.destination.id) ||
+            (run?.isCompleted ?? false));
 
     final buttonLabel = isResuming
         ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
         : (isMissionCompleted ? 'Ulangi Misi' : 'Mulai Misi');
 
-    final subtext = _selectedMode == ExplorationMissionPlayMode.challenge
+    final subtext = isMissionCompleted
+        ? 'Mode latihan di lokasi · tanpa XP · progres misi tetap aman'
+        : _selectedMode == ExplorationMissionPlayMode.challenge
         ? 'Timer 02:00:00 dimulai saat kamu menekan tombol'
         : 'Jelajahi dengan santai tanpa batas waktu';
 
@@ -701,16 +717,44 @@ class _ExplorationMissionBriefingViewState
               height: 48,
               child: ElevatedButton(
                 key: const ValueKey('mission-briefing-start-button'),
-                onPressed: () {
+                onPressed: () async {
                   if (isMissionCompleted) {
-                    ref
+                    if (!stageInfo.isAtLocation) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Latihan ulang hanya bisa dimulai di lokasi misi.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    final started = await ref
                         .read(
                           explorationActiveMissionViewModelProvider.notifier,
                         )
-                        .restartMissionForReplay(
+                        .startPracticeReplay(
                           widget.destination,
                           playMode: _selectedMode,
+                          waypoints: run?.waypoints,
+                          missionTitle: run?.title,
                         );
+                    if (!mounted) return;
+                    if (!started) {
+                      final error = ref
+                          .read(
+                            explorationActiveMissionViewModelProvider.notifier,
+                          )
+                          .lastStartError;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            error ?? 'Rute latihan misi tidak tersedia.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const ExplorationActiveMissionView(),
