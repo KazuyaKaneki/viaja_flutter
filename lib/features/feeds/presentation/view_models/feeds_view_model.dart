@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
+import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -761,19 +762,29 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return const FeedPublishResult.offline();
     }
     try {
-      final media = await _mediaFor(
-        imagePath.isNotEmpty
-            ? imagePath
-            : (images.isNotEmpty ? images.first : badgeImagePlaceholder),
-      );
+      final postImagePaths = images.where((path) => path.isNotEmpty).toList();
+      if (postImagePaths.isEmpty) {
+        postImagePaths.add(
+          imagePath.isNotEmpty ? imagePath : badgeImagePlaceholder,
+        );
+      }
+      final uploadedImages = <FeedPostImageUpload>[];
+      for (final path in postImagePaths) {
+        final media = await _mediaFor(path);
+        uploadedImages.add(
+          FeedPostImageUpload(
+            filePath: media.$1,
+            bytes: media.$2,
+            fileName: media.$3,
+          ),
+        );
+      }
       final created = await _remote.createPost(
         caption: caption,
         location: location,
         hashtags: hashtags,
         missionId: missionId,
-        imageFilePath: media.$1,
-        imageBytes: media.$2,
-        imageFileName: media.$3,
+        images: uploadedImages,
       );
       if (!ref.mounted) return const FeedPublishResult.online(0);
       final profile = ref.read(profileViewModelProvider).userProfile;
