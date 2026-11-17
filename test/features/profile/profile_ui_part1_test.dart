@@ -230,7 +230,13 @@ void main() {
         await tester.tap(find.byIcon(Icons.person_outline_rounded));
         await tester.pumpAndSettle();
 
-        expect(find.text('Profil'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Profil'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('ArkansasPP'), findsOneWidget);
         expect(find.byIcon(Icons.person_rounded), findsOneWidget);
       },

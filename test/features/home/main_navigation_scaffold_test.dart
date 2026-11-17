@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,66 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(find.byType(MainNavigationScaffold), findsNothing);
+      },
+    );
+  });
+
+  group('Bottom navigation bar (U-002 / D12)', () {
+    const labels = ['Beranda', 'Jelajah', 'Misi', 'Feeds', 'Profil'];
+
+    testWidgets(
+      'shows all 5 visible labels with Semantics and >= 48x48 touch targets at 130% text scale without overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final semanticsHandle = tester.ensureSemantics();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(360, 800),
+                textScaler: TextScaler.linear(1.3),
+              ),
+              child: Scaffold(
+                body: const SizedBox.expand(),
+                bottomNavigationBar: MainBottomNavBar(
+                  selectedIndex: 0,
+                  onSelect: (_) {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        for (var i = 0; i < labels.length; i++) {
+          final label = labels[i];
+          final textFinder = find.text(label);
+          expect(textFinder, findsOneWidget);
+
+          final semanticsFinder = find.bySemanticsLabel(label);
+          expect(semanticsFinder, findsOneWidget);
+
+          final semanticsNode = tester.getSemantics(semanticsFinder);
+          expect(semanticsNode.hasFlag(SemanticsFlag.isButton), isTrue);
+          expect(semanticsNode.hasFlag(SemanticsFlag.isSelected), i == 0);
+
+          final targetBox = tester.getRect(semanticsFinder);
+          expect(targetBox.width, greaterThanOrEqualTo(48));
+          expect(targetBox.height, greaterThanOrEqualTo(48));
+
+          final textRect = tester.getRect(textFinder);
+          expect(textRect.left, greaterThanOrEqualTo(targetBox.left));
+          expect(textRect.right, lessThanOrEqualTo(targetBox.right));
+          expect(textRect.bottom, lessThanOrEqualTo(targetBox.bottom));
+        }
+        semanticsHandle.dispose();
       },
     );
   });

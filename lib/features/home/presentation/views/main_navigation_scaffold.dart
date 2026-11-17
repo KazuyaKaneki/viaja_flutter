@@ -533,96 +533,113 @@ class MainNavigationScaffold extends ConsumerWidget {
   }
 
   Widget _buildBottomNavbar(HomeState state, HomeViewModel viewModel) {
+    return MainBottomNavBar(
+      selectedIndex: state.selectedNavIndex,
+      onSelect: viewModel.setNavIndex,
+    );
+  }
+}
+
+class MainBottomNavBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  const MainBottomNavBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     const int navCount = 5;
     final double targetAlignX =
-        -1.0 + (state.selectedNavIndex / (navCount - 1)) * 2.0;
+        -1.0 + (selectedIndex / (navCount - 1)) * 2.0;
 
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 7, 18, 24),
-        child: SizedBox(
-          height: 56,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 350),
-              child: Container(
-                height: 54,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowMedium,
-                      blurRadius: 16,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    AnimatedAlign(
+        padding: const EdgeInsets.fromLTRB(12, 7, 12, 20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380, minHeight: 58),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.shadowMedium,
+                    blurRadius: 16,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: AnimatedAlign(
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeInOutCubic,
                       alignment: Alignment(targetAlignX, 0.0),
                       child: FractionallySizedBox(
                         widthFactor: 1 / navCount,
-                        child: Center(
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: const BoxDecoration(
+                        heightFactor: 1.0,
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
                               color: AppColors.brandBlue,
-                              shape: BoxShape.circle,
+                              borderRadius: BorderRadius.circular(24),
                             ),
                           ),
                         ),
                       ),
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildNavItem(
-                          label: 'Beranda',
-                          outlineIcon: Icons.home_outlined,
-                          activeIcon: Icons.home_rounded,
-                          isSelected: state.selectedNavIndex == 0,
-                          onTap: () => viewModel.setNavIndex(0),
-                        ),
-                        _buildNavItem(
-                          label: 'Eksplorasi',
-                          outlineIcon: Icons.map_outlined,
-                          activeIcon: Icons.map_rounded,
-                          isSelected: state.selectedNavIndex == 1,
-                          onTap: () => viewModel.setNavIndex(1),
-                        ),
-                        _buildNavItem(
-                          label: 'Misi',
-                          outlineIcon: Icons.flag_outlined,
-                          activeIcon: Icons.flag_rounded,
-                          isSelected: state.selectedNavIndex == 2,
-                          onTap: () => viewModel.setNavIndex(2),
-                        ),
-                        _buildNavItem(
-                          label: 'Feeds',
-                          outlineIcon: Icons.groups_outlined,
-                          activeIcon: Icons.groups_rounded,
-                          isSelected: state.selectedNavIndex == 3,
-                          onTap: () => viewModel.setNavIndex(3),
-                        ),
-                        _buildNavItem(
-                          label: 'Profil',
-                          outlineIcon: Icons.person_outline_rounded,
-                          activeIcon: Icons.person_rounded,
-                          isSelected: state.selectedNavIndex == 4,
-                          onTap: () => viewModel.setNavIndex(4),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                  Row(
+                    children: [
+                      _buildNavItem(
+                        label: 'Beranda',
+                        outlineIcon: Icons.home_outlined,
+                        activeIcon: Icons.home_rounded,
+                        isSelected: selectedIndex == 0,
+                        onTap: () => onSelect(0),
+                      ),
+                      _buildNavItem(
+                        label: 'Jelajah',
+                        outlineIcon: Icons.map_outlined,
+                        activeIcon: Icons.map_rounded,
+                        isSelected: selectedIndex == 1,
+                        onTap: () => onSelect(1),
+                      ),
+                      _buildNavItem(
+                        label: 'Misi',
+                        outlineIcon: Icons.flag_outlined,
+                        activeIcon: Icons.flag_rounded,
+                        isSelected: selectedIndex == 2,
+                        onTap: () => onSelect(2),
+                      ),
+                      _buildNavItem(
+                        label: 'Feeds',
+                        outlineIcon: Icons.groups_outlined,
+                        activeIcon: Icons.groups_rounded,
+                        isSelected: selectedIndex == 3,
+                        onTap: () => onSelect(3),
+                      ),
+                      _buildNavItem(
+                        label: 'Profil',
+                        outlineIcon: Icons.person_outline_rounded,
+                        activeIcon: Icons.person_rounded,
+                        isSelected: selectedIndex == 4,
+                        onTap: () => onSelect(4),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -638,34 +655,56 @@ class MainNavigationScaffold extends ConsumerWidget {
     required bool isSelected,
     required VoidCallback? onTap,
   }) {
-    // Icon-only tabs still get a spoken name for screen readers.
-    return Semantics(
-      label: label,
-      button: true,
-      selected: isSelected,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(25),
-        child: SizedBox(
-          width: 50,
-          height: 50,
-          child: Center(
-            child: TweenAnimationBuilder<Color?>(
-              duration: const Duration(milliseconds: 250),
-              tween: ColorTween(
-                begin: AppColors.slateTextLight,
-                end: isSelected
-                    ? AppColors.cardWhite
-                    : AppColors.slateTextLight,
+    return Expanded(
+      child: Semantics(
+        label: label,
+        button: true,
+        selected: isSelected,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+              child: TweenAnimationBuilder<Color?>(
+                duration: const Duration(milliseconds: 250),
+                tween: ColorTween(
+                  begin: AppColors.slateTextLight,
+                  end: isSelected
+                      ? AppColors.cardWhite
+                      : AppColors.slateTextLight,
+                ),
+                builder: (context, color, child) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        isSelected ? activeIcon : outlineIcon,
+                        color: color,
+                        size: 22,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          height: 1.15,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: color,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
-              builder: (context, color, child) {
-                return Icon(
-                  isSelected ? activeIcon : outlineIcon,
-                  color: color,
-                  size: 24,
-                );
-              },
             ),
           ),
         ),
