@@ -15,11 +15,13 @@ import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_location_resolver.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_post_xp_provider.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feeds_main_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
@@ -581,6 +583,182 @@ void main() {
         expect(find.text('Continue'), findsNothing);
         await tester.tap(find.text('Lanjutkan'));
         await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  group('B-023 & U-019 (D25): Independent posts/stories loading & error states', () {
+    testWidgets(
+      'story fetch failure keeps posts visible and shows retry in story bar; retry reloads stories',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        var failStories = true;
+        var postsCalls = 0;
+        var storiesCalls = 0;
+
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/posts') {
+            postsCalls++;
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'id': 10,
+                    'user_id': 77,
+                    'user': {'id': 77, 'name': 'Raka'},
+                    'caption': 'Postingan Raka tetap tampil',
+                    'location': 'Semarang',
+                    'likes_count': 2,
+                    'comments_count': 0,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/stories') {
+            storiesCalls++;
+            if (failStories) {
+              return http.Response(jsonEncode({'message': 'err'}), 500);
+            }
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'user_id': 77,
+                    'name': 'Raka',
+                    'items': [
+                      {
+                        'id': 501,
+                        'image_path': 'assets/images/feeds/feed_danau_toba.png',
+                        'caption': 'Story aktif',
+                        'location': 'Semarang',
+                        'expires_at': DateTime.now()
+                            .add(const Duration(hours: 12))
+                            .toIso8601String(),
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'data': []}), 200);
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            feedsRepositoryProvider.overrideWithValue(
+              const EmptyFeedsRepository(),
+            ),
+            authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+            apiClientProvider.overrideWithValue(
+              ApiClient(client: client, baseUrl: 'http://fake.local'),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(sessionProvider.future);
+        await container
+            .read(sessionProvider.notifier)
+            .signIn(FakeAuthRepository.resultFor('u@viaja.com'));
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: FeedsMainView()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(container.read(feedsViewModelProvider).postsError, isNull);
+        expect(container.read(feedsViewModelProvider).storiesError, isNotNull);
+        expect(find.text('Postingan Raka tetap tampil'), findsOneWidget);
+        expect(find.textContaining('Gagal memuat. Coba lagi'), findsOneWidget);
+        expect(find.text('Coba Lagi'), findsOneWidget);
+
+        failStories = false;
+        await tester.tap(find.text('Coba Lagi'));
+        await tester.pumpAndSettle();
+
+        expect(container.read(feedsViewModelProvider).storiesError, isNull);
+        expect(find.text('Raka'), findsWidgets);
+        expect(storiesCalls, greaterThanOrEqualTo(2));
+
+        final prevPostsCalls = postsCalls;
+        final prevStoriesCalls = storiesCalls;
+        await tester.fling(
+          find.byType(CustomScrollView),
+          const Offset(0, 800),
+          1000,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(postsCalls, greaterThan(prevPostsCalls));
+        expect(storiesCalls, greaterThan(prevStoriesCalls));
+      },
+    );
+
+    testWidgets(
+      'distinguishes empty state (Belum Ada Postingan) from posts error state (Gagal memuat. Coba lagi)',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        var failPosts = true;
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/posts') {
+            if (failPosts) {
+              return http.Response(jsonEncode({'message': 'server err'}), 500);
+            }
+            return http.Response(jsonEncode({'data': []}), 200);
+          }
+          if (request.url.path == '/api/stories') {
+            return http.Response(jsonEncode({'data': []}), 200);
+          }
+          return http.Response(jsonEncode({'data': []}), 200);
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            feedsRepositoryProvider.overrideWithValue(
+              const EmptyFeedsRepository(),
+            ),
+            authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+            apiClientProvider.overrideWithValue(
+              ApiClient(client: client, baseUrl: 'http://fake.local'),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(sessionProvider.future);
+        await container
+            .read(sessionProvider.notifier)
+            .signIn(FakeAuthRepository.resultFor('u@viaja.com'));
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: FeedsMainView()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Gagal memuat. Coba lagi'), findsOneWidget);
+        expect(find.text('Belum Ada Postingan'), findsNothing);
+
+        failPosts = false;
+        await tester.tap(find.text('Coba Lagi'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Belum Ada Postingan'), findsOneWidget);
+        expect(find.text('Gagal memuat. Coba lagi'), findsNothing);
       },
     );
   });

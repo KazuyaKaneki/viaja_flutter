@@ -86,6 +86,12 @@ class FeedsState {
   /// Signed in: posts of other travelers loaded for their profile page.
   final Map<String, List<FeedPost>> authorPosts;
 
+  /// Per-source fetch error messages (kept independent so failing stories
+  /// do not clear posts and vice versa).
+  final String? postsError;
+  final String? followingPostsError;
+  final String? storiesError;
+
   const FeedsState({
     this.users = const [],
     this.posts = const [],
@@ -110,6 +116,9 @@ class FeedsState {
     this.serverSearchPosts = const [],
     this.serverSearchTravelers = const [],
     this.authorPosts = const {},
+    this.postsError,
+    this.followingPostsError,
+    this.storiesError,
   });
 
   FeedsState copyWith({
@@ -137,6 +146,12 @@ class FeedsState {
     List<FeedPost>? serverSearchPosts,
     List<FeedTraveler>? serverSearchTravelers,
     Map<String, List<FeedPost>>? authorPosts,
+    String? postsError,
+    bool clearPostsError = false,
+    String? followingPostsError,
+    bool clearFollowingPostsError = false,
+    String? storiesError,
+    bool clearStoriesError = false,
   }) {
     return FeedsState(
       users: users ?? this.users,
@@ -167,6 +182,13 @@ class FeedsState {
       serverSearchTravelers:
           serverSearchTravelers ?? this.serverSearchTravelers,
       authorPosts: authorPosts ?? this.authorPosts,
+      postsError: clearPostsError ? null : (postsError ?? this.postsError),
+      followingPostsError: clearFollowingPostsError
+          ? null
+          : (followingPostsError ?? this.followingPostsError),
+      storiesError: clearStoriesError
+          ? null
+          : (storiesError ?? this.storiesError),
     );
   }
 
@@ -247,7 +269,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
       final wasOnline = previous?.value?.hasAccessToken ?? false;
       final isOnline = next.value?.hasAccessToken ?? false;
       if (previous?.value?.userId != next.value?.userId) {
-        state = state.copyWith(viewedStoryUserIds: const {});
+        state = state.copyWith(
+          viewedStoryUserIds: const {},
+          clearPostsError: true,
+          clearFollowingPostsError: true,
+          clearStoriesError: true,
+        );
       }
       if (isOnline && !wasOnline) Future.microtask(refreshFromServer);
     });
@@ -330,17 +357,21 @@ class FeedsViewModel extends Notifier<FeedsState> {
     );
   }
 
-  /// Loads posts and stories from the server; keeps the current feed when
-  /// offline. The signed-in user's items are mapped to the local "kamu" id
-  /// so ownership actions keep working.
+  /// Loads posts and stories independently from the server; keeps existing
+  /// feed items when a request fails so one failure does not clear the other.
   Future<void> refreshFromServer() async {
+    if (!_isOnline) return;
+    await Future.wait([refreshPosts(), refreshStories()]);
+    if (!ref.mounted) return;
+    await _refreshSocial();
+  }
+
+  /// Loads main feed posts independently from stories.
+  Future<void> refreshPosts() async {
     if (!_isOnline) return;
     final myId = _session?.userId;
     try {
-      final (posts, stories) = await (
-        _remote.fetchPosts(),
-        _remote.fetchStories(),
-      ).wait;
+      final posts = await _remote.fetchPosts();
       if (!ref.mounted) return;
       final profile = ref.read(profileViewModelProvider).userProfile;
       final mappedPosts = [
@@ -354,6 +385,26 @@ class FeedsViewModel extends Notifier<FeedsState> {
                 )
               : post,
       ];
+      state = state.copyWith(
+        posts: mappedPosts,
+        likedPostIds: _remote.likedPostIds,
+        savedPostIds: _remote.savedPostIds,
+        clearPostsError: true,
+      );
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(postsError: _errorText(error));
+    }
+  }
+
+  /// Loads stories independently from posts.
+  Future<void> refreshStories() async {
+    if (!_isOnline) return;
+    final myId = _session?.userId;
+    try {
+      final stories = await _remote.fetchStories();
+      if (!ref.mounted) return;
+      final profile = ref.read(profileViewModelProvider).userProfile;
       final ownItems = [
         for (final story in stories)
           if (story.userId == myId) ...story.items,
@@ -370,9 +421,6 @@ class FeedsViewModel extends Notifier<FeedsState> {
         (story) => story.userId == 'kamu' || story.id == 'your-story',
       );
       state = state.copyWith(
-        posts: mappedPosts,
-        likedPostIds: _remote.likedPostIds,
-        savedPostIds: _remote.savedPostIds,
         viewedStoryUserIds: {
           ...state.viewedStoryUserIds.difference(serverStoryUserIds),
           ...serverViewedUserIds,
@@ -390,11 +438,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
             ),
           ...stories.where((story) => story.userId != myId),
         ],
+        clearStoriesError: true,
       );
-    } catch (_) {
-      // Offline or server error: keep the current feed.
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(storiesError: _errorText(error));
     }
-    await _refreshSocial();
   }
 
   /// Signed in: who I follow, discovery and (on the Following tab) the
@@ -463,9 +512,13 @@ class FeedsViewModel extends Notifier<FeedsState> {
       final page = await _remote.fetchPostPage(following: true);
       if (!ref.mounted) return;
       _mergePostFlags(page);
-      state = state.copyWith(followingPosts: _mapOwnPosts(page.posts));
-    } catch (_) {
-      // Keep the current Following tab.
+      state = state.copyWith(
+        followingPosts: _mapOwnPosts(page.posts),
+        clearFollowingPostsError: true,
+      );
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(followingPostsError: _errorText(error));
     }
   }
 

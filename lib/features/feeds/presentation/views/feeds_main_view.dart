@@ -36,41 +36,22 @@ class FeedsMainView extends ConsumerWidget {
       ),
       child: Scaffold(
         backgroundColor: AppColors.pageBackground,
-        body: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: _FeedsHeader(
-                unreadCount: state.notifications
-                    .where((item) => item.isUnread)
-                    .length,
-                onCreatePost: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (context) => const FeedCreatePostView(),
-                  ),
-                ),
-                onSearch: () {
-                  viewModel.clearSearchQuery();
-                  Navigator.of(context).push(
+        body: RefreshIndicator(
+          onRefresh: () => viewModel.refreshFromServer(),
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: _FeedsHeader(
+                  unreadCount: state.notifications
+                      .where((item) => item.isUnread)
+                      .length,
+                  onCreatePost: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (context) => const FeedsSearchView(),
+                      builder: (context) => const FeedCreatePostView(),
                     ),
-                  );
-                },
-                onNotifications: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (context) => const FeedsNotificationsView(),
                   ),
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: ColoredBox(
-                color: AppColors.cardWhite,
-                child: _FeedStories(
-                  stories: state.sortedStories,
-                  viewedStoryUserIds: state.viewedStoryUserIds,
-                  onAddFriend: () {
+                  onSearch: () {
                     viewModel.clearSearchQuery();
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -78,7 +59,30 @@ class FeedsMainView extends ConsumerWidget {
                       ),
                     );
                   },
-                  onStoryTap: (index) {
+                  onNotifications: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const FeedsNotificationsView(),
+                    ),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: ColoredBox(
+                  color: AppColors.cardWhite,
+                  child: _FeedStories(
+                    stories: state.sortedStories,
+                    viewedStoryUserIds: state.viewedStoryUserIds,
+                    storiesError: state.storiesError,
+                    onRetryStories: () => viewModel.refreshStories(),
+                    onAddFriend: () {
+                      viewModel.clearSearchQuery();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => const FeedsSearchView(),
+                        ),
+                      );
+                    },
+                    onStoryTap: (index) {
                     if (index == 0) {
                       final myStory = state.sortedStories.isNotEmpty
                           ? state.sortedStories[0]
@@ -217,13 +221,42 @@ class FeedsMainView extends ConsumerWidget {
                 ),
               ),
             ),
-            if (posts.isEmpty)
+            if (posts.isEmpty &&
+                (state.followingOnly
+                    ? (state.followingPostsError ??
+                          (state.followingPosts == null
+                              ? state.postsError
+                              : null))
+                    : state.postsError) !=
+                    null)
               SliverToBoxAdapter(
-                child: _FollowingEmptyState(
-                  onExploreForYou: () => viewModel.setTab(followingOnly: false),
+                child: _PostsErrorState(
+                  onRetry: () => state.followingOnly
+                      ? viewModel.loadFollowingPosts()
+                      : viewModel.refreshPosts(),
                 ),
               )
-            else
+            else if (posts.isEmpty)
+              SliverToBoxAdapter(
+                child: state.followingOnly
+                    ? _FollowingEmptyState(
+                        onExploreForYou: () =>
+                            viewModel.setTab(followingOnly: false),
+                      )
+                    : const _EmptyPostsState(),
+              )
+            else ...[
+              if ((state.followingOnly
+                      ? state.followingPostsError
+                      : state.postsError) !=
+                  null)
+                SliverToBoxAdapter(
+                  child: _InlineErrorBanner(
+                    onRetry: () => state.followingOnly
+                        ? viewModel.loadFollowingPosts()
+                        : viewModel.refreshPosts(),
+                  ),
+                ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 sliver: SliverList.separated(
@@ -270,6 +303,7 @@ class FeedsMainView extends ConsumerWidget {
                   },
                 ),
               ),
+            ],
             SliverToBoxAdapter(
               child: SizedBox(
                 height:
@@ -280,6 +314,7 @@ class FeedsMainView extends ConsumerWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -498,12 +533,16 @@ class _FeedModeChip extends StatelessWidget {
 class _FeedStories extends StatelessWidget {
   final List<FeedStory> stories;
   final Set<String> viewedStoryUserIds;
+  final String? storiesError;
+  final VoidCallback onRetryStories;
   final ValueChanged<int> onStoryTap;
   final VoidCallback onAddFriend;
 
   const _FeedStories({
     required this.stories,
     required this.viewedStoryUserIds,
+    required this.storiesError,
+    required this.onRetryStories,
     required this.onStoryTap,
     required this.onAddFriend,
   });
@@ -515,39 +554,90 @@ class _FeedStories extends StatelessWidget {
     // Your story, then every friend's story, then the add-friend circle last.
     final addFriendPosition = stories.length;
 
-    return SizedBox(
-      height: 106,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(
-          horizontalInset,
-          12,
-          horizontalInset,
-          8,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 106,
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(
+              horizontalInset,
+              12,
+              horizontalInset,
+              8,
+            ),
+            scrollDirection: Axis.horizontal,
+            itemCount: stories.length + 1,
+            separatorBuilder: (context, index) =>
+                const SizedBox(width: storyGap),
+            itemBuilder: (context, position) {
+              if (position == addFriendPosition) {
+                return _AddFriendCircle(
+                  width: StoryAvatar.itemWidth,
+                  size: StoryAvatar.avatarSize,
+                  onTap: onAddFriend,
+                );
+              }
+              final story = stories[position];
+              final isOwn = position == 0;
+              return StoryAvatar(
+                imagePath: story.avatarPath,
+                name: isOwn ? 'Your Story' : story.name,
+                showRing: !isOwn || story.items.isNotEmpty,
+                isViewed: viewedStoryUserIds.contains(story.userId),
+                showAddBadge: isOwn,
+                emphasizeName: isOwn,
+                onTap: () => onStoryTap(position),
+              );
+            },
+          ),
         ),
-        scrollDirection: Axis.horizontal,
-        itemCount: stories.length + 1,
-        separatorBuilder: (context, index) => const SizedBox(width: storyGap),
-        itemBuilder: (context, position) {
-          if (position == addFriendPosition) {
-            return _AddFriendCircle(
-              width: StoryAvatar.itemWidth,
-              size: StoryAvatar.avatarSize,
-              onTap: onAddFriend,
-            );
-          }
-          final story = stories[position];
-          final isOwn = position == 0;
-          return StoryAvatar(
-            imagePath: story.avatarPath,
-            name: isOwn ? 'Your Story' : story.name,
-            showRing: !isOwn || story.items.isNotEmpty,
-            isViewed: viewedStoryUserIds.contains(story.userId),
-            showAddBadge: isOwn,
-            emphasizeName: isOwn,
-            onTap: () => onStoryTap(position),
-          );
-        },
-      ),
+        if (storiesError != null)
+          Container(
+            margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.pageBackgroundAlt,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 16,
+                  color: AppColors.badgeRed,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Story: Gagal memuat. Coba lagi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onRetryStories,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(0, 28),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Coba Lagi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -603,6 +693,183 @@ class _AddFriendCircle extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
                 color: AppColors.slateTextDark,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PostsErrorState extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const _PostsErrorState({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.slateBorder),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.badgeRed.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.cloud_off_rounded,
+                color: AppColors.badgeRed,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Gagal memuat. Coba lagi',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyDarkText,
+              ),
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton(
+              onPressed: onRetry,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandBlue,
+                foregroundColor: AppColors.cardWhite,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
+                elevation: 0,
+              ),
+              child: Text(
+                'Coba Lagi',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.cardWhite,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InlineErrorBanner extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const _InlineErrorBanner({required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 18,
+            color: AppColors.badgeRed,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Gagal memuat. Coba lagi',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.navyDarkText,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onRetry,
+            child: Text(
+              'Coba Lagi',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.brandBlue,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyPostsState extends StatelessWidget {
+  const _EmptyPostsState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.slateBorder),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: AppColors.brandBluePastel,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.explore_outlined,
+                color: AppColors.brandBlue,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Belum Ada Postingan',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyDarkText,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Bagikan momen petualangan pertamamu ke komunitas Viaja!',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.slateTextMuted,
               ),
             ),
           ],
