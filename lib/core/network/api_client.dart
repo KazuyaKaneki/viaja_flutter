@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,15 +21,25 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
+  static const Duration defaultRequestTimeout = Duration(seconds: 20);
+  static const Duration defaultMultipartTimeout = Duration(seconds: 60);
+
   final http.Client _client;
+  final Duration requestTimeout;
+  final Duration multipartTimeout;
   String? authToken;
   String baseUrl;
   void Function()? onUnauthorized;
   Future<bool>? _pendingUnauthorizedCheck;
 
-  ApiClient({http.Client? client, this.authToken, String? baseUrl})
-    : _client = client ?? http.Client(),
-      baseUrl = baseUrl ?? ApiConstants.baseUrl;
+  ApiClient({
+    http.Client? client,
+    this.authToken,
+    String? baseUrl,
+    this.requestTimeout = defaultRequestTimeout,
+    this.multipartTimeout = defaultMultipartTimeout,
+  }) : _client = client ?? http.Client(),
+       baseUrl = baseUrl ?? ApiConstants.baseUrl;
 
   void setAuthToken(String? token) {
     authToken = token;
@@ -86,10 +97,9 @@ class ApiClient {
     }
     try {
       final probeUri = _buildUri(ApiConstants.meProfile);
-      final probeResponse = await _client.get(
-        probeUri,
-        headers: _buildHeaders(),
-      );
+      final probeResponse = await _client
+          .get(probeUri, headers: _buildHeaders())
+          .timeout(requestTimeout);
       return probeResponse.statusCode == 401 && authToken == tokenAtStart;
     } catch (_) {
       return false;
@@ -148,13 +158,29 @@ class ApiClient {
     );
   }
 
+  Future<http.Response> _runWithTimeout(
+    Future<http.Response> Function() execute, {
+    Duration? timeout,
+  }) async {
+    try {
+      return await execute().timeout(timeout ?? requestTimeout);
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Server tidak merespons. Coba lagi.',
+      );
+    }
+  }
+
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   }) async {
     final uri = _buildUri(path, queryParameters);
-    final response = await _client.get(uri, headers: _buildHeaders(headers));
+    final response = await _runWithTimeout(
+      () => _client.get(uri, headers: _buildHeaders(headers)),
+    );
     return _processResponse(response, uri);
   }
 
@@ -166,10 +192,12 @@ class ApiClient {
   }) async {
     final uri = _buildUri(path, queryParameters);
     final encodedBody = body != null ? jsonEncode(body) : null;
-    final response = await _client.post(
-      uri,
-      headers: _buildHeaders(headers),
-      body: encodedBody,
+    final response = await _runWithTimeout(
+      () => _client.post(
+        uri,
+        headers: _buildHeaders(headers),
+        body: encodedBody,
+      ),
     );
     return _processResponse(response, uri);
   }
@@ -182,10 +210,12 @@ class ApiClient {
   }) async {
     final uri = _buildUri(path, queryParameters);
     final encodedBody = body != null ? jsonEncode(body) : null;
-    final response = await _client.put(
-      uri,
-      headers: _buildHeaders(headers),
-      body: encodedBody,
+    final response = await _runWithTimeout(
+      () => _client.put(
+        uri,
+        headers: _buildHeaders(headers),
+        body: encodedBody,
+      ),
     );
     return _processResponse(response, uri);
   }
@@ -196,7 +226,9 @@ class ApiClient {
     Map<String, String>? headers,
   }) async {
     final uri = _buildUri(path, queryParameters);
-    final response = await _client.delete(uri, headers: _buildHeaders(headers));
+    final response = await _runWithTimeout(
+      () => _client.delete(uri, headers: _buildHeaders(headers)),
+    );
     return _processResponse(response, uri);
   }
 
@@ -216,8 +248,10 @@ class ApiClient {
     if (files != null) {
       request.files.addAll(files);
     }
-    final streamedResponse = await _client.send(request);
-    final response = await http.Response.fromStream(streamedResponse);
+    final response = await _runWithTimeout(() async {
+      final streamedResponse = await _client.send(request);
+      return http.Response.fromStream(streamedResponse);
+    }, timeout: multipartTimeout);
     return _processResponse(response, uri);
   }
 }
