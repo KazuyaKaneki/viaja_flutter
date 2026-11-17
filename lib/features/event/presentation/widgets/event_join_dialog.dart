@@ -126,12 +126,14 @@ class _EventJoinDialogState extends ConsumerState<EventJoinDialog> {
                 ),
                 const SizedBox(height: 6),
                 const _Rule(
-                  'Kumpulkan kunci dengan memindai kode di tiap pos, langsung di lokasinya.',
+                  'Kumpulkan kunci dengan memindai kode di tiap pos, langsung di lokasinya. Banyak peserta bisa mengklaim pos yang sama.',
                 ),
                 const _Rule(
-                  'Hanya peserta yang bisa mengklaim kode dan masuk klasemen.',
+                  'Pemenang diurutkan dari poin terbanyak, lalu jumlah kode terbanyak, lalu waktu tercepat menebus kode terakhir.',
                 ),
-                const _Rule('Setelah ikut, kamu tidak bisa keluar dari event.'),
+                const _Rule(
+                  'Hanya peserta yang bisa mengklaim kode dan masuk klasemen. Setelah ikut, kamu tidak bisa keluar dari event.',
+                ),
                 TextButton(
                   onPressed: _joining
                       ? null
