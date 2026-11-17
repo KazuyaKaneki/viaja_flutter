@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,8 +37,12 @@ class HomeCheckInCard extends ConsumerWidget {
         travelLabel: arrival.travelLabel,
         openUntilLabel: arrival.openUntilLabel,
         xpReward: arrival.xpReward,
-        onNavigate: () =>
-            ref.read(homeViewModelProvider.notifier).setNavIndex(1),
+        onNavigate: () {
+          ref
+              .read(explorationFocusDestinationProvider.notifier)
+              .focus(arrival.destinationId);
+          ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+        },
       );
     }
     final nextStreak = ref.watch(
