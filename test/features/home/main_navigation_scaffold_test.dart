@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,8 +108,11 @@ void main() {
           expect(semanticsFinder, findsOneWidget);
 
           final semanticsNode = tester.getSemantics(semanticsFinder);
-          expect(semanticsNode.hasFlag(SemanticsFlag.isButton), isTrue);
-          expect(semanticsNode.hasFlag(SemanticsFlag.isSelected), i == 0);
+          expect(semanticsNode.flagsCollection.isButton, isTrue);
+          expect(
+            semanticsNode.flagsCollection.isSelected.toBoolOrNull(),
+            i == 0,
+          );
 
           final targetBox = tester.getRect(semanticsFinder);
           expect(targetBox.width, greaterThanOrEqualTo(48));
