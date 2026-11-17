@@ -118,6 +118,43 @@ class ExplorationApiService {
     return const <String, dynamic>{};
   }
 
+  /// POST /api/missions/{mission}/steps/{step}/check-code
+  /// Verifies a plaque code in practice replay mode without awarding XP or
+  /// changing user mission progress on the server.
+  Future<({bool valid, String message})> checkPracticeStepCode(
+    int missionId, {
+    required int stepId,
+    required String code,
+    double? latitude,
+    double? longitude,
+    double? accuracyMeters,
+  }) async {
+    final response = await _client.post(
+      '/api/missions/$missionId/steps/$stepId/check-code',
+      body: {
+        'code': code,
+        'latitude': ?latitude,
+        'longitude': ?longitude,
+        'accuracy_m': ?accuracyMeters,
+      },
+    );
+    if (response is Map<String, dynamic>) {
+      final data = response['data'] is Map<String, dynamic>
+          ? response['data'] as Map<String, dynamic>
+          : response;
+      final valid = data['valid'] == true;
+      final message =
+          (data['message'] ?? response['message'] ?? '').toString().trim();
+      return (
+        valid: valid,
+        message: message.isEmpty
+            ? (valid ? 'Kode valid.' : 'Kode tidak valid.')
+            : message,
+      );
+    }
+    return (valid: false, message: 'Respons server tidak valid.');
+  }
+
   /// POST /api/missions/{id}/steps/verify-photo (multipart `photo`). Returns
   /// the server's `data`: a verified waypoint, or `verified: false` with the
   /// AI's reason, `attempts_left` and `can_use_code`.

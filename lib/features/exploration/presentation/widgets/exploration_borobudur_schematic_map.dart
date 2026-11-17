@@ -3,9 +3,11 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 
@@ -39,8 +41,47 @@ class ExplorationBorobudurSchematicMap extends ConsumerStatefulWidget {
 class _ExplorationBorobudurSchematicMapState
     extends ConsumerState<ExplorationBorobudurSchematicMap> {
   late final MapController _mapController;
+  bool _mapReady = false;
 
-  static const LatLng _borobudurCenter = LatLng(-7.607874, 110.203751);
+  static const double _defaultZoom = 16.8;
+  static const double _minFitBoundsMeters = 30.0;
+  static const double _maxFitBoundsMeters = 5000.0;
+  static const LatLng _fallbackCenter = LatLng(
+    DestinationCatalog.simulatedUserLatitude,
+    DestinationCatalog.simulatedUserLongitude,
+  );
+
+  static LatLng? _activePointFor(
+    List<ExplorationWaypointTask> waypoints,
+    int currentIndex,
+  ) {
+    if (waypoints.isEmpty) return null;
+    final index = currentIndex.clamp(0, waypoints.length - 1);
+    final wp = waypoints[index];
+    return LatLng(wp.latitude, wp.longitude);
+  }
+
+  static CameraFit? _cameraFitFor(
+    LatLng? activePoint,
+    LatLng? userLocation,
+  ) {
+    if (activePoint == null || userLocation == null) return null;
+    final distanceMeters = HaversineDistanceCalculator.calculateDistanceMeters(
+      activePoint.latitude,
+      activePoint.longitude,
+      userLocation.latitude,
+      userLocation.longitude,
+    );
+    if (distanceMeters < _minFitBoundsMeters ||
+        distanceMeters > _maxFitBoundsMeters) {
+      return null;
+    }
+    return CameraFit.bounds(
+      bounds: LatLngBounds.fromPoints([activePoint, userLocation]),
+      padding: const EdgeInsets.all(64),
+      maxZoom: 17.5,
+    );
+  }
 
   LatLng? _currentUserLocation(UserLocationState location) {
     final demoFix = location.demoFix;
@@ -61,13 +102,48 @@ class _ExplorationBorobudurSchematicMapState
     _mapController = MapController();
   }
 
+  @override
+  void didUpdateWidget(covariant ExplorationBorobudurSchematicMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldActive = _activePointFor(
+      oldWidget.waypoints,
+      oldWidget.currentWaypointIndex,
+    );
+    final newActive = _activePointFor(
+      widget.waypoints,
+      widget.currentWaypointIndex,
+    );
+    if (newActive != null && newActive != oldActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_mapReady) return;
+        _focusCamera(
+          activePoint: newActive,
+          userLocation: _currentUserLocation(ref.read(userLocationProvider)),
+        );
+      });
+    }
+  }
+
+  void _focusCamera({
+    required LatLng activePoint,
+    required LatLng? userLocation,
+  }) {
+    if (!_mapReady) return;
+    final fit = _cameraFitFor(activePoint, userLocation);
+    if (fit != null) {
+      _mapController.fitCamera(fit);
+    } else {
+      _mapController.move(activePoint, _defaultZoom);
+    }
+  }
+
   void _handleMyLocation() {
     if (widget.onMyLocationTap != null) {
       widget.onMyLocationTap!();
       return;
     }
     final location = _currentUserLocation(ref.read(userLocationProvider));
-    if (location != null) _mapController.move(location, 16.8);
+    if (location != null) _mapController.move(location, _defaultZoom);
   }
 
   @override
@@ -290,16 +366,27 @@ class _ExplorationBorobudurSchematicMapState
       );
     }
 
+    final activePoint = _activePointFor(
+      widget.waypoints,
+      widget.currentWaypointIndex,
+    );
+    final initialFit = _cameraFitFor(activePoint, userLocation);
+    final initialCenter = activePoint ?? userLocation ?? _fallbackCenter;
+
     return Stack(
       children: [
         Positioned.fill(
           child: FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: _borobudurCenter,
-              initialZoom: 16.8,
-              minZoom: 13.0,
+              initialCenter: initialCenter,
+              initialZoom: _defaultZoom,
+              initialCameraFit: initialFit,
+              minZoom: 11.0,
               maxZoom: 19.0,
+              onMapReady: () {
+                _mapReady = true;
+              },
               interactionOptions: const InteractionOptions(
                 flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
               ),

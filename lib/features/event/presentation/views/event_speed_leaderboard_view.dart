@@ -50,7 +50,7 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
     final sorted = List<EventLeaderboardEntry>.of(state.leaderboard)
       ..sort((a, b) => a.rank.compareTo(b.rank));
     final podium = sorted.where((e) => e.rank <= 3).toList();
-    final rest = _filtered(sorted.where((e) => e.rank > 3).toList(), filter);
+    final rest = _filtered(sorted, filter);
     final me = state.currentUserEntry;
     final isCompleted = state.activeBabak.status == EventStatus.completed;
     final finishedCount = sorted.where((e) => e.hasCompletedAll).length;
@@ -312,10 +312,9 @@ class _RuleNote extends StatelessWidget {
                   color: AppColors.slateTextDark,
                 ),
                 children: [
-                  TextSpan(
-                    text: total == 1
-                        ? 'Diurutkan dari waktu tercepat menemukan kode. '
-                        : 'Diurutkan dari jumlah kode, lalu waktu tercepat menemukan semua $total kode. ',
+                  const TextSpan(
+                    text:
+                        'Diurutkan dari poin terbanyak, lalu jumlah kode terbanyak, lalu waktu tercepat menebus kode terakhir. Banyak peserta bisa mengklaim pos yang sama. ',
                   ),
                   TextSpan(
                     text: '$finishedCount penjelajah sudah selesai.',

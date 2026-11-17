@@ -2,6 +2,7 @@ import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -70,15 +71,26 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   }
 
   List<ExplorationDestination> get _serverDestinations {
-    final matched = <ExplorationDestination>[];
-    for (final destination in _baseDestinations) {
-      final remote = overlay.forCatalogId(destination.id);
-      if (remote == null) continue;
-      matched.add(
-        _withoutSampleText(_mergeRemote(destination, remote), remote),
-      );
+    final baseById = <String, ExplorationDestination>{
+      for (final destination in _baseDestinations) destination.id: destination,
+    };
+    final result = <ExplorationDestination>[];
+    for (final entry in overlay.byCatalogId.entries) {
+      final remote = entry.value;
+      var base = baseById[entry.key];
+      if (base == null) {
+        final catalog = DestinationCatalog.byId(entry.key);
+        if (catalog != null) {
+          base = ExplorationCatalogMapper.fromCatalog(catalog, null);
+        }
+      }
+      if (base != null) {
+        result.add(_withoutSampleText(_mergeRemote(base, remote), remote));
+      } else {
+        result.add(_fromRemote(remote));
+      }
     }
-    return [...matched, ...overlay.extras.map(_fromRemote)];
+    return [...result, ...overlay.extras.map(_fromRemote)];
   }
 
   static ExplorationDestination _mergeRemote(

@@ -48,7 +48,7 @@ class ExplorationActiveMissionState {
 
   const ExplorationActiveMissionState({
     this.destination,
-    this.playMode = ExplorationMissionPlayMode.challenge,
+    this.playMode = ExplorationMissionPlayMode.relaxed,
     this.stage = ExplorationActiveMissionStage.preparingRoute,
     this.waypoints = borobudurWaypointTasks,
     this.currentWaypointIndex = 0,
@@ -57,7 +57,7 @@ class ExplorationActiveMissionState {
     this.isPaused = false,
     this.startedAt,
     this.finishedAt,
-    this.hasTimer = true,
+    this.hasTimer = false,
     this.isFinalRewardClaimed = false,
     this.isMissionCompleted = false,
     this.isPracticeReplay = false,
@@ -227,7 +227,7 @@ class ExplorationActiveMissionViewModel
   /// [lastStartError], when there is nothing to start.
   Future<bool> startMission(
     ExplorationDestination destination, {
-    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
+    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.relaxed,
   }) {
     lastStartError = null;
     if (state.isPaused &&
@@ -295,8 +295,7 @@ class ExplorationActiveMissionViewModel
   /// Only sample builds accept a waypoint without the server (no XP).
   Future<String?> verifyCurrentWaypointOnServer(String code) async {
     if (state.isPracticeReplay) {
-      markCurrentWaypointVerified();
-      return null;
+      return _verifyPracticeWaypointCode(code);
     }
     final missionId = state.serverMissionId;
     final stepId = state.waypoints.isEmpty
@@ -333,6 +332,60 @@ class ExplorationActiveMissionViewModel
       if (!ref.mounted) return null;
       _applyVerified(json);
       await _afterServerVerified();
+      return null;
+    } on ApiException catch (error) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return error.message;
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return networkErrorMessage;
+    }
+  }
+
+  Future<String?> _verifyPracticeWaypointCode(String code) async {
+    if (state.waypoints.isEmpty) return notOnServerMessage;
+    final currentWp = state.currentWaypoint;
+    if (currentWp.isGpsOnly) {
+      markCurrentWaypointVerified();
+      return null;
+    }
+    final missionId = state.serverMissionId;
+    final stepId = MissionServerMapper.stepIdOf(currentWp);
+    if (missionId == null || stepId == null) {
+      if (SampleData.enabled && state.destination?.serverId == null) {
+        markCurrentWaypointVerified();
+        return null;
+      }
+      return notOnServerMessage;
+    }
+    if (state.isVerifying) return 'Verifikasi sedang berjalan.';
+    state = state.copyWith(isVerifying: true);
+    try {
+      final location = ref.read(userLocationProvider.notifier);
+      final fix = await location.refreshFix();
+      if (!ref.mounted) return null;
+      final issue = ref.read(userLocationProvider).checkInIssue(DateTime.now());
+      if (issue != null || fix == null) {
+        state = state.copyWith(isVerifying: false);
+        return (issue ?? CheckInLocationIssue.waitingForFix).message;
+      }
+      final result = await ref
+          .read(explorationApiServiceProvider)
+          .checkPracticeStepCode(
+            missionId,
+            stepId: stepId,
+            code: code,
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+            accuracyMeters: fix.accuracyMeters,
+          );
+      if (!ref.mounted) return null;
+      if (!result.valid) {
+        state = state.copyWith(isVerifying: false);
+        return result.message;
+      }
+      state = state.copyWith(isVerifying: false);
+      markCurrentWaypointVerified();
       return null;
     } on ApiException catch (error) {
       if (ref.mounted) state = state.copyWith(isVerifying: false);
@@ -468,17 +521,21 @@ class ExplorationActiveMissionViewModel
 
   Future<bool> startPracticeReplay(
     ExplorationDestination destination, {
-    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
+    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.relaxed,
     List<ExplorationWaypointTask>? waypoints,
     String? missionTitle,
+    int? serverMissionId,
   }) async {
     lastStartError = null;
     ServerMissionRun? serverRun;
-    if ((waypoints == null || waypoints.isEmpty) &&
+    if ((waypoints == null || waypoints.isEmpty || serverMissionId == null) &&
         destination.serverId != null) {
       serverRun = await _fetchRun(destination);
-      waypoints = serverRun?.waypoints;
+      if (waypoints == null || waypoints.isEmpty) {
+        waypoints = serverRun?.waypoints;
+      }
       missionTitle ??= serverRun?.title;
+      serverMissionId ??= serverRun?.missionId;
     }
 
     final replayWaypoints = waypoints?.isNotEmpty == true
@@ -503,7 +560,7 @@ class ExplorationActiveMissionViewModel
       isFinalRewardClaimed: false,
       isMissionCompleted: false,
       isPracticeReplay: true,
-      serverMissionId: null,
+      serverMissionId: serverMissionId,
       missionTitle: missionTitle ?? destination.mission?.title ?? destination.name,
     );
     return true;
@@ -511,7 +568,7 @@ class ExplorationActiveMissionViewModel
 
   void restartMissionForReplay(
     ExplorationDestination destination, {
-    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
+    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.relaxed,
   }) {
     if (!canReplay) return;
     final waypoints = _localWaypointsFor(destination);

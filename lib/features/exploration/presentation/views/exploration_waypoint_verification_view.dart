@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
@@ -36,16 +35,40 @@ class _ExplorationWaypointVerificationViewState
   WaypointPhotoResult? _result;
   bool _codeUnlocked = false;
   String? _checkInError;
+  String? _cameraPermissionError;
 
   ExplorationWaypointTask get _waypoint => widget.waypoint;
 
   Future<void> _takePhoto() async {
-    final picked = await ref.read(waypointPhotoPickerProvider)();
-    if (!mounted || picked == null) return;
-    setState(() {
-      _photo = picked;
-      _result = null;
-    });
+    if (_cameraPermissionError != null) {
+      setState(() => _cameraPermissionError = null);
+    }
+    try {
+      final picked = await ref.read(waypointPhotoPickerProvider)();
+      if (!mounted || picked == null) return;
+      setState(() {
+        _photo = picked;
+        _result = null;
+        _cameraPermissionError = null;
+      });
+    } on CameraPermissionDeniedException catch (e) {
+      if (!mounted) return;
+      setState(() => _cameraPermissionError = e.message);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      final msg = (e.message ?? '').toLowerCase();
+      final denied =
+          code.contains('denied') ||
+          code.contains('permission') ||
+          msg.contains('denied') ||
+          msg.contains('permission');
+      setState(
+        () => _cameraPermissionError = denied
+            ? const CameraPermissionDeniedException().message
+            : 'Kamera tidak dapat dibuka. Pastikan izin kamera aktif di Pengaturan.',
+      );
+    }
   }
 
   Future<void> _sendPhoto() async {
@@ -167,6 +190,10 @@ class _ExplorationWaypointVerificationViewState
         const SizedBox(height: 16),
         _buildPhotoFrame(),
         const SizedBox(height: 16),
+        if (_cameraPermissionError != null) ...[
+          _buildCameraPermissionBanner(_cameraPermissionError!),
+          const SizedBox(height: 12),
+        ],
         if (_isChecking)
           _buildCheckingCard()
         else if (result != null)
@@ -365,6 +392,46 @@ class _ExplorationWaypointVerificationViewState
                 onPressed: _takePhoto,
               ),
       ],
+    );
+  }
+
+  Widget _buildCameraPermissionBanner(String message) {
+    return _Card(
+      key: const ValueKey('camera-permission-error'),
+      color: AppColors.rewardAmberPastel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.no_photography_outlined,
+                color: AppColors.rewardAmberDark,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.rewardAmberText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const ValueKey('camera-open-settings-button'),
+            onPressed: () => ref.read(waypointAppSettingsOpenerProvider)(),
+            icon: const Icon(Icons.settings_outlined, size: 18),
+            label: const Text('Buka Pengaturan'),
+          ),
+        ],
+      ),
     );
   }
 

@@ -1,12 +1,12 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
@@ -42,7 +42,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -380,7 +383,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -633,7 +639,8 @@ void main() {
       await verifyWithPlaqueCode(tester);
 
       expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
-      expect(find.text('QR terverifikasi'), findsOneWidget);
+      expect(find.text('Kode terverifikasi'), findsOneWidget);
+      expect(find.text('2,1k+'), findsNothing);
       expect(find.text('Gerbang Utama · Candi Borobudur'), findsOneWidget);
       expect(find.text('+150 XP'), findsWidgets);
       expect(find.text('1/5'), findsOneWidget);
@@ -664,7 +671,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -757,7 +767,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
       now = DateTime(2026, 10, 23, 9, 19, 30);
 
       for (int i = 0; i < 5; i++) {
@@ -863,6 +876,56 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets(
+    'B-024: denied camera permission shows explanation and Buka Pengaturan button',
+    (WidgetTester tester) async {
+      var openedSettings = false;
+      final container = ProviderContainer(
+        overrides: [
+          waypointPhotoPickerProvider.overrideWithValue(
+            () async => throw PlatformException(code: 'camera_access_denied'),
+          ),
+          waypointAppSettingsOpenerProvider.overrideWithValue(() async {
+            openedSettings = true;
+            return true;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ExplorationWaypointVerificationView(waypoint: _photoWaypoint),
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('photo-take-button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('photo-take-button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('camera-permission-error')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Izin kamera ditolak'), findsOneWidget);
+      final settingsBtn = find.byKey(
+        const ValueKey('camera-open-settings-button'),
+      );
+      expect(settingsBtn, findsOneWidget);
+
+      await tester.ensureVisible(settingsBtn);
+      await tester.tap(settingsBtn);
+      await tester.pumpAndSettle();
+
+      expect(openedSettings, isTrue);
+    },
+  );
 }
 
 /// Ijen with two waypoints of its own, so the mission does not need the

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
@@ -352,7 +353,8 @@ void main() {
       await pumpBoard(tester, const Size(390, 1600));
       expect(find.text('Klasemen'), findsOneWidget);
       expect(find.textContaining('Babak'), findsNothing);
-      expect(find.text('Nadira Putri'), findsOneWidget);
+      expect(find.text('Nadira Putri'), findsWidgets);
+      expect(find.byKey(const ValueKey('speed-row-Nadira Putri')), findsOneWidget);
       expect(find.text('Sudah selesai'), findsOneWidget);
       expect(find.text('Belum menemukan kode'), findsWidgets);
       expect(find.byKey(const ValueKey('speed-row-me-sticky')), findsOneWidget);
@@ -393,5 +395,67 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(EventSpeedLeaderboardView), findsOneWidget);
     });
+
+    testWidgets(
+      'B-022 & D21: tab Semua includes all participants even when <= 3 and shows D21 rules',
+      (tester) async {
+        _useView(tester, const Size(390, 1600));
+        final container = ProviderContainer(
+          overrides: [
+            tileLayerBuilderProvider.overrideWithValue(
+              (context) => const SizedBox.shrink(),
+            ),
+            eventViewModelProvider.overrideWith(_TwoPlayerLeaderboardVm.new),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: EventSpeedLeaderboardView()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Belum ada penjelajah di kategori ini.'), findsNothing);
+        expect(find.byKey(const ValueKey('speed-row-Peserta Satu')), findsOneWidget);
+        expect(find.byKey(const ValueKey('speed-row-Kamu')), findsOneWidget);
+        expect(
+          find.textContaining('poin terbanyak, lalu jumlah kode terbanyak'),
+          findsOneWidget,
+        );
+      },
+    );
   });
+}
+
+class _TwoPlayerLeaderboardVm extends EventViewModel {
+  @override
+  EventState build() {
+    final base = super.build();
+    const entries = [
+      EventLeaderboardEntry(
+        rank: 1,
+        name: 'Peserta Satu',
+        initials: 'PS',
+        keysCount: 1,
+        locationsCompleted: 1,
+        totalLocations: 3,
+      ),
+      EventLeaderboardEntry(
+        rank: 2,
+        name: 'Kamu',
+        initials: 'KM',
+        keysCount: 0,
+        locationsCompleted: 0,
+        totalLocations: 3,
+        isCurrentUser: true,
+      ),
+    ];
+    return base.copyWith(
+      leaderboard: entries,
+      currentUserEntry: entries.last,
+    );
+  }
 }

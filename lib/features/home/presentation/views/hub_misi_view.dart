@@ -10,6 +10,7 @@ import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/core/widgets/daily_mission_section.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/quest_remote_repository.dart';
 import 'package:viaja_app/features/home/domain/models/event_hero_variant.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
@@ -143,17 +144,45 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
+  void _showMissionNotReadySnackBar(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Misi ini belum siap dimainkan',
+            style: GoogleFonts.poppins(fontSize: 12),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.navyDarkText,
+        ),
+      );
+  }
+
   /// Opens a quest in Explore: server quests focus their destination on the
   /// map; sample quests just switch to the Explore tab.
   void _openQuest(BuildContext context, WidgetRef ref, QuestItem quest) {
+    if (quest.waypointCount <= 0) {
+      _showMissionNotReadySnackBar(context);
+      return;
+    }
     final serverId = quest.destinationId;
     if (serverId != null) {
       final localId = ref
           .read(destinationDirectoryProvider)
           .localIdForServerId(serverId);
-      if (localId != null) {
-        ref.read(explorationFocusDestinationProvider.notifier).focus(localId);
+      if (localId == null ||
+          ref
+                  .read(explorationRepositoryProvider)
+                  .getDestinationById(localId) ==
+              null) {
+        _showMissionNotReadySnackBar(context);
+        return;
       }
+      ref.read(explorationFocusDestinationProvider.notifier).focus(localId);
+    } else if (!SampleData.enabled) {
+      _showMissionNotReadySnackBar(context);
+      return;
     }
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();

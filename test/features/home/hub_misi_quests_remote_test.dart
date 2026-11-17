@@ -430,5 +430,104 @@ void main() {
       expect(container.read(explorationFocusDestinationProvider), 'srv-31');
       expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
     });
+
+    testWidgets(
+      'quest with missing destination shows snackbar and stays on Hub Misi',
+      (tester) async {
+        final container = await pumpHub(tester);
+
+        // Quest 3 has destinationId 12 which is not in /api/destinations.
+        await tester.tap(find.byKey(const ValueKey('hub-quest-3')));
+        await tester.pump();
+
+        expect(find.text('Misi ini belum siap dimainkan'), findsOneWidget);
+        expect(container.read(homeViewModelProvider).selectedNavIndex, 0);
+      },
+    );
+
+    testWidgets(
+      'quest with zero waypoints shows snackbar and stays on Hub Misi',
+      (tester) async {
+        final zeroWaypointClient = MockClient((request) async {
+          final path = request.url.path;
+          if (path == '/api/gamification/quests') {
+            return _json({
+              'data': [
+                _quest(
+                  '7',
+                  title: 'Misi Kosong',
+                  destination: 'Pulau Komodo',
+                  destinationId: 31,
+                  city: 'Manggarai Barat',
+                  province: 'Nusa Tenggara Timur',
+                  regionId: 'manggarai-barat',
+                  latitude: -8.55,
+                  longitude: 119.4833,
+                  max: 0,
+                ),
+              ],
+              'message': 'ok',
+            });
+          }
+          if (path == '/api/destinations') {
+            return _json({
+              'data': [
+                {
+                  'id': 31,
+                  'name': 'Pulau Komodo Server',
+                  'latitude': -8.55,
+                  'longitude': 119.4833,
+                },
+              ],
+              'current_page': 1,
+              'last_page': 1,
+              'message': 'ok',
+            });
+          }
+          return _json({'data': [], 'message': 'ok'});
+        });
+        tester.view.physicalSize = const Size(390, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final container = ProviderContainer(
+          overrides: [
+            ..._overrides(zeroWaypointClient, _atRawaPening()),
+            leagueClockProvider.overrideWithValue(
+              () => DateTime(2026, 10, 22, 20, 0),
+            ),
+            streakClockProvider.overrideWithValue(
+              () => DateTime(2026, 10, 22, 12, 0),
+            ),
+            journeyClockProvider.overrideWithValue(
+              () => DateTime(2026, 10, 22, 12, 0),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.runAsync(() async {
+          container.read(userLocationProvider);
+          await _settle();
+          await _signIn(container);
+          await container.read(destinationDirectoryProvider.notifier).refresh();
+        });
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: HubMisiView(showBackButton: false)),
+          ),
+        );
+        await tester.runAsync(
+          () => container.read(hubMisiViewModelProvider.notifier).refresh(),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('hub-quest-7')));
+        await tester.pump();
+
+        expect(find.text('Misi ini belum siap dimainkan'), findsOneWidget);
+        expect(container.read(homeViewModelProvider).selectedNavIndex, 0);
+      },
+    );
   });
 }

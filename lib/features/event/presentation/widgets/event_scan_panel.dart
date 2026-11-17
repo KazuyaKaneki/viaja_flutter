@@ -151,7 +151,7 @@ class EventScanPanel extends StatelessWidget {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    'Klasemen dihitung dari waktu tercepat menemukan semua kode',
+                    'Klasemen: poin terbanyak, jumlah kode, lalu waktu tebus terakhir',
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
                       fontSize: 11,

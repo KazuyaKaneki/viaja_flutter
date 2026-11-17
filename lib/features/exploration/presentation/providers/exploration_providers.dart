@@ -39,13 +39,12 @@ final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
   return ExplorationRepositoryImpl(
     overlay: ref.watch(destinationDirectoryProvider),
     catalogExtras: [
-      if (SampleData.enabled)
-        for (final catalog in DestinationCatalog.all)
-          if (!builtIn.contains(catalog.id))
-            ExplorationCatalogMapper.fromCatalog(
-              catalog,
-              details.findDestination(catalog.id),
-            ),
+      for (final catalog in DestinationCatalog.all)
+        if (!builtIn.contains(catalog.id))
+          ExplorationCatalogMapper.fromCatalog(
+            catalog,
+            SampleData.enabled ? details.findDestination(catalog.id) : null,
+          ),
     ],
   );
 });

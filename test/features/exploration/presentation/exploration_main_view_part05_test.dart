@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -19,7 +20,9 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_empty_filter_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_gps_disabled_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_near_destinations_pill.dart';
+import 'package:viaja_app/features/home/domain/models/daily_mission.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
+import 'package:viaja_app/features/home/presentation/view_models/daily_mission_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 
 void main() {
@@ -795,4 +798,116 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'B-008: filter modal dynamicCount matches live user location and daily mission banner reflects dailyMissionProvider',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+          dailyMissionProvider.overrideWith(
+            () => _FixedDailyMissionVm(
+              const DailyMissionState(
+                missions: [
+                  DailyMission(
+                    id: 'dm-1',
+                    title: 'Check-in Lawang Sewu',
+                    subtitle: 'Lakukan check-in di destinasi Semarang.',
+                    xpReward: 120,
+                    type: DailyMissionType.stamp,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Position near Lawang Sewu in Semarang (2 catalog destinations within 10 km).
+      container.read(userLocationProvider.notifier).simulateAt(-6.9825, 110.4092);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: ExplorationFilterModal()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final expectedCount =
+          container.read(explorationViewModelProvider).destinations.length;
+      expect(
+        find.text('Terapkan Filter ($expectedCount Hasil)'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('filter-daily-mission-banner')),
+        findsOneWidget,
+      );
+      expect(find.text('+120 XP'), findsOneWidget);
+      expect(
+        find.text('Lakukan check-in di destinasi Semarang.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'B-008: filter modal hides daily mission banner when all missions are completed',
+    (WidgetTester tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          tileLayerBuilderProvider.overrideWithValue(
+            (context) => const SizedBox.shrink(),
+          ),
+          dailyMissionProvider.overrideWith(
+            () => _FixedDailyMissionVm(
+              const DailyMissionState(
+                missions: [
+                  DailyMission(
+                    id: 'dm-1',
+                    title: 'Selesai',
+                    subtitle: 'Sudah diklaim',
+                    xpReward: 50,
+                    isCompleted: true,
+                    type: DailyMissionType.login,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: ExplorationFilterModal()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('filter-daily-mission-banner')),
+        findsNothing,
+      );
+      expect(find.text('Misi Harian Tersedia!'), findsNothing);
+    },
+  );
+}
+
+class _FixedDailyMissionVm extends DailyMissionViewModel {
+  final DailyMissionState _fixed;
+  _FixedDailyMissionVm(this._fixed);
+
+  @override
+  DailyMissionState build() => _fixed;
 }

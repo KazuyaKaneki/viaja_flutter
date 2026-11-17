@@ -67,7 +67,7 @@ class ExplorationMissionBriefingView extends ConsumerStatefulWidget {
 class _ExplorationMissionBriefingViewState
     extends ConsumerState<ExplorationMissionBriefingView> {
   ExplorationMissionPlayMode _selectedMode =
-      ExplorationMissionPlayMode.challenge;
+      ExplorationMissionPlayMode.relaxed;
 
   @override
   Widget build(BuildContext context) {
@@ -738,6 +738,7 @@ class _ExplorationMissionBriefingViewState
                           playMode: _selectedMode,
                           waypoints: run?.waypoints,
                           missionTitle: run?.title,
+                          serverMissionId: run?.missionId,
                         );
                     if (!mounted) return;
                     if (!started) {

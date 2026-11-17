@@ -271,7 +271,7 @@ void main() {
   );
 
   testWidgets(
-    'T132: Default playMode is Tantangan, and tapping Santai switches mode and dynamic subtext',
+    'T132: Default playMode is Santai, and tapping Tantangan switches mode and dynamic subtext',
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -298,15 +298,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Timer 02:00:00 dimulai saat kamu menekan tombol'),
+        find.text('Jelajahi dengan santai tanpa batas waktu'),
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const ValueKey('mission-mode-relaxed')));
+      await tester.tap(find.byKey(const ValueKey('mission-mode-challenge')));
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Jelajahi dengan santai tanpa batas waktu'),
+        find.text('Timer 02:00:00 dimulai saat kamu menekan tombol'),
         findsOneWidget,
       );
     },
