@@ -141,7 +141,7 @@ class NotificationPermissionView extends ConsumerWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Dapatkan info cuaca, aturan wisata, peringatan keselamatan, dan event baru di sekitarmu.',
+                        'Dapatkan pembaruan event, progres misi, aktivitas komunitas, dan pengumuman penting langsung di perangkatmu.',
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
@@ -225,7 +225,7 @@ class NotificationPermissionView extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Icon(
-                                      Icons.wb_sunny_rounded,
+                                      Icons.forum_rounded,
                                       size: 18,
                                       color: AppColors.successGreenDark,
                                     ),
@@ -237,7 +237,7 @@ class NotificationPermissionView extends ConsumerWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Info Cuaca',
+                                          'Info Komunitas',
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
@@ -245,7 +245,7 @@ class NotificationPermissionView extends ConsumerWidget {
                                           ),
                                         ),
                                         Text(
-                                          'Jalur Aman',
+                                          'Pengumuman & Aktivitas',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
                                             color: AppColors.textMuted,
