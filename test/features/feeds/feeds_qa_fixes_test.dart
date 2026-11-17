@@ -16,15 +16,18 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
+import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_location_resolver.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_post_xp_provider.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_main_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
-import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
+import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart'
+    as history_models;
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
@@ -68,7 +71,7 @@ ExplorationDestination _dest({
 
 class _FixedServerMissionHistoryNotifier extends ServerMissionHistoryNotifier {
   @override
-  List<CompletedMission>? build() => null;
+  List<history_models.CompletedMission>? build() => null;
 
   @override
   Future<bool> refresh() async {
@@ -759,6 +762,85 @@ void main() {
 
         expect(find.text('Belum Ada Postingan'), findsOneWidget);
         expect(find.text('Gagal memuat. Coba lagi'), findsNothing);
+      },
+    );
+  });
+
+  group('B-025: Story delete button matches session userId', () {
+    testWidgets(
+      'shows delete button when story.userId matches session userId, hides for other users',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(FakeAuthRepository())],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(sessionProvider.future);
+        await container
+            .read(sessionProvider.notifier)
+            .signIn(FakeAuthRepository.resultFor('me@viaja.com'));
+
+        const stories = [
+          FeedStory(
+            id: 'story-42',
+            userId: '42',
+            name: 'Saya',
+            avatarPath: 'assets/images/avatar_default.png',
+            items: [
+              FeedStoryItem(
+                id: '101',
+                imagePath: 'assets/images/feeds/feed_danau_toba.png',
+                caption: 'Cerita sesi saya',
+              ),
+            ],
+          ),
+          FeedStory(
+            id: 'story-99',
+            userId: '99',
+            name: 'Teman',
+            avatarPath: 'assets/images/avatar_default.png',
+            items: [
+              FeedStoryItem(
+                id: '102',
+                imagePath: 'assets/images/feeds/feed_danau_toba.png',
+                caption: 'Cerita teman',
+              ),
+            ],
+          ),
+        ];
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: FeedStoryView(initialIndex: 0, stories: stories),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byTooltip('Hapus Cerita'), findsOneWidget);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: FeedStoryView(
+                key: ValueKey('other'),
+                initialIndex: 1,
+                stories: stories,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byTooltip('Hapus Cerita'), findsNothing);
       },
     );
   });
