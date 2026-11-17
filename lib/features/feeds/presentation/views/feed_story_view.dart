@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
@@ -154,7 +155,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
           ),
         ),
         content: Text(
-          'Cerita ini akan dihapus secara permanen dari linimasa Your Story kamu.',
+          'Cerita ini akan dihapus secara permanen dari linimasa Ceritamu.',
           style: GoogleFonts.poppins(
             fontSize: 13,
             color: AppColors.slateTextDark,
@@ -355,6 +356,15 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
             caption: '',
           );
 
+    final sessionUserId = ref.watch(sessionProvider).value?.userId;
+    bool isOwnStory(FeedStory s) =>
+        s.userId == 'kamu' ||
+        s.id == 'your-story' ||
+        (sessionUserId != null &&
+            sessionUserId.isNotEmpty &&
+            s.userId == sessionUserId);
+    final isOwner = isOwnStory(story);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: AppColors.transparent,
@@ -457,6 +467,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                             _StoryHeader(
                               story: story,
                               currentItem: currentItem,
+                              isOwner: isOwner,
                               onClose: () {
                                 _progressController.stop();
                                 Navigator.of(context).maybePop();
@@ -496,7 +507,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                 _progressController.stop();
                                 await Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (context) => story.userId == 'kamu'
+                                    builder: (context) => isOwner
                                         ? const ProfileMainView()
                                         : FeedOtherUserProfileView(
                                             userId: story.userId,
@@ -513,8 +524,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                       ),
                       const Spacer(),
                       _StoryCaption(caption: currentItem.caption),
-                      if (story.userId == 'kamu' ||
-                          story.id == 'your-story') ...[
+                      if (isOwner) ...[
                         const SizedBox(height: 10),
                         Center(
                           child: InkWell(
@@ -580,12 +590,12 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                   ),
                                 );
                                 final kamuStory = updatedStories.firstWhere(
-                                  (s) => s.userId == 'kamu',
+                                  (s) => isOwnStory(s),
                                   orElse: () => story,
                                 );
                                 setState(() {
                                   _activeStories = _activeStories.map((s) {
-                                    if (s.userId == 'kamu') {
+                                    if (isOwnStory(s)) {
                                       return kamuStory;
                                     }
                                     return s;
@@ -710,6 +720,7 @@ class _ProgressBarRow extends StatelessWidget {
 class _StoryHeader extends StatelessWidget {
   final FeedStory story;
   final FeedStoryItem currentItem;
+  final bool isOwner;
   final VoidCallback onClose;
   final VoidCallback onAuthorTap;
   final VoidCallback? onDelete;
@@ -718,6 +729,7 @@ class _StoryHeader extends StatelessWidget {
   const _StoryHeader({
     required this.story,
     required this.currentItem,
+    required this.isOwner,
     required this.onClose,
     required this.onAuthorTap,
     this.onDelete,
@@ -859,7 +871,7 @@ class _StoryHeader extends StatelessWidget {
           ),
         ),
         ),
-        if (story.userId == 'kamu' || story.id == 'your-story') ...[
+        if (isOwner) ...[
           IconButton(
             tooltip: 'Hapus Cerita',
             onPressed: onDelete,

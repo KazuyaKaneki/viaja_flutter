@@ -217,6 +217,7 @@ class FeedStoryItem {
   final bool isVideo;
   final int videoDurationSeconds;
   final List<FeedStoryViewer> viewers;
+  final DateTime? expiresAt;
 
   const FeedStoryItem({
     required this.id,
@@ -227,7 +228,13 @@ class FeedStoryItem {
     this.isVideo = false,
     this.videoDurationSeconds = 15,
     this.viewers = const [],
+    this.expiresAt,
   });
+
+  bool isExpiredAt(DateTime now) =>
+      expiresAt != null && !expiresAt!.isAfter(now);
+
+  bool get isExpired => isExpiredAt(DateTime.now());
 }
 
 class FeedOtherUserPhoto {

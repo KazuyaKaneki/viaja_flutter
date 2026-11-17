@@ -488,10 +488,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Quest: Eksplorasi Candi Borobudur'), findsOneWidget);
-        expect(find.text('Misi Selesai: Candi Borobudur'), findsOneWidget);
+        expect(find.text('Quest: Eksplorasi Candi Borobudur'), findsNothing);
+        expect(find.text('Misi Selesai: Candi Borobudur'), findsNothing);
+        expect(find.text('Lampirkan Misi Selesai'), findsOneWidget);
 
-        await tester.tap(find.text('Misi Selesai: Candi Borobudur'));
+        await tester.tap(find.text('Lampirkan Misi Selesai'));
         await tester.pumpAndSettle();
 
         expect(find.text('Pilih Misi Selesai'), findsOneWidget);
