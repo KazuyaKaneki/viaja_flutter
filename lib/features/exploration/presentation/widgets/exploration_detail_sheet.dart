@@ -27,6 +27,7 @@ import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
+import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 
 class ExplorationDetailSheet extends ConsumerStatefulWidget {
   static const double compactHeightWithMissionDp = 572.0;
@@ -1610,6 +1611,37 @@ class _ExplorationDetailSheetState
             const SizedBox(height: 14),
             _buildGpsBanner(),
           ],
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('detail-sheet-report-issue-button'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        LaporanMasalahView(initialDestination: destination),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.flag_outlined, size: 18),
+              label: Text(
+                'Laporkan masalah',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.slateTextDark,
+                side: const BorderSide(color: AppColors.slateBorder),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
         ],
       ),
