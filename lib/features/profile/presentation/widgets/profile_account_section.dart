@@ -5,12 +5,16 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class ProfileAccountSection extends StatelessWidget {
   final VoidCallback onEditProfileTap;
   final VoidCallback onChangePasswordTap;
+  final VoidCallback? onReportIssueTap;
+  final VoidCallback? onDeleteAccountTap;
   final VoidCallback onLogoutTap;
 
   const ProfileAccountSection({
     super.key,
     required this.onEditProfileTap,
     required this.onChangePasswordTap,
+    this.onReportIssueTap,
+    this.onDeleteAccountTap,
     required this.onLogoutTap,
   });
 
@@ -50,15 +54,32 @@ class ProfileAccountSection extends StatelessWidget {
               ),
               _buildMenuItem(
                 icon: Icons.person_outline_rounded,
-                title: 'Edit Profile',
+                title: 'Ubah Profil',
                 onTap: onEditProfileTap,
               ),
               const SizedBox(height: 4),
               _buildMenuItem(
                 icon: Icons.lock_outline_rounded,
-                title: 'Ubah Password',
+                title: 'Ubah Kata Sandi',
                 onTap: onChangePasswordTap,
               ),
+              if (onReportIssueTap != null) ...[
+                const SizedBox(height: 4),
+                _buildMenuItem(
+                  icon: Icons.flag_outlined,
+                  title: 'Laporkan Masalah',
+                  onTap: onReportIssueTap!,
+                ),
+              ],
+              if (onDeleteAccountTap != null) ...[
+                const SizedBox(height: 4),
+                _buildMenuItem(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Hapus Akun',
+                  onTap: onDeleteAccountTap!,
+                  isDestructive: true,
+                ),
+              ],
             ],
           ),
         ),
@@ -115,37 +136,46 @@ class ProfileAccountSection extends StatelessWidget {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
+    bool isDestructive = false,
   }) {
+    final iconColor = isDestructive ? AppColors.badgeRed : AppColors.brandBlue;
+    final badgeBg = isDestructive
+        ? AppColors.socialPinkPastel.withValues(alpha: 0.5)
+        : AppColors.brandBluePastel;
+    final textColor = isDestructive
+        ? AppColors.badgeRed
+        : AppColors.slateTextMedium;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.brandBluePastel,
-                  ),
-                  child: Icon(icon, size: 18, color: AppColors.brandBlue),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMedium,
-                  ),
-                ),
-              ],
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: badgeBg,
+              ),
+              child: Icon(icon, size: 18, color: iconColor),
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: textColor,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             const Icon(
               Icons.chevron_right_rounded,
               size: 20,

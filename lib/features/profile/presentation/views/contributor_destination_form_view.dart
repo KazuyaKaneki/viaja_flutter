@@ -134,6 +134,11 @@ class ContributorDestinationFormView extends ConsumerStatefulWidget {
 class _ContributorDestinationFormViewState
     extends ConsumerState<ContributorDestinationFormView> {
   final _formKey = GlobalKey<FormState>();
+  final _coverKey = GlobalKey();
+  final _nameKey = GlobalKey();
+  final _categoryKey = GlobalKey();
+  final _centerKey = GlobalKey();
+  final _hoursKey = GlobalKey();
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _city = TextEditingController();
@@ -153,6 +158,8 @@ class _ContributorDestinationFormViewState
   String? _coverUrl;
   final List<_GalleryPhoto> _gallery = [];
   bool _coverMissing = false;
+  bool _centerMissing = false;
+  String? _hoursErrorText;
   LatLng? _center;
   LatLng? _checkIn;
   int _checkInRadius = 100;
@@ -446,7 +453,10 @@ class _ContributorDestinationFormViewState
   }
 
   Future<void> _pickCover() async {
-    final files = await pickContributorPhotos();
+    final files = await pickContributorPhotos(
+      context: context,
+      title: 'Unggah Foto Sampul',
+    );
     if (files.isEmpty || !mounted) return;
     setState(() => _isUploading = true);
     final url = await _uploadPhoto(files.first.path);
@@ -463,7 +473,11 @@ class _ContributorDestinationFormViewState
   Future<void> _addGalleryPhotos() async {
     final room = _maxGalleryPhotos - _gallery.length;
     if (room <= 0) return;
-    final files = await pickContributorPhotos(limit: room);
+    final files = await pickContributorPhotos(
+      context: context,
+      limit: room,
+      title: 'Tambah Foto Galeri',
+    );
     if (files.isEmpty || !mounted) return;
     setState(() => _isUploading = true);
     for (final file in files.take(room)) {
@@ -476,18 +490,68 @@ class _ContributorDestinationFormViewState
 
   Future<void> _submit() async {
     final formValid = _formKey.currentState?.validate() ?? false;
-    String? problem;
     final coverMissing = _coverUrl == null || _coverUrl!.isEmpty;
-    if (_categoryId == null) problem = 'Pilih kategori destinasi.';
-    if (coverMissing) problem ??= 'Unggah foto sampul destinasi.';
-    if (_center == null) problem ??= 'Taruh titik destinasi di peta.';
-    problem ??= _hoursError();
-    if (!formValid || problem != null) {
-      setState(() => _coverMissing = coverMissing);
-      if (problem != null) showContributorSnack(context, problem);
+    final centerMissing = _center == null;
+    final hoursErr = _hoursError();
+
+    String? snackProblem;
+    if (coverMissing) {
+      snackProblem = 'Unggah foto sampul destinasi.';
+    } else if (_name.text.trim().isEmpty) {
+      snackProblem = 'Isi nama destinasi.';
+    } else if (_categoryId == null) {
+      snackProblem = 'Pilih kategori destinasi.';
+    } else if (centerMissing) {
+      snackProblem = 'Taruh titik destinasi di peta.';
+    } else if (hoursErr != null) {
+      snackProblem = 'Periksa bagian Jam Buka di formulir.';
+    }
+
+    if (!formValid ||
+        coverMissing ||
+        _categoryId == null ||
+        centerMissing ||
+        hoursErr != null) {
+      setState(() {
+        _coverMissing = coverMissing;
+        _centerMissing = centerMissing;
+        _hoursErrorText = hoursErr;
+      });
+      if (snackProblem != null) {
+        showContributorSnack(context, snackProblem);
+      }
+      final GlobalKey? firstErrorKey = coverMissing
+          ? _coverKey
+          : _name.text.trim().isEmpty
+          ? _nameKey
+          : _categoryId == null
+          ? _categoryKey
+          : centerMissing
+          ? _centerKey
+          : hoursErr != null
+          ? _hoursKey
+          : null;
+      if (firstErrorKey != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = firstErrorKey.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(
+              target,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              alignment: 0.1,
+            );
+          }
+        });
+      }
       return;
     }
-    setState(() => _isSaving = true);
+    setState(() {
+      _coverMissing = false;
+      _centerMissing = false;
+      _hoursErrorText = null;
+      _isSaving = true;
+    });
     final error = await ref
         .read(contributorViewModelProvider.notifier)
         .proposeDestination(
@@ -527,28 +591,31 @@ class _ContributorDestinationFormViewState
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            if (widget.entry?.reviewNotes != null) ...[
-              ContributorReviewNote(note: widget.entry!.reviewNotes!),
-              const SizedBox(height: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.entry?.reviewNotes != null) ...[
+                ContributorReviewNote(note: widget.entry!.reviewNotes!),
+                const SizedBox(height: 12),
+              ],
+              _basicsSection(categories),
+              const SizedBox(height: 14),
+              _locationSection(),
+              const SizedBox(height: 14),
+              _hoursSection(),
+              const SizedBox(height: 14),
+              _pricesSection(),
+              const SizedBox(height: 14),
+              _accessSection(),
+              const SizedBox(height: 14),
+              _safetySection(),
+              const SizedBox(height: 14),
+              _routeSection(),
+              const SizedBox(height: 24),
             ],
-            _basicsSection(categories),
-            const SizedBox(height: 14),
-            _locationSection(),
-            const SizedBox(height: 14),
-            _hoursSection(),
-            const SizedBox(height: 14),
-            _pricesSection(),
-            const SizedBox(height: 14),
-            _accessSection(),
-            const SizedBox(height: 14),
-            _safetySection(),
-            const SizedBox(height: 14),
-            _routeSection(),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
     );
@@ -560,50 +627,53 @@ class _ContributorDestinationFormViewState
       title: 'Informasi Utama',
       icon: Icons.landscape_rounded,
       children: [
-        Material(
-          color: AppColors.pageBackground,
-          borderRadius: BorderRadius.circular(14),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: const ValueKey('destination-cover-picker'),
+        KeyedSubtree(
+          key: _coverKey,
+          child: Material(
+            color: AppColors.pageBackground,
             borderRadius: BorderRadius.circular(14),
-            onTap: _isUploading ? null : _pickCover,
-            child: Container(
-              height: 150,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: _coverMissing
-                      ? AppColors.badgeRed
-                      : AppColors.slateBorder,
-                ),
-              ),
-            child: _isUploading
-                ? const Center(child: CircularProgressIndicator())
-                : cover == null
-                ? Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.add_photo_alternate_outlined,
-                        size: 32,
-                        color: AppColors.brandBlue,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Unggah foto sampul (wajib, maks 5 MB)',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ],
-                  )
-                : Image(
-                    image: destinationImageProvider(cover),
-                    fit: BoxFit.cover,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const ValueKey('destination-cover-picker'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: _isUploading ? null : _pickCover,
+              child: Container(
+                height: 150,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _coverMissing
+                        ? AppColors.badgeRed
+                        : AppColors.slateBorder,
                   ),
+                ),
+                child: _isUploading
+                    ? const Center(child: CircularProgressIndicator())
+                    : cover == null
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.add_photo_alternate_outlined,
+                            size: 32,
+                            color: AppColors.brandBlue,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Unggah foto sampul (wajib, maks 5 MB)',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Image(
+                        image: destinationImageProvider(cover),
+                        fit: BoxFit.cover,
+                      ),
+              ),
             ),
           ),
         ),
@@ -622,12 +692,15 @@ class _ContributorDestinationFormViewState
         const SizedBox(height: 12),
         _galleryPicker(),
         const SizedBox(height: 12),
-        ContributorTextField(
-          fieldKey: const ValueKey('destination-name-field'),
-          controller: _name,
-          label: 'Nama destinasi',
-          hint: 'Contoh: Lawang Sewu',
-          validator: requiredField('Nama destinasi'),
+        KeyedSubtree(
+          key: _nameKey,
+          child: ContributorTextField(
+            fieldKey: const ValueKey('destination-name-field'),
+            controller: _name,
+            label: 'Nama destinasi',
+            hint: 'Contoh: Lawang Sewu',
+            validator: requiredField('Nama destinasi'),
+          ),
         ),
         Text(
           'Kategori',
@@ -638,18 +711,23 @@ class _ContributorDestinationFormViewState
           ),
         ),
         const SizedBox(height: 6),
-        DropdownButtonFormField<int>(
-          key: const ValueKey('destination-category-field'),
-          initialValue: categories.any((c) => c.id == _categoryId)
-              ? _categoryId
-              : null,
-          isExpanded: true,
-          decoration: contributorInputDecoration('Pilih kategori'),
-          items: [
-            for (final category in categories)
-              DropdownMenuItem(value: category.id, child: Text(category.name)),
-          ],
-          onChanged: (value) => setState(() => _categoryId = value),
+        KeyedSubtree(
+          key: _categoryKey,
+          child: DropdownButtonFormField<int>(
+            key: const ValueKey('destination-category-field'),
+            initialValue: categories.any((c) => c.id == _categoryId)
+                ? _categoryId
+                : null,
+            isExpanded: true,
+            decoration: contributorInputDecoration('Pilih kategori'),
+            items: [
+              for (final category in categories)
+                DropdownMenuItem(value: category.id, child: Text(category.name)),
+            ],
+            validator: (value) =>
+                value == null ? 'Pilih kategori destinasi.' : null,
+            onChanged: (value) => setState(() => _categoryId = value),
+          ),
         ),
         const SizedBox(height: 12),
         ContributorTextField(
@@ -776,12 +854,30 @@ class _ContributorDestinationFormViewState
           style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
-        ContributorLocationPicker(
-          key: const ValueKey('destination-center-picker'),
-          title: 'Titik destinasi',
-          selected: _center,
-          onPicked: (point) => setState(() => _center = point),
+        KeyedSubtree(
+          key: _centerKey,
+          child: ContributorLocationPicker(
+            key: const ValueKey('destination-center-picker'),
+            title: 'Titik destinasi',
+            selected: _center,
+            onPicked: (point) => setState(() {
+              _center = point;
+              _centerMissing = false;
+            }),
+          ),
         ),
+        if (_centerMissing)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Taruh titik destinasi di peta.',
+              key: const ValueKey('destination-center-error'),
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppColors.badgeRed,
+              ),
+            ),
+          ),
         const SizedBox(height: 14),
         Row(
           children: [
@@ -911,66 +1007,88 @@ class _ContributorDestinationFormViewState
   }
 
   Widget _hoursSection() {
-    return ContributorSectionCard(
-      title: 'Jam Buka',
-      icon: Icons.schedule_rounded,
-      subtitle:
-          'Dipakai app untuk status Buka/Tutup dan peringatan tiba saat tutup.',
-      children: [
-        Text('Zona waktu', style: GoogleFonts.poppins(fontSize: 12)),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final entry in _timezones.entries)
-              ChoiceChip(
-                label: Text(entry.value),
-                selected: _timezone == entry.key,
-                onSelected: (_) => setState(() => _timezone = entry.key),
+    return KeyedSubtree(
+      key: _hoursKey,
+      child: ContributorSectionCard(
+        title: 'Jam Buka',
+        icon: Icons.schedule_rounded,
+        subtitle:
+            'Dipakai app untuk status Buka/Tutup dan peringatan tiba saat tutup.',
+        children: [
+          Text('Zona waktu', style: GoogleFonts.poppins(fontSize: 12)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final entry in _timezones.entries)
+                ChoiceChip(
+                  label: Text(entry.value),
+                  selected: _timezone == entry.key,
+                  onSelected: (_) => setState(() => _timezone = entry.key),
+                ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Jam sama setiap hari',
+                  style: GoogleFonts.poppins(fontSize: 13),
+                ),
               ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Jam sama setiap hari',
-                style: GoogleFonts.poppins(fontSize: 13),
-              ),
-            ),
-            Switch(
-              key: const ValueKey('destination-same-hours-switch'),
-              value: _sameEveryDay,
-              onChanged: (value) => setState(() {
-                _sameEveryDay = value;
-                if (!value) {
-                  for (var i = 0; i < 7; i++) {
-                    _days[i] = _everyDay.copy();
+              Switch(
+                key: const ValueKey('destination-same-hours-switch'),
+                value: _sameEveryDay,
+                onChanged: (value) => setState(() {
+                  _sameEveryDay = value;
+                  if (!value) {
+                    for (var i = 0; i < 7; i++) {
+                      _days[i] = _everyDay.copy();
+                    }
                   }
-                }
-              }),
-            ),
-          ],
-        ),
-        if (_sameEveryDay)
-          _dayEditor(
-            'Setiap hari',
-            _everyDay,
-            (day) => setState(() => _everyDay = day),
-          )
-        else
-          for (var i = 0; i < 7; i++)
+                  if (_hoursErrorText != null) _hoursErrorText = _hoursError();
+                }),
+              ),
+            ],
+          ),
+          if (_sameEveryDay)
             _dayEditor(
-              _weekdayNames[i],
-              _days[i],
-              (day) => setState(() => _days[i] = day),
+              'Setiap hari',
+              _everyDay,
+              (day) => setState(() {
+                _everyDay = day;
+                if (_hoursErrorText != null) _hoursErrorText = _hoursError();
+              }),
+            )
+          else
+            for (var i = 0; i < 7; i++)
+              _dayEditor(
+                _weekdayNames[i],
+                _days[i],
+                (day) => setState(() {
+                  _days[i] = day;
+                  if (_hoursErrorText != null) _hoursErrorText = _hoursError();
+                }),
+              ),
+          if (_hoursErrorText != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                _hoursErrorText!,
+                key: const ValueKey('destination-hours-error'),
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: AppColors.badgeRed,
+                ),
+              ),
             ),
-        ContributorTextField(
-          controller: _hoursNote,
-          label: 'Catatan jam (opsional)',
-          hint: 'Contoh: Pendakian ditutup saat cuaca buruk',
-        ),
-      ],
+          ContributorTextField(
+            controller: _hoursNote,
+            label: 'Catatan jam (opsional)',
+            hint: 'Contoh: Pendakian ditutup saat cuaca buruk',
+          ),
+        ],
+      ),
     );
   }
 

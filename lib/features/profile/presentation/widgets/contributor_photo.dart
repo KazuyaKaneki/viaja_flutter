@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
 
 /// Rules for photos a contributor sends (destination cover and gallery,
 /// mission reference photos). The server enforces the same type and size.
@@ -22,24 +25,151 @@ String? validateContributorPhoto({required String path, required int bytes}) {
   return null;
 }
 
-/// Opens the gallery and returns the chosen photos, already shrunk to
+/// Shows a bottom sheet letting the contributor pick Camera or Gallery when
+/// [context] is provided, then picks photo(s) shrunk to
 /// [contributorPhotoMaxSide] on the longest side and compressed.
-Future<List<XFile>> pickContributorPhotos({int limit = 1}) async {
+Future<List<XFile>> pickContributorPhotos({
+  int limit = 1,
+  BuildContext? context,
+  String title = 'Pilih Sumber Foto',
+}) async {
+  ImageSource? source = ImageSource.gallery;
+  if (context != null) {
+    source = await showContributorPhotoSourceSheet(context, title: title);
+    if (source == null) return const [];
+  }
+
   final picker = ImagePicker();
-  if (limit <= 1) {
-    final file = await picker.pickImage(
-      source: ImageSource.gallery,
+  try {
+    if (source == ImageSource.camera || limit <= 1) {
+      final file = await picker.pickImage(
+        source: source,
+        maxWidth: contributorPhotoMaxSide,
+        maxHeight: contributorPhotoMaxSide,
+        imageQuality: contributorPhotoQuality,
+      );
+      return [?file];
+    }
+    return await picker.pickMultiImage(
       maxWidth: contributorPhotoMaxSide,
       maxHeight: contributorPhotoMaxSide,
       imageQuality: contributorPhotoQuality,
+      limit: limit,
     );
-    return [?file];
+  } catch (_) {
+    return const [];
   }
-  return picker.pickMultiImage(
-    maxWidth: contributorPhotoMaxSide,
-    maxHeight: contributorPhotoMaxSide,
-    imageQuality: contributorPhotoQuality,
-    limit: limit,
+}
+
+/// Bottom sheet offering Kamera or Galeri as photo source.
+Future<ImageSource?> showContributorPhotoSourceSheet(
+  BuildContext context, {
+  String title = 'Pilih Sumber Foto',
+}) {
+  return showModalBottomSheet<ImageSource>(
+    context: context,
+    backgroundColor: AppColors.cardWhite,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.slateDivider,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateTextDark,
+              ),
+            ),
+            const SizedBox(height: 14),
+            ListTile(
+              key: const ValueKey('contributor-photo-source-camera'),
+              contentPadding: EdgeInsets.zero,
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: AppColors.brandBluePastel,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.photo_camera_rounded,
+                  color: AppColors.brandBlue,
+                  size: 22,
+                ),
+              ),
+              title: Text(
+                'Kamera',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              subtitle: Text(
+                'Ambil foto langsung menggunakan kamera',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: AppColors.slateTextMuted,
+                ),
+              ),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            ),
+            const SizedBox(height: 6),
+            ListTile(
+              key: const ValueKey('contributor-photo-source-gallery'),
+              contentPadding: EdgeInsets.zero,
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: AppColors.successGreenPastel,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.photo_library_rounded,
+                  color: AppColors.successGreen,
+                  size: 22,
+                ),
+              ),
+              title: Text(
+                'Galeri',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              subtitle: Text(
+                'Pilih foto dari penyimpanan perangkat',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: AppColors.slateTextMuted,
+                ),
+              ),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

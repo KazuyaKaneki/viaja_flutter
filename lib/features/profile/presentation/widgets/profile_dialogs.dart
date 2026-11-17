@@ -324,4 +324,268 @@ class ProfileDialogs {
       ),
     );
   }
+
+  /// Prompts the user to confirm permanent account deletion with their password.
+  /// Returns `true` when [onConfirm] succeeds (`null` error), or `false`/`null`
+  /// when cancelled.
+  static Future<bool?> showDeleteAccount({
+    required BuildContext context,
+    required Future<String?> Function(String password) onConfirm,
+  }) {
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: AppColors.black.withValues(alpha: 0.5),
+      builder: (_) => _DeleteAccountDialog(onConfirm: onConfirm),
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  final Future<String?> Function(String password) onConfirm;
+
+  const _DeleteAccountDialog({required this.onConfirm});
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final TextEditingController _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _isSubmitting = false;
+  String? _inlineError;
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
+    final password = _passwordController.text;
+    if (password.isEmpty) {
+      setState(() {
+        _inlineError = 'Masukkan kata sandi untuk konfirmasi.';
+      });
+      return;
+    }
+    setState(() {
+      _isSubmitting = true;
+      _inlineError = null;
+    });
+    final error = await widget.onConfirm(password);
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _isSubmitting = false;
+        _inlineError = error;
+      });
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        width: 348,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowMedium,
+              blurRadius: 20,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.socialPinkPastel.withValues(alpha: 0.5),
+                  ),
+                  child: const Icon(
+                    Icons.delete_forever_rounded,
+                    size: 26,
+                    color: AppColors.badgeRed,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Center(
+                child: Text(
+                  'Hapus Akun Permanen?',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Tindakan ini tidak dapat dibatalkan:\n'
+                '• Konten pribadi (postingan, story, komentar, foto galeri, avatar, dan sampul) akan dihapus permanen.\n'
+                '• Riwayat klaim event dan progres klasemen akan dianonimkan sebagai "Penjelajah terhapus".',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppColors.slateTextMuted,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Konfirmasi Kata Sandi',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                key: const ValueKey('delete-account-password-field'),
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                enabled: !_isSubmitting,
+                onChanged: (_) {
+                  if (_inlineError != null) {
+                    setState(() => _inlineError = null);
+                  }
+                },
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppColors.slateTextDark,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Masukkan kata sandi Anda',
+                  hintStyle: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: AppColors.slateTextLight,
+                  ),
+                  errorText: _inlineError,
+                  errorMaxLines: 2,
+                  filled: true,
+                  fillColor: AppColors.pageBackgroundAlt,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.slateBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.slateBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.brandBlue),
+                  ),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 18,
+                      color: AppColors.slateTextMuted,
+                    ),
+                    onPressed: () {
+                      setState(() => _obscurePassword = !_obscurePassword);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton(
+                        key: const ValueKey('delete-account-cancel-button'),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppColors.slateBorder),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          'Batal',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: SizedBox(
+                      height: 44,
+                      child: ElevatedButton(
+                        key: const ValueKey('delete-account-confirm-button'),
+                        onPressed: _isSubmitting ? null : _submit,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.badgeRed,
+                          foregroundColor: AppColors.cardWhite,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.cardWhite,
+                                ),
+                              )
+                            : Text(
+                                'Hapus Akun Permanen',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.cardWhite,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

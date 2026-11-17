@@ -66,25 +66,6 @@ class ProfileBadgesShowcase extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  'Top 3%',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlueDark,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
               InkWell(
                 onTap: onViewAllTap,
                 borderRadius: BorderRadius.circular(6),
