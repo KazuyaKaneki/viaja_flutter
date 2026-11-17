@@ -15,7 +15,9 @@ import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
+import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_location_resolver.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_post_xp_provider.dart';
@@ -841,6 +843,134 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.byTooltip('Hapus Cerita'), findsNothing);
+      },
+    );
+  });
+
+  group('B-026: Story expiration filtering', () {
+    test(
+      'FeedsRemoteRepository.fetchStories parses expires_at and filters expired items & empty groups',
+      () async {
+        final now = DateTime.now();
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/stories') {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'user_id': 11,
+                    'name': 'Kadaluarsa Semua',
+                    'items': [
+                      {
+                        'id': 1,
+                        'image_path': '/storage/stories/1.jpg',
+                        'caption': 'Lama',
+                        'expires_at': now
+                            .subtract(const Duration(minutes: 5))
+                            .toIso8601String(),
+                      },
+                    ],
+                  },
+                  {
+                    'user_id': 12,
+                    'name': 'Campur',
+                    'items': [
+                      {
+                        'id': 2,
+                        'image_path': '/storage/stories/2.jpg',
+                        'caption': 'Sudah lewat',
+                        'expires_at': now
+                            .subtract(const Duration(hours: 1))
+                            .toIso8601String(),
+                      },
+                      {
+                        'id': 3,
+                        'image_path': '/storage/stories/3.jpg',
+                        'caption': 'Masih aktif',
+                        'expires_at': now
+                            .add(const Duration(hours: 10))
+                            .toIso8601String(),
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'data': []}), 200);
+        });
+
+        final repo = FeedsRemoteRepository(
+          FeedsApiService(
+            ApiClient(client: client, baseUrl: 'http://fake.local'),
+          ),
+        );
+
+        final stories = await repo.fetchStories();
+        expect(stories, hasLength(1));
+        expect(stories.first.userId, '12');
+        expect(stories.first.items, hasLength(1));
+        expect(stories.first.items.first.id, '3');
+        expect(stories.first.items.first.expiresAt, isNotNull);
+      },
+    );
+
+    test(
+      'FeedsState.sortedStories filters expired stories from local cache and keeps add-story slot',
+      () {
+        final now = DateTime.now();
+        final state = FeedsState(
+          stories: [
+            FeedStory(
+              id: 'your-story',
+              userId: 'kamu',
+              name: 'Ceritamu',
+              avatarPath: 'assets/images/avatar_default.png',
+              items: [
+                FeedStoryItem(
+                  id: 's1',
+                  imagePath: 'assets/images/feeds/feed_danau_toba.png',
+                  caption: 'Kadaluarsa',
+                  expiresAt: now.subtract(const Duration(minutes: 1)),
+                ),
+              ],
+            ),
+            FeedStory(
+              id: 'story-friend-expired',
+              userId: 'friend-1',
+              name: 'Teman Lama',
+              avatarPath: 'assets/images/avatar_default.png',
+              items: [
+                FeedStoryItem(
+                  id: 's2',
+                  imagePath: 'assets/images/feeds/feed_danau_toba.png',
+                  caption: 'Expired',
+                  expiresAt: now.subtract(const Duration(hours: 2)),
+                ),
+              ],
+            ),
+            FeedStory(
+              id: 'story-friend-active',
+              userId: 'friend-2',
+              name: 'Teman Aktif',
+              avatarPath: 'assets/images/avatar_default.png',
+              items: [
+                FeedStoryItem(
+                  id: 's3',
+                  imagePath: 'assets/images/feeds/feed_danau_toba.png',
+                  caption: 'Aktif',
+                  expiresAt: now.add(const Duration(hours: 5)),
+                ),
+              ],
+            ),
+          ],
+        );
+
+        final visible = state.sortedStories;
+        expect(visible.map((s) => s.userId).toList(), ['kamu', 'friend-2']);
+        expect(visible.first.items, isEmpty);
+        expect(visible.last.items.single.id, 's3');
       },
     );
   });

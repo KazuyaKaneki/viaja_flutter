@@ -579,10 +579,36 @@ class FeedsRemoteRepository implements FeedsRepository {
   /// Stories grouped per user, as returned by GET /api/stories.
   Future<List<FeedStory>> fetchStories() async {
     final response = await _apiService.getStories();
-    return [
-      for (final group in _extractList(
-        response,
-      ).whereType<Map<String, dynamic>>())
+    final now = DateTime.now();
+    final result = <FeedStory>[];
+    for (final group in _extractList(
+      response,
+    ).whereType<Map<String, dynamic>>()) {
+      final activeItems = <FeedStoryItem>[];
+      for (final item
+          in (group['items'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()) {
+        final rawExpiresAt =
+            item['expires_at']?.toString() ?? item['expiresAt']?.toString();
+        final expiresAt = rawExpiresAt != null && rawExpiresAt.isNotEmpty
+            ? DateTime.tryParse(rawExpiresAt)
+            : null;
+        final storyItem = FeedStoryItem(
+          id: '${item['id']}',
+          imagePath: _apiService.resolveUrl(
+            item['image_path']?.toString() ?? '',
+          ),
+          caption: item['caption']?.toString() ?? '',
+          location: item['location']?.toString() ?? 'Indonesia',
+          timeAgo: item['time_ago']?.toString() ?? '',
+          expiresAt: expiresAt,
+        );
+        if (!storyItem.isExpiredAt(now)) {
+          activeItems.add(storyItem);
+        }
+      }
+      if (activeItems.isEmpty) continue;
+      result.add(
         FeedStory(
           id: 'story-${group['user_id']}',
           userId: '${group['user_id']}',
@@ -593,22 +619,11 @@ class FeedsRemoteRepository implements FeedsRepository {
           handle: group['handle']?.toString() ?? '',
           level: group['level']?.toString() ?? '',
           isViewed: group['has_unseen'] == false,
-          items: [
-            for (final item
-                in (group['items'] as List? ?? const [])
-                    .whereType<Map<String, dynamic>>())
-              FeedStoryItem(
-                id: '${item['id']}',
-                imagePath: _apiService.resolveUrl(
-                  item['image_path']?.toString() ?? '',
-                ),
-                caption: item['caption']?.toString() ?? '',
-                location: item['location']?.toString() ?? 'Indonesia',
-                timeAgo: item['time_ago']?.toString() ?? '',
-              ),
-          ],
+          items: activeItems,
         ),
-    ];
+      );
+    }
+    return result;
   }
 
   Future<void> markStoryViewed(String storyId) async {

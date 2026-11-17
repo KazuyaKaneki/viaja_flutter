@@ -192,13 +192,35 @@ class FeedsState {
     );
   }
 
+  static bool _isAddStorySlot(FeedStory story) =>
+      story.userId == 'kamu' || story.id == 'your-story';
+
+  static List<FeedStory> filterActiveStories(
+    List<FeedStory> stories, {
+    DateTime? now,
+  }) {
+    final currentTime = now ?? DateTime.now();
+    final active = <FeedStory>[];
+    for (final story in stories) {
+      final items = story.items
+          .where((item) => !item.isExpiredAt(currentTime))
+          .toList();
+      if (items.isEmpty && !_isAddStorySlot(story)) continue;
+      active.add(
+        items.length == story.items.length
+            ? story
+            : story.copyWith(items: items),
+      );
+    }
+    return active;
+  }
+
   List<FeedStory> get sortedStories {
-    if (stories.isEmpty) return const [];
-    final yourStory = stories
-        .where((s) => s.userId == 'kamu' || s.id == 'your-story')
-        .toList();
-    final otherStories = stories
-        .where((s) => s.userId != 'kamu' && s.id != 'your-story')
+    final activeStories = filterActiveStories(stories);
+    if (activeStories.isEmpty) return const [];
+    final yourStory = activeStories.where(_isAddStorySlot).toList();
+    final otherStories = activeStories
+        .where((s) => !_isAddStorySlot(s))
         .toList();
     final unviewed = otherStories
         .where((s) => !viewedStoryUserIds.contains(s.userId))
@@ -304,16 +326,18 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return u;
     }).toList();
 
-    final baseStories = _repository.getStories().map((s) {
-      if (s.userId == 'kamu' || s.id == 'your-story') {
-        return s.copyWith(
-          name: 'Your Story',
-          handle: '@${userProfile.username}',
-          avatarPath: userProfile.avatarPath,
-        );
-      }
-      return s;
-    }).toList();
+    final baseStories = FeedsState.filterActiveStories(
+      _repository.getStories().map((s) {
+        if (s.userId == 'kamu' || s.id == 'your-story') {
+          return s.copyWith(
+            name: 'Your Story',
+            handle: '@${userProfile.username}',
+            avatarPath: userProfile.avatarPath,
+          );
+        }
+        return s;
+      }).toList(),
+    );
 
     final basePosts = _repository.getPosts().map((p) {
       if (p.authorId == 'kamu') {
@@ -402,7 +426,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
     if (!_isOnline) return;
     final myId = _session?.userId;
     try {
-      final stories = await _remote.fetchStories();
+      final stories = FeedsState.filterActiveStories(
+        await _remote.fetchStories(),
+      );
       if (!ref.mounted) return;
       final profile = ref.read(profileViewModelProvider).userProfile;
       final ownItems = [
@@ -656,6 +682,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
       timeAgo: 'Baru saja',
       isVideo: isVideo,
       videoDurationSeconds: videoDurationSeconds,
+      expiresAt: DateTime.now().add(const Duration(hours: 24)),
     );
 
     final updatedStories = state.stories.map((story) {
