@@ -71,8 +71,8 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
     final otherUserLists = widget.profileUserId == null
         ? null
         : ref.watch(_otherUserFollowListsProvider(widget.profileUserId!));
-    final targetFollowers = otherUserLists?.valueOrNull?.$1;
-    final targetFollowing = otherUserLists?.valueOrNull?.$2;
+    final targetFollowers = otherUserLists?.value?.$1;
+    final targetFollowing = otherUserLists?.value?.$2;
     final displayedUsers = widget.profileUserId == null
         ? (isFollowersTab ? state.followers : state.following)
         : (isFollowersTab ? targetFollowers : targetFollowing) ?? const [];
@@ -236,7 +236,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                 if (widget.profileUserId == null) {
                   await viewModel.loadFollowLists();
                 } else {
-                  await ref.refresh(
+                  final _ = await ref.refresh(
                     _otherUserFollowListsProvider(widget.profileUserId!).future,
                   );
                 }

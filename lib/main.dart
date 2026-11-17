@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
@@ -12,6 +13,7 @@ import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.da
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final configError = ApiConstants.releaseConfigError();
   if (configError != null) {
     runApp(ConfigErrorApp(message: configError));
@@ -41,7 +43,7 @@ class MyApp extends ConsumerWidget {
       );
       appMessengerKey.currentState?.showSnackBar(
         const SnackBar(
-          content: Text('Sesi kamu berakhir. Silakan masuk kembali.'),
+          content: Text('Sesi berakhir, silakan masuk lagi'),
         ),
       );
       ref.read(sessionProvider.notifier).acknowledgeExpiry();

@@ -1,7 +1,55 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+
+abstract interface class SecureTokenStorage {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class FlutterSecureTokenStorage implements SecureTokenStorage {
+  final FlutterSecureStorage _storage;
+
+  const FlutterSecureTokenStorage([
+    this._storage = const FlutterSecureStorage(),
+  ]);
+
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+
+  @override
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
+class InMemorySecureTokenStorage implements SecureTokenStorage {
+  final Map<String, String> _values;
+
+  InMemorySecureTokenStorage([Map<String, String>? initialValues])
+    : _values = Map<String, String>.from(initialValues ?? const {});
+
+  String? operator [](String key) => _values[key];
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _values.remove(key);
+  }
+}
 
 class SessionRepository {
   static const String _hasSeenOnboardingKey = 'session_has_seen_onboarding';
@@ -14,7 +62,18 @@ class SessionRepository {
   static const String _userRoleKey = 'session_user_role';
   static const String _accessTokenKey = 'session_access_token';
 
+  final SharedPreferences? _prefsOverride;
+  final SecureTokenStorage _secureStorage;
+
+  SessionRepository([this._prefsOverride, SecureTokenStorage? secureStorage])
+    : _secureStorage =
+          secureStorage ??
+          (_prefsOverride != null
+              ? InMemorySecureTokenStorage()
+              : const FlutterSecureTokenStorage());
+
   Future<SharedPreferences?> _preferences() async {
+    if (_prefsOverride != null) return _prefsOverride;
     try {
       return await SharedPreferences.getInstance();
     } catch (e, stack) {
@@ -33,7 +92,7 @@ class SessionRepository {
     }
 
     final isLoggedIn = prefs.getBool(_isLoggedInKey) ?? false;
-    final token = prefs.getString(_accessTokenKey);
+    final token = await _loadAndMigrateToken(prefs);
     final hasValidToken = token != null && token.isNotEmpty;
 
     return UserSession(
@@ -47,6 +106,32 @@ class SessionRepository {
       userRole: prefs.getString(_userRoleKey),
       accessToken: token,
     );
+  }
+
+  Future<String?> _loadAndMigrateToken(SharedPreferences prefs) async {
+    try {
+      final secureToken = await _secureStorage.read(_accessTokenKey);
+      if (secureToken != null && secureToken.isNotEmpty) {
+        if (prefs.containsKey(_accessTokenKey)) {
+          await prefs.remove(_accessTokenKey);
+        }
+        return secureToken;
+      }
+
+      final legacyToken = prefs.getString(_accessTokenKey);
+      if (legacyToken != null && legacyToken.isNotEmpty) {
+        await _secureStorage.write(_accessTokenKey, legacyToken);
+        await prefs.remove(_accessTokenKey);
+        return legacyToken;
+      }
+      return null;
+    } on MissingPluginException catch (e) {
+      debugPrint('SessionRepository secure storage unavailable: $e');
+      return prefs.getString(_accessTokenKey);
+    } on FlutterError catch (e) {
+      debugPrint('SessionRepository secure storage binding unavailable: $e');
+      return prefs.getString(_accessTokenKey);
+    }
   }
 
   Future<void> save(UserSession session) async {
@@ -69,9 +154,28 @@ class SessionRepository {
       await _writeString(prefs, _userEmailKey, session.userEmail);
       await _writeString(prefs, _userIdKey, session.userId);
       await _writeString(prefs, _userRoleKey, session.userRole);
-      await _writeString(prefs, _accessTokenKey, session.accessToken);
+      await _saveToken(prefs, session.accessToken);
     } catch (e, stack) {
       debugPrint('SessionRepository.save error: $e\n$stack');
+    }
+  }
+
+  Future<void> _saveToken(SharedPreferences prefs, String? token) async {
+    try {
+      if (token == null || token.isEmpty) {
+        await _secureStorage.delete(_accessTokenKey);
+      } else {
+        await _secureStorage.write(_accessTokenKey, token);
+      }
+      if (prefs.containsKey(_accessTokenKey)) {
+        await prefs.remove(_accessTokenKey);
+      }
+    } on MissingPluginException catch (e) {
+      debugPrint('SessionRepository secure storage unavailable: $e');
+      await _writeString(prefs, _accessTokenKey, token);
+    } on FlutterError catch (e) {
+      debugPrint('SessionRepository secure storage binding unavailable: $e');
+      await _writeString(prefs, _accessTokenKey, token);
     }
   }
 
