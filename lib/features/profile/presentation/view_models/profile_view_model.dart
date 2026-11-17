@@ -312,6 +312,27 @@ class ProfileViewModel extends Notifier<ProfileState> {
     ref.read(homeViewModelProvider.notifier).setNavIndex(0);
   }
 
+  /// Permanently deletes the signed-in user's account via `DELETE /api/me`.
+  /// Returns `null` on success, or the server/network error message on failure.
+  Future<String?> deleteAccount({required String password}) async {
+    if (!_isSignedIn) {
+      return 'Masuk dulu untuk menghapus akun.';
+    }
+    try {
+      await _remote.deleteAccount(password: password);
+      if (!ref.mounted) return null;
+      ref.read(apiClientProvider).setAuthToken(null);
+      await ref.read(sessionProvider.notifier).signOut();
+      if (!ref.mounted) return null;
+      ref.read(homeViewModelProvider.notifier).setNavIndex(0);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Gagal menghapus akun. Periksa koneksi internet Anda.';
+    }
+  }
+
   void refreshData() {
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),

@@ -6,6 +6,7 @@ class ProfileAccountSection extends StatelessWidget {
   final VoidCallback onEditProfileTap;
   final VoidCallback onChangePasswordTap;
   final VoidCallback? onReportIssueTap;
+  final VoidCallback? onDeleteAccountTap;
   final VoidCallback onLogoutTap;
 
   const ProfileAccountSection({
@@ -13,6 +14,7 @@ class ProfileAccountSection extends StatelessWidget {
     required this.onEditProfileTap,
     required this.onChangePasswordTap,
     this.onReportIssueTap,
+    this.onDeleteAccountTap,
     required this.onLogoutTap,
   });
 
@@ -67,6 +69,15 @@ class ProfileAccountSection extends StatelessWidget {
                   icon: Icons.flag_outlined,
                   title: 'Laporkan Masalah',
                   onTap: onReportIssueTap!,
+                ),
+              ],
+              if (onDeleteAccountTap != null) ...[
+                const SizedBox(height: 4),
+                _buildMenuItem(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Hapus Akun',
+                  onTap: onDeleteAccountTap!,
+                  isDestructive: true,
                 ),
               ],
             ],
@@ -125,7 +136,16 @@ class ProfileAccountSection extends StatelessWidget {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
+    bool isDestructive = false,
   }) {
+    final iconColor = isDestructive ? AppColors.badgeRed : AppColors.brandBlue;
+    final badgeBg = isDestructive
+        ? AppColors.socialPinkPastel.withValues(alpha: 0.5)
+        : AppColors.brandBluePastel;
+    final textColor = isDestructive
+        ? AppColors.badgeRed
+        : AppColors.slateTextMedium;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -139,11 +159,11 @@ class ProfileAccountSection extends StatelessWidget {
                 Container(
                   width: 34,
                   height: 34,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.brandBluePastel,
+                    color: badgeBg,
                   ),
-                  child: Icon(icon, size: 18, color: AppColors.brandBlue),
+                  child: Icon(icon, size: 18, color: iconColor),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -151,7 +171,7 @@ class ProfileAccountSection extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMedium,
+                    color: textColor,
                   ),
                 ),
               ],

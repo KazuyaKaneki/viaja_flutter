@@ -143,11 +143,17 @@ class ApiClient {
 
   Future<dynamic> delete(
     String path, {
+    dynamic body,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   }) async {
     final uri = _buildUri(path, queryParameters);
-    final response = await _client.delete(uri, headers: _buildHeaders(headers));
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final response = await _client.delete(
+      uri,
+      headers: _buildHeaders(headers),
+      body: encodedBody,
+    );
     return _processResponse(response);
   }
 

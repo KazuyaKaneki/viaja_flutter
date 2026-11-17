@@ -266,6 +266,22 @@ class ProfileMainView extends ConsumerWidget {
                         ),
                       );
                     },
+                    onDeleteAccountTap: () async {
+                      final navigator = Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      );
+                      final deleted = await ProfileDialogs.showDeleteAccount(
+                        context: context,
+                        onConfirm: (password) =>
+                            viewModel.deleteAccount(password: password),
+                      );
+                      if (deleted != true || !context.mounted) return;
+                      navigator.pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const WelcomeView()),
+                        (route) => false,
+                      );
+                    },
                     onLogoutTap: () async {
                       final confirmed = await ProfileDialogs.showConfirmLogout(
                         context: context,
