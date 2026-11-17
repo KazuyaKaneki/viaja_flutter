@@ -738,6 +738,7 @@ class _ExplorationMissionBriefingViewState
                           playMode: _selectedMode,
                           waypoints: run?.waypoints,
                           missionTitle: run?.title,
+                          serverMissionId: run?.missionId,
                         );
                     if (!mounted) return;
                     if (!started) {
