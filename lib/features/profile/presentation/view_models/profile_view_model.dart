@@ -53,6 +53,7 @@ class ProfileState {
   final bool isLoading;
   final bool isSuccess;
   final String? errorMessage;
+  final String? usernameError;
 
   const ProfileState({
     required this.userProfile,
@@ -73,6 +74,7 @@ class ProfileState {
     this.isLoading = false,
     this.isSuccess = false,
     this.errorMessage,
+    this.usernameError,
   });
 
   List<ProfileBadge> get featuredBadges {
@@ -138,6 +140,7 @@ class ProfileState {
     bool? isLoading,
     bool? isSuccess,
     String? errorMessage,
+    String? usernameError,
   }) {
     return ProfileState(
       userProfile: userProfile ?? this.userProfile,
@@ -160,6 +163,7 @@ class ProfileState {
       isLoading: isLoading ?? this.isLoading,
       isSuccess: isSuccess ?? this.isSuccess,
       errorMessage: errorMessage,
+      usernameError: usernameError,
     );
   }
 }
@@ -383,7 +387,25 @@ class ProfileViewModel extends Notifier<ProfileState> {
       );
       return true;
     } on ApiException catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      String? usernameError;
+      if (e.statusCode == 422) {
+        final errors = e.errors;
+        if (errors is Map && errors['username'] != null) {
+          final raw = errors['username'];
+          if (raw is List && raw.isNotEmpty) {
+            usernameError = raw.first.toString();
+          } else if (raw != null) {
+            usernameError = raw.toString();
+          }
+        } else if (e.message.toLowerCase().contains('username')) {
+          usernameError = e.message;
+        }
+      }
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.message,
+        usernameError: usernameError,
+      );
       return false;
     } catch (_) {
       state = state.copyWith(

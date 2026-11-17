@@ -66,7 +66,7 @@ void main() {
       expect(find.text('Edit Profil'), findsOneWidget);
       expect(find.text('Nama Lengkap'), findsOneWidget);
       expect(find.text('Username'), findsOneWidget);
-      expect(find.text('Tersedia'), findsOneWidget);
+      expect(find.text('Tersedia'), findsNothing);
       expect(find.text('Simpan Perubahan'), findsOneWidget);
       expect(find.text('Batal'), findsOneWidget);
     });

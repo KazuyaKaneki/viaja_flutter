@@ -31,9 +31,11 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   late final TextEditingController _domicileController;
   String? _newAvatarPath;
   String? _newCoverPath;
+  String? _serverUsernameError;
 
   /// Same limit as the server (`bio` max 150).
   static const int _bioMaxLength = 150;
+  static final RegExp _usernamePattern = RegExp(r'^[a-z0-9_]{3,30}$');
 
   Widget _buildCoverImage(String path) {
     return AppPathImage(
@@ -447,36 +449,20 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                       hint: 'Masukkan nama lengkap',
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildFieldLabel(label: 'Username'),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.successGreenPastel,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            'Tersedia',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.successGreenText,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    _buildUsernameHeader(profile.username),
                     const SizedBox(height: 6),
                     _buildTextInput(
+                      key: const ValueKey('profile-edit-username'),
                       controller: _usernameController,
                       icon: Icons.alternate_email_rounded,
                       hint: 'username',
+                      onChanged: (_) {
+                        if (_serverUsernameError != null) {
+                          setState(() => _serverUsernameError = null);
+                        }
+                      },
                     ),
+                    _buildUsernameError(),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -604,12 +590,21 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                         onPressed: state.isLoading
                             ? null
                             : () async {
+                                final candidateUsername =
+                                    _usernameController.text.trim();
+                                if (!_usernamePattern.hasMatch(
+                                  candidateUsername,
+                                )) {
+                                  setState(() => _serverUsernameError = null);
+                                  return;
+                                }
+                                setState(() => _serverUsernameError = null);
                                 final viewModel = ref.read(
                                   profileViewModelProvider.notifier,
                                 );
                                 final updated = profile.copyWith(
                                   name: _nameController.text.trim(),
-                                  username: _usernameController.text.trim(),
+                                  username: candidateUsername,
                                   bio: _bioController.text.trim(),
                                   phone: _phoneController.text.trim(),
                                   domicile: _domicileController.text.trim(),
@@ -637,12 +632,20 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                     },
                                   );
                                 } else {
+                                  final nextState = ref.read(
+                                    profileViewModelProvider,
+                                  );
+                                  if (nextState.usernameError != null) {
+                                    setState(
+                                      () => _serverUsernameError =
+                                          nextState.usernameError,
+                                    );
+                                    return;
+                                  }
                                   ProfileDialogs.showError(
                                     context: context,
                                     message:
-                                        ref
-                                            .read(profileViewModelProvider)
-                                            .errorMessage ??
+                                        nextState.errorMessage ??
                                         'Profil Gagal Di update',
                                   );
                                 }
@@ -701,6 +704,69 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
             ),
             const SizedBox(height: 40),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUsernameHeader(String originalUsername) {
+    final current = _usernameController.text.trim();
+    final isValid = _usernamePattern.hasMatch(current);
+    final isChanged = current != originalUsername.trim();
+
+    String? badgeText;
+    Color? badgeBg;
+    Color? badgeFg;
+    if (!isValid) {
+      badgeText = 'Format tidak valid';
+      badgeBg = AppColors.socialPinkPastel;
+      badgeFg = AppColors.badgeRed;
+    } else if (isChanged) {
+      badgeText = 'Dicek saat disimpan';
+      badgeBg = AppColors.skyBlueBadge;
+      badgeFg = AppColors.brandBlueDark;
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _buildFieldLabel(label: 'Username'),
+        if (badgeText != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              badgeText,
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: badgeFg,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildUsernameError() {
+    final current = _usernameController.text.trim();
+    final isValid = _usernamePattern.hasMatch(current);
+    final message = !isValid
+        ? 'Gunakan 3–30 huruf kecil, angka, atau garis bawah (_).'
+        : _serverUsernameError;
+    if (message == null || message.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, left: 4),
+      child: Text(
+        message,
+        key: const ValueKey('profile-edit-username-error'),
+        style: GoogleFonts.poppins(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: AppColors.badgeRed,
         ),
       ),
     );
