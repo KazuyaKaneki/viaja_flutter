@@ -76,67 +76,75 @@ class MainNavigationScaffold extends ConsumerWidget {
             ? Brightness.dark
             : Brightness.light,
       ),
-      child: Scaffold(
-        extendBody: true,
-        backgroundColor: AppColors.pageBackground,
-        body:
-            (DemoConfig.isDemoMenuVisible &&
-                (homeState.selectedNavIndex == 0 ||
-                    homeState.selectedNavIndex == 2 ||
-                    homeState.selectedNavIndex == 4))
-            ? Stack(
-                children: [
-                  Positioned.fill(
-                    child: RefreshIndicator(
-                      onRefresh: () =>
-                          _refreshSelectedTab(ref, homeState.selectedNavIndex),
-                      child: currentBody,
+      child: PopScope(
+        canPop: homeState.selectedNavIndex == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && homeState.selectedNavIndex != 0) {
+            homeViewModel.setNavIndex(0);
+          }
+        },
+        child: Scaffold(
+          extendBody: true,
+          backgroundColor: AppColors.pageBackground,
+          body:
+              (DemoConfig.isDemoMenuVisible &&
+                  (homeState.selectedNavIndex == 0 ||
+                      homeState.selectedNavIndex == 2 ||
+                      homeState.selectedNavIndex == 4))
+              ? Stack(
+                  children: [
+                    Positioned.fill(
+                      child: RefreshIndicator(
+                        onRefresh: () =>
+                            _refreshSelectedTab(ref, homeState.selectedNavIndex),
+                        child: currentBody,
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    top: MediaQuery.sizeOf(context).height * 0.42,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        if (homeState.selectedNavIndex == 0)
-                          _buildStateSwitcher(
-                            context,
-                            ref,
-                            homeState,
-                            homeViewModel,
-                          ),
-                        const SizedBox(height: 6),
-                        if (homeState.selectedNavIndex == 4)
-                          _buildProfileStyleSwitcher(ref)
-                        else
-                          _buildHeroSwitcher(
-                            ref,
-                            homeState.selectedNavIndex == 2
-                                ? EventHeroPlacement.hubMisi
-                                : EventHeroPlacement.home,
-                          ),
-                      ],
+                    Positioned(
+                      right: 0,
+                      top: MediaQuery.sizeOf(context).height * 0.42,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (homeState.selectedNavIndex == 0)
+                            _buildStateSwitcher(
+                              context,
+                              ref,
+                              homeState,
+                              homeViewModel,
+                            ),
+                          const SizedBox(height: 6),
+                          if (homeState.selectedNavIndex == 4)
+                            _buildProfileStyleSwitcher(ref)
+                          else
+                            _buildHeroSwitcher(
+                              ref,
+                              homeState.selectedNavIndex == 2
+                                  ? EventHeroPlacement.hubMisi
+                                  : EventHeroPlacement.home,
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              )
-            : RefreshIndicator(
-                onRefresh: () =>
-                    _refreshSelectedTab(ref, homeState.selectedNavIndex),
-                child: currentBody,
+                  ],
+                )
+              : RefreshIndicator(
+                  onRefresh: () =>
+                      _refreshSelectedTab(ref, homeState.selectedNavIndex),
+                  child: currentBody,
+                ),
+          bottomNavigationBar: IgnorePointer(
+            ignoring: hideNavbar,
+            child: AnimatedSlide(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeInOutCubic,
+              offset: hideNavbar ? const Offset(0, 1.5) : Offset.zero,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: hideNavbar ? 0.0 : 1.0,
+                child: _buildBottomNavbar(homeState, homeViewModel),
               ),
-        bottomNavigationBar: IgnorePointer(
-          ignoring: hideNavbar,
-          child: AnimatedSlide(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOutCubic,
-            offset: hideNavbar ? const Offset(0, 1.5) : Offset.zero,
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
-              opacity: hideNavbar ? 0.0 : 1.0,
-              child: _buildBottomNavbar(homeState, homeViewModel),
             ),
           ),
         ),
