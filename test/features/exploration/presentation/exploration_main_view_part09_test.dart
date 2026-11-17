@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -863,6 +864,56 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets(
+    'B-024: denied camera permission shows explanation and Buka Pengaturan button',
+    (WidgetTester tester) async {
+      var openedSettings = false;
+      final container = ProviderContainer(
+        overrides: [
+          waypointPhotoPickerProvider.overrideWithValue(
+            () async => throw PlatformException(code: 'camera_access_denied'),
+          ),
+          waypointAppSettingsOpenerProvider.overrideWithValue(() async {
+            openedSettings = true;
+            return true;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: ExplorationWaypointVerificationView(waypoint: _photoWaypoint),
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('photo-take-button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('photo-take-button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('camera-permission-error')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Izin kamera ditolak'), findsOneWidget);
+      final settingsBtn = find.byKey(
+        const ValueKey('camera-open-settings-button'),
+      );
+      expect(settingsBtn, findsOneWidget);
+
+      await tester.ensureVisible(settingsBtn);
+      await tester.tap(settingsBtn);
+      await tester.pumpAndSettle();
+
+      expect(openedSettings, isTrue);
+    },
+  );
 }
 
 /// Ijen with two waypoints of its own, so the mission does not need the
