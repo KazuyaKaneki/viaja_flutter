@@ -14,7 +14,7 @@ abstract interface class SecureTokenStorage {
 }
 
 class FlutterSecureTokenStorage implements SecureTokenStorage {
-  static bool _testMockInitialized = false;
+  static final Map<String, String> _testFallbackStore = <String, String>{};
 
   final FlutterSecureStorage _storage;
 
@@ -22,32 +22,35 @@ class FlutterSecureTokenStorage implements SecureTokenStorage {
     this._storage = const FlutterSecureStorage(),
   ]);
 
-  void _ensureTestMock() {
-    if (_testMockInitialized || kIsWeb) return;
-    if (Platform.environment.containsKey('FLUTTER_TEST')) {
-      _testMockInitialized = true;
-      if (_storage.onCupertinoProtectedDataAvailabilityChanged != null) {
-        FlutterSecureStorage.setMockInitialValues(<String, String>{});
-      }
-    }
-  }
+  bool get _useTestFallback =>
+      !kIsWeb &&
+      Platform.environment.containsKey('FLUTTER_TEST') &&
+      _storage.onCupertinoProtectedDataAvailabilityChanged != null;
 
   @override
-  Future<String?> read(String key) {
-    _ensureTestMock();
+  Future<String?> read(String key) async {
+    if (_useTestFallback) {
+      return _testFallbackStore[key];
+    }
     return _storage.read(key: key);
   }
 
   @override
-  Future<void> write(String key, String value) {
-    _ensureTestMock();
-    return _storage.write(key: key, value: value);
+  Future<void> write(String key, String value) async {
+    if (_useTestFallback) {
+      _testFallbackStore[key] = value;
+      return;
+    }
+    await _storage.write(key: key, value: value);
   }
 
   @override
-  Future<void> delete(String key) {
-    _ensureTestMock();
-    return _storage.delete(key: key);
+  Future<void> delete(String key) async {
+    if (_useTestFallback) {
+      _testFallbackStore.remove(key);
+      return;
+    }
+    await _storage.delete(key: key);
   }
 }
 
