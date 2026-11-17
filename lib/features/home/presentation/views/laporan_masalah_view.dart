@@ -677,15 +677,18 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'JELASKAN KENDALA SECARA RINCI *',
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.slateTextMuted,
-                letterSpacing: 0.5,
+            Expanded(
+              child: Text(
+                'JELASKAN KENDALA SECARA RINCI *',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextMuted,
+                  letterSpacing: 0.5,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Text(
               '${_descController.text.length}/500',
               style: GoogleFonts.poppins(
