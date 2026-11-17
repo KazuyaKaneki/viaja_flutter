@@ -604,6 +604,7 @@ class MainBottomNavBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 7, 12, 20),
         child: Center(
+          heightFactor: 1.0,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 380, minHeight: 58),
             child: Container(

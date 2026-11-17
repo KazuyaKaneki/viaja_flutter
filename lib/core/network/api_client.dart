@@ -179,8 +179,9 @@ class ApiClient {
     Future<http.Response> Function() execute, {
     Duration? timeout,
   }) async {
+    final effectiveTimeout = timeout ?? requestTimeout;
     try {
-      return await execute().timeout(timeout ?? requestTimeout);
+      return await execute().timeout(effectiveTimeout);
     } on TimeoutException {
       onNetworkStatusChanged?.call(false);
       throw const ApiException(
@@ -191,8 +192,21 @@ class ApiClient {
       onNetworkStatusChanged?.call(false);
       rethrow;
     } on http.ClientException {
-      onNetworkStatusChanged?.call(false);
-      rethrow;
+      try {
+        return await execute().timeout(effectiveTimeout);
+      } on TimeoutException {
+        onNetworkStatusChanged?.call(false);
+        throw const ApiException(
+          statusCode: 408,
+          message: 'Server tidak merespons. Coba lagi.',
+        );
+      } on SocketException {
+        onNetworkStatusChanged?.call(false);
+        rethrow;
+      } on http.ClientException {
+        onNetworkStatusChanged?.call(false);
+        rethrow;
+      }
     }
   }
 

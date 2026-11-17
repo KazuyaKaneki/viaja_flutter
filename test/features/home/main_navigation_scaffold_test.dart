@@ -117,6 +117,7 @@ void main() {
           final targetBox = tester.getRect(semanticsFinder);
           expect(targetBox.width, greaterThanOrEqualTo(48));
           expect(targetBox.height, greaterThanOrEqualTo(48));
+          expect(targetBox.top, greaterThan(650));
 
           final textRect = tester.getRect(textFinder);
           expect(textRect.left, greaterThanOrEqualTo(targetBox.left));
