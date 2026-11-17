@@ -790,6 +790,41 @@ class _ExplorationDetailSheetState
               const SizedBox(height: 12),
               _buildDestinationHeaderRow(destination, ratingText, closeTime),
               const SizedBox(height: 14),
+              if (destination.hasKnownHours && !destination.isOpen) ...[
+                Container(
+                  key: const ValueKey('detail-sheet-closed-warning-banner'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.rewardAmberPastel,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.rewardAmberBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: AppColors.rewardAmberDark,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Destinasi sedang tutup',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.rewardAmberText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               SizedBox(
                 height: 44,
                 child: ElevatedButton(
