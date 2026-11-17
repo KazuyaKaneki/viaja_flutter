@@ -41,7 +41,7 @@ class MyApp extends ConsumerWidget {
       );
       appMessengerKey.currentState?.showSnackBar(
         const SnackBar(
-          content: Text('Sesi kamu berakhir. Silakan masuk kembali.'),
+          content: Text('Sesi berakhir, silakan masuk lagi'),
         ),
       );
       ref.read(sessionProvider.notifier).acknowledgeExpiry();

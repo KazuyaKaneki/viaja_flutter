@@ -24,6 +24,7 @@ class ApiClient {
   String? authToken;
   String baseUrl;
   void Function()? onUnauthorized;
+  Future<bool>? _pendingUnauthorizedCheck;
 
   ApiClient({http.Client? client, this.authToken, String? baseUrl})
     : _client = client ?? http.Client(),
@@ -60,7 +61,45 @@ class ApiClient {
     return uri.replace(queryParameters: stringParams);
   }
 
-  dynamic _processResponse(http.Response response) {
+  bool _isLoginPath(String path) =>
+      path == ApiConstants.authLogin || path.endsWith('/auth/login');
+
+  bool _isProfilePath(String path) =>
+      path == ApiConstants.meProfile || path.endsWith('/me/profile');
+
+  Future<bool> _verifyUnauthorizedOnce() {
+    final inFlight = _pendingUnauthorizedCheck;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final check = _probeProfileUnauthorized().whenComplete(() {
+      _pendingUnauthorizedCheck = null;
+    });
+    _pendingUnauthorizedCheck = check;
+    return check;
+  }
+
+  Future<bool> _probeProfileUnauthorized() async {
+    final tokenAtStart = authToken;
+    if (tokenAtStart == null || tokenAtStart.isEmpty) {
+      return false;
+    }
+    try {
+      final probeUri = _buildUri(ApiConstants.meProfile);
+      final probeResponse = await _client.get(
+        probeUri,
+        headers: _buildHeaders(),
+      );
+      return probeResponse.statusCode == 401 && authToken == tokenAtStart;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<dynamic> _processResponse(
+    http.Response response,
+    Uri requestUri,
+  ) async {
     final statusCode = response.statusCode;
     dynamic bodyData;
     if (response.body.isNotEmpty) {
@@ -75,8 +114,18 @@ class ApiClient {
       return bodyData;
     }
 
-    if (statusCode == 401 && (authToken?.isNotEmpty ?? false)) {
-      onUnauthorized?.call();
+    if (statusCode == 401 &&
+        (authToken?.isNotEmpty ?? false) &&
+        onUnauthorized != null &&
+        !_isLoginPath(requestUri.path)) {
+      if (_isProfilePath(requestUri.path)) {
+        onUnauthorized?.call();
+      } else {
+        final confirmedExpired = await _verifyUnauthorizedOnce();
+        if (confirmedExpired && (authToken?.isNotEmpty ?? false)) {
+          onUnauthorized?.call();
+        }
+      }
     }
 
     String message = 'Terjadi kesalahan pada server ($statusCode)';
@@ -106,7 +155,7 @@ class ApiClient {
   }) async {
     final uri = _buildUri(path, queryParameters);
     final response = await _client.get(uri, headers: _buildHeaders(headers));
-    return _processResponse(response);
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> post(
@@ -122,7 +171,7 @@ class ApiClient {
       headers: _buildHeaders(headers),
       body: encodedBody,
     );
-    return _processResponse(response);
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> put(
@@ -138,7 +187,7 @@ class ApiClient {
       headers: _buildHeaders(headers),
       body: encodedBody,
     );
-    return _processResponse(response);
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> delete(
@@ -148,7 +197,7 @@ class ApiClient {
   }) async {
     final uri = _buildUri(path, queryParameters);
     final response = await _client.delete(uri, headers: _buildHeaders(headers));
-    return _processResponse(response);
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> postMultipart(
@@ -169,7 +218,7 @@ class ApiClient {
     }
     final streamedResponse = await _client.send(request);
     final response = await http.Response.fromStream(streamedResponse);
-    return _processResponse(response);
+    return _processResponse(response, uri);
   }
 }
 
