@@ -45,8 +45,8 @@ void main() {
         expect(find.text('Lencana Terpilih'), findsOneWidget);
         expect(find.text('Galeri Foto Petualangan'), findsOneWidget);
         expect(find.text('AKUN'), findsOneWidget);
-        expect(find.text('Edit Profile'), findsOneWidget);
-        expect(find.text('Ubah Password'), findsOneWidget);
+        expect(find.text('Ubah Profil'), findsOneWidget);
+        expect(find.text('Ubah Kata Sandi'), findsOneWidget);
         expect(find.text('Keluar dari Akun'), findsOneWidget);
       },
     );

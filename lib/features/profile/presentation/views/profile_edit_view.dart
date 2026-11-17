@@ -573,11 +573,28 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                             ),
                           ),
                           // Read-only: the role is decided by the server.
-                          Switch(
-                            value: isContributor,
-                            activeThumbColor: AppColors.brandBlue,
-                            activeTrackColor: AppColors.brandBluePastel,
-                            onChanged: null,
+                          Container(
+                            key: const ValueKey('profile-edit-contributor-status'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isContributor
+                                  ? AppColors.brandBluePastel
+                                  : AppColors.slateDivider,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              isContributor ? 'Aktif' : 'Penjelajah',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: isContributor
+                                    ? AppColors.brandBlueDark
+                                    : AppColors.slateTextMuted,
+                              ),
+                            ),
                           ),
                         ],
                       ),

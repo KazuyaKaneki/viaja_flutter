@@ -54,13 +54,13 @@ class ProfileAccountSection extends StatelessWidget {
               ),
               _buildMenuItem(
                 icon: Icons.person_outline_rounded,
-                title: 'Edit Profile',
+                title: 'Ubah Profil',
                 onTap: onEditProfileTap,
               ),
               const SizedBox(height: 4),
               _buildMenuItem(
                 icon: Icons.lock_outline_rounded,
-                title: 'Ubah Password',
+                title: 'Ubah Kata Sandi',
                 onTap: onChangePasswordTap,
               ),
               if (onReportIssueTap != null) ...[
