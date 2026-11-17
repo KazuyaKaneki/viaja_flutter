@@ -153,7 +153,7 @@ void main() {
     });
 
     testWidgets(
-      'FeedAddStoryView renders Camera and Gallery buttons with Galeri HP picker',
+      'FeedAddStoryView renders Camera, Gallery, and disabled share button without photo',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -170,14 +170,14 @@ void main() {
         expect(find.text('Kamera'), findsOneWidget);
         expect(find.text('Galeri'), findsOneWidget);
         expect(find.text('Foto · 1/1'), findsOneWidget);
+        expect(find.text('Buka Pengaturan'), findsOneWidget);
         expect(find.text('Video'), findsNothing);
         expect(find.text('Draf'), findsNothing);
 
-        await tester.tap(find.text('Galeri'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Pilih Foto Petualangan'), findsOneWidget);
-        expect(find.text('Galeri HP'), findsOneWidget);
+        final shareButton = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Bagikan Story'),
+        );
+        expect(shareButton.onPressed, isNull);
       },
     );
 

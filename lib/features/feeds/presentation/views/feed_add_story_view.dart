@@ -2,12 +2,14 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/features/feeds/presentation/providers/feed_location_resolver.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
-import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class FeedAddStoryView extends ConsumerStatefulWidget {
   const FeedAddStoryView({super.key});
@@ -17,49 +19,81 @@ class FeedAddStoryView extends ConsumerStatefulWidget {
 }
 
 class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
-  final TextEditingController _captionController = TextEditingController(
-    text: 'Sepotong surga di Labuan Bajo 🌊\n#LabuanBajo #ViajaQuest',
-  );
+  final TextEditingController _captionController = TextEditingController();
 
-  String _selectedImagePath = 'assets/images/feeds/story_background.png';
+  String? _selectedImagePath;
   String? _capturedPhotoPath;
   String _selectedAudience = 'Semua orang';
 
   CameraController? _cameraController;
   List<CameraDescription> _availableCameras = [];
   int _selectedCameraIndex = 0;
+  bool _isCameraLoading = true;
   bool _isCameraInitialized = false;
+  bool _isCameraUnavailable = false;
+  String _cameraErrorMessage =
+      'Izin kamera ditolak atau kamera tidak tersedia.';
   bool _isTakingPhoto = false;
+  bool _isPublishing = false;
   bool _isFlashOn = false;
-
-  final List<String> _photoPool = const [
-    'assets/images/feeds/story_background.png',
-    'assets/images/feeds/destination_pantai_pink.png',
-    'assets/images/feeds/feed_danau_toba.png',
-    '/storage/destinations/coban-rondo-hd.jpg',
-    '/storage/destinations/kawah-ijen-hd.jpg',
-    '/storage/destinations/pantai-pink-hd.jpg',
-    'assets/images/curuglawe.jpg',
-    'assets/images/kotatuasemarang.jpg',
-  ];
 
   @override
   void initState() {
     super.initState();
-    _initializeCamera();
+    _openCamera(resetState: false);
   }
 
-  Future<void> _initializeCamera() async {
+  Future<void> _openCamera({bool resetState = true}) async {
+    if (resetState && mounted) {
+      setState(() {
+        _isCameraLoading = true;
+        _isCameraUnavailable = false;
+      });
+    }
     try {
-      final cameras = await availableCameras();
-      if (cameras.isEmpty || !mounted) return;
+      final cameras = await availableCameras().timeout(
+        const Duration(seconds: 5),
+      );
+      if (!mounted) return;
+      if (cameras.isEmpty) {
+        setState(() {
+          _isCameraLoading = false;
+          _isCameraInitialized = false;
+          _isCameraUnavailable = true;
+          _cameraErrorMessage =
+              'Kamera tidak tersedia atau izin kamera ditolak. Buka Pengaturan untuk mengaktifkan kamera, atau pilih foto dari Galeri.';
+        });
+        return;
+      }
       _availableCameras = cameras;
       final backIdx = cameras.indexWhere(
         (cam) => cam.lensDirection == CameraLensDirection.back,
       );
       _selectedCameraIndex = backIdx != -1 ? backIdx : 0;
       await _initControllerWithCamera(cameras[_selectedCameraIndex]);
-    } catch (_) {}
+    } on CameraException catch (e) {
+      if (!mounted) return;
+      final isDenied =
+          e.code.toLowerCase().contains('denied') ||
+          e.code.toLowerCase().contains('restricted');
+      setState(() {
+        _isCameraLoading = false;
+        _isCameraInitialized = false;
+        _isCameraUnavailable = true;
+        _cameraErrorMessage = isDenied
+            ? 'Izin kamera ditolak. Buka Pengaturan untuk mengizinkan akses kamera, atau pilih foto dari Galeri.'
+            : 'Kamera tidak dapat dibuka saat ini. Periksa izin kamera di Pengaturan atau pilih foto dari Galeri.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isCameraLoading = false;
+        _isCameraInitialized = false;
+        _isCameraUnavailable = true;
+        _cameraErrorMessage =
+            'Izin kamera ditolak atau kamera tidak tersedia. Buka Pengaturan untuk mengizinkan akses kamera, atau pilih foto dari Galeri.';
+      });
+    }
   }
 
   Future<void> _initControllerWithCamera(CameraDescription camera) async {
@@ -90,10 +124,32 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       setState(() {
         _cameraController = controller;
         _isCameraInitialized = true;
+        _isCameraLoading = false;
+        _isCameraUnavailable = false;
       });
-    } catch (_) {
+    } on CameraException catch (e) {
+      await controller.dispose();
+      if (!mounted) return;
+      final isDenied =
+          e.code.toLowerCase().contains('denied') ||
+          e.code.toLowerCase().contains('restricted');
       setState(() {
         _isCameraInitialized = false;
+        _isCameraLoading = false;
+        _isCameraUnavailable = true;
+        _cameraErrorMessage = isDenied
+            ? 'Izin kamera ditolak. Buka Pengaturan untuk mengizinkan akses kamera, atau pilih foto dari Galeri.'
+            : 'Kamera gagal dijalankan. Periksa izin kamera di Pengaturan atau pilih foto dari Galeri.';
+      });
+    } catch (_) {
+      await controller.dispose();
+      if (!mounted) return;
+      setState(() {
+        _isCameraInitialized = false;
+        _isCameraLoading = false;
+        _isCameraUnavailable = true;
+        _cameraErrorMessage =
+            'Kamera tidak dapat dibuka saat ini. Buka Pengaturan atau pilih foto dari Galeri.';
       });
     }
   }
@@ -137,119 +193,16 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     Navigator.of(context).pop();
   }
 
-  void _openGalleryPicker() {
-    showModalBottomSheet<void>(
+  Future<void> _openGalleryPicker() async {
+    final picked = await FeedMediaPickerHelper.pickFromGallery(
       context: context,
-      backgroundColor: AppColors.eventSurfaceDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (bottomSheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.slateTextLight.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Pilih Foto Petualangan',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.cardWhite,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () async {
-                      Navigator.of(bottomSheetContext).pop();
-                      final picked =
-                          await FeedMediaPickerHelper.pickFromGallery(
-                            context: context,
-                          );
-                      if (picked != null && mounted) {
-                        setState(() {
-                          _capturedPhotoPath = picked;
-                          _selectedImagePath = picked;
-                        });
-                      }
-                    },
-                    icon: const Icon(
-                      Icons.photo_library_rounded,
-                      size: 16,
-                      color: AppColors.infoCyan,
-                    ),
-                    label: Text(
-                      'Galeri HP',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.infoCyan,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 220,
-                child: GridView.builder(
-                  itemCount: _photoPool.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemBuilder: (context, index) {
-                    final photoPath = _photoPool[index];
-                    final isSelected =
-                        photoPath == (_capturedPhotoPath ?? _selectedImagePath);
-                    return InkWell(
-                      onTap: () {
-                        setState(() {
-                          _capturedPhotoPath = photoPath;
-                          _selectedImagePath = photoPath;
-                        });
-                        Navigator.of(bottomSheetContext).pop();
-                      },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.brandBlue
-                                : AppColors.transparent,
-                            width: 2.5,
-                          ),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: FeedMediaPickerHelper.buildImageWidget(photoPath, fit: BoxFit.cover),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
+    if (picked != null && picked.isNotEmpty && mounted) {
+      setState(() {
+        _capturedPhotoPath = picked;
+        _selectedImagePath = picked;
+      });
+    }
   }
 
   Future<void> _snapPhoto() async {
@@ -257,6 +210,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     if (_capturedPhotoPath != null) {
       setState(() {
         _capturedPhotoPath = null;
+        _selectedImagePath = null;
       });
       return;
     }
@@ -282,7 +236,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       final photo = await FeedMediaPickerHelper.pickFromCamera(
         context: context,
       );
-      if (photo != null && mounted) {
+      if (photo != null && photo.isNotEmpty && mounted) {
         setState(() {
           _capturedPhotoPath = photo;
           _selectedImagePath = photo;
@@ -463,29 +417,23 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
   }
 
   Future<void> _onShareStory() async {
-    String finalPath = _capturedPhotoPath ?? _selectedImagePath;
-    if (_capturedPhotoPath == null &&
-        _cameraController != null &&
-        _cameraController!.value.isInitialized) {
-      try {
-        final XFile file = await _cameraController!.takePicture();
-        finalPath = file.path;
-      } catch (_) {}
-    }
+    final activePath = _capturedPhotoPath ?? _selectedImagePath;
+    if (activePath == null || activePath.isEmpty || _isPublishing) return;
 
+    setState(() => _isPublishing = true);
+    final resolvedLocation = ref.read(feedResolvedLocationProvider).location;
     final caption = _captionController.text.trim();
     final result = await ref
         .read(feedsViewModelProvider.notifier)
         .publishStory(
-          imagePath: finalPath,
-          caption: caption.isEmpty
-              ? 'Petualangan baru 🎒 #ViajaQuest'
-              : caption,
-          location: 'Labuan Bajo',
+          imagePath: activePath,
+          caption: caption,
+          location: resolvedLocation,
           isVideo: false,
         );
 
     if (!mounted) return;
+    setState(() => _isPublishing = false);
     if (!result.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result.error ?? 'Story gagal dibagikan.')),
@@ -506,10 +454,11 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
   }
 
   Widget _buildStoryBackground() {
-    if (_capturedPhotoPath != null) {
-      return _capturedPhotoPath!.startsWith('assets/')
+    final previewPath = _capturedPhotoPath ?? _selectedImagePath;
+    if (previewPath != null && previewPath.isNotEmpty) {
+      return previewPath.startsWith('assets/')
           ? Image.asset(
-              _capturedPhotoPath!,
+              previewPath,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Container(
                 color: AppColors.eventCardDark,
@@ -523,7 +472,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
               ),
             )
           : AppImagePath.image(
-              _capturedPhotoPath!,
+              previewPath,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Container(
                 color: AppColors.eventCardDark,
@@ -553,35 +502,98 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       );
     }
 
-    return _selectedImagePath.startsWith('assets/')
-        ? Image.asset(
-            _selectedImagePath,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: AppColors.eventCardDark,
-              child: const Center(
-                child: Icon(
-                  Icons.image_not_supported_rounded,
-                  color: AppColors.slateTextLight,
-                  size: 48,
+    if (_isCameraUnavailable) {
+      return Container(
+        color: AppColors.eventSurfaceDark,
+        padding: const EdgeInsets.fromLTRB(32, 110, 32, 320),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.no_photography_rounded,
+                  color: AppColors.cardWhite,
+                  size: 28,
                 ),
               ),
-            ),
-          )
-        : AppImagePath.image(
-            _selectedImagePath,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: AppColors.eventCardDark,
-              child: const Center(
-                child: Icon(
-                  Icons.image_not_supported_rounded,
-                  color: AppColors.slateTextLight,
-                  size: 48,
+              const SizedBox(height: 14),
+              Text(
+                _cameraErrorMessage,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppColors.cardWhite,
+                  height: 1.4,
                 ),
               ),
-            ),
-          );
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: Geolocator.openAppSettings,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.brandBlue,
+                      foregroundColor: AppColors.cardWhite,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    icon: const Icon(Icons.settings_rounded, size: 16),
+                    label: Text(
+                      'Buka Pengaturan',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _openCamera,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.cardWhite,
+                      side: BorderSide(
+                        color: AppColors.cardWhite.withValues(alpha: 0.4),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: Text(
+                      'Coba Lagi',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      color: AppColors.eventSurfaceDark,
+      padding: const EdgeInsets.only(bottom: 240),
+      child: Center(
+        child: _isCameraLoading
+            ? const CircularProgressIndicator(color: AppColors.cardWhite)
+            : const SizedBox.shrink(),
+      ),
+    );
   }
 
   @override
@@ -921,28 +933,41 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: _onShareStory,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.brandBlue,
-                              foregroundColor: AppColors.cardWhite,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(25),
+                        Builder(
+                          builder: (context) {
+                            final activePath =
+                                _capturedPhotoPath ?? _selectedImagePath;
+                            final canShare =
+                                activePath != null &&
+                                activePath.isNotEmpty &&
+                                !_isPublishing;
+                            return SizedBox(
+                              width: double.infinity,
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: canShare ? _onShareStory : null,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.brandBlue,
+                                  disabledBackgroundColor: AppColors.brandBlue
+                                      .withValues(alpha: 0.35),
+                                  foregroundColor: AppColors.cardWhite,
+                                  disabledForegroundColor: AppColors.cardWhite
+                                      .withValues(alpha: 0.65),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(25),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                child: Text(
+                                  'Bagikan Story',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
-                              elevation: 0,
-                            ),
-                            child: Text(
-                              'Bagikan Story',
-                              style: GoogleFonts.poppins(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.cardWhite,
-                              ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 12),
                         Row(

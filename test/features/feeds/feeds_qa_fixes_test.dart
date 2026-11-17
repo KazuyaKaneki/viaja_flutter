@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -16,6 +17,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/feeds/presentation/providers/feed_location_resolver.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_post_xp_provider.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
@@ -390,6 +392,78 @@ void main() {
 
         expect(find.text('Misi Selesai: Candi Borobudur'), findsWidgets);
         expect(find.text('+250 XP'), findsOneWidget);
+      },
+    );
+  });
+
+  group('B-013 & B-024 (D9): FeedAddStoryView', () {
+    testWidgets(
+      'starts with empty caption, no Labuan Bajo fallback, camera fallback shows Buka Pengaturan, and share button disabled until photo chosen',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        const imagePickerChannel = MethodChannel(
+          'plugins.flutter.io/image_picker',
+        );
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(imagePickerChannel, (call) async {
+              if (call.method == 'pickImage') {
+                return 'assets/images/feeds/feed_danau_toba.png';
+              }
+              return null;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(imagePickerChannel, null);
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            feedResolvedLocationProvider.overrideWithValue(
+              ResolvedFeedLocation.empty,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: FeedAddStoryView()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final textField = tester.widget<TextField>(find.byType(TextField));
+        expect(textField.controller?.text, isEmpty);
+        expect(find.textContaining('Labuan Bajo'), findsNothing);
+        expect(find.textContaining('Sepotong surga'), findsNothing);
+        expect(find.text('Buka Pengaturan'), findsOneWidget);
+        expect(find.text('Galeri'), findsOneWidget);
+
+        var shareButton = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Bagikan Story'),
+        );
+        expect(shareButton.onPressed, isNull);
+
+        await tester.tap(find.text('Galeri'));
+        await tester.pumpAndSettle();
+
+        shareButton = tester.widget<ElevatedButton>(
+          find.widgetWithText(ElevatedButton, 'Bagikan Story'),
+        );
+        expect(shareButton.onPressed, isNotNull);
+
+        await tester.tap(find.text('Bagikan Story'));
+        await tester.pumpAndSettle();
+
+        final ownStory = container
+            .read(feedsViewModelProvider)
+            .stories
+            .firstWhere((s) => s.userId == 'kamu');
+        expect(ownStory.items.first.caption, isEmpty);
+        expect(ownStory.items.first.location, isEmpty);
       },
     );
   });

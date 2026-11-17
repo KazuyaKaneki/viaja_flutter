@@ -590,7 +590,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
   void addStory({
     required String imagePath,
     required String caption,
-    String location = 'Labuan Bajo',
+    String location = '',
     bool isVideo = false,
     int videoDurationSeconds = 15,
   }) {
@@ -628,7 +628,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
   Future<FeedPublishResult> publishStory({
     required String imagePath,
     required String caption,
-    String location = 'Labuan Bajo',
+    String location = '',
     bool isVideo = false,
     int videoDurationSeconds = 15,
   }) async {
