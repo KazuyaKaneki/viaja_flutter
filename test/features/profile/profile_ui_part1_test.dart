@@ -157,10 +157,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Mengikuti'), findsWidgets);
-      expect(find.text('1.8k Pengikut'), findsOneWidget);
+      expect(find.text('1,8k Pengikut'), findsOneWidget);
       expect(find.text('420 Mengikuti'), findsOneWidget);
 
-      await tester.tap(find.text('1.8k Pengikut'));
+      await tester.tap(find.text('1,8k Pengikut'));
       await tester.pumpAndSettle();
 
       expect(find.text('Pengikut'), findsWidgets);
