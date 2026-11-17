@@ -155,7 +155,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
           ),
         ),
         content: Text(
-          'Cerita ini akan dihapus secara permanen dari linimasa Your Story kamu.',
+          'Cerita ini akan dihapus secara permanen dari linimasa Ceritamu.',
           style: GoogleFonts.poppins(
             fontSize: 13,
             color: AppColors.slateTextDark,

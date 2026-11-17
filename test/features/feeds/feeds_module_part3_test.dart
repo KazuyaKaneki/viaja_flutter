@@ -196,8 +196,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Your Story'), findsOneWidget);
-        await tester.tap(find.text('Your Story'));
+        expect(find.text('Ceritamu'), findsOneWidget);
+        await tester.tap(find.text('Ceritamu'));
         await tester.pumpAndSettle();
 
         expect(find.text('Lihat Cerita Saya'), findsOneWidget);

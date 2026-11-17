@@ -330,7 +330,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
       _repository.getStories().map((s) {
         if (s.userId == 'kamu' || s.id == 'your-story') {
           return s.copyWith(
-            name: 'Your Story',
+            name: 'Ceritamu',
             handle: '@${userProfile.username}',
             avatarPath: userProfile.avatarPath,
           );

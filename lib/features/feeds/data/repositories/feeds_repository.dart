@@ -104,7 +104,7 @@ class EmptyFeedsRepository implements FeedsRepository {
     FeedStory(
       id: 'your-story',
       userId: 'kamu',
-      name: 'Your Story',
+      name: 'Ceritamu',
       avatarPath: _defaultAvatar,
       handle: '@kamu',
       items: [],
@@ -312,7 +312,7 @@ class MockFeedsRepository implements FeedsRepository {
     FeedStory(
       id: 'your-story',
       userId: 'kamu',
-      name: 'Your Story',
+      name: 'Ceritamu',
       avatarPath: 'assets/images/avatar_default.png',
       handle: '@kamu',
       level: 'Lvl 14',

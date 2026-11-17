@@ -974,4 +974,40 @@ void main() {
       },
     );
   });
+
+  group('Indonesian UI text in Feeds', () {
+    testWidgets(
+      'displays Untukmu, Mengikuti, and Ceritamu instead of English labels',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: FeedsMainView()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Untukmu'), findsOneWidget);
+        expect(find.text('Mengikuti'), findsOneWidget);
+        expect(find.text('Ceritamu'), findsOneWidget);
+        expect(find.text('For You'), findsNothing);
+        expect(find.text('Following'), findsNothing);
+        expect(find.text('Your Story'), findsNothing);
+
+        await tester.tap(find.text('Mengikuti'));
+        await tester.pumpAndSettle();
+        expect(container.read(feedsViewModelProvider).followingOnly, isTrue);
+
+        await tester.tap(find.text('Untukmu'));
+        await tester.pumpAndSettle();
+        expect(container.read(feedsViewModelProvider).followingOnly, isFalse);
+      },
+    );
+  });
 }

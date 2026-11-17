@@ -477,13 +477,13 @@ class _FeedModeSelector extends ConsumerWidget {
     return Row(
       children: [
         _FeedModeChip(
-          label: 'For You',
+          label: 'Untukmu',
           isSelected: !followingOnly,
           onTap: () => viewModel.setFollowingOnly(false),
         ),
         const SizedBox(width: 8),
         _FeedModeChip(
-          label: 'Following',
+          label: 'Mengikuti',
           isSelected: followingOnly,
           onTap: () => viewModel.setFollowingOnly(true),
         ),
@@ -582,7 +582,7 @@ class _FeedStories extends StatelessWidget {
               final isOwn = position == 0;
               return StoryAvatar(
                 imagePath: story.avatarPath,
-                name: isOwn ? 'Your Story' : story.name,
+                name: isOwn ? 'Ceritamu' : story.name,
                 showRing: !isOwn || story.items.isNotEmpty,
                 isViewed: viewedStoryUserIds.contains(story.userId),
                 showAddBadge: isOwn,
