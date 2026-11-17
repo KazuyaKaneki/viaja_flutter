@@ -129,7 +129,7 @@ class EventView extends ConsumerWidget {
                           physics: const AlwaysScrollableScrollPhysics(),
                           slivers: [
                             SliverFillRemaining(
-                              hasScrollBody: false,
+                              hasScrollBody: true,
                               child: EventCarouselSection(
                                 locations: state.locations,
                                 initialIndex: state.selectedLocationIndex,
