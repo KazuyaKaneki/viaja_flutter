@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gal/gal.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -785,6 +789,71 @@ class _StampPicker extends ConsumerWidget {
   }
 }
 
+final feedShareInvokerProvider =
+    Provider<Future<ShareResult> Function({required String text, String? subject})>(
+      (ref) => ({required String text, String? subject}) =>
+          SharePlus.instance.share(ShareParams(text: text, subject: subject)),
+    );
+
+enum FeedGallerySaveOutcome {
+  saved,
+  permissionDenied,
+  noImage,
+  failed,
+}
+
+final feedGallerySaverProvider =
+    Provider<Future<FeedGallerySaveOutcome> Function(String imagePath)>(
+      (ref) => _saveImageToGallery,
+    );
+
+Future<FeedGallerySaveOutcome> _saveImageToGallery(String photoPath) async {
+  final trimmed = photoPath.trim();
+  if (trimmed.isEmpty) return FeedGallerySaveOutcome.noImage;
+
+  try {
+    var hasAccess = await Gal.hasPermission();
+    if (!hasAccess) {
+      hasAccess = await Gal.requestPermission();
+    }
+    if (!hasAccess) {
+      return FeedGallerySaveOutcome.permissionDenied;
+    }
+
+    Uint8List bytes;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      final response = await http.get(Uri.parse(trimmed));
+      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+        return FeedGallerySaveOutcome.failed;
+      }
+      bytes = response.bodyBytes;
+    } else if (trimmed.startsWith('assets/')) {
+      final data = await rootBundle.load(trimmed);
+      bytes = data.buffer.asUint8List();
+    } else {
+      final file = File(trimmed);
+      if (!await file.exists()) {
+        return FeedGallerySaveOutcome.failed;
+      }
+      bytes = await file.readAsBytes();
+    }
+
+    if (bytes.isEmpty) return FeedGallerySaveOutcome.failed;
+    await Gal.putImageBytes(
+      bytes,
+      name: 'viaja_${DateTime.now().millisecondsSinceEpoch}',
+    );
+    return FeedGallerySaveOutcome.saved;
+  } on GalException catch (e) {
+    if (e.type == GalExceptionType.permissionDenied) {
+      return FeedGallerySaveOutcome.permissionDenied;
+    }
+    return FeedGallerySaveOutcome.failed;
+  } catch (_) {
+    return FeedGallerySaveOutcome.failed;
+  }
+}
+
 class _ShareSheet extends ConsumerStatefulWidget {
   final FeedPost post;
 
@@ -795,63 +864,13 @@ class _ShareSheet extends ConsumerStatefulWidget {
 }
 
 class _ShareSheetState extends ConsumerState<_ShareSheet> {
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
+  bool _isSavingPhoto = false;
+  bool _isSharing = false;
 
-  static const _contacts = [
-    FeedTraveler(
-      id: 'opung',
-      name: 'Opung',
-      handle: '@opung',
-      level: 'Lvl 12',
-      avatarPath: 'assets/images/avatar_default.png',
-      isOnline: true,
-    ),
-    FeedTraveler(
-      id: 'febri',
-      name: 'Febri',
-      handle: '@febri',
-      level: 'Lvl 14',
-      avatarPath: 'assets/images/avatar_default.png',
-    ),
-    FeedTraveler(
-      id: 'yusuf',
-      name: 'Yusuf',
-      handle: '@yusuf',
-      level: 'Lvl 12',
-      avatarPath: 'assets/images/avatar_default.png',
-    ),
-    FeedTraveler(
-      id: 'ronaldo',
-      name: 'Ronaldo',
-      handle: '@ronaldo',
-      level: 'Lvl 11',
-      avatarPath: 'assets/images/avatar_default.png',
-    ),
-    FeedTraveler(
-      id: 'abdul',
-      name: 'Abdul',
-      handle: '@abdul',
-      level: 'Lvl 10',
-      avatarPath: 'assets/images/avatar_default.png',
-    ),
-  ];
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  String get _postLink => 'https://viaja.app/feeds/${widget.post.id}';
 
   @override
   Widget build(BuildContext context) {
-    final selected = ref.watch(
-      feedsViewModelProvider.select((state) => state.selectedShareTargetIds),
-    );
-    final contacts = _contacts
-        .where((contact) => contact.name.toLowerCase().contains(_query))
-        .toList();
-
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.cardWhite,
@@ -913,159 +932,19 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.pageBackgroundAlt,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      color: AppColors.slateTextMuted,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (value) =>
-                            setState(() => _query = value.trim().toLowerCase()),
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: AppColors.navyDarkText,
-                        ),
-                        decoration: InputDecoration(
-                          border: InputBorder.none,
-                          isCollapsed: true,
-                          hintText: 'Kirim langsung ke teman...',
-                          hintStyle: GoogleFonts.poppins(
-                            fontSize: 13,
-                            color: AppColors.slateTextLight,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 22),
-              const _ShareSectionLabel(label: 'SERING BERINTERAKSI'),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 76,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: contacts.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 14),
-                  itemBuilder: (context, index) {
-                    final contact = contacts[index];
-                    final isSelected = selected.contains(contact.id);
-                    return InkWell(
-                      onTap: () => ref
-                          .read(feedsViewModelProvider.notifier)
-                          .toggleShareTarget(contact.id),
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        width: 54,
-                        child: Column(
-                          children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                FeedAvatar(
-                                  imagePath: contact.avatarPath,
-                                  size: 48,
-                                  showStoryRing: contact.isOnline,
-                                ),
-                                if (contact.isOnline)
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 0,
-                                    child: Container(
-                                      width: 13,
-                                      height: 13,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.successGreen,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: AppColors.cardWhite,
-                                          width: 2,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                if (isSelected)
-                                  Positioned(
-                                    right: -2,
-                                    top: -2,
-                                    child: Container(
-                                      width: 18,
-                                      height: 18,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.brandBlue,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.check_rounded,
-                                        color: AppColors.cardWhite,
-                                        size: 13,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              contact.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.slateTextDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 20),
-              const _ShareSectionLabel(label: 'OPSI LAINNYA'),
-              const SizedBox(height: 12),
+              const _ShareSectionLabel(label: 'PILIH OPSI BAGIKAN'),
+              const SizedBox(height: 14),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: _ShareOption(
-                      icon: Icons.camera_alt_rounded,
-                      label: 'IG Story',
+                      icon: Icons.share_rounded,
+                      label: 'Bagikan ke Aplikasi Lain',
+                      backgroundColor: AppColors.brandBlue,
                       iconColor: AppColors.cardWhite,
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppColors.rewardAmber,
-                          AppColors.socialPink,
-                          AppColors.missionPurple,
-                        ],
-                      ),
-                      onTap: () => _shareToChannel(context, 'IG Story'),
-                    ),
-                  ),
-                  Expanded(
-                    child: _ShareOption(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      label: 'WhatsApp',
-                      backgroundColor: AppColors.successGreen,
-                      iconColor: AppColors.cardWhite,
-                      onTap: () => _shareToChannel(context, 'WhatsApp'),
+                      onTap: _isSharing ? () {} : () => _shareExternally(context),
                     ),
                   ),
                   Expanded(
@@ -1084,7 +963,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                           context: context,
                           title: 'Sukses',
                           message: 'Tautan perjalanan berhasil disalin.',
-                          buttonText: 'Continue',
+                          buttonText: 'Lanjutkan',
                         );
                       },
                     ),
@@ -1092,38 +971,15 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                   Expanded(
                     child: _ShareOption(
                       icon: Icons.download_rounded,
-                      label: 'Unduh Foto',
+                      label: _isSavingPhoto ? 'Menyimpan...' : 'Unduh Foto',
                       backgroundColor: AppColors.pageBackgroundAlt,
                       iconColor: AppColors.slateTextDark,
-                      onTap: () => _copyPhotoLink(context),
+                      onTap: _isSavingPhoto
+                          ? () {}
+                          : () => _downloadPhoto(context),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: FilledButton(
-                  onPressed: selected.isEmpty ? null : _sendToSelected,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandBlue,
-                    disabledBackgroundColor: AppColors.brandBlue,
-                    foregroundColor: AppColors.cardWhite,
-                    disabledForegroundColor: AppColors.cardWhite,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-                  child: Text(
-                    'Kirim Secara Terpisah',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.cardWhite,
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -1132,54 +988,79 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     );
   }
 
-  void _sendToSelected() {
-    final viewModel = ref.read(feedsViewModelProvider.notifier);
-    viewModel.incrementShareCount(widget.post.id);
-    viewModel.clearShareTargets();
-    Navigator.of(context).pop();
-    FeedDialogs.showSuccess(
-      context: context,
-      title: 'Sukses',
-      message: 'Perjalanan ${widget.post.title} berhasil dibagikan.',
-      buttonText: 'Continue',
-    );
-  }
-
-  String get _postLink => 'https://viaja.app/feeds/${widget.post.id}';
-
-  void _shareToChannel(BuildContext context, String channel) {
+  Future<void> _shareExternally(BuildContext context) async {
+    setState(() => _isSharing = true);
+    final locationPart = widget.post.location.isNotEmpty
+        ? ' di ${widget.post.location}'
+        : '';
     final text =
-        '${widget.post.title} oleh ${widget.post.author} di ${widget.post.location}. Lihat perjalanannya di Viaja! $_postLink';
-    Clipboard.setData(ClipboardData(text: text));
-    ref
-        .read(feedsViewModelProvider.notifier)
-        .incrementShareCount(widget.post.id);
-    Navigator.of(context).pop();
-    FeedDialogs.showSuccess(
-      context: context,
-      title: 'Sukses',
-      message:
-          'Teks bagikan disalin ke clipboard. Tempel di $channel untuk membagikan perjalanan ini.',
-      buttonText: 'Continue',
-    );
+        '${widget.post.title} oleh ${widget.post.author}$locationPart. Lihat perjalanannya di Viaja! $_postLink';
+    try {
+      final shareInvoker = ref.read(feedShareInvokerProvider);
+      final result = await shareInvoker(
+        text: text,
+        subject: widget.post.title,
+      );
+      if (!context.mounted) return;
+      if (result.status != ShareResultStatus.unavailable) {
+        ref
+            .read(feedsViewModelProvider.notifier)
+            .incrementShareCount(widget.post.id);
+      }
+      Navigator.of(context).pop();
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal membuka menu bagikan. Coba lagi.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSharing = false);
+      }
+    }
   }
 
-  void _copyPhotoLink(BuildContext context) {
+  Future<void> _downloadPhoto(BuildContext context) async {
     final photoPath = widget.post.images.isNotEmpty
         ? widget.post.images.first
         : widget.post.imagePath;
-    Clipboard.setData(
-      ClipboardData(
-        text: '$_postLink/foto?src=${Uri.encodeComponent(photoPath)}',
-      ),
-    );
-    Navigator.of(context).pop();
-    FeedDialogs.showSuccess(
-      context: context,
-      title: 'Sukses',
-      message: 'Tautan foto disalin ke clipboard. Buka tautan di peramban untuk mengunduh foto.',
-      buttonText: 'Continue',
-    );
+    setState(() => _isSavingPhoto = true);
+    final outcome = await ref.read(feedGallerySaverProvider)(photoPath);
+    if (!context.mounted) return;
+    setState(() => _isSavingPhoto = false);
+
+    switch (outcome) {
+      case FeedGallerySaveOutcome.saved:
+        Navigator.of(context).pop();
+        FeedDialogs.showSuccess(
+          context: context,
+          title: 'Sukses',
+          message: 'Foto berhasil disimpan ke galeri perangkat.',
+          buttonText: 'Lanjutkan',
+        );
+      case FeedGallerySaveOutcome.permissionDenied:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Izin penyimpanan galeri ditolak. Aktifkan izin di Pengaturan untuk menyimpan foto.',
+            ),
+          ),
+        );
+      case FeedGallerySaveOutcome.noImage:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Postingan ini tidak memiliki foto untuk diunduh.'),
+          ),
+        );
+      case FeedGallerySaveOutcome.failed:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal mengunduh foto ke galeri. Coba lagi.'),
+          ),
+        );
+    }
   }
 }
 
@@ -1188,7 +1069,6 @@ class _ShareOption extends StatelessWidget {
   final String label;
   final Color backgroundColor;
   final Color iconColor;
-  final Gradient? gradient;
   final VoidCallback onTap;
 
   const _ShareOption({
@@ -1196,7 +1076,6 @@ class _ShareOption extends StatelessWidget {
     required this.label,
     this.backgroundColor = AppColors.pageBackgroundAlt,
     required this.iconColor,
-    this.gradient,
     required this.onTap,
   });
 
@@ -1211,8 +1090,7 @@ class _ShareOption extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: gradient == null ? backgroundColor : null,
-              gradient: gradient,
+              color: backgroundColor,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(icon, color: iconColor, size: 23),
@@ -1220,7 +1098,8 @@ class _ShareOption extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            maxLines: 1,
+            maxLines: 2,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
               fontSize: 11,

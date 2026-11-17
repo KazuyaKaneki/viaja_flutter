@@ -8,7 +8,7 @@ class FeedDialogs {
     required BuildContext context,
     required String message,
     String title = 'Sukses',
-    String buttonText = 'Continue',
+    String buttonText = 'Lanjutkan',
     VoidCallback? onContinue,
   }) {
     return showDialog<void>(

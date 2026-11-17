@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/location/location_fix.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -19,6 +20,7 @@ import 'package:viaja_app/features/feeds/presentation/providers/feed_post_xp_pro
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
@@ -464,6 +466,121 @@ void main() {
             .firstWhere((s) => s.userId == 'kamu');
         expect(ownStory.items.first.caption, isEmpty);
         expect(ownStory.items.first.location, isEmpty);
+      },
+    );
+  });
+
+  group('B-014 (D8): FeedInteractionSheets Share Sheet', () {
+    testWidgets(
+      'removes fake contacts & IG/WA, shares via SharePlus, increments count only after share invoked, saves photo or handles denied permission, uses Lanjutkan',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        var shareResultStatus = ShareResultStatus.success;
+        var shareCalls = 0;
+        var galleryOutcome = FeedGallerySaveOutcome.saved;
+
+        final container = ProviderContainer(
+          overrides: [
+            feedShareInvokerProvider.overrideWithValue(({
+              required String text,
+              String? subject,
+            }) async {
+              shareCalls++;
+              return ShareResult('shared', shareResultStatus);
+            }),
+            feedGallerySaverProvider.overrideWithValue(
+              (String path) async => galleryOutcome,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final post = container.read(feedsViewModelProvider).posts.first;
+        final initialShares = post.sharesCount;
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              home: Scaffold(
+                body: Consumer(
+                  builder: (context, ref, _) => ElevatedButton(
+                    onPressed: () => FeedInteractionSheets.showShare(
+                      context: context,
+                      ref: ref,
+                      post: post,
+                    ),
+                    child: const Text('Open Share'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Share'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Opung'), findsNothing);
+        expect(find.text('Febri'), findsNothing);
+        expect(find.text('Kirim Secara Terpisah'), findsNothing);
+        expect(find.text('IG Story'), findsNothing);
+        expect(find.text('WhatsApp'), findsNothing);
+        expect(find.text('Bagikan ke Aplikasi Lain'), findsOneWidget);
+        expect(find.text('Salin Tautan'), findsOneWidget);
+        expect(find.text('Unduh Foto'), findsOneWidget);
+
+        // Unavailable share sheet does not increment count.
+        shareResultStatus = ShareResultStatus.unavailable;
+        await tester.tap(find.text('Bagikan ke Aplikasi Lain'));
+        await tester.pumpAndSettle();
+        expect(shareCalls, 1);
+        expect(
+          container
+              .read(feedsViewModelProvider)
+              .posts
+              .firstWhere((p) => p.id == post.id)
+              .sharesCount,
+          initialShares,
+        );
+
+        // Successful share sheet invocation increments count.
+        shareResultStatus = ShareResultStatus.success;
+        await tester.tap(find.text('Open Share'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Bagikan ke Aplikasi Lain'));
+        await tester.pumpAndSettle();
+        expect(shareCalls, 2);
+        expect(
+          container
+              .read(feedsViewModelProvider)
+              .posts
+              .firstWhere((p) => p.id == post.id)
+              .sharesCount,
+          initialShares + 1,
+        );
+
+        // Permission denied when downloading photo shows clear message.
+        galleryOutcome = FeedGallerySaveOutcome.permissionDenied;
+        await tester.tap(find.text('Open Share'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Unduh Foto'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Izin penyimpanan galeri ditolak'),
+          findsOneWidget,
+        );
+
+        // Saved photo shows dialog with 'Lanjutkan' (not 'Continue').
+        galleryOutcome = FeedGallerySaveOutcome.saved;
+        await tester.tap(find.text('Unduh Foto'));
+        await tester.pumpAndSettle();
+        expect(find.text('Lanjutkan'), findsOneWidget);
+        expect(find.text('Continue'), findsNothing);
+        await tester.tap(find.text('Lanjutkan'));
+        await tester.pumpAndSettle();
       },
     );
   });
