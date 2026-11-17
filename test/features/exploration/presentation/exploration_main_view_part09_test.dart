@@ -8,6 +8,7 @@ import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
@@ -43,7 +44,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -381,7 +385,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -665,7 +672,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -758,7 +768,10 @@ void main() {
           .first;
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
-          .startMission(borobudur);
+          .startMission(
+            borobudur,
+            playMode: ExplorationMissionPlayMode.challenge,
+          );
       now = DateTime(2026, 10, 23, 9, 19, 30);
 
       for (int i = 0; i < 5; i++) {

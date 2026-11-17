@@ -48,7 +48,7 @@ class ExplorationActiveMissionState {
 
   const ExplorationActiveMissionState({
     this.destination,
-    this.playMode = ExplorationMissionPlayMode.challenge,
+    this.playMode = ExplorationMissionPlayMode.relaxed,
     this.stage = ExplorationActiveMissionStage.preparingRoute,
     this.waypoints = borobudurWaypointTasks,
     this.currentWaypointIndex = 0,
@@ -57,7 +57,7 @@ class ExplorationActiveMissionState {
     this.isPaused = false,
     this.startedAt,
     this.finishedAt,
-    this.hasTimer = true,
+    this.hasTimer = false,
     this.isFinalRewardClaimed = false,
     this.isMissionCompleted = false,
     this.isPracticeReplay = false,
@@ -227,7 +227,7 @@ class ExplorationActiveMissionViewModel
   /// [lastStartError], when there is nothing to start.
   Future<bool> startMission(
     ExplorationDestination destination, {
-    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
+    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.relaxed,
   }) {
     lastStartError = null;
     if (state.isPaused &&
@@ -521,7 +521,7 @@ class ExplorationActiveMissionViewModel
 
   Future<bool> startPracticeReplay(
     ExplorationDestination destination, {
-    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
+    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.relaxed,
     List<ExplorationWaypointTask>? waypoints,
     String? missionTitle,
     int? serverMissionId,
@@ -568,7 +568,7 @@ class ExplorationActiveMissionViewModel
 
   void restartMissionForReplay(
     ExplorationDestination destination, {
-    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.challenge,
+    ExplorationMissionPlayMode playMode = ExplorationMissionPlayMode.relaxed,
   }) {
     if (!canReplay) return;
     final waypoints = _localWaypointsFor(destination);
