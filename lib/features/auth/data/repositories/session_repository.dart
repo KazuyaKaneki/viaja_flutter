@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,21 +14,41 @@ abstract interface class SecureTokenStorage {
 }
 
 class FlutterSecureTokenStorage implements SecureTokenStorage {
+  static bool _testMockInitialized = false;
+
   final FlutterSecureStorage _storage;
 
   const FlutterSecureTokenStorage([
     this._storage = const FlutterSecureStorage(),
   ]);
 
-  @override
-  Future<String?> read(String key) => _storage.read(key: key);
+  void _ensureTestMock() {
+    if (_testMockInitialized || kIsWeb) return;
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      _testMockInitialized = true;
+      if (_storage.onCupertinoProtectedDataAvailabilityChanged != null) {
+        FlutterSecureStorage.setMockInitialValues(<String, String>{});
+      }
+    }
+  }
 
   @override
-  Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
+  Future<String?> read(String key) {
+    _ensureTestMock();
+    return _storage.read(key: key);
+  }
 
   @override
-  Future<void> delete(String key) => _storage.delete(key: key);
+  Future<void> write(String key, String value) {
+    _ensureTestMock();
+    return _storage.write(key: key, value: value);
+  }
+
+  @override
+  Future<void> delete(String key) {
+    _ensureTestMock();
+    return _storage.delete(key: key);
+  }
 }
 
 class InMemorySecureTokenStorage implements SecureTokenStorage {
@@ -72,18 +94,8 @@ class SessionRepository {
               ? InMemorySecureTokenStorage()
               : const FlutterSecureTokenStorage());
 
-  bool _hasServicesBinding() {
-    try {
-      ServicesBinding.instance;
-      return true;
-    } on FlutterError {
-      return false;
-    }
-  }
-
   Future<SharedPreferences?> _preferences() async {
     if (_prefsOverride != null) return _prefsOverride;
-    if (!_hasServicesBinding()) return null;
     try {
       return await SharedPreferences.getInstance();
     } catch (e, stack) {
@@ -120,6 +132,12 @@ class SessionRepository {
 
   Future<String?> _loadAndMigrateToken(SharedPreferences prefs) async {
     try {
+      if (!(prefs.getBool(_isLoggedInKey) ?? false) &&
+          !prefs.containsKey(_accessTokenKey)) {
+        await _secureStorage.delete(_accessTokenKey);
+        return null;
+      }
+
       final secureToken = await _secureStorage.read(_accessTokenKey);
       if (secureToken != null && secureToken.isNotEmpty) {
         if (prefs.containsKey(_accessTokenKey)) {

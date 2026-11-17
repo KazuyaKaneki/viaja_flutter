@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/location/location_fix.dart';
 import 'package:viaja_app/core/location/location_service.dart';
@@ -24,6 +25,9 @@ const _semarang = LatLng(-6.990, 110.423);
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
 void main() {
+  SharedPreferences.setMockInitialValues({});
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   group('Exploration uses the user position', () {
     test('distances follow live GPS instead of the simulated spot', () async {
       final service = FakeLocationService();
