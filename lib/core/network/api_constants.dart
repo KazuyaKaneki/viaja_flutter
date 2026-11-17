@@ -54,6 +54,7 @@ class ApiConstants {
   static const String authLogout = '/api/auth/logout';
 
   static const String meProfile = '/api/me/profile';
+  static const String meAccount = '/api/me';
   static const String meChangePassword = '/api/me/change-password';
   static const String meAvatar = '/api/me/avatar';
   static const String meCover = '/api/me/cover';
@@ -146,4 +147,6 @@ class ApiConstants {
   static String contributorEventParticipants(int id) =>
       '/api/contributor/events/$id/participants';
   static String contributorMission(int id) => '/api/contributor/missions/$id';
+
+  static const String issueReports = '/api/reports/issues';
 }

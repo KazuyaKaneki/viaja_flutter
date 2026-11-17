@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/network_status_provider.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -20,14 +23,27 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
+  static const Duration defaultRequestTimeout = Duration(seconds: 20);
+  static const Duration defaultMultipartTimeout = Duration(seconds: 60);
+
   final http.Client _client;
+  final Duration requestTimeout;
+  final Duration multipartTimeout;
   String? authToken;
   String baseUrl;
   void Function()? onUnauthorized;
+  void Function(bool isOnline)? onNetworkStatusChanged;
+  Future<bool>? _pendingUnauthorizedCheck;
 
-  ApiClient({http.Client? client, this.authToken, String? baseUrl})
-    : _client = client ?? http.Client(),
-      baseUrl = baseUrl ?? ApiConstants.baseUrl;
+  ApiClient({
+    http.Client? client,
+    this.authToken,
+    String? baseUrl,
+    this.requestTimeout = defaultRequestTimeout,
+    this.multipartTimeout = defaultMultipartTimeout,
+    this.onNetworkStatusChanged,
+  }) : _client = client ?? http.Client(),
+       baseUrl = baseUrl ?? ApiConstants.baseUrl;
 
   void setAuthToken(String? token) {
     authToken = token;
@@ -60,7 +76,56 @@ class ApiClient {
     return uri.replace(queryParameters: stringParams);
   }
 
-  dynamic _processResponse(http.Response response) {
+  bool _isLoginPath(String path) =>
+      path == ApiConstants.authLogin || path.endsWith('/auth/login');
+
+  bool _isProfilePath(String path) =>
+      path == ApiConstants.meProfile || path.endsWith('/me/profile');
+
+  Future<bool> _verifyUnauthorizedOnce() {
+    final inFlight = _pendingUnauthorizedCheck;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final check = _probeProfileUnauthorized().whenComplete(() {
+      _pendingUnauthorizedCheck = null;
+    });
+    _pendingUnauthorizedCheck = check;
+    return check;
+  }
+
+  Future<bool> _probeProfileUnauthorized() async {
+    final tokenAtStart = authToken;
+    if (tokenAtStart == null || tokenAtStart.isEmpty) {
+      return false;
+    }
+    try {
+      final probeUri = _buildUri(ApiConstants.meProfile);
+      final probeResponse = await _client
+          .get(probeUri, headers: _buildHeaders())
+          .timeout(requestTimeout);
+      if (probeResponse.statusCode >= 200 && probeResponse.statusCode < 300) {
+        onNetworkStatusChanged?.call(true);
+      }
+      return probeResponse.statusCode == 401 && authToken == tokenAtStart;
+    } on TimeoutException {
+      onNetworkStatusChanged?.call(false);
+      return false;
+    } on SocketException {
+      onNetworkStatusChanged?.call(false);
+      return false;
+    } on http.ClientException {
+      onNetworkStatusChanged?.call(false);
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<dynamic> _processResponse(
+    http.Response response,
+    Uri requestUri,
+  ) async {
     final statusCode = response.statusCode;
     dynamic bodyData;
     if (response.body.isNotEmpty) {
@@ -72,11 +137,22 @@ class ApiClient {
     }
 
     if (statusCode >= 200 && statusCode < 300) {
+      onNetworkStatusChanged?.call(true);
       return bodyData;
     }
 
-    if (statusCode == 401 && (authToken?.isNotEmpty ?? false)) {
-      onUnauthorized?.call();
+    if (statusCode == 401 &&
+        (authToken?.isNotEmpty ?? false) &&
+        onUnauthorized != null &&
+        !_isLoginPath(requestUri.path)) {
+      if (_isProfilePath(requestUri.path)) {
+        onUnauthorized?.call();
+      } else {
+        final confirmedExpired = await _verifyUnauthorizedOnce();
+        if (confirmedExpired && (authToken?.isNotEmpty ?? false)) {
+          onUnauthorized?.call();
+        }
+      }
     }
 
     String message = 'Terjadi kesalahan pada server ($statusCode)';
@@ -99,14 +175,51 @@ class ApiClient {
     );
   }
 
+  Future<http.Response> _runWithTimeout(
+    Future<http.Response> Function() execute, {
+    Duration? timeout,
+  }) async {
+    final effectiveTimeout = timeout ?? requestTimeout;
+    try {
+      return await execute().timeout(effectiveTimeout);
+    } on TimeoutException {
+      onNetworkStatusChanged?.call(false);
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Server tidak merespons. Coba lagi.',
+      );
+    } on SocketException {
+      onNetworkStatusChanged?.call(false);
+      rethrow;
+    } on http.ClientException {
+      try {
+        return await execute().timeout(effectiveTimeout);
+      } on TimeoutException {
+        onNetworkStatusChanged?.call(false);
+        throw const ApiException(
+          statusCode: 408,
+          message: 'Server tidak merespons. Coba lagi.',
+        );
+      } on SocketException {
+        onNetworkStatusChanged?.call(false);
+        rethrow;
+      } on http.ClientException {
+        onNetworkStatusChanged?.call(false);
+        rethrow;
+      }
+    }
+  }
+
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   }) async {
     final uri = _buildUri(path, queryParameters);
-    final response = await _client.get(uri, headers: _buildHeaders(headers));
-    return _processResponse(response);
+    final response = await _runWithTimeout(
+      () => _client.get(uri, headers: _buildHeaders(headers)),
+    );
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> post(
@@ -117,12 +230,14 @@ class ApiClient {
   }) async {
     final uri = _buildUri(path, queryParameters);
     final encodedBody = body != null ? jsonEncode(body) : null;
-    final response = await _client.post(
-      uri,
-      headers: _buildHeaders(headers),
-      body: encodedBody,
+    final response = await _runWithTimeout(
+      () => _client.post(
+        uri,
+        headers: _buildHeaders(headers),
+        body: encodedBody,
+      ),
     );
-    return _processResponse(response);
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> put(
@@ -133,22 +248,32 @@ class ApiClient {
   }) async {
     final uri = _buildUri(path, queryParameters);
     final encodedBody = body != null ? jsonEncode(body) : null;
-    final response = await _client.put(
-      uri,
-      headers: _buildHeaders(headers),
-      body: encodedBody,
+    final response = await _runWithTimeout(
+      () => _client.put(
+        uri,
+        headers: _buildHeaders(headers),
+        body: encodedBody,
+      ),
     );
-    return _processResponse(response);
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> delete(
     String path, {
+    dynamic body,
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
   }) async {
     final uri = _buildUri(path, queryParameters);
-    final response = await _client.delete(uri, headers: _buildHeaders(headers));
-    return _processResponse(response);
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final response = await _runWithTimeout(
+      () => _client.delete(
+        uri,
+        headers: _buildHeaders(headers),
+        body: encodedBody,
+      ),
+    );
+    return _processResponse(response, uri);
   }
 
   Future<dynamic> postMultipart(
@@ -167,12 +292,20 @@ class ApiClient {
     if (files != null) {
       request.files.addAll(files);
     }
-    final streamedResponse = await _client.send(request);
-    final response = await http.Response.fromStream(streamedResponse);
-    return _processResponse(response);
+    final response = await _runWithTimeout(() async {
+      final streamedResponse = await _client.send(request);
+      return http.Response.fromStream(streamedResponse);
+    }, timeout: multipartTimeout);
+    return _processResponse(response, uri);
   }
 }
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  return ApiClient();
+  return ApiClient(
+    onNetworkStatusChanged: (isOnline) {
+      if (ref.mounted) {
+        ref.read(networkStatusProvider.notifier).setOnline(isOnline);
+      }
+    },
+  );
 });

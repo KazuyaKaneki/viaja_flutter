@@ -289,8 +289,8 @@ class MockEventRepository implements EventRepository {
         EventKetentuanItem(
           number: 1,
           title: 'Sistem 1 Kunci per Destinasi',
-          description: 'Setiap pos destinasi menyediakan 1 kunci untuk dikumpulkan tiap penjelajah. Kumpulkan ketiga kunci di Kawah Ijen, Ranu Kumbolo, dan Candi Borobudur untuk berpeluang meraih Grand Prize.',
-          highlightText: 'ketiga kunci',
+          description: 'Setiap pos destinasi menyediakan 1 kunci yang dapat diklaim oleh banyak peserta di lokasi. Kumpulkan ketiga kunci di Kawah Ijen, Ranu Kumbolo, dan Candi Borobudur untuk berpeluang meraih Grand Prize.',
+          highlightText: 'banyak peserta',
         ),
         EventKetentuanItem(
           number: 2,
@@ -301,8 +301,8 @@ class MockEventRepository implements EventRepository {
         EventKetentuanItem(
           number: 3,
           title: 'Penentuan Pemenang Grand Prize',
-          description: 'Pemenang Jersey Real Madrid ditentukan dari penjelajah yang berhasil mengumpulkan 3 kunci dengan durasi penyelesaian tercepat saat periode event berakhir.',
-          highlightText: 'durasi penyelesaian tercepat',
+          description: 'Urutan pemenang ditentukan berdasarkan poin terbanyak, lalu jumlah kode terbanyak, lalu waktu tercepat menebus kode terakhir saat periode event berakhir.',
+          highlightText: 'poin terbanyak',
         ),
         EventKetentuanItem(
           number: 4,

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
@@ -134,6 +136,11 @@ class AuthRepository {
       return await request();
     } on ApiException catch (e) {
       throw _mapApiException(e);
+    } on SocketException {
+      throw const AuthFailure(
+        AuthFailureKind.network,
+        'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.',
+      );
     } on http.ClientException {
       throw const AuthFailure(
         AuthFailureKind.network,
@@ -165,6 +172,9 @@ class AuthRepository {
     }
     if (e.statusCode == 422) {
       return AuthFailure(AuthFailureKind.validation, e.message);
+    }
+    if (e.statusCode == 408) {
+      return AuthFailure(AuthFailureKind.network, e.message);
     }
     if (e.statusCode == 429) {
       return const AuthFailure(

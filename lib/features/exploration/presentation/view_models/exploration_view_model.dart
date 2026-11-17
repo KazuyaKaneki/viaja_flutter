@@ -70,7 +70,9 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       previous,
       next,
     ) {
-      _refresh();
+      Future.microtask(() {
+        if (ref.mounted) _refresh();
+      });
     });
 
     const initialFilters = ExplorationFilters();

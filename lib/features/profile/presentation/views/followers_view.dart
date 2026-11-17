@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,12 +68,17 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
   Widget build(BuildContext context) {
     final state = ref.watch(profileViewModelProvider);
     final viewModel = ref.read(profileViewModelProvider.notifier);
+    final session = ref.watch(sessionProvider).value;
+    final myId = (session?.userId?.trim().isNotEmpty ?? false)
+        ? session!.userId!.trim()
+        : state.userProfile.id.trim();
+    final myUsername = state.userProfile.username.trim().toLowerCase();
     final isFollowersTab = state.activeFollowTab == FollowTab.followers;
     final otherUserLists = widget.profileUserId == null
         ? null
         : ref.watch(_otherUserFollowListsProvider(widget.profileUserId!));
-    final targetFollowers = otherUserLists?.valueOrNull?.$1;
-    final targetFollowing = otherUserLists?.valueOrNull?.$2;
+    final targetFollowers = otherUserLists?.value?.$1;
+    final targetFollowing = otherUserLists?.value?.$2;
     final displayedUsers = widget.profileUserId == null
         ? (isFollowersTab ? state.followers : state.following)
         : (isFollowersTab ? targetFollowers : targetFollowing) ?? const [];
@@ -236,7 +242,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                 if (widget.profileUserId == null) {
                   await viewModel.loadFollowLists();
                 } else {
-                  await ref.refresh(
+                  final _ = await ref.refresh(
                     _otherUserFollowListsProvider(widget.profileUserId!).future,
                   );
                 }
@@ -295,6 +301,7 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                   final user = filteredUsers[index];
                   return _buildUserCard(
                     user,
+                    isCurrentUser: _isCurrentUser(user, myId, myUsername),
                     onFollowToggle: () {
                       viewModel.toggleFollow(user.id);
                     },
@@ -318,8 +325,20 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
     );
   }
 
+  bool _isCurrentUser(FollowerUser user, String myId, String myUsername) {
+    final userId = user.id.trim();
+    if (myId.isNotEmpty && userId == myId) return true;
+    final cleanUserHandle = user.handle
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'^@'), '');
+    final cleanMyHandle = myUsername.replaceFirst(RegExp(r'^@'), '');
+    return cleanMyHandle.isNotEmpty && cleanUserHandle == cleanMyHandle;
+  }
+
   Widget _buildUserCard(
     FollowerUser user, {
+    required bool isCurrentUser,
     required VoidCallback onFollowToggle,
     required VoidCallback onCardTap,
   }) {
@@ -440,8 +459,10 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            _buildActionButton(user, onFollowToggle),
+            if (!isCurrentUser) ...[
+              const SizedBox(width: 8),
+              _buildActionButton(user, onFollowToggle),
+            ],
           ],
         ),
       ),

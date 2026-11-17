@@ -117,7 +117,7 @@ class CameraPermissionView extends ConsumerWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'VIAJA AR SCAN',
+                              'VERIFIKASI VISUAL',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -234,7 +234,7 @@ class CameraPermissionView extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: const Icon(
-                                      Icons.view_in_ar_rounded,
+                                      Icons.center_focus_strong_rounded,
                                       size: 18,
                                       color: AppColors.missionPurpleDark,
                                     ),
@@ -246,7 +246,7 @@ class CameraPermissionView extends ConsumerWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'AR & Foto',
+                                          'Foto Waypoint',
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
@@ -254,7 +254,7 @@ class CameraPermissionView extends ConsumerWidget {
                                           ),
                                         ),
                                         Text(
-                                          'Misi Interaktif',
+                                          'Verifikasi Misi',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
                                             color: AppColors.textMuted,

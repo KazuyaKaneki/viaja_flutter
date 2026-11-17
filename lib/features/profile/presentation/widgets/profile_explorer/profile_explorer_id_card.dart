@@ -32,6 +32,7 @@ class ProfileExplorerIdCard extends StatelessWidget {
   final VoidCallback? onCoverEdit;
   final VoidCallback? onAvatarEdit;
   final Widget? footer;
+  final bool? animateMrz;
 
   const ProfileExplorerIdCard({
     super.key,
@@ -46,6 +47,7 @@ class ProfileExplorerIdCard extends StatelessWidget {
     this.onCoverEdit,
     this.onAvatarEdit,
     this.footer,
+    this.animateMrz,
   });
 
   factory ProfileExplorerIdCard.fromProfile(
@@ -93,7 +95,7 @@ class ProfileExplorerIdCard extends StatelessWidget {
         .toUpperCase()
         .replaceAll(' ', '<');
     final line = 'VIAJA<$upperName<<LV$level<$title';
-    return line.padRight(34, '<').substring(0, 34);
+    return line.padRight(34, '<');
   }
 
   @override
@@ -261,18 +263,14 @@ class ProfileExplorerIdCard extends StatelessWidget {
                         bottom: Radius.circular(21),
                       ),
                     ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _machineLine,
-                        key: const ValueKey('profile-explorer-mrz'),
-                        style: GoogleFonts.robotoMono(
-                          fontSize: 12,
-                          letterSpacing: 1.6,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlueDark,
-                        ),
+                    child: _MrzMarquee(
+                      text: _machineLine,
+                      animate: animateMrz,
+                      style: GoogleFonts.robotoMono(
+                        fontSize: 12,
+                        letterSpacing: 1.6,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlueDark,
                       ),
                     ),
                   ),
@@ -468,6 +466,115 @@ class _IdentityFields extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MrzMarquee extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+  final bool? animate;
+
+  const _MrzMarquee({
+    required this.text,
+    required this.style,
+    this.animate,
+  });
+
+  @override
+  State<_MrzMarquee> createState() => _MrzMarqueeState();
+}
+
+class _MrzMarqueeState extends State<_MrzMarquee>
+    with SingleTickerProviderStateMixin {
+  final ScrollController _scrollController = ScrollController();
+  late final AnimationController _controller;
+  late final Animation<double> _curved;
+  double _maxScroll = 0;
+
+  bool get _shouldAnimate {
+    if (widget.animate != null) return widget.animate!;
+    final bindingName = WidgetsBinding.instance.runtimeType.toString();
+    return !bindingName.contains('TestWidgetsFlutterBinding');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3000),
+    );
+    _curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOutSine,
+    );
+    _controller.addListener(_onTick);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncAnimation());
+  }
+
+  @override
+  void didUpdateWidget(covariant _MrzMarquee oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text ||
+        oldWidget.animate != widget.animate ||
+        oldWidget.style != widget.style) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncAnimation());
+    }
+  }
+
+  void _onTick() {
+    if (!_scrollController.hasClients || _maxScroll <= 0) return;
+    _scrollController.jumpTo(_maxScroll * _curved.value);
+  }
+
+  void _syncAnimation() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final extent = _scrollController.position.maxScrollExtent;
+    _maxScroll = extent > 0.5 ? extent : 0;
+    if (_maxScroll <= 0 || !_shouldAnimate) {
+      _controller.stop();
+      if (_scrollController.offset != 0) {
+        _scrollController.jumpTo(0);
+      }
+      return;
+    }
+    final durationMs = (2200 + (_maxScroll * 25).round()).clamp(2200, 8000);
+    _controller.duration = Duration(milliseconds: durationMs);
+    if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onTick);
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _syncAnimation());
+        return false;
+      },
+      child: SizeChangedLayoutNotifier(
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          child: Text(
+            widget.text,
+            key: const ValueKey('profile-explorer-mrz'),
+            maxLines: 1,
+            softWrap: false,
+            style: widget.style,
+          ),
+        ),
+      ),
     );
   }
 }

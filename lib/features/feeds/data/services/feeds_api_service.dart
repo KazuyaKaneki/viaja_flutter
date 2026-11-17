@@ -253,6 +253,11 @@ class FeedsApiService {
   Future<dynamic> getDiscovery() async {
     return _client.get(ApiConstants.feedsDiscovery);
   }
+
+  /// GET /api/me/profile: reads daily post XP quota fields defensively.
+  Future<dynamic> getMyProfile() async {
+    return _client.get(ApiConstants.meProfile);
+  }
 }
 
 final feedsApiServiceProvider = Provider<FeedsApiService>((ref) {

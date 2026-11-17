@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_photo_gallery_view.dart';
@@ -150,4 +151,62 @@ void main() {
     expect(remote.galleryUrls, isEmpty);
     expect(remote.photoCount, 0);
   });
+
+  testWidgets(
+    'D22: shows Destinasi sedang tutup banner before Check-in Sekarang when closed with known hours',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const closedKnown = ExplorationDestination(
+        id: 'srv-1',
+        name: 'Candi Tutup',
+        category: ExplorationCategory.wisataBudaya,
+        latitude: -7.05,
+        longitude: 110.43,
+        rating: 4.5,
+        reviewCount: 10,
+        xpReward: 150,
+        isOpen: false,
+        openingHours: '08:00-17:00',
+        ticketPrice: 'Rp 10.000',
+        address: 'Semarang',
+        description: '',
+      );
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(userLocationProvider.notifier).simulateAt(-7.05, 110.43);
+      final controller = DraggableScrollableController();
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: ExplorationDetailSheet(
+                destination: closedKnown,
+                isAtLocation: true,
+                sheetController: controller,
+                onClose: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('detail-sheet-closed-warning-banner')),
+        findsOneWidget,
+      );
+      expect(find.text('Destinasi sedang tutup'), findsOneWidget);
+      final checkInButton = tester.widget<ElevatedButton>(
+        find.byKey(const ValueKey('detail-sheet-checkin-now-button')),
+      );
+      expect(checkInButton.onPressed, isNotNull);
+    },
+  );
 }

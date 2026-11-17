@@ -45,8 +45,8 @@ void main() {
         expect(find.text('Lencana Terpilih'), findsOneWidget);
         expect(find.text('Galeri Foto Petualangan'), findsOneWidget);
         expect(find.text('AKUN'), findsOneWidget);
-        expect(find.text('Edit Profile'), findsOneWidget);
-        expect(find.text('Ubah Password'), findsOneWidget);
+        expect(find.text('Ubah Profil'), findsOneWidget);
+        expect(find.text('Ubah Kata Sandi'), findsOneWidget);
         expect(find.text('Keluar dari Akun'), findsOneWidget);
       },
     );
@@ -66,7 +66,7 @@ void main() {
       expect(find.text('Edit Profil'), findsOneWidget);
       expect(find.text('Nama Lengkap'), findsOneWidget);
       expect(find.text('Username'), findsOneWidget);
-      expect(find.text('Tersedia'), findsOneWidget);
+      expect(find.text('Tersedia'), findsNothing);
       expect(find.text('Simpan Perubahan'), findsOneWidget);
       expect(find.text('Batal'), findsOneWidget);
     });
@@ -157,10 +157,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Mengikuti'), findsWidgets);
-      expect(find.text('1.8k Pengikut'), findsOneWidget);
+      expect(find.text('1,8k Pengikut'), findsOneWidget);
       expect(find.text('420 Mengikuti'), findsOneWidget);
 
-      await tester.tap(find.text('1.8k Pengikut'));
+      await tester.tap(find.text('1,8k Pengikut'));
       await tester.pumpAndSettle();
 
       expect(find.text('Pengikut'), findsWidgets);
@@ -230,7 +230,13 @@ void main() {
         await tester.tap(find.byIcon(Icons.person_outline_rounded));
         await tester.pumpAndSettle();
 
-        expect(find.text('Profil'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Profil'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('ArkansasPP'), findsOneWidget);
         expect(find.byIcon(Icons.person_rounded), findsOneWidget);
       },

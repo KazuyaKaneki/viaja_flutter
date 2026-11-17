@@ -58,10 +58,21 @@ class EventKetentuanDialog extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (var i = 0; i < terms.length; i++) ...[
-                        _buildTermCard(terms[i], i),
-                        if (i < terms.length - 1) const SizedBox(height: 12),
-                      ],
+                      if (terms.isEmpty)
+                        _buildTermCard(
+                          const EventKetentuanItem(
+                            number: 1,
+                            title: 'Penentuan Pemenang',
+                            description:
+                                'Urutan pemenang berdasarkan poin terbanyak, lalu jumlah kode terbanyak, lalu waktu tercepat menebus kode terakhir. Banyak peserta bisa mengklaim pos yang sama.',
+                          ),
+                          0,
+                        )
+                      else
+                        for (var i = 0; i < terms.length; i++) ...[
+                          _buildTermCard(terms[i], i),
+                          if (i < terms.length - 1) const SizedBox(height: 12),
+                        ],
                     ],
                   ),
                 ),

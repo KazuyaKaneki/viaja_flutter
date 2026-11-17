@@ -20,6 +20,9 @@ import 'package:viaja_app/features/streak/presentation/view_models/streak_view_m
 import 'package:viaja_app/features/streak/presentation/views/streak_view.dart';
 
 void main() {
+  SharedPreferences.setMockInitialValues({});
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   final fixedNow = DateTime(2026, 10, 10, 12, 40);
 
   void useViewport(WidgetTester tester, Size size) {

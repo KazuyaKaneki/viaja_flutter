@@ -579,10 +579,36 @@ class FeedsRemoteRepository implements FeedsRepository {
   /// Stories grouped per user, as returned by GET /api/stories.
   Future<List<FeedStory>> fetchStories() async {
     final response = await _apiService.getStories();
-    return [
-      for (final group in _extractList(
-        response,
-      ).whereType<Map<String, dynamic>>())
+    final now = DateTime.now();
+    final result = <FeedStory>[];
+    for (final group in _extractList(
+      response,
+    ).whereType<Map<String, dynamic>>()) {
+      final activeItems = <FeedStoryItem>[];
+      for (final item
+          in (group['items'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()) {
+        final rawExpiresAt =
+            item['expires_at']?.toString() ?? item['expiresAt']?.toString();
+        final expiresAt = rawExpiresAt != null && rawExpiresAt.isNotEmpty
+            ? DateTime.tryParse(rawExpiresAt)
+            : null;
+        final storyItem = FeedStoryItem(
+          id: '${item['id']}',
+          imagePath: _apiService.resolveUrl(
+            item['image_path']?.toString() ?? '',
+          ),
+          caption: item['caption']?.toString() ?? '',
+          location: item['location']?.toString() ?? 'Indonesia',
+          timeAgo: item['time_ago']?.toString() ?? '',
+          expiresAt: expiresAt,
+        );
+        if (!storyItem.isExpiredAt(now)) {
+          activeItems.add(storyItem);
+        }
+      }
+      if (activeItems.isEmpty) continue;
+      result.add(
         FeedStory(
           id: 'story-${group['user_id']}',
           userId: '${group['user_id']}',
@@ -593,22 +619,11 @@ class FeedsRemoteRepository implements FeedsRepository {
           handle: group['handle']?.toString() ?? '',
           level: group['level']?.toString() ?? '',
           isViewed: group['has_unseen'] == false,
-          items: [
-            for (final item
-                in (group['items'] as List? ?? const [])
-                    .whereType<Map<String, dynamic>>())
-              FeedStoryItem(
-                id: '${item['id']}',
-                imagePath: _apiService.resolveUrl(
-                  item['image_path']?.toString() ?? '',
-                ),
-                caption: item['caption']?.toString() ?? '',
-                location: item['location']?.toString() ?? 'Indonesia',
-                timeAgo: item['time_ago']?.toString() ?? '',
-              ),
-          ],
+          items: activeItems,
         ),
-    ];
+      );
+    }
+    return result;
   }
 
   Future<void> markStoryViewed(String storyId) async {
@@ -765,6 +780,23 @@ class FeedsRemoteRepository implements FeedsRepository {
     );
     final list = _extractList(response);
     return list.map((item) => _parsePost(item)).toList();
+  }
+
+  /// GET /api/me/profile: reads `post_xp_remaining_today` and `post_xp_amount`.
+  Future<({int? remainingToday, int? xpAmount})> fetchPostXpQuota() async {
+    final data = _extractMap(await _apiService.getMyProfile()) ?? {};
+    int? readNullableInt(String key) {
+      final value = data[key];
+      if (value == null) return null;
+      if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value.trim());
+      return null;
+    }
+
+    return (
+      remainingToday: readNullableInt('post_xp_remaining_today'),
+      xpAmount: readNullableInt('post_xp_amount'),
+    );
   }
 
   Future<bool> deletePost(String postId) async {

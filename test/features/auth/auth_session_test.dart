@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
@@ -25,6 +26,7 @@ ProviderContainer _container() => ProviderContainer(
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
   });
 
   group('SessionRepository', () {
@@ -346,7 +348,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.byType(PageView), const Offset(-400, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Mainkan Minigames dan Raih Hadiah'), findsOneWidget);
+      expect(find.text('Check-in, Selesaikan Misi & Raih Lencana'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

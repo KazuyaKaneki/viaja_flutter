@@ -45,7 +45,10 @@ class _ExplorationHeaderWidgetState
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final topInset = MediaQuery.of(context).padding.top;
 
-    final xpFormatted = userProgress.compactTotalXp;
+    final xpFormatted = userProgress.compactTotalXp.replaceFirst(
+      RegExp(r'\s*XP$'),
+      '',
+    );
     final hasActiveFilters = explorationState.filters.activeFilterCount > 0;
     final selectedCategories = explorationState.filters.selectedCategories;
     final selectedRegion = ref.watch(explorationSelectedRegionProvider);
@@ -109,7 +112,7 @@ class _ExplorationHeaderWidgetState
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      xpFormatted,
+                      '$xpFormatted Total XP',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

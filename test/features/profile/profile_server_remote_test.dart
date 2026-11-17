@@ -476,7 +476,12 @@ void main() {
         find.widgetWithText(TextField, 'user@viaja.com'),
       );
       expect(email.readOnly, isTrue);
-      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+      expect(find.byType(Switch), findsNothing);
+      expect(
+        find.byKey(const ValueKey('profile-edit-contributor-status')),
+        findsOneWidget,
+      );
+      expect(find.text('Penjelajah'), findsOneWidget);
     });
   });
 }

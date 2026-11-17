@@ -11,6 +11,7 @@ import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
@@ -87,6 +88,26 @@ class _FakeMissionServer {
             'mission_complete': true,
           },
         },
+      });
+    }
+    if (path == '/api/missions/2/steps/2/check-code') {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final lat = (body['latitude'] as num?)?.toDouble();
+      if (lat != null && (lat - -7.6079).abs() > 0.01) {
+        return json({
+          'valid': false,
+          'message': 'Kamu berada di luar radius waypoint.',
+        });
+      }
+      if (body['code'] != 'VIAJA_STEP_2') {
+        return json({
+          'valid': false,
+          'message': 'Kode plakat latihan tidak cocok.',
+        });
+      }
+      return json({
+        'valid': true,
+        'message': 'Kode plakat cocok.',
       });
     }
     if (path == '/api/gamification/progress') {
@@ -224,4 +245,137 @@ void main() {
       expect(container.read(userProgressProvider).totalXp, 3885);
     },
   );
+
+  group('D26 practice replay code check', () {
+    test(
+      'practice replay preserves serverMissionId, calls check-code, rejects wrong code, and awards no XP on valid code',
+      () async {
+        final notifier = container.read(
+          explorationActiveMissionViewModelProvider.notifier,
+        );
+        final started = await notifier.startPracticeReplay(borobudur);
+        expect(started, isTrue);
+
+        var state = container.read(explorationActiveMissionViewModelProvider);
+        expect(state.isPracticeReplay, isTrue);
+        expect(state.serverMissionId, 2);
+        expect(state.currentWaypoint.id, 'srv-step-2');
+
+        container
+            .read(userLocationProvider.notifier)
+            .simulateAt(-7.60792, 110.20382);
+
+        final wrongError = await notifier.verifyCurrentWaypointOnServer(
+          'KODE-SALAH',
+        );
+        expect(wrongError, 'Kode plakat latihan tidak cocok.');
+        state = container.read(explorationActiveMissionViewModelProvider);
+        expect(state.completedCount, 0);
+
+        final okError = await notifier.verifyCurrentWaypointOnServer(
+          'VIAJA_STEP_2',
+        );
+        expect(okError, isNull);
+        state = container.read(explorationActiveMissionViewModelProvider);
+        expect(state.completedCount, 1);
+        expect(state.isMissionCompleted, isTrue);
+        expect(state.earnedWaypointXp, 0);
+        expect(state.completionBonusXp, 0);
+        expect(state.totalMissionXp, 0);
+        expect(container.read(userProgressProvider).totalXp, 3600);
+
+        final checkRequests = server.requests
+            .where((r) => r.url.path == '/api/missions/2/steps/2/check-code')
+            .toList();
+        expect(checkRequests.length, 2);
+        final lastBody = jsonDecode(checkRequests.last.body) as Map<String, dynamic>;
+        expect(lastBody['code'], 'VIAJA_STEP_2');
+        expect(lastBody['latitude'], -7.60792);
+        expect(lastBody['longitude'], 110.20382);
+        expect(lastBody.containsKey('accuracy_m'), isTrue);
+        expect(
+          server.requests.where(
+            (r) => r.url.path == '/api/missions/2/steps/verify',
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'practice replay rejects out-of-geofence check-code with server message',
+      () async {
+        final notifier = container.read(
+          explorationActiveMissionViewModelProvider.notifier,
+        );
+        await notifier.startPracticeReplay(borobudur);
+
+        container.read(userLocationProvider.notifier).simulateAt(-7.0, 110.4);
+        final error = await notifier.verifyCurrentWaypointOnServer(
+          'VIAJA_STEP_2',
+        );
+
+        expect(error, 'Kamu berada di luar radius waypoint.');
+        expect(
+          container
+              .read(explorationActiveMissionViewModelProvider)
+              .completedCount,
+          0,
+        );
+      },
+    );
+
+    test(
+      'practice replay skips check-code for GPS-only waypoints',
+      () async {
+        final notifier = container.read(
+          explorationActiveMissionViewModelProvider.notifier,
+        );
+        const gpsWaypoint = ExplorationWaypointTask(
+          id: 'srv-step-9',
+          number: 1,
+          title: 'Pos GPS',
+          subtitle: '',
+          listDescription: '',
+          xpReward: 50,
+          instructionTitle: '',
+          instructionSubtitle: '',
+          distanceText: '10 m',
+          durationText: '1 mnt',
+          autoOpenHint: '',
+          nearDistanceMeters: 30,
+          verificationType: 'gps',
+          targetTitle: 'Pos GPS',
+          targetSubtitle: '',
+          aiAnalyzingText: '',
+          aiMatchedSubtitle: '',
+          verifiedLocationSubtitle: '',
+          isQrVerifiedBadge: false,
+          nextPreviewText: '',
+          nextDistanceDurationText: '',
+        );
+
+        await notifier.startPracticeReplay(
+          borobudur,
+          waypoints: const [gpsWaypoint],
+          serverMissionId: 2,
+        );
+
+        final error = await notifier.verifyCurrentWaypointOnServer('CHECKIN');
+        expect(error, isNull);
+        expect(
+          container
+              .read(explorationActiveMissionViewModelProvider)
+              .completedCount,
+          1,
+        );
+        expect(
+          server.requests.where(
+            (r) => r.url.path.contains('/check-code'),
+          ),
+          isEmpty,
+        );
+      },
+    );
+  });
 }

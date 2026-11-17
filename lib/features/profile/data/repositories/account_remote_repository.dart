@@ -212,6 +212,14 @@ class AccountRemoteRepository {
   Future<void> deletePhoto(String photoId) async {
     await _client.delete(ApiConstants.mePhoto(photoId));
   }
+
+  /// DELETE /api/me with `{password}` to permanently delete the account.
+  Future<void> deleteAccount({required String password}) async {
+    await _client.delete(
+      ApiConstants.meAccount,
+      body: {'password': password},
+    );
+  }
 }
 
 final accountRemoteRepositoryProvider = Provider<AccountRemoteRepository>((

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
+import 'package:viaja_app/features/home/domain/models/daily_mission.dart';
+import 'package:viaja_app/features/home/presentation/view_models/daily_mission_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationFilterModal extends ConsumerStatefulWidget {
@@ -163,16 +167,36 @@ class _ExplorationFilterModalState
     final repository = ref.read(explorationRepositoryProvider);
     final favorites = ref.watch(explorationFavoritesProvider);
     final clock = ref.read(currentTimeProvider);
+    final searchedPlace = ref.watch(explorationSearchedPlaceProvider);
+    final user =
+        searchedPlace?.latLng ??
+        ref.watch(userLocationProvider).effectiveFix.latLng;
+    final center = ref.watch(explorationSearchCenterProvider);
+    final checkedInIds = ref.watch(checkedInDestinationsProvider).keys.toSet();
+    final effectiveFilters =
+        searchedPlace == null ||
+            _draftFilters.maxRadiusKm >= explorationSearchedPlaceRadiusKm
+        ? _draftFilters
+        : _draftFilters.copyWith(maxRadiusKm: explorationSearchedPlaceRadiusKm);
+    final dailyMissions = ref.watch(dailyMissionProvider).missions;
+    final DailyMission? unclaimedDailyMission = dailyMissions
+        .where((m) => !m.isCompleted)
+        .firstOrNull;
 
     final dynamicCount = repository
         .queryDestinations(
-          filters: _draftFilters,
+          filters: effectiveFilters,
           tab: state.tab,
           sortBy: state.sortBy,
           query: state.searchQuery,
           favoriteIds: favorites,
           subFilters: state.subFilters,
+          checkedInIds: checkedInIds,
+          userLatitude: user.latitude,
+          userLongitude: user.longitude,
           currentTime: clock(),
+          centerLatitude: center?.latitude,
+          centerLongitude: center?.longitude,
         )
         .length;
 
@@ -612,69 +636,76 @@ class _ExplorationFilterModalState
                         ),
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.statPeachPastel,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.rewardAmberBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.military_tech_rounded,
-                          size: 24,
-                          color: AppColors.rewardAmberDark,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      'Misi Harian Tersedia!',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.slateTextDark,
+                  if (unclaimedDailyMission != null) ...[
+                    const SizedBox(height: 20),
+                    Container(
+                      key: const ValueKey('filter-daily-mission-banner'),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.statPeachPastel,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.rewardAmberBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.military_tech_rounded,
+                            size: 24,
+                            color: AppColors.rewardAmberDark,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        unclaimedDailyMission.isClaimable
+                                            ? 'Misi Harian Siap Diklaim!'
+                                            : 'Misi Harian Tersedia!',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.slateTextDark,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  ViajaChip(
-                                    label: '+50 XP',
-                                    backgroundColor:
-                                        AppColors.rewardAmberPastel,
-                                    textColor: AppColors.rewardAmberText,
-                                    fontSize: 9,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 1,
+                                    const SizedBox(width: 6),
+                                    ViajaChip(
+                                      label: '+${unclaimedDailyMission.xpReward} XP',
+                                      backgroundColor:
+                                          AppColors.rewardAmberPastel,
+                                      textColor: AppColors.rewardAmberText,
+                                      fontSize: 9,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Kunjungi 1 destinasi alam sekitar untuk klaim +50 XP.',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.slateTextMedium,
+                                  ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  unclaimedDailyMission.subtitle.isNotEmpty
+                                      ? unclaimedDailyMission.subtitle
+                                      : unclaimedDailyMission.title,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.slateTextMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

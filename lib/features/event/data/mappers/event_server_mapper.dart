@@ -134,7 +134,7 @@ class EventServerMapper {
           number: 1,
           title: 'Sistem 1 Kunci per Pos',
           description:
-              'Setiap pos menyediakan 1 kunci. Kumpulkan $total kunci untuk berpeluang meraih hadiah utama.',
+              'Setiap pos menyediakan 1 kunci yang dapat diklaim oleh banyak peserta di lokasi. Kumpulkan $total kunci untuk berpeluang meraih hadiah utama.',
           highlightText: '$total kunci',
         ),
         EventKetentuanItem(
@@ -153,8 +153,8 @@ class EventServerMapper {
         const EventKetentuanItem(
           number: 4,
           title: 'Penentuan Pemenang',
-          description: 'Klasemen diurutkan dari poin, lalu jumlah kunci; bila sama, yang lebih dulu memindai kunci terakhir menang. Hadiah utama untuk peringkat 1 yang memegang semua kunci. Akun staf Viaja (admin dan kontributor) tidak ikut peringkat.',
-          highlightText: 'semua kunci',
+          description: 'Urutan pemenang berdasarkan poin terbanyak, lalu jumlah kode terbanyak, lalu waktu tercepat menebus kode terakhir. Banyak peserta bisa mengklaim pos yang sama. Akun staf Viaja (admin dan kontributor) tidak ikut peringkat.',
+          highlightText: 'poin terbanyak',
         ),
         const EventKetentuanItem(
           number: 5,

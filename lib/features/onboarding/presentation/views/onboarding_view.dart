@@ -29,8 +29,8 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     },
     {
       'image': 'assets/images/image-step4png.png',
-      'title': 'Mainkan Minigames dan Raih Hadiah',
-      'subtitle': 'Ikuti berbagai tantangan interaktif di setiap destinasi, kumpulkan poin dan raih hadiah eksklusif di setiap event seru.',
+      'title': 'Check-in, Selesaikan Misi & Raih Lencana',
+      'subtitle': 'Check-in di destinasi nyata, selesaikan misi waypoint, tebus kunci event, dan kumpulkan lencana penjelajah.',
     },
   ];
 

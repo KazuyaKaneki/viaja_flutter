@@ -136,8 +136,8 @@ class ExpeditionHowToWinCard extends StatelessWidget {
             ),
             child: Text(
               totalDestinations == 1
-                  ? 'Grand Prize hanya untuk penjelajah yang memindai kode di lokasi event. Bila sama, yang lebih dulu memindai menang.'
-                  : 'Grand Prize hanya untuk penjelajah yang memindai semua $totalDestinations destinasi. Urutan pos bebas. Klasemen diurutkan dari poin dan jumlah kunci; bila sama, yang lebih dulu memindai kunci terakhir menang.',
+                  ? 'Grand Prize untuk penjelajah terbaik yang memindai kode di lokasi event. Banyak peserta bisa mengklaim pos yang sama. Urutan pemenang berdasarkan poin terbanyak, lalu jumlah kode terbanyak, lalu waktu tercepat menebus kode terakhir.'
+                  : 'Grand Prize untuk penjelajah terbaik yang memindai semua $totalDestinations destinasi. Urutan pos bebas dan banyak peserta bisa mengklaim pos yang sama. Urutan pemenang berdasarkan poin terbanyak, lalu jumlah kode terbanyak, lalu waktu tercepat menebus kode terakhir.',
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
                 height: 1.5,

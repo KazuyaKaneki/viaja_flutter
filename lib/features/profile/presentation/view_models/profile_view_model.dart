@@ -53,6 +53,7 @@ class ProfileState {
   final bool isLoading;
   final bool isSuccess;
   final String? errorMessage;
+  final String? usernameError;
 
   const ProfileState({
     required this.userProfile,
@@ -73,6 +74,7 @@ class ProfileState {
     this.isLoading = false,
     this.isSuccess = false,
     this.errorMessage,
+    this.usernameError,
   });
 
   List<ProfileBadge> get featuredBadges {
@@ -138,6 +140,7 @@ class ProfileState {
     bool? isLoading,
     bool? isSuccess,
     String? errorMessage,
+    String? usernameError,
   }) {
     return ProfileState(
       userProfile: userProfile ?? this.userProfile,
@@ -160,6 +163,7 @@ class ProfileState {
       isLoading: isLoading ?? this.isLoading,
       isSuccess: isSuccess ?? this.isSuccess,
       errorMessage: errorMessage,
+      usernameError: usernameError,
     );
   }
 }
@@ -312,6 +316,27 @@ class ProfileViewModel extends Notifier<ProfileState> {
     ref.read(homeViewModelProvider.notifier).setNavIndex(0);
   }
 
+  /// Permanently deletes the signed-in user's account via `DELETE /api/me`.
+  /// Returns `null` on success, or the server/network error message on failure.
+  Future<String?> deleteAccount({required String password}) async {
+    if (!_isSignedIn) {
+      return 'Masuk dulu untuk menghapus akun.';
+    }
+    try {
+      await _remote.deleteAccount(password: password);
+      if (!ref.mounted) return null;
+      ref.read(apiClientProvider).setAuthToken(null);
+      await ref.read(sessionProvider.notifier).signOut();
+      if (!ref.mounted) return null;
+      ref.read(homeViewModelProvider.notifier).setNavIndex(0);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Gagal menghapus akun. Periksa koneksi internet Anda.';
+    }
+  }
+
   void refreshData() {
     state = state.copyWith(
       userProfile: _repository.getUserProfile(),
@@ -362,7 +387,25 @@ class ProfileViewModel extends Notifier<ProfileState> {
       );
       return true;
     } on ApiException catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.message);
+      String? usernameError;
+      if (e.statusCode == 422) {
+        final errors = e.errors;
+        if (errors is Map && errors['username'] != null) {
+          final raw = errors['username'];
+          if (raw is List && raw.isNotEmpty) {
+            usernameError = raw.first.toString();
+          } else if (raw != null) {
+            usernameError = raw.toString();
+          }
+        } else if (e.message.toLowerCase().contains('username')) {
+          usernameError = e.message;
+        }
+      }
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.message,
+        usernameError: usernameError,
+      );
       return false;
     } catch (_) {
       state = state.copyWith(

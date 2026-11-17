@@ -63,9 +63,15 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       _restoreTodayCheckIns(),
       ref.read(serverStreakProvider.notifier).refresh(),
       ref.read(serverJourneyProvider.notifier).refresh(),
+    ).wait;
+    if (!ref.mounted) return;
+    await (
       ref.read(serverLeagueProvider.notifier).refresh(),
       ref.read(serverBadgesProvider.notifier).refresh(),
       ref.read(serverMissionHistoryProvider.notifier).refresh(),
+    ).wait;
+    if (!ref.mounted) return;
+    await (
       ref.read(explorationFavoritesProvider.notifier).restoreFromServer(),
       ref.read(serverNotificationsProvider.notifier).refresh(),
       ref.read(profileViewModelProvider.notifier).refreshServerPhotos(),
