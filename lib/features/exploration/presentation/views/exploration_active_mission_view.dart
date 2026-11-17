@@ -1293,21 +1293,28 @@ class _ExplorationActiveMissionViewState
                   children: [
                     _buildMiniIndicatorItem(
                       icon: Icons.timer_outlined,
-                      label: '~1 Menit',
+                      label: currentWp.durationText.isNotEmpty
+                          ? currentWp.durationText
+                          : '~${currentWp.estimatedMinutes} Menit',
                       color: AppColors.brandBlueDark,
                       bgColor: AppColors.brandBluePastel,
                     ),
+                    if (state.destination?.mission?.difficulty.isNotEmpty ==
+                        true) ...[
+                      const SizedBox(width: 6),
+                      _buildMiniIndicatorItem(
+                        icon: Icons.speed_rounded,
+                        label: state.destination!.mission!.difficulty,
+                        color: AppColors.successGreenText,
+                        bgColor: AppColors.successGreenPastel,
+                      ),
+                    ],
                     const SizedBox(width: 6),
                     _buildMiniIndicatorItem(
-                      icon: Icons.speed_rounded,
-                      label: 'Mudah',
-                      color: AppColors.successGreenText,
-                      bgColor: AppColors.successGreenPastel,
-                    ),
-                    const SizedBox(width: 6),
-                    _buildMiniIndicatorItem(
-                      icon: Icons.group_outlined,
-                      label: '2,1k+',
+                      icon: Icons.bolt_rounded,
+                      label: state.isPracticeReplay
+                          ? 'Mode Latihan'
+                          : '+${currentWp.xpReward} XP',
                       color: AppColors.missionPurpleText,
                       bgColor: AppColors.missionPurplePastel,
                     ),
@@ -1711,7 +1718,11 @@ class _ExplorationActiveMissionViewState
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                'QR terverifikasi',
+                                currentWp.isGpsOnly
+                                    ? 'Lokasi terverifikasi'
+                                    : (currentWp.isPhotoCheck
+                                          ? 'Foto terverifikasi'
+                                          : 'Kode terverifikasi'),
                                 style: GoogleFonts.poppins(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,

@@ -641,7 +641,8 @@ void main() {
       await verifyWithPlaqueCode(tester);
 
       expect(find.text('Waypoint #1 Terverifikasi!'), findsOneWidget);
-      expect(find.text('QR terverifikasi'), findsOneWidget);
+      expect(find.text('Kode terverifikasi'), findsOneWidget);
+      expect(find.text('2,1k+'), findsNothing);
       expect(find.text('Gerbang Utama · Candi Borobudur'), findsOneWidget);
       expect(find.text('+150 XP'), findsWidgets);
       expect(find.text('1/5'), findsOneWidget);
