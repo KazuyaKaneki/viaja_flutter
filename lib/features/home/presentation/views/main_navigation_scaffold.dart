@@ -10,6 +10,7 @@ import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_section_style_view_model.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
+import 'package:viaja_app/core/network/network_status_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -36,6 +37,7 @@ class MainNavigationScaffold extends ConsumerWidget {
     ref.watch(accountSyncProvider);
     final homeState = ref.watch(homeViewModelProvider);
     final homeViewModel = ref.read(homeViewModelProvider.notifier);
+    final isOnline = ref.watch(networkStatusProvider);
     final hideNavbar =
         homeState.selectedNavIndex == 1 &&
         ref.watch(isExplorationNavbarHiddenProvider);
@@ -59,6 +61,55 @@ class MainNavigationScaffold extends ConsumerWidget {
           break;
       }
     }
+
+    final Widget tabBody =
+        (DemoConfig.isDemoMenuVisible &&
+            (homeState.selectedNavIndex == 0 ||
+                homeState.selectedNavIndex == 2 ||
+                homeState.selectedNavIndex == 4))
+        ? Stack(
+            children: [
+              Positioned.fill(
+                child: RefreshIndicator(
+                  onRefresh: () =>
+                      _refreshSelectedTab(ref, homeState.selectedNavIndex),
+                  child: currentBody,
+                ),
+              ),
+              Positioned(
+                right: 0,
+                top: MediaQuery.sizeOf(context).height * 0.42,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (homeState.selectedNavIndex == 0)
+                      _buildStateSwitcher(
+                        context,
+                        ref,
+                        homeState,
+                        homeViewModel,
+                      ),
+                    const SizedBox(height: 6),
+                    if (homeState.selectedNavIndex == 4)
+                      _buildProfileStyleSwitcher(ref)
+                    else
+                      _buildHeroSwitcher(
+                        ref,
+                        homeState.selectedNavIndex == 2
+                            ? EventHeroPlacement.hubMisi
+                            : EventHeroPlacement.home,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          )
+        : RefreshIndicator(
+            onRefresh: () =>
+                _refreshSelectedTab(ref, homeState.selectedNavIndex),
+            child: currentBody,
+          );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -86,54 +137,12 @@ class MainNavigationScaffold extends ConsumerWidget {
         child: Scaffold(
           extendBody: true,
           backgroundColor: AppColors.pageBackground,
-          body:
-              (DemoConfig.isDemoMenuVisible &&
-                  (homeState.selectedNavIndex == 0 ||
-                      homeState.selectedNavIndex == 2 ||
-                      homeState.selectedNavIndex == 4))
-              ? Stack(
-                  children: [
-                    Positioned.fill(
-                      child: RefreshIndicator(
-                        onRefresh: () =>
-                            _refreshSelectedTab(ref, homeState.selectedNavIndex),
-                        child: currentBody,
-                      ),
-                    ),
-                    Positioned(
-                      right: 0,
-                      top: MediaQuery.sizeOf(context).height * 0.42,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          if (homeState.selectedNavIndex == 0)
-                            _buildStateSwitcher(
-                              context,
-                              ref,
-                              homeState,
-                              homeViewModel,
-                            ),
-                          const SizedBox(height: 6),
-                          if (homeState.selectedNavIndex == 4)
-                            _buildProfileStyleSwitcher(ref)
-                          else
-                            _buildHeroSwitcher(
-                              ref,
-                              homeState.selectedNavIndex == 2
-                                  ? EventHeroPlacement.hubMisi
-                                  : EventHeroPlacement.home,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              : RefreshIndicator(
-                  onRefresh: () =>
-                      _refreshSelectedTab(ref, homeState.selectedNavIndex),
-                  child: currentBody,
-                ),
+          body: Column(
+            children: [
+              if (!isOnline) _buildOfflineBanner(),
+              Expanded(child: tabBody),
+            ],
+          ),
           bottomNavigationBar: IgnorePointer(
             ignoring: hideNavbar,
             child: AnimatedSlide(
@@ -146,6 +155,40 @@ class MainNavigationScaffold extends ConsumerWidget {
                 child: _buildBottomNavbar(homeState, homeViewModel),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOfflineBanner() {
+    return Material(
+      color: AppColors.slateTextDark,
+      child: SafeArea(
+        bottom: false,
+        child: Container(
+          key: const ValueKey('offline-connection-banner'),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.wifi_off_rounded,
+                color: AppColors.cardWhite,
+                size: 16,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Tidak ada koneksi, menampilkan data terakhir',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.cardWhite,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

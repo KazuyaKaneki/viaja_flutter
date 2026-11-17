@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/network_status_provider.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -30,6 +32,7 @@ class ApiClient {
   String? authToken;
   String baseUrl;
   void Function()? onUnauthorized;
+  void Function(bool isOnline)? onNetworkStatusChanged;
   Future<bool>? _pendingUnauthorizedCheck;
 
   ApiClient({
@@ -38,6 +41,7 @@ class ApiClient {
     String? baseUrl,
     this.requestTimeout = defaultRequestTimeout,
     this.multipartTimeout = defaultMultipartTimeout,
+    this.onNetworkStatusChanged,
   }) : _client = client ?? http.Client(),
        baseUrl = baseUrl ?? ApiConstants.baseUrl;
 
@@ -100,7 +104,19 @@ class ApiClient {
       final probeResponse = await _client
           .get(probeUri, headers: _buildHeaders())
           .timeout(requestTimeout);
+      if (probeResponse.statusCode >= 200 && probeResponse.statusCode < 300) {
+        onNetworkStatusChanged?.call(true);
+      }
       return probeResponse.statusCode == 401 && authToken == tokenAtStart;
+    } on TimeoutException {
+      onNetworkStatusChanged?.call(false);
+      return false;
+    } on SocketException {
+      onNetworkStatusChanged?.call(false);
+      return false;
+    } on http.ClientException {
+      onNetworkStatusChanged?.call(false);
+      return false;
     } catch (_) {
       return false;
     }
@@ -121,6 +137,7 @@ class ApiClient {
     }
 
     if (statusCode >= 200 && statusCode < 300) {
+      onNetworkStatusChanged?.call(true);
       return bodyData;
     }
 
@@ -165,10 +182,17 @@ class ApiClient {
     try {
       return await execute().timeout(timeout ?? requestTimeout);
     } on TimeoutException {
+      onNetworkStatusChanged?.call(false);
       throw const ApiException(
         statusCode: 408,
         message: 'Server tidak merespons. Coba lagi.',
       );
+    } on SocketException {
+      onNetworkStatusChanged?.call(false);
+      rethrow;
+    } on http.ClientException {
+      onNetworkStatusChanged?.call(false);
+      rethrow;
     }
   }
 
@@ -257,5 +281,11 @@ class ApiClient {
 }
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  return ApiClient();
+  return ApiClient(
+    onNetworkStatusChanged: (isOnline) {
+      if (ref.mounted) {
+        ref.read(networkStatusProvider.notifier).setOnline(isOnline);
+      }
+    },
+  );
 });

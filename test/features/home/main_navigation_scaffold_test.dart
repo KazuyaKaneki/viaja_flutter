@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:viaja_app/core/network/network_status_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 
@@ -121,6 +122,49 @@ void main() {
           expect(textRect.bottom, lessThanOrEqualTo(targetBox.bottom));
         }
         semanticsHandle.dispose();
+      },
+    );
+  });
+
+  group('Offline banner (B-007 / D25)', () {
+    testWidgets(
+      'shows offline banner when networkStatusProvider is false and hides it when true',
+      (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: MainNavigationScaffold()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Tidak ada koneksi, menampilkan data terakhir'),
+          findsNothing,
+        );
+
+        container.read(networkStatusProvider.notifier).setOnline(false);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Tidak ada koneksi, menampilkan data terakhir'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('offline-connection-banner')),
+          findsOneWidget,
+        );
+
+        container.read(networkStatusProvider.notifier).setOnline(true);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Tidak ada koneksi, menampilkan data terakhir'),
+          findsNothing,
+        );
       },
     );
   });
