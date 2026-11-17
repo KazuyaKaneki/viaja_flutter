@@ -160,15 +160,15 @@ void main() {
       for (final e in avatars.evaluate()) {
         expect(tester.getCenter(find.byWidget(e.widget)).dx, lessThan(tambah));
       }
-      final yourStory = tester.getCenter(find.text('Your Story')).dx;
+      final yourStory = tester.getCenter(find.text('Ceritamu')).dx;
       expect(yourStory, lessThan(tester.getCenter(avatars.at(1)).dx));
     });
 
-    testWidgets('Feeds tanpa teman: Your Story lalu Tambah', (tester) async {
+    testWidgets('Feeds tanpa teman: Ceritamu lalu Tambah', (tester) async {
       await pumpFeeds(tester, onlyOwn: true);
       expect(find.byType(StoryAvatar), findsOneWidget);
       expect(
-        tester.getCenter(find.text('Your Story')).dx,
+        tester.getCenter(find.text('Ceritamu')).dx,
         lessThan(tester.getCenter(find.text('Tambah')).dx),
       );
     });

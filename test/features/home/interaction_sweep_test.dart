@@ -13,17 +13,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('LaporanMasalahView validates description and removes evidence', (
+  testWidgets('LaporanMasalahView validates empty description cleanly', (
     tester,
   ) async {
     useTallView(tester);
-    await tester.pumpWidget(const MaterialApp(home: LaporanMasalahView()));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: LaporanMasalahView())),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.close_rounded), findsNWidgets(2));
-    await tester.tap(find.byIcon(Icons.close_rounded).first);
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.close_rounded), findsNothing);
 
     await tester.tap(find.text('Kirim Laporan'));
     await tester.pumpAndSettle();

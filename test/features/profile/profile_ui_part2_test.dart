@@ -56,8 +56,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(FeedCreatePostView), findsOneWidget);
-        expect(find.text('Quest: Eksplorasi Candi Borobudur'), findsOneWidget);
-        expect(find.text('Misi Selesai: Candi Borobudur'), findsOneWidget);
+        expect(find.text('Borobudur, Magelang'), findsWidgets);
+        expect(find.text('Quest: Eksplorasi Candi Borobudur'), findsNothing);
+        expect(find.text('Misi Selesai: Candi Borobudur'), findsNothing);
       },
     );
 

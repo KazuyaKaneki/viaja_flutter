@@ -72,8 +72,18 @@ class SessionRepository {
               ? InMemorySecureTokenStorage()
               : const FlutterSecureTokenStorage());
 
+  bool _hasServicesBinding() {
+    try {
+      ServicesBinding.instance;
+      return true;
+    } on FlutterError {
+      return false;
+    }
+  }
+
   Future<SharedPreferences?> _preferences() async {
     if (_prefsOverride != null) return _prefsOverride;
+    if (!_hasServicesBinding()) return null;
     try {
       return await SharedPreferences.getInstance();
     } catch (e, stack) {
