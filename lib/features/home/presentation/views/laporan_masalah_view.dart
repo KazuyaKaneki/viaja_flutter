@@ -1,26 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 
-class LaporanMasalahView extends StatefulWidget {
-  const LaporanMasalahView({super.key});
+class LaporanMasalahView extends ConsumerStatefulWidget {
+  final ExplorationDestination? initialDestination;
+
+  const LaporanMasalahView({super.key, this.initialDestination});
 
   @override
-  State<LaporanMasalahView> createState() => _LaporanMasalahViewState();
+  ConsumerState<LaporanMasalahView> createState() => _LaporanMasalahViewState();
 }
 
-class _LaporanMasalahViewState extends State<LaporanMasalahView> {
+class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
   int _selectedPriority = 1;
   final TextEditingController _descController = TextEditingController();
-  final List<String> _attachments = [
-    'assets/images/laporan_bukti_jalur.png',
-    'assets/images/laporan_bukti_tangkapan.png',
-  ];
+  final List<String> _attachments = [];
   bool _showDescError = false;
+  bool _isSubmitting = false;
 
-  static const int _maxAttachments = 3;
+  ExplorationDestination? _selectedDestination;
+  bool _hasPickedDestinationManually = false;
+
+  static const int _maxAttachments = 1;
   static const int _minDescLength = 15;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDestination = widget.initialDestination;
+    if (_selectedDestination == null) {
+      Future.microtask(_resolveNearestDestination);
+    }
+  }
+
+  void _resolveNearestDestination() {
+    if (!mounted || _hasPickedDestinationManually) return;
+    final candidates = _availableDestinations();
+    if (candidates.isEmpty) return;
+    final withServerId = candidates.where((d) => d.serverId != null).toList();
+    final pool = withServerId.isNotEmpty ? withServerId : candidates;
+    setState(() {
+      _selectedDestination = pool.first;
+    });
+  }
+
+  List<ExplorationDestination> _availableDestinations() {
+    final fix = ref.read(userLocationProvider).effectiveFix;
+    final all = ref
+        .read(explorationRepositoryProvider)
+        .getAllDestinations(
+          userLatitude: fix.latitude,
+          userLongitude: fix.longitude,
+        );
+    final sorted = List<ExplorationDestination>.from(all)
+      ..sort(
+        (a, b) => (a.distanceMeters ?? double.infinity).compareTo(
+          b.distanceMeters ?? double.infinity,
+        ),
+      );
+    return sorted;
+  }
 
   @override
   void dispose() {
@@ -55,8 +104,212 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
     );
   }
 
-  void _submitReport() {
-    if (_descController.text.trim().length < _minDescLength) {
+  Future<void> _showDestinationPicker() async {
+    final destinations = _availableDestinations();
+    final searchController = TextEditingController();
+    final picked = await showModalBottomSheet<({ExplorationDestination? dest, bool clear})>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final query = searchController.text.trim().toLowerCase();
+            final filtered = destinations.where((d) {
+              if (query.isEmpty) return true;
+              return d.name.toLowerCase().contains(query) ||
+                  d.address.toLowerCase().contains(query);
+            }).toList();
+
+            return SafeArea(
+              child: DraggableScrollableSheet(
+                expand: false,
+                initialChildSize: 0.65,
+                minChildSize: 0.4,
+                maxChildSize: 0.9,
+                builder: (_, scrollController) => Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.slateBorder,
+                            borderRadius: BorderRadius.circular(100),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Pilih Destinasi Terkait',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: searchController,
+                        onChanged: (_) => setSheetState(() {}),
+                        style: GoogleFonts.poppins(fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: 'Cari nama atau lokasi destinasi...',
+                          hintStyle: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: AppColors.slateTextLight,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 20,
+                            color: AppColors.slateTextLight,
+                          ),
+                          filled: true,
+                          fillColor: AppColors.pageBackgroundAlt,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.slateBorder,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.slateBorder,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CircleAvatar(
+                          backgroundColor: AppColors.skyBlueBadge,
+                          child: Icon(
+                            Icons.public_rounded,
+                            color: AppColors.buttonBlue,
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          'Umum / Sistem (Tanpa Destinasi)',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Untuk kendala aplikasi, akun, atau laporan umum',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                        onTap: () => Navigator.of(
+                          sheetCtx,
+                        ).pop((dest: null, clear: true)),
+                      ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'Destinasi tidak ditemukan.',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: AppColors.slateTextMuted,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                controller: scrollController,
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, _) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (_, index) {
+                                  final item = filtered[index];
+                                  final isSelected =
+                                      _selectedDestination?.id == item.id;
+                                  final distance = item.distanceMeters != null
+                                      ? HaversineDistanceCalculator.formatDistance(
+                                          item.distanceMeters!,
+                                        )
+                                      : null;
+                                  return ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(
+                                      Icons.location_on_rounded,
+                                      color: isSelected
+                                          ? AppColors.buttonBlue
+                                          : AppColors.slateTextMuted,
+                                    ),
+                                    title: Text(
+                                      item.name,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                        color: AppColors.slateTextDark,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      distance != null
+                                          ? '$distance • ${item.address}'
+                                          : item.address,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        color: AppColors.slateTextMuted,
+                                      ),
+                                    ),
+                                    trailing: isSelected
+                                        ? const Icon(
+                                            Icons.check_circle_rounded,
+                                            color: AppColors.buttonBlue,
+                                            size: 20,
+                                          )
+                                        : null,
+                                    onTap: () => Navigator.of(
+                                      sheetCtx,
+                                    ).pop((dest: item, clear: false)),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    searchController.dispose();
+    if (picked == null || !mounted) return;
+    setState(() {
+      _hasPickedDestinationManually = true;
+      _selectedDestination = picked.clear ? null : picked.dest;
+    });
+  }
+
+  Future<void> _submitReport() async {
+    if (_isSubmitting) return;
+    final description = _descController.text.trim();
+    if (description.length < _minDescLength) {
       setState(() => _showDescError = true);
       _showSnack(
         'Jelaskan kendala minimal $_minDescLength karakter agar tim kurator dapat menindaklanjuti.',
@@ -64,12 +317,67 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
       return;
     }
     FocusScope.of(context).unfocus();
-    final priorities = ['Rendah', 'Sedang', 'Mendesak'];
-    _showSnack(
-      'Laporan prioritas ${priorities[_selectedPriority]} berhasil dikirim. Terima kasih telah berkontribusi!',
-      background: AppColors.successGreenAlt,
-    );
-    Navigator.of(context).pop();
+    setState(() => _isSubmitting = true);
+
+    final priority = _selectedPriority + 1;
+    final serverId = _selectedDestination?.serverId;
+    final apiClient = ref.read(apiClientProvider);
+
+    try {
+      final Object? response;
+      if (_attachments.isNotEmpty) {
+        final photoFile = await http.MultipartFile.fromPath(
+          'photo',
+          _attachments.first,
+        );
+        response = await apiClient.postMultipart(
+          ApiConstants.issueReports,
+          fields: <String, String>{
+            'description': description,
+            'priority': '$priority',
+            if (serverId != null) 'destination_id': '$serverId',
+          },
+          files: [photoFile],
+        );
+      } else {
+        response = await apiClient.post(
+          ApiConstants.issueReports,
+          body: <String, dynamic>{
+            'description': description,
+            'priority': priority,
+            'destination_id': ?serverId,
+          },
+        );
+      }
+
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      final serverMessage = response is Map<String, dynamic>
+          ? response['message']?.toString()
+          : null;
+      await ProfileDialogs.showSuccess(
+        context: context,
+        title: 'Laporan Terkirim',
+        message: (serverMessage != null && serverMessage.trim().isNotEmpty)
+            ? serverMessage
+            : 'Laporan Anda berhasil dikirim dan akan ditinjau tim Viaja.',
+        buttonText: 'Tutup',
+        onContinue: () {
+          if (mounted) Navigator.of(context).pop();
+        },
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showSnack(e.message, background: AppColors.badgeRed);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showSnack(
+        'Gagal mengirim laporan. Periksa koneksi internet Anda.',
+        background: AppColors.badgeRed,
+      );
+    }
   }
 
   @override
@@ -117,7 +425,8 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
               width: double.infinity,
               height: 52,
               child: ElevatedButton(
-                onPressed: _submitReport,
+                key: const ValueKey('laporan-submit-button'),
+                onPressed: _isSubmitting ? null : _submitReport,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.buttonBlue,
                   foregroundColor: AppColors.white,
@@ -126,13 +435,22 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: Text(
-                  'Kirim Laporan',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: _isSubmitting
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: AppColors.white,
+                        ),
+                      )
+                    : Text(
+                        'Kirim Laporan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 12),
@@ -231,65 +549,121 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
   }
 
   Widget _buildDestinationField() {
+    final dest = _selectedDestination;
+    final distanceLabel = dest?.distanceMeters != null
+        ? HaversineDistanceCalculator.formatDistance(dest!.distanceMeters!)
+        : null;
+    final String sourceNote;
+    if (dest == null) {
+      sourceNote = 'Laporan umum / sistem (tanpa destinasi spesifik)';
+    } else if (_hasPickedDestinationManually) {
+      sourceNote = distanceLabel != null
+          ? 'Dipilih manual • Jarak $distanceLabel'
+          : 'Dipilih manual';
+    } else if (widget.initialDestination != null) {
+      sourceNote = 'Dipilih dari detail destinasi';
+    } else {
+      sourceNote = distanceLabel != null
+          ? 'Terdekat dari GPS ($distanceLabel)'
+          : 'Terdekat dari GPS';
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'DESTINASI TERKAIT *',
-          style: GoogleFonts.poppins(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: AppColors.slateTextMuted,
-            letterSpacing: 0.5,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'DESTINASI TERKAIT',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slateTextMuted,
+                letterSpacing: 0.5,
+              ),
+            ),
+            InkWell(
+              key: const ValueKey('laporan-change-destination'),
+              onTap: _showDestinationPicker,
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(
+                  'Ubah',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.buttonBlue,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 6),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.pageBackgroundAlt,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.slateBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_rounded,
-                    color: AppColors.buttonBlue,
-                    size: 18,
+        InkWell(
+          onTap: _showDestinationPicker,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.pageBackgroundAlt,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      dest == null
+                          ? Icons.public_rounded
+                          : Icons.location_on_rounded,
+                      color: AppColors.buttonBlue,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        dest?.name ?? 'Umum / Sistem',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.slateTextDark,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppColors.slateTextMuted,
+                      size: 20,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Ranu Kumbolo, Gn. Semeru',
+                  decoration: BoxDecoration(
+                    color: AppColors.skyBlueBadge,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    sourceNote,
                     style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.buttonBlue,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.skyBlueBadge,
-                  borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(
-                  'Terdeteksi Otomatis: Lat -8.0138, Long 112.9238',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.buttonBlue,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
@@ -323,6 +697,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
         ),
         const SizedBox(height: 6),
         TextField(
+          key: const ValueKey('laporan-description-field'),
           controller: _descController,
           maxLines: 4,
           maxLength: 500,
@@ -332,7 +707,8 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
             errorText: _showDescError
                 ? 'Minimal $_minDescLength karakter'
                 : null,
-            hintText: 'Ceritakan kendala yang kamu temukan di lapangan, misalnya radius terlalu sempit atau jalur ditutup...',
+            hintText:
+                'Ceritakan kendala yang kamu temukan di lapangan, misalnya radius terlalu sempit atau jalur ditutup...',
             hintStyle: GoogleFonts.poppins(
               fontSize: 12,
               color: AppColors.slateTextLight,
@@ -384,6 +760,7 @@ class _LaporanMasalahViewState extends State<LaporanMasalahView> {
               ),
             if (_attachments.length < _maxAttachments)
               InkWell(
+                key: const ValueKey('laporan-add-photo-button'),
                 onTap: _addAttachment,
                 borderRadius: BorderRadius.circular(12),
                 child: Container(

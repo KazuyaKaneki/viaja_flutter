@@ -5,12 +5,14 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class ProfileAccountSection extends StatelessWidget {
   final VoidCallback onEditProfileTap;
   final VoidCallback onChangePasswordTap;
+  final VoidCallback? onReportIssueTap;
   final VoidCallback onLogoutTap;
 
   const ProfileAccountSection({
     super.key,
     required this.onEditProfileTap,
     required this.onChangePasswordTap,
+    this.onReportIssueTap,
     required this.onLogoutTap,
   });
 
@@ -59,6 +61,14 @@ class ProfileAccountSection extends StatelessWidget {
                 title: 'Ubah Password',
                 onTap: onChangePasswordTap,
               ),
+              if (onReportIssueTap != null) ...[
+                const SizedBox(height: 4),
+                _buildMenuItem(
+                  icon: Icons.flag_outlined,
+                  title: 'Laporkan Masalah',
+                  onTap: onReportIssueTap!,
+                ),
+              ],
             ],
           ),
         ),

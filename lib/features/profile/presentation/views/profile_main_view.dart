@@ -34,6 +34,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_feed_sec
 import 'package:viaja_app/features/profile/presentation/widgets/profile_gallery_preview.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_header_widget.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
+import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
 class ProfileMainView extends ConsumerWidget {
@@ -254,6 +255,14 @@ class ProfileMainView extends ConsumerWidget {
                         context,
                         MaterialPageRoute(
                           builder: (context) => const ChangePasswordView(),
+                        ),
+                      );
+                    },
+                    onReportIssueTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LaporanMasalahView(),
                         ),
                       );
                     },

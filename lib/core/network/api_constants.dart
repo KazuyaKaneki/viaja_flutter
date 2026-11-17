@@ -146,4 +146,6 @@ class ApiConstants {
   static String contributorEventParticipants(int id) =>
       '/api/contributor/events/$id/participants';
   static String contributorMission(int id) => '/api/contributor/missions/$id';
+
+  static const String issueReports = '/api/reports/issues';
 }
