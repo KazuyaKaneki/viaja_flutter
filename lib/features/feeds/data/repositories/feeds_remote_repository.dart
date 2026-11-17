@@ -767,6 +767,23 @@ class FeedsRemoteRepository implements FeedsRepository {
     return list.map((item) => _parsePost(item)).toList();
   }
 
+  /// GET /api/me/profile: reads `post_xp_remaining_today` and `post_xp_amount`.
+  Future<({int? remainingToday, int? xpAmount})> fetchPostXpQuota() async {
+    final data = _extractMap(await _apiService.getMyProfile()) ?? {};
+    int? readNullableInt(String key) {
+      final value = data[key];
+      if (value == null) return null;
+      if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value.trim());
+      return null;
+    }
+
+    return (
+      remainingToday: readNullableInt('post_xp_remaining_today'),
+      xpAmount: readNullableInt('post_xp_amount'),
+    );
+  }
+
   Future<bool> deletePost(String postId) async {
     await _apiService.deletePost(postId);
     _cachedPosts.removeWhere((p) => p.id == postId);

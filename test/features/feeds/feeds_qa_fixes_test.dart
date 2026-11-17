@@ -1,0 +1,396 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:viaja_app/core/location/location_fix.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/feeds/presentation/providers/feed_location_resolver.dart';
+import 'package:viaja_app/features/feeds/presentation/providers/feed_post_xp_provider.dart';
+import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
+import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
+import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+
+import '../../helpers/fake_auth_repository.dart';
+
+void _useTallViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+}
+
+ExplorationDestination _dest({
+  required String id,
+  required String name,
+  required double lat,
+  required double lng,
+  required String regionLabel,
+  int checkInRadiusMeters = 100,
+}) {
+  return ExplorationDestination(
+    id: id,
+    name: name,
+    category: ExplorationCategory.wisataBudaya,
+    latitude: lat,
+    longitude: lng,
+    rating: 4.8,
+    reviewCount: 100,
+    xpReward: 150,
+    isOpen: true,
+    openingHours: '08:00 - 17:00',
+    ticketPrice: 'Gratis',
+    address: regionLabel,
+    regionLabel: regionLabel,
+    description: 'Desc',
+    checkInRadiusMeters: checkInRadiusMeters,
+  );
+}
+
+class _FixedServerMissionHistoryNotifier extends ServerMissionHistoryNotifier {
+  @override
+  List<CompletedMission>? build() => null;
+
+  @override
+  Future<bool> refresh() async {
+    state = const [];
+    return true;
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('B-012 (D5, D6, D7): FeedCreatePostView & Location Resolver', () {
+    test('D5: resolveFeedLocationFromState returns empty when GPS is off', () {
+      final destinations = [
+        _dest(
+          id: 'lawang-sewu',
+          name: 'Lawang Sewu',
+          lat: -6.9839,
+          lng: 110.4105,
+          regionLabel: 'Semarang, Jawa Tengah',
+        ),
+      ];
+
+      final denied = resolveFeedLocationFromState(
+        const UserLocationState(access: LocationAccess.denied),
+        destinations,
+      );
+      expect(denied.location, isEmpty);
+      expect(denied.spot, isEmpty);
+      expect(denied.hasGpsFix, isFalse);
+
+      final serviceDisabled = resolveFeedLocationFromState(
+        const UserLocationState(access: LocationAccess.serviceDisabled),
+        destinations,
+      );
+      expect(serviceDisabled.location, isEmpty);
+      expect(serviceDisabled.hasGpsFix, isFalse);
+    });
+
+    test(
+      'D5: resolveFeedLocationFromState picks destination within check-in radius, else nearest region',
+      () {
+        final destinations = [
+          _dest(
+            id: 'lawang-sewu',
+            name: 'Lawang Sewu',
+            lat: -6.9839,
+            lng: 110.4105,
+            regionLabel: 'Semarang, Jawa Tengah',
+            checkInRadiusMeters: 150,
+          ),
+          _dest(
+            id: 'borobudur',
+            name: 'Candi Borobudur',
+            lat: -7.6079,
+            lng: 110.2038,
+            regionLabel: 'Magelang, Jawa Tengah',
+            checkInRadiusMeters: 150,
+          ),
+        ];
+
+        final atLawangSewu = resolveFeedLocationFromState(
+          UserLocationState(
+            access: LocationAccess.granted,
+            fix: LocationFix(
+              latitude: -6.9840,
+              longitude: 110.4105,
+              accuracyMeters: 10,
+              timestamp: DateTime.now(),
+              source: LocationSource.gps,
+            ),
+          ),
+          destinations,
+        );
+        expect(atLawangSewu.hasGpsFix, isTrue);
+        expect(atLawangSewu.location, 'Lawang Sewu, Semarang, Jawa Tengah');
+        expect(atLawangSewu.spot, 'Spot: Lawang Sewu');
+        expect(atLawangSewu.destinationName, 'Lawang Sewu');
+
+        final inSemarangRegion = resolveFeedLocationFromState(
+          UserLocationState(
+            access: LocationAccess.granted,
+            fix: LocationFix(
+              latitude: -7.0527,
+              longitude: 110.4354,
+              accuracyMeters: 12,
+              timestamp: DateTime.now(),
+              source: LocationSource.gps,
+            ),
+          ),
+          destinations,
+        );
+        expect(inSemarangRegion.hasGpsFix, isTrue);
+        expect(inSemarangRegion.location, 'Semarang, Jawa Tengah');
+        expect(inSemarangRegion.spot, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'D5/D6/D7: removes hardcoded Danau Toba, WANDERER, auto-hashtags, Bonus XP & Quest card when empty/0',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        final container = ProviderContainer(
+          overrides: [
+            feedResolvedLocationProvider.overrideWithValue(
+              ResolvedFeedLocation.empty,
+            ),
+            feedPostXpQuotaProvider.overrideWith(
+              (ref) async => const PostXpQuota(remainingToday: 0, xpAmount: 150),
+            ),
+            serverMissionHistoryProvider.overrideWith(
+              () => _FixedServerMissionHistoryNotifier(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container
+            .read(profileViewModelProvider.notifier)
+            .applyRemoteProfile(
+              const RemoteProfile(
+                id: '42',
+                name: 'Sinta',
+                username: 'sinta',
+                email: 'sinta@viaja.com',
+                level: 7,
+                levelTitle: 'Level 7 Perintis',
+                rankBadge: 'Perintis Nusantara',
+                xp: 1000,
+                destinationsCount: 3,
+                followersCount: 1,
+                followingCount: 2,
+                isContributor: false,
+              ),
+            );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: FeedCreatePostView(
+                initialImagePath: 'assets/images/feeds/feed_danau_toba.png',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Danau Toba, Sumatera Utara'), findsNothing);
+        expect(find.text('Spot: Bukit Holbung Samosir'), findsNothing);
+        expect(find.text('WANDERER'), findsNothing);
+        expect(find.textContaining('Level 10-19'), findsNothing);
+        expect(find.textContaining('Bonus XP Aktif'), findsNothing);
+        expect(find.textContaining('+150 XP'), findsNothing);
+        expect(find.textContaining('Quest: Eksplorasi'), findsNothing);
+        expect(find.textContaining('Misi Selesai:'), findsNothing);
+        expect(find.text('#PetualangNusantara'), findsNothing);
+
+        expect(find.text('Pilih atau ketik lokasi'), findsOneWidget);
+        expect(find.text('Level 7 Perintis'), findsOneWidget);
+        expect(find.text('Lv.7'), findsOneWidget);
+        expect(find.text('#ViajaQuest'), findsOneWidget);
+
+        await tester.enterText(
+          find.byType(TextField).first,
+          'Pagi yang cerah',
+        );
+        await tester.tap(find.text('Publikasikan Postingan'));
+        await tester.pumpAndSettle();
+
+        final published = container.read(feedsViewModelProvider).posts.first;
+        expect(published.caption, 'Pagi yang cerah');
+        expect(published.hashtags, isEmpty);
+        expect(published.location, isEmpty);
+        expect(published.completedMission, isNull);
+      },
+    );
+
+    testWidgets(
+      'D6/D7: shows Bonus XP from GET /api/me/profile when remaining > 0, and includes only tapped hashtags',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        final requests = <http.BaseRequest>[];
+        final client = MockClient((request) async {
+          requests.add(request);
+          if (request.url.path == '/api/me/profile') {
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'id': 42,
+                  'name': 'Sinta',
+                  'post_xp_remaining_today': 2,
+                  'post_xp_amount': 150,
+                },
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/posts' && request.method == 'POST') {
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'id': 99,
+                  'user_id': 42,
+                  'user': {'id': 42, 'name': 'Sinta'},
+                  'caption': 'Jalan-jalan #ViajaQuest',
+                  'location': 'Semarang, Jawa Tengah',
+                  'hashtags': ['ViajaQuest'],
+                },
+              }),
+              201,
+            );
+          }
+          if (request.url.path == '/api/gamification/progress') {
+            return http.Response(
+              jsonEncode({
+                'data': {'total_xp': 500, 'weekly_xp': 150},
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'data': []}), 200);
+        });
+
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+            apiClientProvider.overrideWithValue(
+              ApiClient(client: client, baseUrl: 'http://fake.local'),
+            ),
+            feedResolvedLocationProvider.overrideWithValue(
+              const ResolvedFeedLocation(
+                location: 'Semarang, Jawa Tengah',
+                spot: '',
+                destinationName: 'Semarang',
+                hasGpsFix: true,
+                accuracyMeters: 8,
+              ),
+            ),
+            serverMissionHistoryProvider.overrideWith(
+              () => _FixedServerMissionHistoryNotifier(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await container.read(sessionProvider.future);
+        await container
+            .read(sessionProvider.notifier)
+            .signIn(FakeAuthRepository.resultFor('sinta@viaja.com'));
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: FeedCreatePostView(
+                initialImagePath: 'assets/images/feeds/feed_danau_toba.png',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bonus XP Aktif • +150 XP'), findsOneWidget);
+        expect(find.text('Semarang, Jawa Tengah'), findsOneWidget);
+        expect(find.text('GPS ±8m'), findsOneWidget);
+        expect(find.text('#ViajaQuest'), findsOneWidget);
+        expect(find.text('#Semarang'), findsOneWidget);
+
+        await tester.tap(find.text('#ViajaQuest'));
+        await tester.pump();
+        await tester.tap(find.text('Publikasikan Postingan'));
+        await tester.pumpAndSettle();
+
+        final upload = requests.whereType<http.Request>().singleWhere(
+          (r) => r.method == 'POST' && r.url.path == '/api/posts',
+        );
+        final body = latin1.decode(upload.bodyBytes);
+        expect(body, contains('name="hashtags[0]"'));
+        expect(body, isNot(contains('name="hashtags[1]"')));
+      },
+    );
+
+    testWidgets(
+      'D7: shows Quest overlay & Mission card only when a completed mission is selected',
+      (tester) async {
+        _useTallViewport(tester);
+        SharedPreferences.setMockInitialValues({});
+
+        final container = ProviderContainer(
+          overrides: [
+            feedResolvedLocationProvider.overrideWithValue(
+              ResolvedFeedLocation.empty,
+            ),
+            feedPostXpQuotaProvider.overrideWith(
+              (ref) async => const PostXpQuota(),
+            ),
+            serverMissionHistoryProvider.overrideWith(
+              () => _FixedServerMissionHistoryNotifier(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: FeedCreatePostView(
+                initialDestinationName: 'Candi Borobudur',
+                initialLocation: 'Candi Borobudur, Magelang',
+                initialImagePath: 'assets/images/feeds/feed_danau_toba.png',
+                initialMissionName: 'Misi Selesai: Candi Borobudur',
+                initialXp: 250,
+                missionServerId: 5,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Misi Selesai: Candi Borobudur'), findsWidgets);
+        expect(find.text('+250 XP'), findsOneWidget);
+      },
+    );
+  });
+}
