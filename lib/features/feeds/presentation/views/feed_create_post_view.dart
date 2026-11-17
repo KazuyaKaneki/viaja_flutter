@@ -1879,9 +1879,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                _missionTitle.isNotEmpty
-                                    ? _missionTitle
-                                    : 'Quest: Eksplorasi $_destinationName',
+                                _missionDestinationName.isNotEmpty
+                                    ? 'Quest: Eksplorasi $_missionDestinationName'
+                                    : _missionTitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
