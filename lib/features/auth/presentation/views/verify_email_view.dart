@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/success_dialog.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
@@ -167,14 +168,11 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                         ),
                       ),
                       const Spacer(),
-                      Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(61),
-                  topRight: Radius.circular(61),
-                ),
+                      ClippedSheetSurface(
+              color: AppColors.white,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(61),
+                topRight: Radius.circular(61),
               ),
               padding: const EdgeInsets.fromLTRB(24, 34, 24, 48),
               child: SafeArea(

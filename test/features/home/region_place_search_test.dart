@@ -175,7 +175,8 @@ void main() {
       tester,
     ) async {
       final container = await pumpHome(tester);
-      expect(find.byKey(const ValueKey('home-search-place')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-reco-wilayah')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home-search-place')), findsNothing);
       expect(
         find.byKey(const ValueKey('home-searched-place-clear')),
         findsNothing,
@@ -342,7 +343,8 @@ void main() {
     ) async {
       final container = await pumpHub(tester);
       expect(ids(container), ['5']);
-      expect(find.byKey(const ValueKey('hub-search-place')), findsOneWidget);
+      expect(find.byKey(const ValueKey('hub-misi-wilayah')), findsOneWidget);
+      expect(find.byKey(const ValueKey('hub-search-place')), findsNothing);
 
       container.read(hubSearchedPlaceProvider.notifier).select(_tembalang);
       await tester.pumpAndSettle();

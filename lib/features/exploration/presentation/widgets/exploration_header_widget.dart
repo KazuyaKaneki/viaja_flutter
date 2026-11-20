@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/geo/geo_place.dart';
+import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
-import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
@@ -22,6 +24,12 @@ class ExplorationHeaderWidget extends ConsumerStatefulWidget {
   /// Leaves the searched place and returns to the region before it.
   final VoidCallback? onClearSearchedPlace;
 
+  /// Called when a place is picked from the unified region/place search panel.
+  final ValueChanged<GeoPlace>? onPlaceSelected;
+  final LatLng? searchNear;
+  final List<LocalSearchHit> Function(String query)? localSearch;
+  final ValueChanged<LocalSearchHit>? onLocalSelected;
+
   const ExplorationHeaderWidget({
     super.key,
     this.onFilterTap,
@@ -29,6 +37,10 @@ class ExplorationHeaderWidget extends ConsumerStatefulWidget {
     this.regionDropdownController,
     this.onSearchPlaceTap,
     this.onClearSearchedPlace,
+    this.onPlaceSelected,
+    this.searchNear,
+    this.localSearch,
+    this.onLocalSelected,
   });
 
   @override
@@ -128,17 +140,19 @@ class _ExplorationHeaderWidgetState
           RegionDropdownSelector(
             triggerKey: const ValueKey('exploration-header-wilayah'),
             keyPrefix: 'exploration-region',
+            placeActionKeyPrefix: 'exploration',
             controller: widget.regionDropdownController,
             showTriggerBorder: false,
             items: ref.watch(explorationRegionOptionsProvider),
             selectedId: selectedRegion.id,
             selectedLabel: selectedRegion.name,
-            trailing: RegionPlaceActions(
-              keyPrefix: 'exploration',
-              hasPlace: ref.watch(explorationSearchedPlaceProvider) != null,
-              onSearchTap: widget.onSearchPlaceTap,
-              onClear: widget.onClearSearchedPlace,
-            ),
+            hasSearchedPlace:
+                ref.watch(explorationSearchedPlaceProvider) != null,
+            onClearSearchedPlace: widget.onClearSearchedPlace,
+            onPlaceSelected: widget.onPlaceSelected,
+            searchNear: widget.searchNear,
+            localSearch: widget.localSearch,
+            onLocalSelected: widget.onLocalSelected,
             onSelected: (item) {
               final region = ref
                   .read(explorationPickedRegionProvider.notifier)

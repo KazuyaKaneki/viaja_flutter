@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -548,48 +549,60 @@ class _ExplorationNavigationViewState
                 snap: true,
                 snapSizes: _routeSheetSnapSizes,
                 builder: (context, scrollController) {
-                  return Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.cardWhite,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(24),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.shadowMedium,
-                          blurRadius: 16,
-                          offset: Offset(0, -4),
-                        ),
-                      ],
+                  return ClippedSheetSurface(
+                    color: AppColors.cardWhite,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
                     ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.shadowMedium,
+                        blurRadius: 16,
+                        offset: Offset(0, -4),
+                      ),
+                    ],
                     child: SafeArea(
                       top: false,
-                      child: Stack(
+                      child: Column(
                         children: [
-                          Positioned.fill(
+                          ExplorationSheetDragRegion(
+                            key: const ValueKey(
+                              'navigation-sheet-drag-region',
+                            ),
+                            controller: _sheetController,
+                            snapSizes: _routeSheetSnapSizes,
+                            minSize: _collapsedSnap,
+                            maxSize: _expandedSnap,
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                top: 10,
+                                bottom: 12,
+                              ),
+                              child: Center(
+                                child: Container(
+                                  key: const ValueKey(
+                                    'navigation-sheet-drag-handle',
+                                  ),
+                                  width: 36,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.slateBorder,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
                             child: ListView(
                               controller: scrollController,
                               padding: const EdgeInsets.fromLTRB(
                                 20,
-                                10,
+                                0,
                                 20,
                                 16,
                               ),
                               children: [
-                                Center(
-                                  child: Container(
-                                    key: const ValueKey(
-                                      'navigation-sheet-drag-handle',
-                                    ),
-                                    width: 36,
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.slateBorder,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
                                 _ProfileSwitch(
                                   profile: _profile,
                                   onChanged: _setProfile,
@@ -803,22 +816,6 @@ class _ExplorationNavigationViewState
                               ],
                             ),
                           ),
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            height: 30,
-                            child: ExplorationSheetDragRegion(
-                              key: const ValueKey(
-                                'navigation-sheet-drag-region',
-                              ),
-                              controller: _sheetController,
-                              snapSizes: _routeSheetSnapSizes,
-                              minSize: _collapsedSnap,
-                              maxSize: _expandedSnap,
-                              child: const SizedBox.expand(),
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -878,21 +875,21 @@ class _ExplorationNavigationViewState
               left: 0,
               right: 0,
               bottom: 0,
-              child: Container(
+              child: ClippedSheetSurface(
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.sizeOf(context).height * 0.48,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadowMedium,
-                      blurRadius: 16,
-                      offset: Offset(0, -4),
-                    ),
-                  ],
+                color: AppColors.cardWhite,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
                 ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.shadowMedium,
+                    blurRadius: 16,
+                    offset: Offset(0, -4),
+                  ),
+                ],
                 child: SafeArea(
                   top: false,
                   child: SingleChildScrollView(
@@ -1202,14 +1199,14 @@ class _ExplorationNavigationViewState
               ),
             ];
 
-            return Container(
+            return ClippedSheetSurface(
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(context).height * 0.8,
               ),
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              decoration: const BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              color: AppColors.cardWhite,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -1341,15 +1338,13 @@ class _ExplorationNavigationViewState
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
       builder: (sheetContext) {
-        return Container(
+        return ClippedSheetSurface(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * 0.7,
           ),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: const BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
+          color: AppColors.cardWhite,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

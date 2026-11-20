@@ -1,5 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/geo/geo_place.dart';
+import 'package:viaja_app/core/geo/geo_search_history.dart';
+import 'package:viaja_app/core/geo/geo_search_service.dart';
+import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 
@@ -40,6 +48,18 @@ class RegionDropdownSelector extends StatefulWidget {
   final String searchHint;
   final String emptyText;
 
+  /// Optional unified place-search integration (OpenStreetMap via `/api/geo/search`).
+  /// When provided, the dropdown combines available regions, recent searches,
+  /// optional local destination hits, and live place search in a single panel.
+  final ValueChanged<GeoPlace>? onPlaceSelected;
+  final LatLng? searchNear;
+  final List<LocalSearchHit> Function(String query)? localSearch;
+  final ValueChanged<LocalSearchHit>? onLocalSelected;
+  final bool hasSearchedPlace;
+  final VoidCallback? onClearSearchedPlace;
+  final String? placeActionKeyPrefix;
+  final Duration searchDebounce;
+
   const RegionDropdownSelector({
     super.key,
     required this.items,
@@ -54,9 +74,17 @@ class RegionDropdownSelector extends StatefulWidget {
     this.showTriggerBorder = true,
     this.trailing,
     this.controller,
-    this.maxPanelHeight = 340,
+    this.maxPanelHeight = 380,
     this.searchHint = 'Cari lokasi…',
     this.emptyText = 'Lokasi tidak ditemukan',
+    this.onPlaceSelected,
+    this.searchNear,
+    this.localSearch,
+    this.onLocalSelected,
+    this.hasSearchedPlace = false,
+    this.onClearSearchedPlace,
+    this.placeActionKeyPrefix,
+    this.searchDebounce = const Duration(milliseconds: 350),
   });
 
   @override
@@ -68,7 +96,7 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
   static const double _gap = 8;
   static const double _shadowInset = 14;
   static const double _screenMargin = 12;
-  static const double _minPanelHeight = 150;
+  static const double _minPanelHeight = 160;
 
   final OverlayPortalController _portal = OverlayPortalController();
   final LayerLink _link = LayerLink();
@@ -79,6 +107,14 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
   late final CurvedAnimation _curve;
   bool _isOpen = false;
   String _query = '';
+
+  Timer? _searchTimer;
+  int _searchRequestId = 0;
+  bool _isSearchingPlaces = false;
+  bool _placeSearchFailed = false;
+  List<GeoPlace> _places = const [];
+
+  bool get _supportsPlaceSearch => widget.onPlaceSelected != null;
 
   @override
   void initState() {
@@ -107,6 +143,7 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     widget.controller?._detach(this);
     _curve.dispose();
     _animation.dispose();
@@ -140,12 +177,21 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
 
   void _toggle() => _isOpen ? _close() : _open();
 
+  void _resetSearchState() {
+    _searchTimer?.cancel();
+    _searchRequestId++;
+    _query = '';
+    _isSearchingPlaces = false;
+    _placeSearchFailed = false;
+    _places = const [];
+  }
+
   Future<void> _open() async {
     if (_isOpen || !mounted) return;
     _searchController.clear();
     setState(() {
       _isOpen = true;
-      _query = '';
+      _resetSearchState();
     });
     _portal.show();
     _animation.forward();
@@ -170,13 +216,14 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
 
   Future<void> _close() async {
     if (!_isOpen) return;
+    _searchTimer?.cancel();
     _searchFocus.unfocus();
     setState(() => _isOpen = false);
     await _animation.reverse();
     if (!mounted || _isOpen) return;
     _portal.hide();
     _searchController.clear();
-    _query = '';
+    _resetSearchState();
   }
 
   void _select(RegionDropdownItem item) {
@@ -184,15 +231,85 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
     _close();
   }
 
-  void _updateQuery(String value) => setState(() => _query = value);
+  void _selectPlace(GeoPlace place) {
+    if (_supportsPlaceSearch) {
+      try {
+        ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(geoSearchHistoryProvider.notifier).add(place);
+      } catch (_) {}
+      widget.onPlaceSelected?.call(place);
+    }
+    _close();
+  }
+
+  void _selectLocal(LocalSearchHit hit) {
+    widget.onLocalSelected?.call(hit);
+    _close();
+  }
+
+  void _clearSearchedPlace() {
+    widget.onClearSearchedPlace?.call();
+    if (_isOpen) _close();
+  }
+
+  void _updateQuery(String value) {
+    _searchTimer?.cancel();
+    _searchRequestId++;
+    final trimmed = value.trim();
+
+    if (!_supportsPlaceSearch || trimmed.length < GeoSearchService.minQueryLength) {
+      setState(() {
+        _query = value;
+        _isSearchingPlaces = false;
+        _placeSearchFailed = false;
+        _places = const [];
+      });
+      return;
+    }
+
+    setState(() {
+      _query = value;
+      _isSearchingPlaces = true;
+      _placeSearchFailed = false;
+    });
+    _searchTimer = Timer(widget.searchDebounce, () => _searchPlaces(trimmed));
+  }
+
+  Future<void> _searchPlaces(String query) async {
+    final id = ++_searchRequestId;
+    try {
+      final service = ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(geoSearchServiceProvider);
+      final result = await service.search(query, near: widget.searchNear);
+      if (!mounted || id != _searchRequestId) return;
+      setState(() {
+        _isSearchingPlaces = false;
+        _places = result.places;
+        _placeSearchFailed = result.failed;
+      });
+    } catch (_) {
+      if (!mounted || id != _searchRequestId) return;
+      setState(() {
+        _isSearchingPlaces = false;
+        _places = const [];
+        _placeSearchFailed = true;
+      });
+    }
+  }
 
   void _clearQuery() {
     _searchController.clear();
-    setState(() => _query = '');
+    setState(_resetSearchState);
   }
 
   @override
   Widget build(BuildContext context) {
+    final resetPrefix = widget.placeActionKeyPrefix ?? widget.keyPrefix;
+
     return PopScope(
       canPop: !_isOpen,
       onPopInvokedWithResult: (didPop, result) {
@@ -224,6 +341,13 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
                     value: widget.selectedLabel,
                     isOpen: _isOpen,
                     showBorder: widget.showTriggerBorder,
+                    hasSearchedPlace: widget.hasSearchedPlace,
+                    clearPlaceButtonKey: ValueKey(
+                      '$resetPrefix-searched-place-clear',
+                    ),
+                    onClearSearchedPlace: widget.hasSearchedPlace
+                        ? _clearSearchedPlace
+                        : null,
                     trailing: widget.trailing,
                   ),
                 ),
@@ -243,6 +367,43 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
         .clamp(_minPanelHeight, widget.maxPanelHeight)
         .toDouble();
     final filtered = RegionDropdownItem.filter(widget.items, _query);
+    final trimmedQuery = _query.trim();
+    final localHits =
+        (widget.localSearch != null && trimmedQuery.isNotEmpty)
+        ? widget.localSearch!(trimmedQuery)
+        : const <LocalSearchHit>[];
+
+    Widget buildPanel(List<GeoPlace> history, VoidCallback? onClearHistory) {
+      return _RegionDropdownPanel(
+        key: ValueKey('${widget.keyPrefix}-dropdown'),
+        keyPrefix: widget.keyPrefix,
+        items: filtered,
+        selectedId: widget.selectedId,
+        countSuffix: widget.countSuffix,
+        maxHeight: maxHeight,
+        searchController: _searchController,
+        searchFocus: _searchFocus,
+        searchHint: widget.searchHint,
+        emptyText: widget.emptyText,
+        query: trimmedQuery,
+        onQueryChanged: _updateQuery,
+        onClearQuery: _clearQuery,
+        onSelected: _select,
+        supportsPlaceSearch: _supportsPlaceSearch,
+        hasSearchedPlace: widget.hasSearchedPlace,
+        onClearSearchedPlace: widget.onClearSearchedPlace != null
+            ? _clearSearchedPlace
+            : null,
+        history: history,
+        onClearHistory: onClearHistory,
+        localHits: localHits,
+        onLocalSelected: widget.onLocalSelected != null ? _selectLocal : null,
+        places: _places,
+        isSearchingPlaces: _isSearchingPlaces,
+        placeSearchFailed: _placeSearchFailed,
+        onPlaceSelected: _supportsPlaceSearch ? _selectPlace : null,
+      );
+    }
 
     return Stack(
       children: [
@@ -274,22 +435,19 @@ class _RegionDropdownSelectorState extends State<RegionDropdownSelector>
                     _shadowInset,
                     _shadowInset,
                   ),
-                  child: _RegionDropdownPanel(
-                    key: ValueKey('${widget.keyPrefix}-dropdown'),
-                    keyPrefix: widget.keyPrefix,
-                    items: filtered,
-                    selectedId: widget.selectedId,
-                    countSuffix: widget.countSuffix,
-                    maxHeight: maxHeight,
-                    searchController: _searchController,
-                    searchFocus: _searchFocus,
-                    searchHint: widget.searchHint,
-                    emptyText: widget.emptyText,
-                    hasQuery: _query.isNotEmpty,
-                    onQueryChanged: _updateQuery,
-                    onClearQuery: _clearQuery,
-                    onSelected: _select,
-                  ),
+                  child: _supportsPlaceSearch
+                      ? Consumer(
+                          builder: (_, ref, _) {
+                            final history = ref.watch(geoSearchHistoryProvider);
+                            return buildPanel(
+                              history,
+                              () => ref
+                                  .read(geoSearchHistoryProvider.notifier)
+                                  .clear(),
+                            );
+                          },
+                        )
+                      : buildPanel(const [], null),
                 ),
               ),
             ),
@@ -306,6 +464,9 @@ class _RegionDropdownTrigger extends StatelessWidget {
   final String value;
   final bool isOpen;
   final bool showBorder;
+  final bool hasSearchedPlace;
+  final Key clearPlaceButtonKey;
+  final VoidCallback? onClearSearchedPlace;
   final Widget? trailing;
 
   const _RegionDropdownTrigger({
@@ -314,6 +475,9 @@ class _RegionDropdownTrigger extends StatelessWidget {
     required this.value,
     required this.isOpen,
     required this.showBorder,
+    required this.hasSearchedPlace,
+    required this.clearPlaceButtonKey,
+    required this.onClearSearchedPlace,
     required this.trailing,
   });
 
@@ -356,7 +520,9 @@ class _RegionDropdownTrigger extends StatelessWidget {
               borderRadius: BorderRadius.circular(_isProminent ? 10 : 8),
             ),
             child: Icon(
-              Icons.location_on_rounded,
+              hasSearchedPlace
+                  ? Icons.travel_explore_rounded
+                  : Icons.location_on_rounded,
               size: _isProminent ? 20 : 18,
               color: AppColors.brandBlue,
             ),
@@ -396,8 +562,26 @@ class _RegionDropdownTrigger extends StatelessWidget {
               ],
             ),
           ),
+          if (onClearSearchedPlace != null) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              key: clearPlaceButtonKey,
+              tooltip: 'Kembali ke wilayah semula',
+              onPressed: onClearSearchedPlace,
+              padding: EdgeInsets.zero,
+              style: IconButton.styleFrom(
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+              icon: const Icon(
+                Icons.my_location_rounded,
+                size: 18,
+                color: AppColors.brandBlue,
+              ),
+            ),
+          ],
           if (trailing != null) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             trailing!,
             const SizedBox(width: 4),
           ],
@@ -427,10 +611,21 @@ class _RegionDropdownPanel extends StatelessWidget {
   final FocusNode searchFocus;
   final String searchHint;
   final String emptyText;
-  final bool hasQuery;
+  final String query;
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onClearQuery;
   final ValueChanged<RegionDropdownItem> onSelected;
+  final bool supportsPlaceSearch;
+  final bool hasSearchedPlace;
+  final VoidCallback? onClearSearchedPlace;
+  final List<GeoPlace> history;
+  final VoidCallback? onClearHistory;
+  final List<LocalSearchHit> localHits;
+  final ValueChanged<LocalSearchHit>? onLocalSelected;
+  final List<GeoPlace> places;
+  final bool isSearchingPlaces;
+  final bool placeSearchFailed;
+  final ValueChanged<GeoPlace>? onPlaceSelected;
 
   const _RegionDropdownPanel({
     super.key,
@@ -443,17 +638,35 @@ class _RegionDropdownPanel extends StatelessWidget {
     required this.searchFocus,
     required this.searchHint,
     required this.emptyText,
-    required this.hasQuery,
+    required this.query,
     required this.onQueryChanged,
     required this.onClearQuery,
     required this.onSelected,
+    required this.supportsPlaceSearch,
+    required this.hasSearchedPlace,
+    required this.onClearSearchedPlace,
+    required this.history,
+    required this.onClearHistory,
+    required this.localHits,
+    required this.onLocalSelected,
+    required this.places,
+    required this.isSearchingPlaces,
+    required this.placeSearchFailed,
+    required this.onPlaceSelected,
   });
+
+  bool get _hasQuery => query.isNotEmpty;
+
+  bool get _showOsmAttribution =>
+      supportsPlaceSearch &&
+      (places.isNotEmpty || (!_hasQuery && history.isNotEmpty));
 
   @override
   Widget build(BuildContext context) {
     const radius = BorderRadius.all(Radius.circular(18));
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: radius,
@@ -466,21 +679,35 @@ class _RegionDropdownPanel extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Material(
-          color: AppColors.transparent,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
-                child: _buildSearchField(),
+      child: Material(
+        color: AppColors.transparent,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              child: _buildSearchField(),
+            ),
+            Flexible(child: _buildBody()),
+            if (_showOsmAttribution)
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                decoration: const BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: AppColors.slateBorder),
+                  ),
+                ),
+                alignment: Alignment.centerRight,
+                child: Text(
+                  '© OpenStreetMap contributors',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    color: AppColors.slateTextLight,
+                  ),
+                ),
               ),
-              Flexible(child: items.isEmpty ? _buildEmpty() : _buildList()),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -489,7 +716,7 @@ class _RegionDropdownPanel extends StatelessWidget {
   Widget _buildSearchField() {
     const fieldRadius = BorderRadius.all(Radius.circular(12));
     return SizedBox(
-      height: 42,
+      height: 44,
       child: TextField(
         key: ValueKey('$keyPrefix-search'),
         controller: searchController,
@@ -510,31 +737,48 @@ class _RegionDropdownPanel extends StatelessWidget {
             fontSize: 13,
             color: AppColors.slateTextLight,
           ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+          contentPadding: const EdgeInsets.symmetric(vertical: 11),
           prefixIcon: const Icon(
             Icons.search_rounded,
             size: 20,
-            color: AppColors.slateTextMuted,
+            color: AppColors.brandBlue,
           ),
           suffixIconConstraints: const BoxConstraints(
             minWidth: 38,
             minHeight: 38,
           ),
-          suffixIcon: hasQuery
-              ? IconButton(
-                  key: ValueKey('$keyPrefix-search-clear'),
-                  tooltip: 'Hapus pencarian',
-                  onPressed: onClearQuery,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 36,
-                    height: 36,
-                  ),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 18,
-                    color: AppColors.slateTextMuted,
-                  ),
+          suffixIcon: _hasQuery
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isSearchingPlaces)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.brandBlue,
+                          ),
+                        ),
+                      ),
+                    IconButton(
+                      key: ValueKey('$keyPrefix-search-clear'),
+                      tooltip: 'Hapus pencarian',
+                      onPressed: onClearQuery,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 36,
+                        height: 36,
+                      ),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ],
                 )
               : null,
           border: const OutlineInputBorder(
@@ -554,12 +798,350 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildList() {
-    return ListView.builder(
+  Widget _buildBody() {
+    if (!supportsPlaceSearch) {
+      if (items.isEmpty) return _buildEmpty();
+      return ListView.builder(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        itemCount: items.length,
+        itemBuilder: (context, index) => _buildOption(items[index]),
+      );
+    }
+
+    final children = <Widget>[];
+
+    if (!_hasQuery) {
+      if (hasSearchedPlace && onClearSearchedPlace != null) {
+        children.add(_buildResetPlaceTile());
+        children.add(const SizedBox(height: 6));
+      }
+      if (history.isNotEmpty) {
+        children.add(
+          _buildSectionHeader(
+            'PENCARIAN TERAKHIR',
+            trailing: GestureDetector(
+              onTap: onClearHistory,
+              child: Text(
+                'Hapus',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.brandBlue,
+                ),
+              ),
+            ),
+          ),
+        );
+        for (final place in history.take(4)) {
+          children.add(_buildPlaceTile(place, isHistory: true));
+        }
+        children.add(const SizedBox(height: 8));
+      }
+      if (items.isNotEmpty) {
+        children.add(_buildSectionHeader('WILAYAH TERSEDIA'));
+        for (final item in items) {
+          children.add(_buildOption(item));
+        }
+      }
+    } else {
+      if (items.isNotEmpty) {
+        children.add(_buildSectionHeader('WILAYAH TERSEDIA'));
+        for (final item in items) {
+          children.add(_buildOption(item));
+        }
+      }
+
+      if (localHits.isNotEmpty && onLocalSelected != null) {
+        if (children.isNotEmpty) children.add(const SizedBox(height: 8));
+        children.add(_buildSectionHeader('DESTINASI TERDAFTAR'));
+        for (final hit in localHits) {
+          children.add(_buildLocalHitTile(hit));
+        }
+      }
+
+      final hasEnoughChars = query.length >= GeoSearchService.minQueryLength;
+      if (hasEnoughChars) {
+        if (children.isNotEmpty) children.add(const SizedBox(height: 8));
+        if (isSearchingPlaces) {
+          children.add(_buildSectionHeader('TEMPAT LAINNYA'));
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Mencari tempat…',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: AppColors.slateTextMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        } else if (placeSearchFailed && children.isNotEmpty) {
+          children.add(_buildSectionHeader('TEMPAT LAINNYA'));
+          children.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.wifi_off_rounded,
+                    size: 18,
+                    color: AppColors.slateTextMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Pencarian tempat gagal. Periksa koneksi internet.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        } else if (places.isNotEmpty) {
+          children.add(_buildSectionHeader('TEMPAT LAINNYA'));
+          for (final place in places) {
+            children.add(_buildPlaceTile(place, isHistory: false));
+          }
+        }
+      } else if (children.isEmpty) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 16),
+            child: Text(
+              'Ketik minimal ${GeoSearchService.minQueryLength} huruf untuk mencari tempat lain.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    if (children.isEmpty) {
+      return _buildEmpty();
+    }
+
+    return ListView(
       shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(10, 2, 10, 10),
-      itemCount: items.length,
-      itemBuilder: (context, index) => _buildOption(items[index]),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      children: children,
+    );
+  }
+
+  Widget _buildSectionHeader(String title, {Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 4, 2, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.poppins(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResetPlaceTile() {
+    return InkWell(
+      onTap: onClearSearchedPlace,
+      borderRadius: BorderRadius.circular(12),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.brandBluePastel.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppColors.brandBlue.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.my_location_rounded,
+              size: 18,
+              color: AppColors.brandBlue,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Kembali ke wilayah semula',
+                style: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.brandBlue,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceTile(GeoPlace place, {required bool isHistory}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: InkWell(
+        onTap: () => onPlaceSelected?.call(place),
+        borderRadius: BorderRadius.circular(12),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: AppColors.pageBackgroundAlt.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.slateBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: AppColors.brandBluePastel,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isHistory
+                      ? Icons.history_rounded
+                      : Icons.travel_explore_rounded,
+                  size: 17,
+                  color: AppColors.brandBlue,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      place.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                    if (place.subtitle.isNotEmpty)
+                      Text(
+                        place.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.north_west_rounded,
+                size: 15,
+                color: AppColors.slateTextLight,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLocalHitTile(LocalSearchHit hit) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: InkWell(
+        onTap: () => onLocalSelected?.call(hit),
+        borderRadius: BorderRadius.circular(12),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.slateBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: AppColors.brandBluePastel,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.place_rounded,
+                  size: 17,
+                  color: AppColors.brandBlue,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      hit.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                    if (hit.subtitle.isNotEmpty)
+                      Text(
+                        hit.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.slateTextMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -585,6 +1167,17 @@ class _RegionDropdownPanel extends StatelessWidget {
               color: AppColors.slateTextMuted,
             ),
           ),
+          if (placeSearchFailed) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Periksa koneksi internet untuk hasil tempat lainnya.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppColors.slateTextLight,
+              ),
+            ),
+          ],
         ],
       ),
     );

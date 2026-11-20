@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
@@ -58,13 +59,11 @@ class EventValidationResultSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Container(
+    return ClippedSheetSurface(
       padding: EdgeInsets.fromLTRB(24, 16, 24, 20 + bottomInset),
-      decoration: BoxDecoration(
-        color: AppColors.eventSurfaceDark,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: AppColors.eventCardBorder, width: 1),
-      ),
+      color: AppColors.eventSurfaceDark,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      border: Border.all(color: AppColors.eventCardBorder, width: 1),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

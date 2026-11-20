@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_header_widget.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/custom_text_field.dart';
@@ -520,17 +521,15 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                 onBack: _handleBack,
               ),
               Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(61),
-                      topRight: Radius.circular(61),
-                    ),
+                child: ClippedSheetSurface(
+                  color: AppColors.white,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(61),
+                    topRight: Radius.circular(61),
                   ),
+                  padding: const EdgeInsets.only(top: 24),
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(26, 26, 26, 40),
+                    padding: const EdgeInsets.fromLTRB(26, 2, 26, 40),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
                       child: step == 0

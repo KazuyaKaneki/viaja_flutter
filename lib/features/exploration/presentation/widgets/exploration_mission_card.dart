@@ -11,6 +11,7 @@ class ExplorationMissionCard extends StatelessWidget {
   final bool isAtLocation;
   final bool isCompleted;
   final bool compact;
+  final VoidCallback? onSharePost;
 
   const ExplorationMissionCard({
     super.key,
@@ -18,6 +19,7 @@ class ExplorationMissionCard extends StatelessWidget {
     required this.isAtLocation,
     this.isCompleted = false,
     this.compact = false,
+    this.onSharePost,
   });
 
   Widget _withCompactBadge(Widget card, Color ring) {
@@ -122,8 +124,7 @@ class ExplorationMissionCard extends StatelessWidget {
                   _leadChipSlot(
                     ViajaChip(
                       icon: Icons.check_circle_rounded,
-                      label:
-                          '✓ Misi Tuntas (+${formatXp(mission.xpReward)} XP)',
+                      label: 'Misi Tuntas',
                       backgroundColor: AppColors.successGreen,
                       textColor: AppColors.cardWhite,
                       fontSize: 10,
@@ -168,6 +169,35 @@ class ExplorationMissionCard extends StatelessWidget {
               if (!compact) ...[
                 const SizedBox(height: 10),
                 MissionBadgeStrip(badge: badge, isEarned: true),
+                if (onSharePost != null) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('mission-card-share-post-button'),
+                      onPressed: onSharePost,
+                      icon: const Icon(Icons.share_rounded, size: 16),
+                      label: Text(
+                        'Bagikan Postingan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.successGreenDark,
+                        backgroundColor: AppColors.cardWhite,
+                        side: BorderSide(
+                          color: AppColors.successGreen.withValues(alpha: 0.45),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 
 class ExplorationWaypointListSheet extends StatelessWidget {
@@ -30,12 +31,10 @@ class ExplorationWaypointListSheet extends StatelessWidget {
       totalWaypoints,
     );
 
-    return Container(
+    return ClippedSheetSurface(
       key: const ValueKey('exploration-waypoint-list-sheet'),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      color: AppColors.cardWhite,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       child: SafeArea(
         top: false,
         child: Padding(

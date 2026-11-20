@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
@@ -89,17 +90,15 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
               title: 'Gabung Viaja & Temukan Permata Tersembunyi!',
             ),
             Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(61),
-                    topRight: Radius.circular(61),
-                  ),
+              child: ClippedSheetSurface(
+                color: AppColors.white,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(61),
+                  topRight: Radius.circular(61),
                 ),
+                padding: const EdgeInsets.only(top: 24),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(26, 20, 26, 40),
+                  padding: const EdgeInsets.fromLTRB(26, 0, 26, 40),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [

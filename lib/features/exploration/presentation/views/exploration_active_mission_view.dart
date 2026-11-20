@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
@@ -530,18 +531,16 @@ class _ExplorationActiveMissionViewState
       snap: true,
       snapSizes: _sheetSnapSizes,
       builder: (context, scrollController) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadowMedium,
-                blurRadius: 10,
-                offset: Offset(0, -2),
-              ),
-            ],
-          ),
+        return ClippedSheetSurface(
+          color: AppColors.cardWhite,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowMedium,
+              blurRadius: 10,
+              offset: Offset(0, -2),
+            ),
+          ],
           child: SafeArea(
             top: false,
             child: AnimatedBuilder(
@@ -839,19 +838,17 @@ class _ExplorationActiveMissionViewState
   Widget _buildPreparingRouteSheet(ExplorationActiveMissionState state) {
     final currentWp = state.currentWaypoint;
 
-    return Container(
+    return ClippedSheetSurface(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowMedium,
-            blurRadius: 10,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
+      color: AppColors.cardWhite,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      boxShadow: const [
+        BoxShadow(
+          color: AppColors.shadowMedium,
+          blurRadius: 10,
+          offset: Offset(0, -2),
+        ),
+      ],
       child: SafeArea(
         top: false,
         child: Row(

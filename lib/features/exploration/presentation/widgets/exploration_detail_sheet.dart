@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
@@ -15,6 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
@@ -570,6 +573,27 @@ class _ExplorationDetailSheetState
     );
   }
 
+  void _shareCompletedMissionPost(
+    BuildContext context,
+    ExplorationDestination destination,
+    ExplorationMission mission,
+  ) {
+    final location = destination.address.trim().isNotEmpty
+        ? '${destination.name}, ${destination.address.trim()}'
+        : destination.name;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FeedCreatePostView(
+          initialDestinationName: destination.name,
+          initialLocation: location,
+          initialMissionName: mission.title,
+          initialXp: mission.xpReward,
+          missionServerId: int.tryParse(mission.id),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final destination = widget.destination;
@@ -604,18 +628,16 @@ class _ExplorationDetailSheetState
       snapSizes: _snapSizes,
       builder: (context, scrollController) {
         _sheetScrollController = scrollController;
-        return Container(
-          decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadowMedium,
-                blurRadius: 16,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
+        return ClippedSheetSurface(
+          color: AppColors.cardWhite,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowMedium,
+              blurRadius: 16,
+              offset: Offset(0, -4),
+            ),
+          ],
           child: AnimatedBuilder(
             animation: widget.sheetController,
             builder: (context, _) {
@@ -1101,7 +1123,7 @@ class _ExplorationDetailSheetState
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              '✓ Misi Tuntas (+${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP)',
+                              'Misi Tuntas',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -1627,6 +1649,13 @@ class _ExplorationDetailSheetState
                   _isWithinCheckInRadius(destination) &&
                   ref.watch(isDestinationCheckedInProvider(destination.id)),
               isCompleted: isMissionCompleted,
+              onSharePost: isMissionCompleted
+                  ? () => _shareCompletedMissionPost(
+                        context,
+                        destination,
+                        mission,
+                      )
+                  : null,
             ),
           ],
           for (final card in [

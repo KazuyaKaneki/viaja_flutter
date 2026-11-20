@@ -1177,6 +1177,11 @@ class FeedsViewModel extends Notifier<FeedsState> {
       id: 'c-user-${DateTime.now().microsecondsSinceEpoch}',
       authorId: 'kamu',
       author: profile.name,
+      handle: profile.username.isNotEmpty
+          ? (profile.username.startsWith('@')
+                ? profile.username
+                : '@${profile.username}')
+          : '',
       avatarPath: profile.avatarPath,
       timeAgo: 'Baru saja',
       text: trimmed,
