@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
@@ -12,6 +13,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_near.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_popular.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationBottomSheet extends ConsumerStatefulWidget {
@@ -46,6 +48,11 @@ class _ExplorationBottomSheetState
   late double _effectiveMaxSize;
   late List<double> _snapSizes;
   bool _hasTriggeredClose = false;
+  DraggableScrollableController? _internalController;
+
+  DraggableScrollableController get _effectiveController =>
+      widget.controller ??
+      (_internalController ??= DraggableScrollableController());
 
   @override
   void initState() {
@@ -84,6 +91,7 @@ class _ExplorationBottomSheetState
   @override
   void dispose() {
     widget.controller?.removeListener(_handleControllerChanged);
+    _internalController?.dispose();
     super.dispose();
   }
 
@@ -107,7 +115,7 @@ class _ExplorationBottomSheetState
     final favoritesNotifier = ref.read(explorationFavoritesProvider.notifier);
 
     return DraggableScrollableSheet(
-      controller: widget.controller,
+      controller: _effectiveController,
       initialChildSize: widget.initialChildSize.clamp(
         widget.minChildSize,
         _effectiveMaxSize,
@@ -117,39 +125,51 @@ class _ExplorationBottomSheetState
       snap: true,
       snapSizes: _snapSizes,
       builder: (context, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadowMedium,
-                blurRadius: 16,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: CustomScrollView(
-            controller: scrollController,
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 10),
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.slateBorderLight,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+        return ClippedSheetSurface(
+          color: AppColors.cardWhite,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowMedium,
+              blurRadius: 16,
+              offset: Offset(0, -4),
+            ),
+          ],
+          child: Column(
+            children: [
+              ExplorationSheetDragRegion(
+                key: const ValueKey('exploration-bottom-sheet-drag-region'),
+                controller: _effectiveController,
+                snapSizes: _snapSizes,
+                minSize: widget.minChildSize,
+                maxSize: _effectiveMaxSize,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10, bottom: 12),
+                  child: Center(
+                    child: Container(
+                      key: const ValueKey(
+                        'exploration-bottom-sheet-drag-handle',
+                      ),
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.slateBorderLight,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Padding(
+                  ),
+                ),
+              ),
+              Expanded(
+                child: CustomScrollView(
+                  controller: scrollController,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -433,6 +453,9 @@ class _ExplorationBottomSheetState
                     }, childCount: widget.destinations.length),
                   ),
                 ),
+            ],
+          ),
+              ),
             ],
           ),
         );

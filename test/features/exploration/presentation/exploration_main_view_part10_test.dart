@@ -396,7 +396,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('✓ Misi Tuntas (+1.200 XP)'), findsWidgets);
+      expect(find.text('Misi Tuntas'), findsWidgets);
+      expect(find.textContaining('✓ Misi Tuntas'), findsNothing);
       expect(find.text('Ulangi Misi'), findsWidgets);
     },
   );

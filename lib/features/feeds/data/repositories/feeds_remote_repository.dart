@@ -279,6 +279,13 @@ class FeedsRemoteRepository implements FeedsRepository {
         userObj?['name']?.toString() ??
         raw['author']?.toString() ??
         'Penjelajah';
+    final username = userObj?['username']?.toString() ?? '';
+    final handle =
+        userObj?['handle']?.toString() ??
+        raw['handle']?.toString() ??
+        (username.isNotEmpty
+            ? '@$username'
+            : '@${author.toLowerCase().replaceAll(' ', '')}');
     final avatarPath = _apiService.resolveUrl(
       AvatarPaths.of(
         userObj?['avatar_url']?.toString() ??
@@ -298,6 +305,7 @@ class FeedsRemoteRepository implements FeedsRepository {
       id: id,
       authorId: authorId,
       author: author,
+      handle: handle,
       avatarPath: avatarPath,
       timeAgo: timeAgo,
       text: text,

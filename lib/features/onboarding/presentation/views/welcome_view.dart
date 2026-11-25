@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
@@ -48,14 +49,11 @@ class WelcomeView extends ConsumerWidget {
                 ),
               ),
             ),
-            Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(61),
-                  topRight: Radius.circular(61),
-                ),
+            ClippedSheetSurface(
+              color: AppColors.cardWhite,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(61),
+                topRight: Radius.circular(61),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 42, vertical: 38),
               child: SafeArea(

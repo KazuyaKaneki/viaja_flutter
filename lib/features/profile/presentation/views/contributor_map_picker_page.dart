@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/location_search_box.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 
@@ -256,21 +257,19 @@ class _ContributorMapPickerPageState
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
+            child: ClippedSheetSurface(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadowMedium,
-                    blurRadius: 12,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+              color: AppColors.cardWhite,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
               ),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadowMedium,
+                  blurRadius: 12,
+                  offset: Offset(0, -2),
+                ),
+              ],
               child: SafeArea(
                 top: false,
                 child: Column(

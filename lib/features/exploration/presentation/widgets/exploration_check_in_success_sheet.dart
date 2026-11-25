@@ -4,6 +4,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/destinatio
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 
 class ExplorationCheckInSuccessSheet extends ConsumerWidget {
@@ -27,11 +28,9 @@ class ExplorationCheckInSuccessSheet extends ConsumerWidget {
     final mission = ref.watch(destinationMissionProvider(destination));
     final missionTitle = mission?.title ?? 'Misi ${destination.name}';
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+    return ClippedSheetSurface(
+      color: AppColors.cardWhite,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(

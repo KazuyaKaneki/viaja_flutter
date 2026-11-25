@@ -467,6 +467,7 @@ class FeedComment {
   final String id;
   final String authorId;
   final String author;
+  final String handle;
   final String avatarPath;
   final String timeAgo;
   final String text;
@@ -477,6 +478,7 @@ class FeedComment {
     required this.id,
     required this.authorId,
     required this.author,
+    this.handle = '',
     required this.avatarPath,
     required this.timeAgo,
     required this.text,
@@ -484,10 +486,20 @@ class FeedComment {
     this.isOwner = false,
   });
 
+  String get displayHandle {
+    final raw = handle.trim();
+    if (raw.isNotEmpty) {
+      return raw.startsWith('@') ? raw : '@$raw';
+    }
+    final slug = author.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    return '@${slug.isEmpty ? 'penjelajah' : slug}';
+  }
+
   FeedComment copyWith({
     String? id,
     String? authorId,
     String? author,
+    String? handle,
     String? avatarPath,
     String? timeAgo,
     String? text,
@@ -498,6 +510,7 @@ class FeedComment {
       id: id ?? this.id,
       authorId: authorId ?? this.authorId,
       author: author ?? this.author,
+      handle: handle ?? this.handle,
       avatarPath: avatarPath ?? this.avatarPath,
       timeAgo: timeAgo ?? this.timeAgo,
       text: text ?? this.text,

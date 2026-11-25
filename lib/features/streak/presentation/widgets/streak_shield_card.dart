@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_card.dart';
 
@@ -292,13 +293,11 @@ class _StreakShieldInfoSheet extends StatelessWidget {
         'Tanpa pelindung, streak kembali ke 0 ketika kamu absen.',
       ),
     ];
-    return Container(
+    return ClippedSheetSurface(
       key: const ValueKey('streak-shield-sheet'),
       padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + bottom),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      color: AppColors.cardWhite,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

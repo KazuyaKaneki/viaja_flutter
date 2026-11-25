@@ -12,6 +12,9 @@ class AppTheme {
       ),
       textTheme: GoogleFonts.poppinsTextTheme(),
       scaffoldBackgroundColor: Colors.white,
+      bottomSheetTheme: const BottomSheetThemeData(
+        clipBehavior: Clip.antiAlias,
+      ),
     );
   }
 }

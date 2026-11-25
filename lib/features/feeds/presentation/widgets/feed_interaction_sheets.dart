@@ -9,6 +9,8 @@ import 'package:gal/gal.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -18,6 +20,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachm
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class FeedInteractionSheets {
   const FeedInteractionSheets._();
@@ -136,13 +139,29 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   void _onReplyToComment(FeedComment comment) {
     setState(() {
       _replyingToComment = comment;
-      final handle = comment.author.replaceAll(' ', '');
-      _commentController.text = '@$handle ';
+      _commentController.text = '${comment.displayHandle} ';
       _commentController.selection = TextSelection.fromPosition(
         TextPosition(offset: _commentController.text.length),
       );
     });
     _commentFocusNode.requestFocus();
+  }
+
+  void _openUserProfile(String authorId) {
+    final trimmed = authorId.trim();
+    if (trimmed.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    final sessionUserId = ref.read(sessionProvider).value?.userId;
+    final isSelf =
+        trimmed == 'kamu' ||
+        (sessionUserId != null && trimmed == sessionUserId);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => isSelf
+            ? const ProfileMainView()
+            : FeedOtherUserProfileView(userId: trimmed),
+      ),
+    );
   }
 
   void _cancelReply() {
@@ -233,7 +252,10 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _CommentPostPreview(post: post),
+            child: _CommentPostPreview(
+              post: post,
+              onUserTap: () => _openUserProfile(post.authorId),
+            ),
           ),
           const SizedBox(height: 12),
           Flexible(
@@ -259,6 +281,8 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                     itemBuilder: (context, index) => _CommentRow(
                       comment: comments[index],
                       post: post,
+                      onUserTap: () =>
+                          _openUserProfile(comments[index].authorId),
                       onDelete: () => _confirmDeleteComment(comments[index]),
                       onReply: () => _onReplyToComment(comments[index]),
                     ),
@@ -288,7 +312,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Membalas ${_replyingToComment!.author}',
+                              'Membalas ${_replyingToComment!.displayHandle}',
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -339,7 +363,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                               ),
                               decoration: InputDecoration(
                                 hintText: _replyingToComment != null
-                                    ? 'Balas ${_replyingToComment!.author}...'
+                                    ? 'Balas ${_replyingToComment!.displayHandle}...'
                                     : 'Tulis komentar atau tips...',
                                 hintStyle: GoogleFonts.poppins(
                                   fontSize: 13,
@@ -450,8 +474,18 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
 
 class _CommentPostPreview extends StatelessWidget {
   final FeedPost post;
+  final VoidCallback? onUserTap;
 
-  const _CommentPostPreview({required this.post});
+  const _CommentPostPreview({required this.post, this.onUserTap});
+
+  String get _postHandle {
+    final raw = post.handle.trim();
+    if (raw.isNotEmpty) {
+      return raw.startsWith('@') ? raw : '@$raw';
+    }
+    final slug = post.author.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    return '@${slug.isEmpty ? 'penjelajah' : slug}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -463,7 +497,16 @@ class _CommentPostPreview extends StatelessWidget {
       ),
       child: Row(
         children: [
-          FeedAvatar(imagePath: post.avatarPath, size: 38, showStoryRing: true),
+          GestureDetector(
+            key: ValueKey('comment-post-avatar-${post.authorId}'),
+            onTap: onUserTap,
+            behavior: HitTestBehavior.opaque,
+            child: FeedAvatar(
+              imagePath: post.avatarPath,
+              size: 38,
+              showStoryRing: false,
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -472,14 +515,18 @@ class _CommentPostPreview extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        post.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                      child: GestureDetector(
+                        onTap: onUserTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: Text(
+                          _postHandle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDarkText,
+                          ),
                         ),
                       ),
                     ),
@@ -577,12 +624,14 @@ class _PopupCloseButton extends StatelessWidget {
 class _CommentRow extends StatelessWidget {
   final FeedComment comment;
   final FeedPost post;
+  final VoidCallback? onUserTap;
   final VoidCallback? onDelete;
   final VoidCallback? onReply;
 
   const _CommentRow({
     required this.comment,
     required this.post,
+    this.onUserTap,
     this.onDelete,
     this.onReply,
   });
@@ -617,10 +666,15 @@ class _CommentRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FeedAvatar(
-          imagePath: comment.avatarPath,
-          size: 38,
-          showStoryRing: true,
+        GestureDetector(
+          key: ValueKey('comment-avatar-${comment.id}'),
+          onTap: onUserTap,
+          behavior: HitTestBehavior.opaque,
+          child: FeedAvatar(
+            imagePath: comment.avatarPath,
+            size: 38,
+            showStoryRing: false,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -648,14 +702,18 @@ class _CommentRow extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        comment.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                      child: GestureDetector(
+                        onTap: onUserTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: Text(
+                          comment.displayHandle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDarkText,
+                          ),
                         ),
                       ),
                     ),

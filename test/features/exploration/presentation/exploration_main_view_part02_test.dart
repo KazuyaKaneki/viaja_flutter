@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -50,11 +51,11 @@ void main() {
       final headerBottom = tester
           .getBottomLeft(find.byType(ExplorationHeaderWidget))
           .dy;
-      final sheetScrollView = find.descendant(
+      final sheetSurface = find.descendant(
         of: find.byType(ExplorationBottomSheet),
-        matching: find.byType(CustomScrollView),
+        matching: find.byType(ClippedSheetSurface),
       );
-      final sheetTop = tester.getTopLeft(sheetScrollView).dy;
+      final sheetTop = tester.getTopLeft(sheetSurface).dy;
 
       expect(sheetTop, closeTo(headerBottom, 1.0));
       expect(sheetTop, greaterThanOrEqualTo(headerBottom - 0.5));

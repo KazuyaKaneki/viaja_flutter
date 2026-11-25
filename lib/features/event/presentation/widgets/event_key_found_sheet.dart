@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 
 class EventKeyFoundSheet extends StatelessWidget {
   final String locationName;
@@ -48,11 +49,9 @@ class EventKeyFoundSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: AppColors.eventHeroNavyGradient,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+    return ClippedSheetSurface(
+      gradient: AppColors.eventHeroNavyGradient,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       padding: EdgeInsets.fromLTRB(
         24,
         12,

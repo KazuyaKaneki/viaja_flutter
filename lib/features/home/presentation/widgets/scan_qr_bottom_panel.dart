@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 import 'package:viaja_app/features/home/presentation/view_models/scan_qr_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/scan_qr_frame_overlay.dart';
@@ -45,12 +46,9 @@ class ScanQrBottomPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.eventSurfaceDark,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+    return ClippedSheetSurface(
+      color: AppColors.eventSurfaceDark,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       padding: EdgeInsets.fromLTRB(24, 20, 24, bottomPadding + 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,

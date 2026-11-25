@@ -5,7 +5,6 @@ import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
-import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -266,22 +265,18 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     return RegionDropdownSelector(
       triggerKey: const ValueKey('home-reco-wilayah'),
       keyPrefix: 'home-region',
+      placeActionKeyPrefix: 'home',
       items: ref.watch(homeRecommendationRegionOptionsProvider(items.length)),
       selectedId: place == null
           ? filters.selectedRegionId
           : searchedPlaceRegionId,
       selectedLabel: place?.fullName ?? filters.regionLabel,
-      trailing: RegionPlaceActions(
-        keyPrefix: 'home',
-        hasPlace: place != null,
-        onSearchTap: () => showPlaceSearchSheet(
-          context,
-          near: ref.read(userLocationProvider).effectiveFix.latLng,
-          onPlaceSelected: (picked) =>
-              ref.read(homeSearchedPlaceProvider.notifier).select(picked),
-        ),
-        onClear: () => ref.read(homeSearchedPlaceProvider.notifier).clear(),
-      ),
+      hasSearchedPlace: place != null,
+      searchNear: ref.read(userLocationProvider).effectiveFix.latLng,
+      onPlaceSelected: (picked) =>
+          ref.read(homeSearchedPlaceProvider.notifier).select(picked),
+      onClearSearchedPlace: () =>
+          ref.read(homeSearchedPlaceProvider.notifier).clear(),
       onSelected: (item) {
         ref.read(homeSearchedPlaceProvider.notifier).clear();
         viewModel.selectRegionById(item.id);

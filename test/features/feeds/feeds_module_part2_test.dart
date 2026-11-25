@@ -490,19 +490,7 @@ void main() {
 
         expect(find.text('Quest: Eksplorasi Candi Borobudur'), findsNothing);
         expect(find.text('Misi Selesai: Candi Borobudur'), findsNothing);
-        expect(find.text('Lampirkan Misi Selesai'), findsOneWidget);
-
-        await tester.tap(find.text('Lampirkan Misi Selesai'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Pilih Misi Selesai'), findsOneWidget);
-        expect(find.text('Misi Selesai: Kawah Ijen'), findsOneWidget);
-
-        await tester.tap(find.text('Misi Selesai: Kawah Ijen'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Quest: Eksplorasi Kawah Ijen'), findsOneWidget);
-        expect(find.text('Misi Selesai: Kawah Ijen'), findsOneWidget);
+        expect(find.text('Lampirkan Misi Selesai'), findsNothing);
       },
     );
   });

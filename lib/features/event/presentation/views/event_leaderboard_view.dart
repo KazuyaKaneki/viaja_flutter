@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_leaderboard_podium_widget.dart';
@@ -41,16 +42,14 @@ class EventLeaderboardView extends ConsumerWidget {
             ),
             Positioned.fill(
               top: 170,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.eventSurfaceDark,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(28),
-                  ),
-                  border: Border.all(
-                    color: AppColors.eventCardBorder,
-                    width: 1,
-                  ),
+              child: ClippedSheetSurface(
+                color: AppColors.eventSurfaceDark,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+                border: Border.all(
+                  color: AppColors.eventCardBorder,
+                  width: 1,
                 ),
                 child: Column(
                   children: [

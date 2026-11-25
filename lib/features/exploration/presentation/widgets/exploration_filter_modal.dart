@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
@@ -203,19 +204,17 @@ class _ExplorationFilterModalState
     final screenHeight = MediaQuery.of(context).size.height;
     final maxModalHeight = screenHeight * 0.88;
 
-    return Container(
+    return ClippedSheetSurface(
       constraints: BoxConstraints(maxHeight: maxModalHeight),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowMedium,
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
+      color: AppColors.cardWhite,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      boxShadow: const [
+        BoxShadow(
+          color: AppColors.shadowMedium,
+          blurRadius: 16,
+          offset: Offset(0, -4),
+        ),
+      ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

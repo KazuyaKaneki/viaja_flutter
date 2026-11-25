@@ -7,7 +7,6 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
-import 'package:viaja_app/core/widgets/region_place_actions.dart';
 import 'package:viaja_app/core/widgets/daily_mission_section.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -577,6 +576,7 @@ class HubMisiView extends ConsumerWidget {
             child: RegionDropdownSelector(
               triggerKey: const ValueKey('hub-misi-wilayah'),
               keyPrefix: 'hub-region',
+              placeActionKeyPrefix: 'hub',
               triggerStyle: RegionDropdownTriggerStyle.prominent,
               label: 'Wilayah',
               countSuffix: 'misi',
@@ -585,38 +585,25 @@ class HubMisiView extends ConsumerWidget {
                   ? state.selectedRegion.id
                   : searchedPlaceRegionId,
               selectedLabel: place?.fullName ?? state.selectedRegion.name,
+              hasSearchedPlace: place != null,
+              searchNear: ref.read(userLocationProvider).effectiveFix.latLng,
+              onPlaceSelected: (picked) =>
+                  ref.read(hubSearchedPlaceProvider.notifier).select(picked),
+              onClearSearchedPlace: () =>
+                  ref.read(hubSearchedPlaceProvider.notifier).clear(),
               onSelected: (item) {
                 ref.read(hubSearchedPlaceProvider.notifier).clear();
                 viewModel.selectRegionById(item.id);
               },
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RegionPlaceActions(
-                    keyPrefix: 'hub',
-                    hasPlace: place != null,
-                    onSearchTap: () => showPlaceSearchSheet(
-                      context,
-                      near: ref.read(userLocationProvider).effectiveFix.latLng,
-                      onPlaceSelected: (picked) => ref
-                          .read(hubSearchedPlaceProvider.notifier)
-                          .select(picked),
-                    ),
-                    onClear: () =>
-                        ref.read(hubSearchedPlaceProvider.notifier).clear(),
-                  ),
-                  const SizedBox(width: 4),
-                  ViajaChip(
-                    label: '${quests.length} misi',
-                    backgroundColor: AppColors.brandBluePastel,
-                    textColor: AppColors.brandBlue,
-                    fontSize: 11,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                  ),
-                ],
+              trailing: ViajaChip(
+                label: '${quests.length} misi',
+                backgroundColor: AppColors.brandBluePastel,
+                textColor: AppColors.brandBlue,
+                fontSize: 11,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3,
+                ),
               ),
             ),
           ),

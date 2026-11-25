@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/sample_data.dart';
+import 'package:viaja_app/core/geo/geo_place.dart';
+import 'package:viaja_app/core/geo/geo_search_history.dart';
+import 'package:viaja_app/core/geo/geo_search_service.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -580,6 +584,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     });
   }
 
+  void _onGeoPlaceSelected(GeoPlace place) {
+    setState(() {
+      _userEditedLocation = true;
+      _selectedLocation = place.fullName;
+      _selectedSpot = '';
+      _destinationName = place.name;
+      _updateHashtags();
+    });
+  }
+
   void _changeLocation() {
     showModalBottomSheet<void>(
       context: context,
@@ -593,6 +607,10 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         currentSpot: _selectedSpot,
         onSelect: (dest) {
           _onDestinationSelected(dest);
+          Navigator.of(sheetContext).pop();
+        },
+        onSelectPlace: (place) {
+          _onGeoPlaceSelected(place);
           Navigator.of(sheetContext).pop();
         },
         onSelectCustom: (customLocation) {
@@ -1267,7 +1285,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   children: [
                     Row(
                       children: [
-                        Flexible(
+                        Expanded(
                           child: Text(
                             profile.name,
                             maxLines: 1,
@@ -1279,7 +1297,123 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
+                        InkWell(
+                          onTap: () => _showInfoDialog(
+                            'Status Titik GPS',
+                            resolvedLocation.hasGpsFix
+                                ? (_selectedLocation.isNotEmpty
+                                      ? 'Sinyal GPS aktif. Lokasi terdeteksi di $_selectedLocation.'
+                                      : 'Sinyal GPS aktif.')
+                                : 'GPS tidak aktif atau izin lokasi belum diberikan. Kamu tetap dapat memilih atau mengetik lokasi secara manual.',
+                            Icons.gps_fixed_rounded,
+                            resolvedLocation.hasGpsFix
+                                ? AppColors.brandBlue
+                                : AppColors.slateTextMuted,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: resolvedLocation.hasGpsFix
+                                  ? AppColors.brandBluePastel.withValues(
+                                      alpha: 0.45,
+                                    )
+                                  : AppColors.pageBackgroundAlt,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: resolvedLocation.hasGpsFix
+                                    ? AppColors.brandBlue.withValues(
+                                        alpha: 0.25,
+                                      )
+                                    : AppColors.slateBorder,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: resolvedLocation.hasGpsFix
+                                        ? AppColors.brandBlue
+                                        : AppColors.slateTextMuted,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  gpsLabel,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: resolvedLocation.hasGpsFix
+                                        ? AppColors.brandBlue
+                                        : AppColors.slateTextMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        InkWell(
+                          onTap: _changeAudience,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.brandBluePastel.withValues(
+                                alpha: 0.4,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.brandBlue.withValues(
+                                  alpha: 0.2,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.public_rounded,
+                                  size: 11,
+                                  color: AppColors.brandBlue,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _selectedAudience,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.brandBlue,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 13,
+                                  color: AppColors.brandBlue,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         InkWell(
                           onTap: () => _showInfoDialog(
                             'Peringkat $rankLabel',
@@ -1310,110 +1444,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    InkWell(
-                      onTap: _changeAudience,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel.withValues(
-                            alpha: 0.4,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.brandBlue.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.public_rounded,
-                              size: 11,
-                              color: AppColors.brandBlue,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _selectedAudience,
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlue,
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 13,
-                              color: AppColors.brandBlue,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ],
-                ),
-              ),
-              InkWell(
-                onTap: () => _showInfoDialog(
-                  'Status Titik GPS',
-                  resolvedLocation.hasGpsFix
-                      ? (_selectedLocation.isNotEmpty
-                            ? 'Sinyal GPS aktif. Lokasi terdeteksi di $_selectedLocation.'
-                            : 'Sinyal GPS aktif.')
-                      : 'GPS tidak aktif atau izin lokasi belum diberikan. Kamu tetap dapat memilih atau mengetik lokasi secara manual.',
-                  Icons.gps_fixed_rounded,
-                  resolvedLocation.hasGpsFix
-                      ? AppColors.brandBlue
-                      : AppColors.slateTextMuted,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: resolvedLocation.hasGpsFix
-                        ? AppColors.brandBluePastel.withValues(alpha: 0.45)
-                        : AppColors.pageBackgroundAlt,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: resolvedLocation.hasGpsFix
-                          ? AppColors.brandBlue.withValues(alpha: 0.25)
-                          : AppColors.slateBorder,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: resolvedLocation.hasGpsFix
-                              ? AppColors.brandBlue
-                              : AppColors.slateTextMuted,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        gpsLabel,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: resolvedLocation.hasGpsFix
-                              ? AppColors.brandBlue
-                              : AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ],
@@ -1529,12 +1560,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: color,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
               ),
             ),
           ],
@@ -1566,15 +1601,18 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         children: [
           if (!hasPhotos) ...[
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'FOTO PETUALANGAN',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextMuted,
-                    letterSpacing: 0.5,
+                Expanded(
+                  child: Text(
+                    'FOTO PETUALANGAN',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextMuted,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
                 InkWell(
@@ -2055,12 +2093,6 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final showBonusXp =
         widget.awardPostXp && xpQuota != null && xpQuota.hasBonusAvailable;
     final bonusXpAmount = xpQuota?.effectiveXpAmount ?? 150;
-    final serverMissions = ref.watch(serverMissionHistoryProvider);
-    final completedMissions = [
-      ...?serverMissions,
-      if (serverMissions == null && SampleData.enabled)
-        ...ref.watch(missionHistoryRepositoryProvider).getCompletedMissions(),
-    ];
 
     return Container(
       width: double.infinity,
@@ -2081,45 +2113,57 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'METADATA PETUALANGAN',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextMuted,
-                  letterSpacing: 0.5,
+              Expanded(
+                child: Text(
+                  'METADATA PETUALANGAN',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextMuted,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
-              if (showBonusXp)
-                InkWell(
-                  onTap: () => _showInfoDialog(
-                    'Bonus XP Aktif',
-                    'Postingan ini memenuhi syarat bonus +$bonusXpAmount XP (sisa jatah hari ini: ${xpQuota.remainingToday}x).',
-                    Icons.star_rounded,
-                    AppColors.rewardAmber,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 15,
-                        color: AppColors.rewardAmber,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Bonus XP Aktif • +$bonusXpAmount XP',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandBlue,
+              if (showBonusXp) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: InkWell(
+                    onTap: () => _showInfoDialog(
+                      'Bonus XP Aktif',
+                      'Postingan ini memenuhi syarat bonus +$bonusXpAmount XP (sisa jatah hari ini: ${xpQuota.remainingToday}x).',
+                      Icons.star_rounded,
+                      AppColors.rewardAmber,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 15,
+                          color: AppColors.rewardAmber,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'Bonus XP • +$bonusXpAmount XP',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.brandBlue,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+              ],
             ],
           ),
           if (_hasSelectedMission) ...[
@@ -2199,57 +2243,6 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                           });
                         }
                       },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ] else if (completedMissions.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            InkWell(
-              onTap: _showMissionSelectionSheet,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.pageBackgroundAlt,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.slateBorder),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: const BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.emoji_events_outlined,
-                        size: 18,
-                        color: AppColors.rewardAmberDark,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Lampirkan Misi Selesai',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.navyDarkText,
-                        ),
-                      ),
-                    ),
-                    const Icon(
-                      Icons.keyboard_arrow_right_rounded,
-                      size: 18,
-                      color: AppColors.slateTextMuted,
                     ),
                   ],
                 ),
@@ -2366,12 +2359,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               color: AppColors.cardWhite,
             ),
             const SizedBox(width: 8),
-            Text(
-              'Publikasikan Postingan',
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.cardWhite,
+            Flexible(
+              child: Text(
+                'Publikasikan Postingan',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.cardWhite,
+                ),
               ),
             ),
           ],
@@ -2385,12 +2382,14 @@ class _LocationSearchSheet extends ConsumerStatefulWidget {
   final String currentLocation;
   final String currentSpot;
   final void Function(Map<String, dynamic> destination) onSelect;
+  final void Function(GeoPlace place) onSelectPlace;
   final void Function(String customLocation) onSelectCustom;
 
   const _LocationSearchSheet({
     required this.currentLocation,
     required this.currentSpot,
     required this.onSelect,
+    required this.onSelectPlace,
     required this.onSelectCustom,
   });
 
@@ -2405,11 +2404,15 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
   Timer? _debounce;
 
   final List<Map<String, dynamic>> _destinations = [];
+  List<GeoPlace> _geoPlaces = const [];
   bool _isLoading = false;
   bool _isLoadingMore = false;
+  bool _isLoadingGeo = false;
+  bool _geoFailed = false;
   bool _hasError = false;
   int _currentPage = 1;
   int _lastPage = 1;
+  int _geoRequestId = 0;
   String _activeQuery = '';
 
   @override
@@ -2439,13 +2442,59 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
   }
 
   void _onSearchChanged(String query) {
-    setState(() {});
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    final trimmed = query.trim();
+    _debounce?.cancel();
+    _geoRequestId++;
+
+    if (trimmed.length < GeoSearchService.minQueryLength) {
+      setState(() {
+        _geoPlaces = const [];
+        _isLoadingGeo = false;
+        _geoFailed = false;
+      });
+    } else {
+      setState(() {
+        _isLoadingGeo = true;
+        _geoFailed = false;
+      });
+    }
+
     _debounce = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
-      _activeQuery = query.trim();
+      _activeQuery = trimmed;
       _fetchDestinations(page: 1);
+      if (trimmed.length >= GeoSearchService.minQueryLength) {
+        _fetchGeoPlaces(trimmed);
+      }
     });
+  }
+
+  Future<void> _fetchGeoPlaces(String query) async {
+    final id = ++_geoRequestId;
+    try {
+      final near = ref.read(userLocationProvider).effectiveFix.latLng;
+      final result = await ref
+          .read(geoSearchServiceProvider)
+          .search(query, near: near);
+      if (!mounted || id != _geoRequestId) return;
+      setState(() {
+        _geoPlaces = result.places;
+        _geoFailed = result.failed;
+        _isLoadingGeo = false;
+      });
+    } catch (_) {
+      if (!mounted || id != _geoRequestId) return;
+      setState(() {
+        _geoPlaces = const [];
+        _geoFailed = true;
+        _isLoadingGeo = false;
+      });
+    }
+  }
+
+  void _pickGeoPlace(GeoPlace place) {
+    ref.read(geoSearchHistoryProvider.notifier).add(place);
+    widget.onSelectPlace(place);
   }
 
   Future<void> _fetchDestinations({
@@ -2545,8 +2594,17 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
               color: AppColors.navyDarkText,
             ),
           ),
+          const SizedBox(height: 2),
+          Text(
+            'Cari daerah, kota, atau destinasi mana saja',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
           const SizedBox(height: 12),
           TextField(
+            key: const ValueKey('create-post-location-search'),
             controller: _searchController,
             style: GoogleFonts.poppins(
               fontSize: 13,
@@ -2554,7 +2612,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             ),
             onChanged: _onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Cari destinasi atau ketik lokasi...',
+              hintText: 'Cari kota, daerah, atau destinasi...',
               hintStyle: GoogleFonts.poppins(
                 fontSize: 13,
                 color: AppColors.slateTextMuted,
@@ -2635,8 +2693,146 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
     );
   }
 
+  Widget _buildSectionLabel(String title, {Widget? trailing}) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGeoPlaceTile(GeoPlace place, {required bool isHistory}) {
+    final isSelected = widget.currentLocation == place.fullName;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.brandBlue : AppColors.brandBluePastel,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          isHistory ? Icons.history_rounded : Icons.travel_explore_rounded,
+          color: isSelected ? AppColors.cardWhite : AppColors.brandBlue,
+          size: 18,
+        ),
+      ),
+      title: Text(
+        place.name,
+        style: GoogleFonts.poppins(
+          fontSize: 13,
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+          color: isSelected ? AppColors.brandBlue : AppColors.navyDarkText,
+        ),
+      ),
+      subtitle: place.subtitle.isNotEmpty
+          ? Text(
+              place.subtitle,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppColors.slateTextMuted,
+              ),
+            )
+          : null,
+      trailing: isSelected
+          ? const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.brandBlue,
+              size: 20,
+            )
+          : null,
+      onTap: () => _pickGeoPlace(place),
+    );
+  }
+
+  Widget _buildDestinationTile(Map<String, dynamic> item) {
+    final name = (item['name'] ?? '').toString();
+    final city = (item['city'] ?? '').toString();
+    final province = (item['province'] ?? '').toString();
+    final region = [city, province].where((s) => s.isNotEmpty).join(', ');
+    final loc = region.isNotEmpty ? '$name, $region' : name;
+
+    String spot = 'Spot: Eksplorasi Utama';
+    if (item['main_route'] != null &&
+        item['main_route'].toString().trim().isNotEmpty) {
+      spot = 'Spot: ${item['main_route']}';
+    } else if (item['visual_spots'] is List &&
+        (item['visual_spots'] as List).isNotEmpty) {
+      final firstSpot = (item['visual_spots'] as List).first;
+      if (firstSpot is Map<String, dynamic> && firstSpot['title'] != null) {
+        spot = 'Spot: ${firstSpot['title']}';
+      }
+    }
+
+    final isSelected = widget.currentLocation.contains(name);
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.brandBlue : AppColors.brandBluePastel,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          Icons.location_on_rounded,
+          color: isSelected ? AppColors.cardWhite : AppColors.brandBlue,
+          size: 18,
+        ),
+      ),
+      title: Text(
+        loc,
+        style: GoogleFonts.poppins(
+          fontSize: 13,
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+          color: isSelected ? AppColors.brandBlue : AppColors.navyDarkText,
+        ),
+      ),
+      subtitle: Text(
+        spot,
+        style: GoogleFonts.poppins(
+          fontSize: 11,
+          color: AppColors.slateTextMuted,
+        ),
+      ),
+      trailing: isSelected
+          ? const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.brandBlue,
+              size: 20,
+            )
+          : null,
+      onTap: () => widget.onSelect(item),
+    );
+  }
+
   Widget _buildBody() {
-    if (_isLoading) {
+    final query = _searchController.text.trim();
+    final history = ref.watch(geoSearchHistoryProvider);
+    final hasGeoQuery = query.length >= GeoSearchService.minQueryLength;
+    final showAttribution =
+        _geoPlaces.isNotEmpty || (query.isEmpty && history.isNotEmpty);
+
+    if (_isLoading &&
+        _destinations.isEmpty &&
+        !_isLoadingGeo &&
+        _geoPlaces.isEmpty &&
+        history.isEmpty) {
       return const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2644,7 +2840,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             CircularProgressIndicator(strokeWidth: 2.5),
             SizedBox(height: 12),
             Text(
-              'Memuat destinasi dari database...',
+              'Memuat lokasi...',
               style: TextStyle(fontSize: 12, color: AppColors.slateTextMuted),
             ),
           ],
@@ -2652,7 +2848,150 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
       );
     }
 
-    if (_hasError) {
+    final children = <Widget>[];
+
+    if (query.isEmpty && history.isNotEmpty) {
+      children.add(
+        _buildSectionLabel(
+          'PENCARIAN TERAKHIR',
+          trailing: GestureDetector(
+            onTap: () => ref.read(geoSearchHistoryProvider.notifier).clear(),
+            child: Text(
+              'Hapus',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.brandBlue,
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < history.length && i < 5; i++) {
+        children.add(_buildGeoPlaceTile(history[i], isHistory: true));
+        if (i < history.length - 1 && i < 4) {
+          children.add(const Divider(height: 1, color: AppColors.slateBorder));
+        }
+      }
+      children.add(const SizedBox(height: 8));
+    }
+
+    if (hasGeoQuery) {
+      children.add(_buildSectionLabel('HASIL PENCARIAN LOKASI'));
+      if (_isLoadingGeo) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.brandBlue,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Mencari daerah & tempat...',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else if (_geoFailed) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.wifi_off_rounded,
+                  size: 18,
+                  color: AppColors.slateTextMuted,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Pencarian lokasi gagal. Periksa koneksi internet.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: AppColors.slateTextMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else if (_geoPlaces.isEmpty) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Text(
+              'Lokasi tidak ditemukan di peta. Coba kata kunci lain atau pilih teks kustom di atas.',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ),
+        );
+      } else {
+        for (var i = 0; i < _geoPlaces.length; i++) {
+          children.add(_buildGeoPlaceTile(_geoPlaces[i], isHistory: false));
+          if (i < _geoPlaces.length - 1) {
+            children.add(
+              const Divider(height: 1, color: AppColors.slateBorder),
+            );
+          }
+        }
+      }
+      children.add(const SizedBox(height: 8));
+    } else if (query.isNotEmpty) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          child: Text(
+            'Ketik minimal ${GeoSearchService.minQueryLength} huruf untuk mencari daerah atau tempat mana saja.',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_destinations.isNotEmpty) {
+      children.add(_buildSectionLabel('DESTINASI VIAJA'));
+      for (var i = 0; i < _destinations.length; i++) {
+        children.add(_buildDestinationTile(_destinations[i]));
+        if (i < _destinations.length - 1) {
+          children.add(const Divider(height: 1, color: AppColors.slateBorder));
+        }
+      }
+      if (_isLoadingMore) {
+        children.add(
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          ),
+        );
+      }
+    } else if (_hasError && !hasGeoQuery && history.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2688,7 +3027,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
       );
     }
 
-    if (_destinations.isEmpty) {
+    if (children.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2700,7 +3039,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Destinasi Tidak Ditemukan',
+              'Lokasi Tidak Ditemukan',
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -2709,7 +3048,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Coba cari dengan nama destinasi atau kota lain',
+              'Ketik nama kota, kecamatan, atau destinasi lain',
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 color: AppColors.slateTextMuted,
@@ -2720,91 +3059,27 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
       );
     }
 
-    return ListView.separated(
-      controller: _scrollController,
-      itemCount: _destinations.length + (_isLoadingMore ? 1 : 0),
-      separatorBuilder: (context, index) =>
-          const Divider(height: 1, color: AppColors.slateBorder),
-      itemBuilder: (context, index) {
-        if (index == _destinations.length) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
+    if (showAttribution) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 12, right: 4, bottom: 4),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              '© OpenStreetMap contributors',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                color: AppColors.slateTextLight,
               ),
             ),
-          );
-        }
-
-        final item = _destinations[index];
-        final name = (item['name'] ?? '').toString();
-        final city = (item['city'] ?? '').toString();
-        final province = (item['province'] ?? '').toString();
-        final region = [city, province].where((s) => s.isNotEmpty).join(', ');
-        final loc = region.isNotEmpty ? '$name, $region' : name;
-
-        String spot = 'Spot: Eksplorasi Utama';
-        if (item['main_route'] != null &&
-            item['main_route'].toString().trim().isNotEmpty) {
-          spot = 'Spot: ${item['main_route']}';
-        } else if (item['visual_spots'] is List &&
-            (item['visual_spots'] as List).isNotEmpty) {
-          final firstSpot = (item['visual_spots'] as List).first;
-          if (firstSpot is Map<String, dynamic> && firstSpot['title'] != null) {
-            spot = 'Spot: ${firstSpot['title']}';
-          }
-        }
-
-        final isSelected = widget.currentLocation.contains(name);
-
-        return ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 4,
           ),
-          leading: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.brandBlue
-                  : AppColors.brandBluePastel,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.location_on_rounded,
-              color: isSelected ? AppColors.cardWhite : AppColors.brandBlue,
-              size: 18,
-            ),
-          ),
-          title: Text(
-            loc,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-              color: isSelected ? AppColors.brandBlue : AppColors.navyDarkText,
-            ),
-          ),
-          subtitle: Text(
-            spot,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: AppColors.slateTextMuted,
-            ),
-          ),
-          trailing: isSelected
-              ? const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppColors.brandBlue,
-                  size: 20,
-                )
-              : null,
-          onTap: () => widget.onSelect(item),
-        );
-      },
+        ),
+      );
+    }
+
+    return ListView(
+      controller: _scrollController,
+      children: children,
     );
   }
 }
