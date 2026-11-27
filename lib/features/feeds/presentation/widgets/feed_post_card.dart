@@ -482,7 +482,8 @@ class _PostPhotoState extends State<_PostPhoto> {
   @override
   Widget build(BuildContext context) {
     final images = widget.post.allImages;
-    final hasMultipleImages = images.length > 1;
+    final displayImages = images.isNotEmpty ? images : [widget.post.imagePath];
+    final hasMultipleImages = displayImages.length > 1;
 
     return GestureDetector(
       onDoubleTap: widget.onDoubleTap,
@@ -492,32 +493,31 @@ class _PostPhotoState extends State<_PostPhoto> {
           fit: StackFit.expand,
           children: [
             if (!hasMultipleImages)
-              FeedMediaPickerHelper.buildImageWidget(
-                images.isNotEmpty ? images.first : widget.post.imagePath,
-                fit: BoxFit.cover,
+              _buildTappablePhoto(
+                context,
+                displayImages.first,
+                0,
                 errorPlaceholder: Container(
                   color: AppColors.brandBluePastel,
                   alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.landscape_rounded,
-                    color: AppColors.brandBlue,
-                    size: 48,
-                  ),
+                  child: const Icon(Icons.landscape_rounded,
+                      color: AppColors.brandBlue, size: 48),
                 ),
               )
             else
               PageView.builder(
                 controller: _pageController,
-                itemCount: images.length,
+                itemCount: displayImages.length,
                 onPageChanged: (index) {
                   setState(() {
                     _currentPhotoIndex = index;
                   });
                 },
                 itemBuilder: (context, index) {
-                  return FeedMediaPickerHelper.buildImageWidget(
-                    images[index],
-                    fit: BoxFit.cover,
+                  return _buildTappablePhoto(
+                    context,
+                    displayImages[index],
+                    index,
                     errorPlaceholder: Container(
                       color: AppColors.brandBluePastel,
                       alignment: Alignment.center,
@@ -544,7 +544,7 @@ class _PostPhotoState extends State<_PostPhoto> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    '${_currentPhotoIndex + 1}/${images.length}',
+                    '${_currentPhotoIndex + 1}/${displayImages.length}',
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -561,7 +561,7 @@ class _PostPhotoState extends State<_PostPhoto> {
                 child: IgnorePointer(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(images.length, (index) {
+                    children: List.generate(displayImages.length, (index) {
                       final isActive = index == _currentPhotoIndex;
                       return AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
@@ -620,6 +620,137 @@ class _PostPhotoState extends State<_PostPhoto> {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTappablePhoto(
+    BuildContext context,
+    String path,
+    int index, {
+    required Widget errorPlaceholder,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showFeedPhotoViewer(
+        context,
+        widget.post.allImages.isEmpty
+            ? [widget.post.imagePath]
+            : widget.post.allImages,
+        index,
+      ),
+      child: ColoredBox(
+        color: AppColors.pageBackgroundAlt,
+        child: SizedBox.expand(
+          child: FeedMediaPickerHelper.buildImageWidget(
+            path,
+            fit: BoxFit.contain,
+            errorPlaceholder: errorPlaceholder,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _showFeedPhotoViewer(
+  BuildContext context,
+  List<String> images,
+  int initialIndex,
+) {
+  Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: Colors.black,
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          _FeedPhotoViewer(images: images, initialIndex: initialIndex),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+    ),
+  );
+}
+
+class _FeedPhotoViewer extends StatefulWidget {
+  final List<String> images;
+  final int initialIndex;
+
+  const _FeedPhotoViewer({required this.images, required this.initialIndex});
+
+  @override
+  State<_FeedPhotoViewer> createState() => _FeedPhotoViewerState();
+}
+
+class _FeedPhotoViewerState extends State<_FeedPhotoViewer> {
+  late int _currentIndex = widget.initialIndex;
+  late final PageController _controller =
+      PageController(initialPage: widget.initialIndex);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          PageView.builder(
+            controller: _controller,
+            itemCount: widget.images.length,
+            onPageChanged: (index) => setState(() => _currentIndex = index),
+            itemBuilder: (context, index) => InteractiveViewer(
+              minScale: 1,
+              maxScale: 4,
+              child: SizedBox.expand(
+                child: FeedMediaPickerHelper.buildImageWidget(
+                  widget.images[index],
+                  fit: BoxFit.contain,
+                  errorPlaceholder: const Icon(
+                    Icons.broken_image_rounded,
+                    color: Colors.white70,
+                    size: 48,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: IconButton(
+                tooltip: 'Tutup foto',
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+              ),
+            ),
+          ),
+          if (widget.images.length > 1)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      '${_currentIndex + 1}/${widget.images.length}',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
