@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -8,6 +10,10 @@ import 'package:viaja_app/features/home/presentation/views/permissions/notificat
 
 class CameraPermissionView extends ConsumerWidget {
   const CameraPermissionView({super.key});
+
+  static const MethodChannel _permissionsChannel = MethodChannel(
+    'com.vivid.viaja/permissions',
+  );
 
   void _skipAll(BuildContext context, WidgetRef ref) {
     ref.read(sessionProvider.notifier).completePermissions();
@@ -21,6 +27,17 @@ class CameraPermissionView extends ConsumerWidget {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const NotificationPermissionView()),
     );
+  }
+
+  Future<void> _allowCamera(BuildContext context) async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await _permissionsChannel.invokeMethod<bool>('requestCameraPermission');
+      } catch (e) {
+        debugPrint('Camera permission request failed: $e');
+      }
+    }
+    if (context.mounted) _nextStep(context);
   }
 
   @override
@@ -311,7 +328,7 @@ class CameraPermissionView extends ConsumerWidget {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: () => _nextStep(context),
+                      onPressed: () => _allowCamera(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.buttonBlue,
                         foregroundColor: AppColors.white,

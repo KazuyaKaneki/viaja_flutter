@@ -67,6 +67,7 @@ class ApiConstants {
   static const String meMissionHistory = '/api/me/mission-history';
   static const String meNotifications = '/api/me/notifications';
   static const String meNotificationsReadAll = '/api/me/notifications/read-all';
+  static const String meDeviceTokens = '/api/me/device-tokens';
   static const String gamificationLeague = '/api/gamification/league';
   static const String gamificationDailyMissions =
       '/api/gamification/daily-missions';
