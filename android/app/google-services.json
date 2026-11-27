@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "256858781248",
+    "project_id": "viaja-1e497",
+    "storage_bucket": "viaja-1e497.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:256858781248:android:bccdea56cacb08ad2411a5",
+        "android_client_info": {
+          "package_name": "com.vivid.viaja"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDiHw-2QNDuHiTVo4eNO4ab1R_LdJdq0w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

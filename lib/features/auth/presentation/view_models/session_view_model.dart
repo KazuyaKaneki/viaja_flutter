@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/notifications/push_notification_service.dart';
 import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/data/repositories/session_repository.dart';
 import 'package:viaja_app/features/auth/domain/models/auth_result.dart';
@@ -69,6 +70,9 @@ class SessionNotifier extends AsyncNotifier<UserSession> {
 
   Future<void> signOut() async {
     if (current.hasAccessToken) {
+      await PushNotificationService.instance.unregisterDeviceToken(
+        ref.read(apiClientProvider),
+      );
       await ref.read(authRepositoryProvider).logout();
     }
     await _update(current.signedOut());

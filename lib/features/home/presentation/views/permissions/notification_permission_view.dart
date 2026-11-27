@@ -1,12 +1,31 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/notifications/push_notification_service.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 
 class NotificationPermissionView extends ConsumerWidget {
   const NotificationPermissionView({super.key});
+
+  Future<void> _requestAndFinish(BuildContext context, WidgetRef ref) async {
+    await PushNotificationService.instance.requestPermission();
+    final session = ref.read(sessionProvider).value;
+    if (session != null && session.isLoggedIn && session.hasAccessToken) {
+      unawaited(
+        PushNotificationService.instance.syncDeviceToken(
+          ref.read(apiClientProvider),
+          authToken: session.accessToken!,
+        ),
+      );
+    }
+    if (!context.mounted) return;
+    _finishPermissionFlow(context, ref);
+  }
 
   void _finishPermissionFlow(BuildContext context, WidgetRef ref) {
     ref.read(sessionProvider.notifier).completePermissions();
@@ -302,7 +321,7 @@ class NotificationPermissionView extends ConsumerWidget {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: () => _finishPermissionFlow(context, ref),
+                      onPressed: () => _requestAndFinish(context, ref),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.buttonBlue,
                         foregroundColor: AppColors.white,

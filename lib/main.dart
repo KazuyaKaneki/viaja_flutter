@@ -1,19 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/notifications/push_notification_service.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/config_error_app.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
+import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
+import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await PushNotificationService.instance.initializeFirebase();
   final configError = ApiConstants.releaseConfigError();
   if (configError != null) {
     runApp(ConfigErrorApp(message: configError));
@@ -28,14 +35,71 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 final GlobalKey<ScaffoldMessengerState> appMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_setupPushNotifications);
+  }
+
+  Future<void> _setupPushNotifications() async {
+    final push = PushNotificationService.instance;
+    await push.initializeListeners(
+      onForegroundMessage: () {
+        if (!mounted) return;
+        ref.read(serverNotificationsProvider.notifier).refresh();
+      },
+      onNotificationTap: (_) {
+        if (!mounted) return;
+        final session = ref.read(sessionProvider).value;
+        if (session == null || !session.isLoggedIn || !session.hasAccessToken) {
+          return;
+        }
+        ref.read(serverNotificationsProvider.notifier).refresh();
+        appNavigatorKey.currentState?.push(
+          MaterialPageRoute<void>(builder: (_) => const NotificationView()),
+        );
+      },
+    );
+
+    if (!mounted) return;
+    final session = ref.read(sessionProvider).value;
+    if (session != null &&
+        session.isLoggedIn &&
+        session.hasAccessToken &&
+        session.hasCompletedPermissions) {
+      unawaited(
+        push.syncDeviceToken(
+          ref.read(apiClientProvider),
+          authToken: session.accessToken!,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final wasLoggedIn = previous?.value?.isLoggedIn ?? false;
       final session = next.value;
+      if (session != null &&
+          session.isLoggedIn &&
+          session.hasAccessToken &&
+          session.hasCompletedPermissions) {
+        unawaited(
+          PushNotificationService.instance.syncDeviceToken(
+            ref.read(apiClientProvider),
+            authToken: session.accessToken!,
+          ),
+        );
+      }
       if (!wasLoggedIn || session == null || !session.wasExpired) return;
       appNavigatorKey.currentState?.pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const LoginView()),
