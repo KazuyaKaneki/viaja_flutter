@@ -4,12 +4,16 @@
 COMPLETED
 
 ## Last Updated
-2026-11-29 19:18:45
+2026-11-29 19:57:00
 
 ## Current Task
-Share deep links (open Viaja mobile app or redirect to Google Play Store if not installed) across viaja_laravel and viaja_flutter
+Deep-link routing to Post Detail, Profile Detail, Destination Detail, and Event Detail when opening shared links
 
 ## Completed
+- Android & Flutter Deep-Link Routing: added `com.vivid.viaja/deep_links` `MethodChannel` (`getInitialLink` + `onNewIntent`) in `MainActivity.kt`, created `AppDeepLinkHandler` (`lib/core/routing/app_deep_link_handler.dart`), and wired it into `main.dart` (supporting both cold-start, warm-start, and post-login pending links).
+- Shared Detail Pages: created `FeedPostDetailView` (`lib/features/feeds/presentation/views/feed_post_detail_view.dart`) for `/share/feeds/{id}`, wired `/share/u/{username}` to `FeedOtherUserProfileView` (and `ProfileMainView` for self), `/share/destinations/{id}` to `DestinationDetailView`, and `/share/events/{id}` to `openEventView`.
+- Laravel Username Profile Lookup: updated `UserProfileController::getPublicProfile` to resolve both numeric user IDs and `@username` / `username`.
+- Verification: `flutter analyze --no-pub` (0 issues) and `deep_link_handler_test.dart` (1/1 passed).
 - Laravel Share Redirect & App Links: added `/share/{type}/{id?}` (`share.redirect` + `resources/views/share/open-app.blade.php`) trying `intent://...#Intent;scheme=viaja;package=com.vivid.viaja;S.browser_fallback_url=...` / `viaja://...` with Google Play Store fallback (`https://play.google.com/store/apps/details?id=com.vivid.viaja`), plus `/.well-known/assetlinks.json`. Verified with `ShareRedirectTest` (2 passed, 9 assertions).
 - Flutter Share Links & Android Deep Links: created `AppShareLinks` (`lib/core/utils/app_share_links.dart`), added `https://pbl2601ikd04.informatikapolines.id/share` & `viaja://share` intent filters in `AndroidManifest.xml`, and updated share links in `feed_interaction_sheets.dart`, `profile_info_sheets.dart`, `exploration_share_text.dart`, `destination_detail_view.dart`, and `event_expedition_view.dart`. Verified `flutter analyze --no-pub` (0 issues).
 - Admin Pagination Summary: created `resources/views/components/pagination-footer.blade.php` showing current page, total pages, showing range, total items, and Laravel default pagination links across super-admin views.
