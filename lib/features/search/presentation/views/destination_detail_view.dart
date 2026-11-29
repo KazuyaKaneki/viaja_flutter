@@ -1,5 +1,6 @@
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/core/utils/app_share_links.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -58,6 +59,8 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
         children: [
           _DetailHeader(
             isFavorite: state.favorites.contains(destination.id),
+            shareText:
+                '${destination.name} · ${destination.location}\nJelajahi destinasi ini di Viaja: ${AppShareLinks.destination(destination.id)}',
             onFavoriteTap: () => viewModel.toggleFavorite(destination.id),
             onBack: () => Navigator.of(context).maybePop(),
           ),
@@ -167,11 +170,13 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
 
 class _DetailHeader extends StatelessWidget {
   final bool isFavorite;
+  final String shareText;
   final VoidCallback onFavoriteTap;
   final VoidCallback onBack;
 
   const _DetailHeader({
     required this.isFavorite,
+    required this.shareText,
     required this.onFavoriteTap,
     required this.onBack,
   });
@@ -236,6 +241,9 @@ class _DetailHeader extends StatelessWidget {
                           size: 20,
                         ),
                         onPressed: () {
+                          Clipboard.setData(
+                            ClipboardData(text: shareText),
+                          );
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(

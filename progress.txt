@@ -4,12 +4,14 @@
 COMPLETED
 
 ## Last Updated
-2026-11-29 18:27:00
+2026-11-29 19:18:45
 
 ## Current Task
-Laravel pagination summary component, @mention tagging with blue highlights & FCM push, FCM error reporting, admin log viewer, and notification modal fix
+Share deep links (open Viaja mobile app or redirect to Google Play Store if not installed) across viaja_laravel and viaja_flutter
 
 ## Completed
+- Laravel Share Redirect & App Links: added `/share/{type}/{id?}` (`share.redirect` + `resources/views/share/open-app.blade.php`) trying `intent://...#Intent;scheme=viaja;package=com.vivid.viaja;S.browser_fallback_url=...` / `viaja://...` with Google Play Store fallback (`https://play.google.com/store/apps/details?id=com.vivid.viaja`), plus `/.well-known/assetlinks.json`. Verified with `ShareRedirectTest` (2 passed, 9 assertions).
+- Flutter Share Links & Android Deep Links: created `AppShareLinks` (`lib/core/utils/app_share_links.dart`), added `https://pbl2601ikd04.informatikapolines.id/share` & `viaja://share` intent filters in `AndroidManifest.xml`, and updated share links in `feed_interaction_sheets.dart`, `profile_info_sheets.dart`, `exploration_share_text.dart`, `destination_detail_view.dart`, and `event_expedition_view.dart`. Verified `flutter analyze --no-pub` (0 issues).
 - Admin Pagination Summary: created `resources/views/components/pagination-footer.blade.php` showing current page, total pages, showing range, total items, and Laravel default pagination links across super-admin views.
 - @Mention Tagging & Push: added `MentionNotificationService` (`POST /api/posts`, `POST /api/posts/{post}/comments`), `'mention'` in `FcmPushService::MOBILE_PUSH_TYPES`, and `MentionTextEditingController`, `MentionRichText`, `MentionSuggestionStrip`, `FeedsViewModel.searchMentionUsers` in Flutter (`feed_post_card.dart`, `feed_create_post_view.dart`, `feed_interaction_sheets.dart`).
 - Notification & FCM Log Fixes: exposed `FcmPushService::lastError()` in `FcmSettingsController::testPush()`, added admin-only `GET /master/system/logs` (`SystemMaintenanceController::logs`) + link on FCM settings page, fixed duplicate closing tag and filter-clearing reload in `notifications.blade.php`.

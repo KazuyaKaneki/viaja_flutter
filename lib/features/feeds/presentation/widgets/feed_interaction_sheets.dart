@@ -13,6 +13,7 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
@@ -1000,7 +1001,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
   bool _isSavingPhoto = false;
   bool _isSharing = false;
 
-  String get _postLink => 'https://viaja.app/feeds/${widget.post.id}';
+  String get _postLink => AppShareLinks.feedPost(widget.post.id);
 
   @override
   Widget build(BuildContext context) {
