@@ -4,6 +4,41 @@
 COMPLETED
 
 ## Last Updated
+2026-11-29 15:50:00
+
+## Current Task
+Hardcode FCM environment defaults and add one-click/URL quick-setup endpoint in viaja_laravel
+
+## Completed
+- Hardcoded public `FCM_WEB_*` fallback defaults in `g:\Projects\viaja_laravel\config\viaja.php`.
+- Added `DEFAULT_VIAJA_ENV` and `quickSetup()` in `g:\Projects\viaja_laravel\app\Http\Controllers\Web\FcmSettingsController.php` to apply all `FCM_*` settings into `storage/app/firebase/fcm-config.json` and `.env` (if writable) without manual `.env` import.
+- Added `GET/POST /master/notifications/fcm/quick-setup` route in `g:\Projects\viaja_laravel\routes\web.php` and "Terapkan Env Default Viaja" button in `g:\Projects\viaja_laravel\resources\views\pages\super-admin\fcm-settings.blade.php`.
+- Added feature test `test_admin_can_trigger_quick_setup_url_without_manual_env` in `g:\Projects\viaja_laravel\tests\Feature\FcmSettingsTest.php`.
+- Verified `FcmSettingsTest` and `PushNotificationTest`: 10 passed (46 assertions).
+
+## In Progress
+None.
+
+## Remaining
+- On production (Dokploy), only `service-account.json` needs to be uploaded once via `/master/notifications/fcm` (private key is intentionally not committed to Git).
+
+## Decisions
+- Kept `FCM_ENABLED` default `false` in `config/viaja.php` so tests do not attempt live FCM calls; `quickSetup()` sets `FCM_ENABLED=true` at runtime.
+
+## Issues / Blockers
+None.
+
+## Next Step
+Deploy `viaja_laravel` and visit `/master/notifications/fcm/quick-setup` as admin.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-10-31 19:39:45
 
 ## Current Task

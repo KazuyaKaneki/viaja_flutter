@@ -21,6 +21,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_she
 import 'package:viaja_app/features/profile/presentation/views/contributor_add_mission_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_application_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_destinations_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_events_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_missions_view.dart';
@@ -250,6 +251,21 @@ class ProfileMainView extends ConsumerWidget {
                         ),
                       );
                     },
+                    onContributorApplicationTap: isUserContributor
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    ContributorApplicationView(
+                                      initialName: state.userProfile.name,
+                                      initialLocation:
+                                          state.userProfile.domicile,
+                                    ),
+                              ),
+                            );
+                          },
                     onChangePasswordTap: () {
                       Navigator.push(
                         context,

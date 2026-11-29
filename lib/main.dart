@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/notifications/push_notification_banner.dart';
 import 'package:viaja_app/core/notifications/push_notification_service.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/config_error_app.dart';
@@ -52,9 +53,26 @@ class _MyAppState extends ConsumerState<MyApp> {
   Future<void> _setupPushNotifications() async {
     final push = PushNotificationService.instance;
     await push.initializeListeners(
-      onForegroundMessage: () {
+      onForegroundMessage: (message) {
         if (!mounted) return;
         ref.read(serverNotificationsProvider.notifier).refresh();
+        PushNotificationBanner.show(
+          appMessengerKey,
+          message,
+          onTap: () {
+            final session = ref.read(sessionProvider).value;
+            if (session == null ||
+                !session.isLoggedIn ||
+                !session.hasAccessToken) {
+              return;
+            }
+            appNavigatorKey.currentState?.push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationView(),
+              ),
+            );
+          },
+        );
       },
       onNotificationTap: (_) {
         if (!mounted) return;

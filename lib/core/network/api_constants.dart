@@ -137,6 +137,7 @@ class ApiConstants {
       '/api/destinations/$destinationId/reviews';
 
   static const String contributorDestinations = '/api/contributor/destinations';
+  static const String contributorApplication = '/api/contributor-application';
   static const String contributorEvents = '/api/contributor/events';
   static const String contributorMissions = '/api/contributor/missions';
   static const String contributorUploads = '/api/contributor/uploads';
