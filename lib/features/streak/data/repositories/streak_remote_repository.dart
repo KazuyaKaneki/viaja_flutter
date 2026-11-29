@@ -44,13 +44,29 @@ class StreakRemoteRepository {
         ?_readDate(value),
     };
     final lastActive = _readDate(json['last_active_date']) ?? day;
+    final rawMilestones = json['milestones'];
+    final parsedMilestones = rawMilestones is List && rawMilestones.isNotEmpty
+        ? [
+            for (final item in rawMilestones)
+              if (item is Map)
+                StreakMilestone(
+                  day: _readInt(item['day'], 7),
+                  reward: (item['reward'] ?? '').toString(),
+                  rewardType: item['reward_type']?.toString() == 'badge'
+                      ? StreakMilestoneRewardType.badge
+                      : StreakMilestoneRewardType.xp,
+                ),
+          ]
+        : MockStreakRepository.milestones;
     return StreakData(
       currentStreak: _readInt(json['current_streak'], 0),
       recordStreak: _readInt(json['record_streak'], 0),
       activeSince: _readDate(json['active_since']) ?? lastActive,
       lastActiveDate: lastActive,
       activeDays: Set.unmodifiable(activeDays),
-      milestones: MockStreakRepository.milestones,
+      milestones: parsedMilestones.isNotEmpty
+          ? parsedMilestones
+          : MockStreakRepository.milestones,
       shieldsUsed: _readInt(json['shields_used'], 0),
       shieldsOwned: _readInt(json['shields_owned'], 0),
       shieldCapacity: _readInt(json['shield_capacity'], 3),

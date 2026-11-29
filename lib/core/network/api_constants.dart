@@ -61,6 +61,7 @@ class ApiConstants {
   static const String mePhotos = '/api/me/photos';
   static const String gamificationProgress = '/api/gamification/progress';
   static const String gamificationCheckIn = '/api/gamification/check-in';
+  static const String gamificationValidateQr = '/api/gamification/validate-qr';
   static const String gamificationCheckIns = '/api/gamification/check-ins';
   static const String gamificationStreak = '/api/gamification/streak';
   static const String gamificationJourney = '/api/gamification/journey';

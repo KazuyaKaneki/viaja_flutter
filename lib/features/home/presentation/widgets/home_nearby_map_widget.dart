@@ -1,5 +1,5 @@
+import 'package:viaja_app/core/utils/travel_formatters.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
-import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -29,7 +29,7 @@ const int _nearbySpotCount = 2;
 List<_NearbySpot> _spotsFor(WidgetRef ref, LatLng userLocation) {
   return [
     for (final (destination, _)
-        in MockHomeArrivalRepository.rank(
+        in TravelFormatters.rank(
           userLocation,
           homeDestinationPool(
             ref.watch(explorationRepositoryProvider).getAllDestinations(),
