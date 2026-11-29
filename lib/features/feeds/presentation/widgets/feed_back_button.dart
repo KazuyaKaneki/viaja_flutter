@@ -3,24 +3,38 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 
 class FeedBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
+  final Color? backgroundColor;
+  final Color? iconColor;
+  final bool isCircle;
+  final IconData icon;
+  final double iconSize;
 
-  const FeedBackButton({super.key, this.onPressed});
+  const FeedBackButton({
+    super.key,
+    this.onPressed,
+    this.backgroundColor,
+    this.iconColor,
+    this.isCircle = false,
+    this.icon = Icons.chevron_left_rounded,
+    this.iconSize = 26,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(isCircle ? 19 : 10);
     return Material(
-      color: AppColors.cardWhite,
-      borderRadius: BorderRadius.circular(10),
+      color: backgroundColor ?? AppColors.cardWhite,
+      borderRadius: radius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         onTap: onPressed ?? () => Navigator.of(context).maybePop(),
-        child: const SizedBox(
+        child: SizedBox(
           width: 38,
           height: 38,
           child: Icon(
-            Icons.chevron_left_rounded,
-            color: AppColors.brandBlue,
-            size: 26,
+            icon,
+            color: iconColor ?? AppColors.brandBlue,
+            size: iconSize,
           ),
         ),
       ),

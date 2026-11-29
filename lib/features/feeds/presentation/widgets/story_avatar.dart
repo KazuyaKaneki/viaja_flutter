@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_story_card.dart';
 
 /// Story bubble shared by the Feeds story bar and the Home "Dari Teman"
 /// section: round avatar with a blue ring (grey once viewed) and the name
 /// underneath. [showAddBadge] adds the amber "+" used by the own story.
+/// When [useCardStyle] is true (used in redesigned Feeds), delegates visual
+/// presentation to [FeedStoryCard] while preserving [StoryAvatar] semantics.
 class StoryAvatar extends StatelessWidget {
   static const double itemWidth = 68;
   static const double avatarSize = 56;
@@ -16,6 +19,10 @@ class StoryAvatar extends StatelessWidget {
   final bool isViewed;
   final bool showAddBadge;
   final bool emphasizeName;
+  final bool useCardStyle;
+  final String? coverImagePath;
+  final bool isOwnStory;
+  final bool hasStoryItems;
   final VoidCallback onTap;
 
   const StoryAvatar({
@@ -27,10 +34,26 @@ class StoryAvatar extends StatelessWidget {
     this.isViewed = false,
     this.showAddBadge = false,
     this.emphasizeName = false,
+    this.useCardStyle = false,
+    this.coverImagePath,
+    this.isOwnStory = false,
+    this.hasStoryItems = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (useCardStyle) {
+      return FeedStoryCard(
+        name: name,
+        coverImagePath: coverImagePath ?? imagePath,
+        avatarPath: imagePath,
+        isOwnStory: isOwnStory,
+        hasStoryItems: hasStoryItems,
+        isViewed: isViewed,
+        onTap: onTap,
+      );
+    }
+
     return SizedBox(
       width: itemWidth,
       child: InkWell(

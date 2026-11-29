@@ -33,12 +33,12 @@ class FeedsNotificationsView extends ConsumerWidget {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.brandBlue,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarColor: AppColors.cardWhite,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: AppColors.pageBackground,
         body: Column(
           children: [
             _NotificationHeader(
@@ -62,39 +62,40 @@ class FeedsNotificationsView extends ConsumerWidget {
                 },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                children: [
-                  if (today.isNotEmpty) ...[
-                    const _NotificationGroupTitle(title: 'HARI INI'),
-                    const SizedBox(height: 10),
-                    _NotificationGroup(
-                      items: today,
-                      onTap: (item) =>
-                          _handleNotificationTap(context, ref, item),
-                    ),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  children: [
+                    if (today.isNotEmpty) ...[
+                      const _NotificationGroupTitle(title: 'Hari ini'),
+                      const SizedBox(height: 10),
+                      _NotificationGroup(
+                        items: today,
+                        onTap: (item) =>
+                            _handleNotificationTap(context, ref, item),
+                      ),
+                    ],
+                    if (yesterday.isNotEmpty) ...[
+                      if (today.isNotEmpty) const SizedBox(height: 20),
+                      const _NotificationGroupTitle(title: 'Kemarin'),
+                      const SizedBox(height: 10),
+                      _NotificationGroup(
+                        items: yesterday,
+                        onTap: (item) =>
+                            _handleNotificationTap(context, ref, item),
+                      ),
+                    ],
+                    if (older.isNotEmpty) ...[
+                      if (today.isNotEmpty || yesterday.isNotEmpty)
+                        const SizedBox(height: 20),
+                      const _NotificationGroupTitle(title: 'Lebih lama'),
+                      const SizedBox(height: 10),
+                      _NotificationGroup(
+                        items: older,
+                        onTap: (item) =>
+                            _handleNotificationTap(context, ref, item),
+                      ),
+                    ],
                   ],
-                  if (yesterday.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    const _NotificationGroupTitle(title: 'KEMARIN'),
-                    const SizedBox(height: 10),
-                    _NotificationGroup(
-                      items: yesterday,
-                      onTap: (item) =>
-                          _handleNotificationTap(context, ref, item),
-                    ),
-                  ],
-                  if (older.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    const _NotificationGroupTitle(title: 'LEBIH LAMA'),
-                    const SizedBox(height: 10),
-                    _NotificationGroup(
-                      items: older,
-                      onTap: (item) =>
-                          _handleNotificationTap(context, ref, item),
-                    ),
-                  ],
-                ],
-              ),
+                ),
               ),
             ),
           ],
@@ -259,47 +260,49 @@ class _NotificationHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      color: AppColors.brandBlue,
-      padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
-      child: SizedBox(
-        height: 44,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
+      decoration: const BoxDecoration(
+        color: AppColors.cardWhite,
+        border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
+      ),
+      padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 14),
+      child: Row(
+        children: [
+          FeedBackButton(
+            onPressed: onBack,
+            backgroundColor: AppColors.pageBackground,
+            iconColor: AppColors.slateTextDark,
+            isCircle: true,
+            iconSize: 22,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
               'Notifikasi',
               style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite,
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyDarkText,
               ),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FeedBackButton(onPressed: onBack),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Material(
-                color: AppColors.cardWhite.withValues(alpha: 0.15),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: onMarkAllRead,
-                  customBorder: const CircleBorder(),
-                  child: const SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(
-                      Icons.done_all_rounded,
-                      color: AppColors.cardWhite,
-                      size: 20,
-                    ),
-                  ),
+          ),
+          Material(
+            color: AppColors.brandBluePastel.withValues(alpha: 0.7),
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onMarkAllRead,
+              customBorder: const CircleBorder(),
+              child: const SizedBox(
+                width: 38,
+                height: 38,
+                child: Icon(
+                  Icons.done_all_rounded,
+                  color: AppColors.brandBlue,
+                  size: 20,
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -315,10 +318,9 @@ class _NotificationGroupTitle extends StatelessWidget {
     return Text(
       title,
       style: GoogleFonts.poppins(
-        fontSize: 12,
+        fontSize: 13.5,
         fontWeight: FontWeight.w700,
-        letterSpacing: 0.8,
-        color: AppColors.slateTextMuted,
+        color: AppColors.navyDarkText,
       ),
     );
   }
@@ -336,14 +338,26 @@ class _NotificationGroup extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.all(12),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var index = 0; index < items.length; index++) ...[
-            if (index > 0) const SizedBox(height: 12),
+            if (index > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColors.slateDivider,
+                indent: 68,
+              ),
             _NotificationTile(
               item: items[index],
               onTap: () => onTap(items[index]),
@@ -364,118 +378,178 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.cardWhite,
-      borderRadius: BorderRadius.circular(16),
+      color: item.isUnread ? const Color(0xFFF0F7FF) : AppColors.cardWhite,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateBorder),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               SizedBox(
-                width: 48,
-                height: 48,
+                width: 44,
+                height: 44,
                 child: Stack(
                   clipBehavior: Clip.none,
-                  alignment: Alignment.center,
                   children: [
+                    FeedAvatar(imagePath: item.avatarPath, size: 42),
                     Positioned(
-                      top: 0,
-                      child: FeedAvatar(imagePath: item.avatarPath, size: 44),
-                    ),
-                    if (item.level != null)
-                      Positioned(
-                        bottom: 0,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.brandBluePastel,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            item.level!,
-                            style: GoogleFonts.poppins(
-                              fontSize: 8,
-                              height: 1.1,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.brandBlueDark,
-                            ),
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 19,
+                        height: 19,
+                        decoration: BoxDecoration(
+                          color: _activityColor(item.type),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: item.isUnread
+                                ? const Color(0xFFF0F7FF)
+                                : AppColors.cardWhite,
+                            width: 1.8,
                           ),
                         ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          _activityIcon(item.type),
+                          size: 10.5,
+                          color: AppColors.cardWhite,
+                        ),
                       ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    RichText(
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      text: TextSpan(
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          height: 1.3,
-                          color: AppColors.navyDarkText,
-                        ),
+                    if (item.level != null) ...[
+                      Row(
                         children: [
-                          TextSpan(
-                            text: item.actor,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          Flexible(
+                            child: Text(
+                              item.actor,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navyDarkText,
+                              ),
+                            ),
                           ),
-                          if (item.extraActor != null)
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.brandBluePastel,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              item.level!,
+                              style: GoogleFonts.poppins(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.brandBlueDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      RichText(
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        text: TextSpan(
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: AppColors.slateTextDark,
+                          ),
+                          children: [
+                            if (item.extraActor != null)
+                              TextSpan(
+                                text: item.extraActor!.trimLeft(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
                             TextSpan(
-                              text: item.extraActor,
+                              text: item.action,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w400,
                               ),
                             ),
-                          TextSpan(
-                            text: item.action.startsWith(':')
-                                ? item.action
-                                : ' ${item.action}',
-                            style: const TextStyle(fontWeight: FontWeight.w400),
+                            if (item.destination != null)
+                              TextSpan(
+                                text: ' ${item.destination}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.brandBlueDark,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ] else
+                      RichText(
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        text: TextSpan(
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: AppColors.navyDarkText,
                           ),
-                          if (item.destination != null)
+                          children: [
                             TextSpan(
-                              text: ' ${item.destination}',
+                              text: item.actor,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.brandBlue,
                               ),
                             ),
-                        ],
+                            if (item.extraActor != null)
+                              TextSpan(
+                                text: item.extraActor,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            TextSpan(
+                              text: item.action.startsWith(':')
+                                  ? item.action
+                                  : ' ${item.action}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                            if (item.destination != null)
+                              TextSpan(
+                                text: ' ${item.destination}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.brandBlueDark,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(
-                          _activityIcon(item.type),
-                          size: 12,
-                          color: _activityColor(item.type),
-                        ),
-                        const SizedBox(width: 5),
                         Flexible(
                           child: Text(
                             item.timeAgo,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
-                              fontSize: 10,
+                              fontSize: 10.5,
                               color: AppColors.slateTextMuted,
                             ),
                           ),
@@ -483,8 +557,8 @@ class _NotificationTile extends StatelessWidget {
                         if (item.isUnread) ...[
                           const SizedBox(width: 6),
                           Container(
-                            width: 5,
-                            height: 5,
+                            width: 6,
+                            height: 6,
                             decoration: const BoxDecoration(
                               color: AppColors.brandBlue,
                               shape: BoxShape.circle,
@@ -498,7 +572,8 @@ class _NotificationTile extends StatelessWidget {
               ),
               if (item.thumbnailPath != null) ...[
                 const SizedBox(width: 10),
-                ClipOval(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
                   child: Image(
                     image:
                         AppImagePath.provider(item.thumbnailPath!) ??
@@ -509,9 +584,9 @@ class _NotificationTile extends StatelessWidget {
                     errorBuilder: (context, error, stackTrace) => Container(
                       width: 44,
                       height: 44,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColors.brandBluePastel,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
                       child: const Icon(

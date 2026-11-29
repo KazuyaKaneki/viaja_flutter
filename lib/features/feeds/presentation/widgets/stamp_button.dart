@@ -13,6 +13,10 @@ class StampButton extends StatefulWidget {
   final Color? activeColor;
   final Color? inactiveColor;
   final Color? labelColor;
+  final Color? inactiveBackgroundColor;
+  final Color? activeBackgroundColor;
+  final Color? pillBorderColor;
+  final bool usePillSurface;
   final double iconSize;
   final double minTouchTarget;
   final String? semanticsLabel;
@@ -26,6 +30,10 @@ class StampButton extends StatefulWidget {
     this.activeColor,
     this.inactiveColor,
     this.labelColor,
+    this.inactiveBackgroundColor,
+    this.activeBackgroundColor,
+    this.pillBorderColor,
+    this.usePillSurface = false,
     this.iconSize = 21,
     this.minTouchTarget = 48.0,
     this.semanticsLabel,
@@ -86,6 +94,34 @@ class _StampButtonState extends State<StampButton>
 
     switch (widget.variant) {
       case StampButtonVariant.inlineWithCount:
+        final rowContent = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ScaleTransition(
+              scale: _scaleAnimation,
+              child: Icon(
+                widget.isStamped
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                color: currentIconColor,
+                size: widget.iconSize,
+              ),
+            ),
+            if (widget.count != null) ...[
+              const SizedBox(width: 5),
+              Text(
+                AppNumberFormatter.formatCompact(widget.count!),
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: widget.isStamped
+                      ? effectiveActive
+                      : (widget.labelColor ?? AppColors.slateTextDark),
+                ),
+              ),
+            ],
+          ],
+        );
         return Semantics(
           button: true,
           label:
@@ -93,43 +129,38 @@ class _StampButtonState extends State<StampButton>
               (widget.count != null ? 'Suka, ${widget.count}' : 'Suka'),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minWidth: widget.minTouchTarget,
+              minWidth: widget.usePillSurface ? 0 : widget.minTouchTarget,
               minHeight: widget.minTouchTarget,
             ),
             child: InkWell(
               onTap: _onPressed,
-              borderRadius: BorderRadius.circular(24),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ScaleTransition(
-                      scale: _scaleAnimation,
-                      child: Icon(
-                        widget.isStamped
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: currentIconColor,
-                        size: widget.iconSize,
+              borderRadius: BorderRadius.circular(widget.usePillSurface ? 999 : 24),
+              child: widget.usePillSurface
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 7,
                       ),
+                      decoration: BoxDecoration(
+                        color: widget.isStamped
+                            ? (widget.activeBackgroundColor ??
+                                AppColors.socialPinkPastel)
+                            : (widget.inactiveBackgroundColor ??
+                                AppColors.pageBackground),
+                        borderRadius: BorderRadius.circular(999),
+                        border: widget.pillBorderColor != null
+                            ? Border.all(color: widget.pillBorderColor!)
+                            : null,
+                      ),
+                      child: rowContent,
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 8,
+                      ),
+                      child: rowContent,
                     ),
-                    if (widget.count != null) ...[
-                      const SizedBox(width: 5),
-                      Text(
-                        AppNumberFormatter.formatCompact(widget.count!),
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: widget.isStamped
-                              ? effectiveActive
-                              : (widget.labelColor ?? AppColors.slateTextDark),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
             ),
           ),
         );
@@ -205,9 +236,14 @@ class _StampButtonState extends State<StampButton>
             ),
             child: Material(
               color: widget.isStamped
-                  ? AppColors.socialPinkPastel
-                  : AppColors.cardWhite.withValues(alpha: 0.15),
-              shape: const CircleBorder(),
+                  ? (widget.activeBackgroundColor ?? AppColors.socialPinkPastel)
+                  : (widget.inactiveBackgroundColor ??
+                      AppColors.cardWhite.withValues(alpha: 0.15)),
+              shape: widget.pillBorderColor != null
+                  ? CircleBorder(
+                      side: BorderSide(color: widget.pillBorderColor!),
+                    )
+                  : const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: _onPressed,
@@ -219,7 +255,7 @@ class _StampButtonState extends State<StampButton>
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
                       color: widget.isStamped
-                          ? AppColors.socialPink
+                          ? effectiveActive
                           : (widget.inactiveColor ?? AppColors.cardWhite),
                       size: widget.iconSize,
                     ),
