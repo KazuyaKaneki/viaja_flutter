@@ -22,6 +22,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachm
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/mention_text.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart'
@@ -84,7 +85,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   @override
   void initState() {
     super.initState();
-    _captionController = TextEditingController(
+    _captionController = MentionTextEditingController(
       text: widget.initialCaption ?? '',
     );
     _selectedAudience = 'Publik';
@@ -1484,6 +1485,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               ),
             ),
           ),
+          MentionSuggestionStrip(controller: _captionController),
           const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

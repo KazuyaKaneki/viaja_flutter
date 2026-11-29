@@ -7,6 +7,7 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/mention_text.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachment_card.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
@@ -147,7 +148,7 @@ class FeedPostCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 1),
-                Text(
+                MentionRichText(
                   post.caption,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
