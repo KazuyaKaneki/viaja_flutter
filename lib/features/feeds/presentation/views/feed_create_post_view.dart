@@ -1144,9 +1144,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.brandBlue,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarColor: AppColors.cardWhite,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: AppColors.pageBackground,
@@ -1155,15 +1155,15 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
             _buildHeader(context),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 child: Column(
                   children: [
                     _buildUserCard(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     _buildMediaCard(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     _buildMetadataCard(),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     _buildPublishButton(),
                   ],
                 ),
@@ -1177,45 +1177,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
   Widget _buildHeader(BuildContext context) {
     final topPadding = MediaQuery.paddingOf(context).top;
-
-    return Container(
-      width: double.infinity,
-      color: AppColors.brandBlue,
-      padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
-      child: SizedBox(
-        height: 44,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
-              'Buat Postingan',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite,
-              ),
-            ),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: FeedBackButton(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUserCard() {
-    final profile = ref.watch(profileViewModelProvider).userProfile;
     final resolvedLocation = ref.watch(feedResolvedLocationProvider);
-    final rankLabel =
-        (profile.rankTitle != null && profile.rankTitle!.trim().isNotEmpty)
-        ? profile.rankTitle!.trim()
-        : (profile.levelTitle.trim().isNotEmpty
-              ? profile.levelTitle.trim()
-              : (profile.rankBadge.trim().isNotEmpty
-                    ? profile.rankBadge.trim()
-                    : 'Level ${profile.level}'));
     final gpsLabel = !resolvedLocation.hasGpsFix
         ? 'GPS Mati'
         : resolvedLocation.accuracyMeters != null
@@ -1224,16 +1186,110 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
     return Container(
       width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.cardWhite,
+        border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
+      ),
+      padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 14),
+      child: Row(
+        children: [
+          FeedBackButton(
+            backgroundColor: AppColors.pageBackground,
+            iconColor: AppColors.slateTextDark,
+            isCircle: true,
+            iconSize: 22,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Buat Postingan',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navyDarkText,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: () => _showInfoDialog(
+              'Status Titik GPS',
+              resolvedLocation.hasGpsFix
+                  ? (_selectedLocation.isNotEmpty
+                        ? 'Sinyal GPS aktif. Lokasi terdeteksi di $_selectedLocation.'
+                        : 'Sinyal GPS aktif.')
+                  : 'GPS tidak aktif atau izin lokasi belum diberikan. Kamu tetap dapat memilih atau mengetik lokasi secara manual.',
+              Icons.gps_fixed_rounded,
+              resolvedLocation.hasGpsFix
+                  ? AppColors.brandBlue
+                  : AppColors.slateTextMuted,
+            ),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: resolvedLocation.hasGpsFix
+                    ? AppColors.brandBluePastel
+                    : AppColors.pageBackground,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: resolvedLocation.hasGpsFix
+                          ? AppColors.brandBlue
+                          : AppColors.slateTextMuted,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    gpsLabel,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: resolvedLocation.hasGpsFix
+                          ? AppColors.brandBlueDark
+                          : AppColors.slateTextMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserCard() {
+    final profile = ref.watch(profileViewModelProvider).userProfile;
+    final rankLabel =
+        (profile.rankTitle != null && profile.rankTitle!.trim().isNotEmpty)
+        ? profile.rankTitle!.trim()
+        : (profile.levelTitle.trim().isNotEmpty
+              ? profile.levelTitle.trim()
+              : (profile.rankBadge.trim().isNotEmpty
+                    ? profile.rankBadge.trim()
+                    : 'Level ${profile.level}'));
+
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navyDarkText.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1250,34 +1306,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   AppColors.brandBlue,
                 ),
                 borderRadius: BorderRadius.circular(24),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    FeedAvatar(imagePath: profile.avatarPath, size: 44),
-                    Positioned(
-                      bottom: -2,
-                      right: -2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandBlue,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'Lv.${profile.level}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.cardWhite,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                child: FeedAvatar(imagePath: profile.avatarPath, size: 40),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1286,164 +1315,110 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   children: [
                     Row(
                       children: [
-                        Expanded(
+                        Flexible(
                           child: Text(
                             profile.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
-                              fontSize: 14,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w700,
                               color: AppColors.navyDarkText,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () => _showInfoDialog(
-                            'Status Titik GPS',
-                            resolvedLocation.hasGpsFix
-                                ? (_selectedLocation.isNotEmpty
-                                      ? 'Sinyal GPS aktif. Lokasi terdeteksi di $_selectedLocation.'
-                                      : 'Sinyal GPS aktif.')
-                                : 'GPS tidak aktif atau izin lokasi belum diberikan. Kamu tetap dapat memilih atau mengetik lokasi secara manual.',
-                            Icons.gps_fixed_rounded,
-                            resolvedLocation.hasGpsFix
-                                ? AppColors.brandBlue
-                                : AppColors.slateTextMuted,
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
                           ),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.brandBluePastel,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Lv.${profile.level}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.brandBlueDark,
                             ),
-                            decoration: BoxDecoration(
-                              color: resolvedLocation.hasGpsFix
-                                  ? AppColors.brandBluePastel.withValues(
-                                      alpha: 0.45,
-                                    )
-                                  : AppColors.pageBackgroundAlt,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: resolvedLocation.hasGpsFix
-                                    ? AppColors.brandBlue.withValues(
-                                        alpha: 0.25,
-                                      )
-                                    : AppColors.slateBorder,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: InkWell(
+                            onTap: () => _showInfoDialog(
+                              'Peringkat $rankLabel',
+                              'Tingkat Penjelajah Aktif: $rankLabel (Level ${profile.level}).',
+                              Icons.military_tech_rounded,
+                              AppColors.rewardAmber,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: resolvedLocation.hasGpsFix
-                                        ? AppColors.brandBlue
-                                        : AppColors.slateTextMuted,
-                                    shape: BoxShape.circle,
-                                  ),
+                              decoration: BoxDecoration(
+                                color: AppColors.rewardAmberPastel,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                rankLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.rewardAmberDark,
                                 ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  gpsLabel,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: resolvedLocation.hasGpsFix
-                                        ? AppColors.brandBlue
-                                        : AppColors.slateTextMuted,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        InkWell(
-                          onTap: _changeAudience,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.brandBluePastel.withValues(
-                                alpha: 0.4,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: AppColors.brandBlue.withValues(
-                                  alpha: 0.2,
-                                ),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.public_rounded,
-                                  size: 11,
-                                  color: AppColors.brandBlue,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _selectedAudience,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.brandBlue,
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 13,
-                                  color: AppColors.brandBlue,
-                                ),
-                              ],
-                            ),
-                          ),
+                    const SizedBox(height: 5),
+                    InkWell(
+                      onTap: _changeAudience,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
                         ),
-                        InkWell(
-                          onTap: () => _showInfoDialog(
-                            'Peringkat $rankLabel',
-                            'Tingkat Penjelajah Aktif: $rankLabel (Level ${profile.level}).',
-                            Icons.military_tech_rounded,
-                            AppColors.rewardAmber,
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
+                        decoration: BoxDecoration(
+                          color: AppColors.pageBackground,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.public_rounded,
+                              size: 12,
+                              color: AppColors.brandBlue,
                             ),
-                            decoration: BoxDecoration(
-                              color: AppColors.rewardAmberPastel,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              rankLabel,
+                            const SizedBox(width: 4),
+                            Text(
+                              _selectedAudience,
                               style: GoogleFonts.poppins(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.rewardAmberDark,
-                                letterSpacing: 0.3,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brandBlueDark,
                               ),
                             ),
-                          ),
+                            const SizedBox(width: 2),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 14,
+                              color: AppColors.brandBlueDark,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
@@ -1460,24 +1435,24 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               color: AppColors.navyDarkText,
             ),
             decoration: InputDecoration(
-              hintText: 'isi Caption',
+              hintText: 'Ceritakan momen perjalananmu...',
               hintStyle: GoogleFonts.poppins(
                 fontSize: 13,
                 color: AppColors.slateTextMuted,
               ),
-              contentPadding: const EdgeInsets.all(12),
+              contentPadding: const EdgeInsets.all(14),
               filled: true,
-              fillColor: AppColors.cardWhite,
+              fillColor: AppColors.pageBackground,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(color: AppColors.slateBorder),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(color: AppColors.slateBorder),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(
                   color: AppColors.brandBlue,
                   width: 1.5,
@@ -1496,7 +1471,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   padding: const EdgeInsets.only(right: 8),
                   child: InkWell(
                     onTap: () => _toggleHashtag(tag),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(999),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
@@ -1504,23 +1479,23 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       ),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.brandBlue
-                            : AppColors.brandBluePastel.withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(14),
+                            ? AppColors.brandBluePastel
+                            : AppColors.pageBackground,
+                        borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: isSelected
                               ? AppColors.brandBlue
-                              : AppColors.brandBlue.withValues(alpha: 0.2),
+                              : AppColors.slateBorder,
                         ),
                       ),
                       child: Text(
                         tag,
                         style: GoogleFonts.poppins(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: isSelected
-                              ? AppColors.cardWhite
-                              : AppColors.brandBlue,
+                              ? AppColors.brandBlueDark
+                              : AppColors.slateTextMedium,
                         ),
                       ),
                     ),
@@ -1588,13 +1563,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navyDarkText.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1606,85 +1580,74 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               children: [
                 Expanded(
                   child: Text(
-                    'FOTO PETUALANGAN',
+                    'Foto Petualangan',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
-                      fontSize: 11,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextMuted,
-                      letterSpacing: 0.5,
+                      color: AppColors.navyDarkText,
                     ),
                   ),
                 ),
                 InkWell(
                   onTap: _showAddPhotoSheet,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
+                      horizontal: 10,
+                      vertical: 4,
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.add_rounded,
-                          size: 14,
-                          color: AppColors.brandBlue,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '+Foto',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandBlue,
-                          ),
-                        ),
-                      ],
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBluePastel,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '+Foto',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.brandBlueDark,
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             InkWell(
               onTap: _showAddPhotoSheet,
               borderRadius: BorderRadius.circular(16),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
-                  vertical: 24,
-                  horizontal: 16,
+                  vertical: 22,
+                  horizontal: 14,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.pageBackgroundAlt,
+                  color: AppColors.pageBackground,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: AppColors.brandBlue.withValues(alpha: 0.35),
-                    width: 1.5,
+                    color: const Color(0xFF93C5FD),
+                    width: 1.2,
                   ),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Icon Tambah Gambar
                     Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel.withValues(alpha: 0.6),
+                      padding: const EdgeInsets.all(12),
+                      decoration: const BoxDecoration(
+                        color: AppColors.brandBluePastel,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.add_photo_alternate_rounded,
-                        size: 32,
+                        size: 28,
                         color: AppColors.brandBlue,
                       ),
                     ),
-
-                    const SizedBox(height: 12),
-
-                    // Judul
+                    const SizedBox(height: 10),
                     Text(
                       'Tambahkan Gambar',
                       textAlign: TextAlign.center,
@@ -1694,32 +1657,25 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         color: AppColors.navyDarkText,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
-                    // Deskripsi
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
                         'Pilih media dari galeri, file, atau buka kamera',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
-                          fontSize: 11,
+                          fontSize: 11.5,
                           color: AppColors.slateTextMuted,
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    // Tombol pilihan media responsif
+                    const SizedBox(height: 14),
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 8,
-                      runSpacing: 10,
+                      runSpacing: 8,
                       children: [
-                        // Buka Kamera
                         _buildPlaceholderQuickButton(
                           icon: Icons.photo_camera_rounded,
                           label: 'Buka Kamera',
@@ -1739,8 +1695,6 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             }
                           },
                         ),
-
-                        // Pilih Galeri
                         _buildPlaceholderQuickButton(
                           icon: Icons.photo_library_rounded,
                           label: 'Pilih Galeri',
@@ -1760,8 +1714,6 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             }
                           },
                         ),
-
-                        // Pilih Media / File
                         _buildPlaceholderQuickButton(
                           icon: Icons.folder_open_rounded,
                           label: 'Pilih Media / File',
@@ -2101,72 +2053,81 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navyDarkText.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'METADATA PETUALANGAN',
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Text(
+                  'Metadata Petualangan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    fontSize: 11,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextMuted,
-                    letterSpacing: 0.5,
+                    color: AppColors.navyDarkText,
                   ),
                 ),
-              ),
-              if (showBonusXp) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: InkWell(
+                if (showBonusXp)
+                  InkWell(
                     onTap: () => _showInfoDialog(
                       'Bonus XP Aktif',
                       'Postingan ini memenuhi syarat bonus +$bonusXpAmount XP (sisa jatah hari ini: ${xpQuota.remainingToday}x).',
                       Icons.star_rounded,
                       AppColors.rewardAmber,
                     ),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 15,
-                          color: AppColors.rewardAmber,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            'Bonus XP • +$bonusXpAmount XP',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.brandBlue,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.rewardAmberPastel,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 14,
+                            color: AppColors.rewardAmberDark,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              'Bonus XP Aktif • +$bonusXpAmount XP',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.rewardAmberDark,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
-            ],
+            ),
           ),
           if (_hasSelectedMission) ...[
             const SizedBox(height: 12),
@@ -2177,9 +2138,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.pageBackgroundAlt,
+                  color: AppColors.pageBackground,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.slateBorder),
                 ),
                 child: Row(
                   children: [
@@ -2259,17 +2219,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.pageBackgroundAlt,
+                color: AppColors.pageBackground,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.slateBorder),
               ),
               child: Row(
                 children: [
                   Container(
                     width: 38,
                     height: 38,
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel.withValues(alpha: 0.6),
+                    decoration: const BoxDecoration(
+                      color: AppColors.brandBluePastel,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -2317,7 +2276,8 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: AppColors.brandBlue),
                     ),
                     child: Text(
@@ -2341,16 +2301,16 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   Widget _buildPublishButton() {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 50,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.brandBlue,
           disabledBackgroundColor: AppColors.brandBlue.withValues(alpha: 0.72),
           foregroundColor: AppColors.cardWhite,
           disabledForegroundColor: AppColors.cardWhite,
-          elevation: _isPublishing ? 0 : 2,
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(26),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         onPressed: _isPublishing ? null : _publishPost,
@@ -2383,7 +2343,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
-                  fontSize: 15,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   color: AppColors.cardWhite,
                 ),

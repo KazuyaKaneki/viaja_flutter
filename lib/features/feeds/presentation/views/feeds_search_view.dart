@@ -290,17 +290,21 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
         hashtags.length;
 
     return Scaffold(
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: AppColors.pageBackground,
       body: Column(
         children: [
           AppSearchHeader(
             title: 'Pencarian Feeds',
             showBack: true,
+            lightEditorialStyle: true,
             onBack: () => Navigator.of(context).maybePop(),
             searchBar: AppSearchBar(
               controller: _searchController,
               hintText: 'Cari destinasi, traveler, atau hashtag',
               showFilter: false,
+              backgroundColor: AppColors.pageBackground,
+              showShadow: false,
+              hintColor: AppColors.slateTextMuted,
               onChanged: viewModel.setSearchQuery,
               onSubmitted: viewModel.addSearchHistory,
               onClear: () {
@@ -309,212 +313,277 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
               },
             ),
           ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                if (query.trim().isNotEmpty) {
-                  await viewModel.searchOnServer(query);
-                } else {
-                  await viewModel.refreshFromServer();
-                }
-              },
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-              children: [
-                if (query.isNotEmpty) ...[
-                  _SectionHeader(
-                    title: 'Hasil Pencarian',
-                    trailing: '$resultCount hasil',
-                  ),
-                  const SizedBox(height: 12),
-                  if (resultCount == 0)
-                    const _SearchEmptyState()
-                  else ...[
-                    if (matchingPosts.isNotEmpty) ...[
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  if (query.trim().isNotEmpty) {
+                    await viewModel.searchOnServer(query);
+                  } else {
+                    await viewModel.refreshFromServer();
+                  }
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  children: [
+                    if (query.isNotEmpty) ...[
                       _SectionHeader(
-                        title: 'Postingan Terkait',
-                        trailing: '${matchingPosts.length} postingan',
+                        title: 'Hasil Pencarian',
+                        trailing: '$resultCount hasil',
                       ),
                       const SizedBox(height: 12),
-                      ...matchingPosts.map(
-                        (post) => Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: FeedPostCard(
-                            post: post,
-                            isLiked: state.likedPostIds.contains(post.id),
-                            isSaved: state.savedPostIds.contains(post.id),
-                            commentCount: post.commentsCount,
-                            onLike: () => viewModel.toggleLike(post.id),
-                            onComment: () => FeedInteractionSheets.showComments(
-                              context: context,
-                              ref: ref,
-                              post: post,
-                            ),
-                            onShare: () => FeedInteractionSheets.showShare(
-                              context: context,
-                              ref: ref,
-                              post: post,
-                            ),
-                            onSave: () => viewModel.toggleSaved(post.id),
-                            onAuthorTap: () =>
-                                _openUserProfile(context, post.authorId),
+                      if (resultCount == 0)
+                        const _SearchEmptyState()
+                      else ...[
+                        if (matchingPosts.isNotEmpty) ...[
+                          _SectionHeader(
+                            title: 'Postingan Terkait',
+                            trailing: '${matchingPosts.length} postingan',
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (travelers.isNotEmpty) ...[
-                      _SectionHeader(
-                        title: 'Traveler Terkait',
-                        trailing: '${travelers.length} penjelajah',
-                      ),
-                      const SizedBox(height: 12),
-                      ...travelers.map(
-                        (traveler) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _TravelerSearchTile(
-                            traveler: traveler,
-                            isFollowing: state.followedTravelerIds.contains(
-                              traveler.id,
+                          const SizedBox(height: 12),
+                          ...matchingPosts.map(
+                            (post) => Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: FeedPostCard(
+                                post: post,
+                                isLiked: state.likedPostIds.contains(post.id),
+                                isSaved: state.savedPostIds.contains(post.id),
+                                commentCount: post.commentsCount,
+                                onLike: () => viewModel.toggleLike(post.id),
+                                onComment: () =>
+                                    FeedInteractionSheets.showComments(
+                                      context: context,
+                                      ref: ref,
+                                      post: post,
+                                    ),
+                                onShare: () => FeedInteractionSheets.showShare(
+                                  context: context,
+                                  ref: ref,
+                                  post: post,
+                                ),
+                                onSave: () => viewModel.toggleSaved(post.id),
+                                onAuthorTap: () =>
+                                    _openUserProfile(context, post.authorId),
+                              ),
                             ),
-                            onFollow: () => viewModel.toggleFollow(traveler.id),
-                            onTap: () => _openUserProfile(context, traveler.id),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (destinations.isNotEmpty) ...[
-                      const _SectionHeader(title: 'Destinasi Terkait'),
-                      const SizedBox(height: 12),
-                      ...destinations.map(
-                        (destination) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _DestinationSearchTile(
-                            destination: destination,
-                            isBookmarked: state.bookmarkedDestinationIds
-                                .contains(destination.id),
-                            onBookmark: () {
-                              HapticFeedback.lightImpact();
-                              viewModel.toggleBookmarkDestination(
-                                destination.id,
+                          const SizedBox(height: 8),
+                        ],
+                        if (travelers.isNotEmpty) ...[
+                          _SectionHeader(
+                            title: 'Traveler Terkait',
+                            trailing: '${travelers.length} penjelajah',
+                          ),
+                          const SizedBox(height: 12),
+                          _GroupedCard(
+                            children: [
+                              for (var i = 0; i < travelers.length; i++) ...[
+                                if (i > 0)
+                                  const Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: AppColors.slateDivider,
+                                    indent: 68,
+                                  ),
+                                _TravelerSearchTile(
+                                  traveler: travelers[i],
+                                  isFollowing: state.followedTravelerIds
+                                      .contains(travelers[i].id),
+                                  onFollow: () =>
+                                      viewModel.toggleFollow(travelers[i].id),
+                                  onTap: () => _openUserProfile(
+                                    context,
+                                    travelers[i].id,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        if (destinations.isNotEmpty) ...[
+                          const _SectionHeader(title: 'Destinasi Terkait'),
+                          const SizedBox(height: 12),
+                          ...destinations.map(
+                            (destination) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _DestinationSearchTile(
+                                destination: destination,
+                                isBookmarked: state.bookmarkedDestinationIds
+                                    .contains(destination.id),
+                                onBookmark: () {
+                                  HapticFeedback.lightImpact();
+                                  viewModel.toggleBookmarkDestination(
+                                    destination.id,
+                                  );
+                                },
+                                onTap: () =>
+                                    _selectSearchTarget(destination.name),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        if (hashtags.isNotEmpty) ...[
+                          const _SectionHeader(title: 'Hashtag Terkait'),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: hashtags.map((hashtag) {
+                              return _HashtagChip(
+                                label: hashtag,
+                                isActive: true,
+                                onTap: () => _selectSearchTarget(hashtag),
                               );
-                            },
-                            onTap: () => _selectSearchTarget(destination.name),
+                            }).toList(),
+                          ),
+                        ],
+                      ],
+                      const SizedBox(height: 24),
+                    ],
+                    _SectionHeader(
+                      title: 'Pencarian Terakhir',
+                      trailing: state.searchHistory.isEmpty
+                          ? null
+                          : 'Hapus Semua',
+                      onTrailingTap: viewModel.clearSearchHistory,
+                    ),
+                    const SizedBox(height: 10),
+                    if (state.searchHistory.isEmpty)
+                      const _OutlinedSectionCard(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14),
+                          child: _EmptyMessage(
+                            text: 'Belum ada riwayat pencarian',
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (hashtags.isNotEmpty) ...[
-                      const _SectionHeader(title: 'Hashtag Terkait'),
-                      const SizedBox(height: 12),
+                      )
+                    else
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children: hashtags.map((hashtag) {
-                          return _HashtagChip(
-                            label: hashtag,
-                            isActive: true,
-                            onTap: () => _selectSearchTarget(hashtag),
-                          );
-                        }).toList(),
+                        children: state.searchHistory
+                            .map(
+                              (item) => _SearchHistoryItemCard(
+                                item: item,
+                                onTap: () => _selectSearchTarget(item),
+                                onRemove: () =>
+                                    viewModel.removeSearchHistory(item),
+                              ),
+                            )
+                            .toList(),
                       ),
-                    ],
+                    const SizedBox(height: 22),
+                    const _SectionHeader(title: 'Hashtag Populer'),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: state.popularHashtags.asMap().entries.map((
+                        entry,
+                      ) {
+                        final index = entry.key;
+                        final hashtag = entry.value;
+                        final isActive = index == 0;
+                        return _HashtagChip(
+                          label: hashtag,
+                          isActive: isActive,
+                          onTap: () => _selectSearchTarget(hashtag),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 22),
+                    _SectionHeader(
+                      title: 'Rekomendasi Traveler',
+                      trailing: 'Lihat Semua',
+                      onTrailingTap: () => _showAllTravelersSheet(context),
+                    ),
+                    const SizedBox(height: 10),
+                    _GroupedCard(
+                      children: [
+                        for (
+                          var i = 0;
+                          i < state.recommendedTravelers.length;
+                          i++
+                        ) ...[
+                          if (i > 0)
+                            const Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: AppColors.slateDivider,
+                              indent: 68,
+                            ),
+                          _TravelerSearchTile(
+                            traveler: state.recommendedTravelers[i],
+                            isFollowing: state.followedTravelerIds.contains(
+                              state.recommendedTravelers[i].id,
+                            ),
+                            onFollow: () => viewModel.toggleFollow(
+                              state.recommendedTravelers[i].id,
+                            ),
+                            onTap: () => _openUserProfile(
+                              context,
+                              state.recommendedTravelers[i].id,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    _SectionHeader(
+                      title: 'Destinasi Populer',
+                      trailing: 'Lihat Semua',
+                      onTrailingTap: () => _showAllDestinationsSheet(context),
+                    ),
+                    const SizedBox(height: 10),
+                    ...state.popularDestinations.map(
+                      (destination) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _DestinationSearchTile(
+                          destination: destination,
+                          isBookmarked: state.bookmarkedDestinationIds.contains(
+                            destination.id,
+                          ),
+                          onBookmark: () {
+                            HapticFeedback.lightImpact();
+                            viewModel.toggleBookmarkDestination(destination.id);
+                          },
+                          onTap: () => _selectSearchTarget(destination.name),
+                        ),
+                      ),
+                    ),
                   ],
-                  const SizedBox(height: 24),
-                ],
-                _SectionHeader(
-                  title: 'Pencarian Terakhir',
-                  trailing: state.searchHistory.isEmpty ? null : 'Hapus Semua',
-                  onTrailingTap: viewModel.clearSearchHistory,
                 ),
-                const SizedBox(height: 12),
-                if (state.searchHistory.isEmpty)
-                  const _OutlinedSectionCard(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: _EmptyMessage(text: 'Belum ada riwayat pencarian'),
-                    ),
-                  )
-                else
-                  ...state.searchHistory.map(
-                    (item) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _SearchHistoryItemCard(
-                        item: item,
-                        onTap: () => _selectSearchTarget(item),
-                        onRemove: () => viewModel.removeSearchHistory(item),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 24),
-                const _SectionHeader(title: 'Hashtag Populer'),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: state.popularHashtags.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final hashtag = entry.value;
-                    final isActive = index == 0;
-                    return _HashtagChip(
-                      label: hashtag,
-                      isActive: isActive,
-                      onTap: () => _selectSearchTarget(hashtag),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 24),
-                _SectionHeader(
-                  title: 'Rekomendasi Traveler',
-                  trailing: 'Lihat Semua',
-                  onTrailingTap: () => _showAllTravelersSheet(context),
-                ),
-                const SizedBox(height: 12),
-                ...state.recommendedTravelers.map(
-                  (traveler) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _TravelerSearchTile(
-                      traveler: traveler,
-                      isFollowing: state.followedTravelerIds.contains(
-                        traveler.id,
-                      ),
-                      onFollow: () => viewModel.toggleFollow(traveler.id),
-                      onTap: () => _openUserProfile(context, traveler.id),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                _SectionHeader(
-                  title: 'Destinasi Populer',
-                  trailing: 'Lihat Semua',
-                  onTrailingTap: () => _showAllDestinationsSheet(context),
-                ),
-                const SizedBox(height: 12),
-                ...state.popularDestinations.map(
-                  (destination) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _DestinationSearchTile(
-                      destination: destination,
-                      isBookmarked: state.bookmarkedDestinationIds.contains(
-                        destination.id,
-                      ),
-                      onBookmark: () {
-                        HapticFeedback.lightImpact();
-                        viewModel.toggleBookmarkDestination(destination.id);
-                      },
-                      onTap: () => _selectSearchTarget(destination.name),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-            ),
+          ],
+        ),
+    );
+  }
+}
+
+class _GroupedCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const _GroupedCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
     );
   }
 }
@@ -538,7 +607,7 @@ class _SectionHeader extends StatelessWidget {
           child: Text(
             title,
             style: GoogleFonts.poppins(
-              fontSize: 14,
+              fontSize: 14.5,
               fontWeight: FontWeight.w700,
               color: AppColors.navyDarkText,
             ),
@@ -549,13 +618,13 @@ class _SectionHeader extends StatelessWidget {
             onTap: onTrailingTap,
             borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
               child: Text(
                 trailing!,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: AppColors.brandBlueDark,
                 ),
               ),
             ),
@@ -581,45 +650,54 @@ class _SearchHistoryItemCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(color: AppColors.slateBorder),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: InkWell(
-        onTap: onTap,
-        child: Row(
-          children: [
-            const Icon(
-              Icons.access_time_rounded,
-              color: AppColors.slateTextLight,
-              size: 18,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                item,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.navyDarkText,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(11, 7, 8, 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.history_rounded,
+                  color: AppColors.slateTextMuted,
+                  size: 14,
                 ),
-              ),
-            ),
-            InkWell(
-              onTap: onRemove,
-              borderRadius: BorderRadius.circular(12),
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(
-                  Icons.close_rounded,
-                  color: AppColors.slateTextLight,
-                  size: 18,
+                const SizedBox(width: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Text(
+                    item,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.navyDarkText,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: onRemove,
+                  borderRadius: BorderRadius.circular(10),
+                  child: const Padding(
+                    padding: EdgeInsets.all(2),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: AppColors.slateTextMuted,
+                      size: 14,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -643,15 +721,15 @@ class _HashtagChip extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(999),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: isActive ? AppColors.brandBlue : AppColors.cardWhite,
           border: Border.all(
             color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
           ),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -663,14 +741,14 @@ class _HashtagChip extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: isActive
                     ? AppColors.cardWhite
-                    : AppColors.slateTextLight,
+                    : AppColors.brandBlueDark,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             Text(
               cleanLabel,
               style: GoogleFonts.poppins(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                 color: isActive ? AppColors.cardWhite : AppColors.navyDarkText,
               ),
@@ -697,144 +775,132 @@ class _TravelerSearchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
-      ),
-      child: Material(
-        color: AppColors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      FeedAvatar(imagePath: traveler.avatarPath, size: 44),
-                      if (traveler.isVerified)
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            width: 15,
-                            height: 15,
-                            decoration: const BoxDecoration(
-                              color: AppColors.rewardAmber,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              size: 10,
+    return Material(
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 42,
+                height: 42,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    FeedAvatar(imagePath: traveler.avatarPath, size: 42),
+                    if (traveler.isVerified)
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          width: 15,
+                          height: 15,
+                          decoration: const BoxDecoration(
+                            color: AppColors.rewardAmber,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 10,
+                            color: AppColors.navyDarkText,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            traveler.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.navyDarkText,
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              traveler.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navyDarkText,
-                              ),
-                            ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
                           ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.brandBluePastel,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              traveler.level,
-                              style: GoogleFonts.poppins(
-                                fontSize: 8,
-                                height: 1.1,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.brandBlueDark,
-                              ),
-                            ),
+                          decoration: BoxDecoration(
+                            color: AppColors.brandBluePastel,
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        traveler.handle,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  height: 34,
-                  child: FilledButton(
-                    onPressed: onFollow,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      backgroundColor: isFollowing
-                          ? AppColors.pageBackgroundAlt
-                          : AppColors.brandBlue,
-                      foregroundColor: isFollowing
-                          ? AppColors.slateTextMuted
-                          : AppColors.cardWhite,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        side: isFollowing
-                            ? const BorderSide(color: AppColors.slateBorder)
-                            : BorderSide.none,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isFollowing
-                              ? Icons.check_rounded
-                              : Icons.person_add_rounded,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          isFollowing ? 'Following' : 'Follow',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                          child: Text(
+                            traveler.level,
+                            style: GoogleFonts.poppins(
+                              fontSize: 9,
+                              height: 1.1,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.brandBlueDark,
+                            ),
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      traveler.handle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                height: 34,
+                child: FilledButton(
+                  onPressed: onFollow,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    backgroundColor: isFollowing
+                        ? AppColors.brandBluePastel
+                        : AppColors.brandBlue,
+                    foregroundColor: isFollowing
+                        ? AppColors.brandBlueDark
+                        : AppColors.cardWhite,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!isFollowing) ...[
+                        const Icon(Icons.person_add_rounded, size: 14),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(
+                        isFollowing ? 'Mengikuti' : 'Follow',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -858,154 +924,143 @@ class _DestinationSearchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 82,
-              height: 82,
-              child: Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.asset(
-                      destination.imagePath,
-                      width: 82,
-                      height: 82,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        width: 82,
-                        height: 82,
-                        color: AppColors.brandBluePastel,
-                        child: const Icon(
-                          Icons.landscape_rounded,
-                          color: AppColors.brandBlue,
-                        ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    destination.imagePath,
+                    width: 68,
+                    height: 68,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 68,
+                      height: 68,
+                      color: AppColors.brandBluePastel,
+                      child: const Icon(
+                        Icons.landscape_rounded,
+                        color: AppColors.brandBlue,
                       ),
                     ),
                   ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Material(
-                      color: AppColors.transparent,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: onBookmark,
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: isBookmarked
-                                ? AppColors.brandBlue
-                                : AppColors.navyDarkText.withValues(
-                                    alpha: 0.52,
-                                  ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            isBookmarked
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_border_rounded,
-                            size: 14,
-                            color: AppColors.cardWhite,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 14,
-                        color: AppColors.rewardAmber,
-                      ),
-                      const SizedBox(width: 3),
                       Text(
-                        destination.rating,
+                        destination.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
-                          fontSize: 11,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmber,
+                          color: AppColors.navyDarkText,
                         ),
                       ),
-                      Text(
-                        ' • ',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextLight,
-                        ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_rounded,
+                            size: 13,
+                            color: AppColors.brandBlue,
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              destination.location,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11.5,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        destination.category,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextLight,
-                        ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 14,
+                            color: AppColors.rewardAmber,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            destination.rating,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navyDarkText,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              '(${destination.postsCount})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${destination.name}, ${destination.location}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navyDarkText,
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: isBookmarked
+                      ? AppColors.brandBluePastel
+                      : AppColors.pageBackground,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    onTap: onBookmark,
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: Icon(
+                        isBookmarked
+                            ? Icons.bookmark_rounded
+                            : Icons.bookmark_border_rounded,
+                        size: 18,
+                        color: isBookmarked
+                            ? AppColors.brandBlue
+                            : AppColors.slateTextMuted,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.explore_outlined,
-                        size: 13,
-                        color: AppColors.slateTextMuted,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        destination.postsCount,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Jelajahi destinasi >',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.brandBlue,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

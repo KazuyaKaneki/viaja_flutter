@@ -218,19 +218,19 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       },
       child: DraggableScrollableSheet(
         controller: _sheetController,
-        initialChildSize: 0.72,
+        initialChildSize: 0.76,
         minChildSize: 0.22,
         maxChildSize: 1.0,
         expand: true,
         snap: true,
-        snapSizes: const [0.72, 1.0],
+        snapSizes: const [0.76, 1.0],
         builder: (context, scrollController) {
           return AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             decoration: BoxDecoration(
               color: AppColors.pageBackground,
               borderRadius: BorderRadius.vertical(
-                top: Radius.circular(_isFullScreen ? 0 : 32),
+                top: Radius.circular(_isFullScreen ? 0 : 28),
               ),
               boxShadow: const [
                 BoxShadow(
@@ -243,77 +243,77 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    color: AppColors.cardWhite,
+                    border: Border(
+                      bottom: BorderSide(color: AppColors.slateDivider),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _PopupHandle(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Komentar & Suka',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 17.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.navyDarkText,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Diskusi Postingan',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      color: AppColors.slateTextMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            StampButton(
+                              variant: StampButtonVariant.badgeWithCount,
+                              isStamped: state.likedPostIds.contains(post.id),
+                              count: post.likesCount,
+                              iconSize: 15,
+                              minTouchTarget: 36,
+                              onTap: () {
+                                ref
+                                    .read(feedsViewModelProvider.notifier)
+                                    .toggleLike(post.id);
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            _PopupCloseButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 Expanded(
                   child: CustomScrollView(
                     controller: scrollController,
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const _PopupHandle(),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Komentar & Suka',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.navyDarkText,
-                                          ),
-                                        ),
-                                        Text(
-                                          'Diskusi Postingan',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 12,
-                                            color: AppColors.slateTextLight,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  StampButton(
-                                    variant: StampButtonVariant.badgeWithCount,
-                                    isStamped: state.likedPostIds.contains(
-                                      post.id,
-                                    ),
-                                    count: post.likesCount,
-                                    iconSize: 15,
-                                    minTouchTarget: 40,
-                                    onTap: () {
-                                      ref
-                                          .read(feedsViewModelProvider.notifier)
-                                          .toggleLike(post.id);
-                                    },
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _PopupCloseButton(
-                                    onPressed: () =>
-                                        Navigator.of(context).pop(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              child: _CommentPostPreview(
-                                post: post,
-                                onUserTap: () =>
-                                    _openUserProfile(post.authorId),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                          child: _CommentPostPreview(
+                            post: post,
+                            onUserTap: () => _openUserProfile(post.authorId),
+                          ),
                         ),
                       ),
                       if (comments.isEmpty)
@@ -334,11 +334,11 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                         )
                       else
                         SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                          padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
                           sliver: SliverList.separated(
                             itemCount: comments.length,
                             separatorBuilder: (context, index) =>
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
                             itemBuilder: (context, index) => _CommentRow(
                               comment: comments[index],
                               post: post,
@@ -355,127 +355,136 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                   ),
                 ),
                 Container(
-                  color: AppColors.cardWhite,
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_replyingToComment != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      color: AppColors.brandBluePastel.withValues(alpha: 0.5),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.reply_rounded,
-                            size: 16,
-                            color: AppColors.brandBlue,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'Membalas ${_replyingToComment!.displayHandle}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlueDark,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: _cancelReply,
-                            behavior: HitTestBehavior.opaque,
-                            child: const Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: AppColors.slateTextMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: MentionSuggestionStrip(
-                      controller: _commentController,
-                      focusNode: _commentFocusNode,
+                  decoration: const BoxDecoration(
+                    color: AppColors.cardWhite,
+                    border: Border(
+                      top: BorderSide(color: AppColors.slateDivider),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                    child: Row(
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        _StampPicker(postId: widget.post.id),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Container(
-                            height: 44,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            decoration: BoxDecoration(
-                              color: AppColors.pageBackgroundAlt,
-                              borderRadius: BorderRadius.circular(22),
+                        if (_replyingToComment != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 6,
                             ),
-                            alignment: Alignment.centerLeft,
-                            child: TextField(
-                              controller: _commentController,
-                              focusNode: _commentFocusNode,
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: _submitComment,
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                color: AppColors.navyDarkText,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: _replyingToComment != null
-                                    ? 'Balas ${_replyingToComment!.displayHandle}...'
-                                    : 'Tulis komentar atau tips...',
-                                hintStyle: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  color: AppColors.slateTextLight,
+                            color: AppColors.brandBluePastel.withValues(
+                              alpha: 0.5,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.reply_rounded,
+                                  size: 16,
+                                  color: AppColors.brandBlue,
                                 ),
-                                border: InputBorder.none,
-                                isCollapsed: true,
-                              ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Membalas ${_replyingToComment!.displayHandle}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.brandBlueDark,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: _cancelReply,
+                                  behavior: HitTestBehavior.opaque,
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                      color: AppColors.slateTextMuted,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: MentionSuggestionStrip(
+                            controller: _commentController,
+                            focusNode: _commentFocusNode,
+                          ),
                         ),
-                        const SizedBox(width: 10),
-                        Material(
-                          color: AppColors.brandBlue,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () =>
-                                _submitComment(_commentController.text),
-                            child: const SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Icon(
-                                Icons.send_rounded,
-                                color: AppColors.cardWhite,
-                                size: 20,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                          child: Row(
+                            children: [
+                              _StampPicker(postId: widget.post.id),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Container(
+                                  height: 44,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.pageBackground,
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  alignment: Alignment.centerLeft,
+                                  child: TextField(
+                                    controller: _commentController,
+                                    focusNode: _commentFocusNode,
+                                    textInputAction: TextInputAction.send,
+                                    onSubmitted: _submitComment,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13,
+                                      color: AppColors.navyDarkText,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: _replyingToComment != null
+                                          ? 'Balas ${_replyingToComment!.displayHandle}...'
+                                          : 'Tulis komentar atau tips...',
+                                      hintStyle: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        color: AppColors.slateTextMuted,
+                                      ),
+                                      border: InputBorder.none,
+                                      isCollapsed: true,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 10),
+                              Material(
+                                color: AppColors.brandBlue,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () =>
+                                      _submitComment(_commentController.text),
+                                  child: const SizedBox(
+                                    width: 42,
+                                    height: 42,
+                                    child: Icon(
+                                      Icons.send_rounded,
+                                      color: AppColors.cardWhite,
+                                      size: 19,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
           );
         },
       ),
@@ -566,10 +575,17 @@ class _CommentPostPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.brandBluePastel,
+        color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -613,7 +629,7 @@ class _CommentPostPreview extends StatelessWidget {
                       textColor: AppColors.brandBlueDark,
                       fontSize: 9,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
+                        horizontal: 6,
                         vertical: 2,
                       ),
                     ),
@@ -626,22 +642,22 @@ class _CommentPostPreview extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextDark,
+                    color: AppColors.slateTextMedium,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           if (post.imagePath.isEmpty && post.badge != null)
-            FeedBadgeEmblem(badge: post.badge!, size: 44)
+            FeedBadgeEmblem(badge: post.badge!, size: 42)
           else
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: FeedMediaPickerHelper.buildImageWidget(
                 post.imagePath,
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 fit: BoxFit.cover,
               ),
             ),
@@ -658,12 +674,12 @@ class _PopupHandle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        margin: const EdgeInsets.only(top: 10, bottom: 12),
-        width: 48,
-        height: 5,
+        margin: const EdgeInsets.only(top: 10, bottom: 10),
+        width: 36,
+        height: 4,
         decoration: BoxDecoration(
           color: AppColors.slateBorderLight,
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(4),
         ),
       ),
     );
@@ -678,17 +694,17 @@ class _PopupCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.slateBorderLight,
+      color: AppColors.pageBackground,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onPressed,
         customBorder: const CircleBorder(),
         child: const SizedBox(
-          width: 32,
-          height: 32,
+          width: 34,
+          height: 34,
           child: Icon(
             Icons.close_rounded,
-            color: AppColors.navyDarkText,
+            color: AppColors.slateTextDark,
             size: 18,
           ),
         ),
@@ -717,27 +733,6 @@ class _CommentRow extends StatelessWidget {
     final isOwner =
         (comment.authorId.isNotEmpty && comment.authorId == post.authorId) ||
         comment.author == post.author;
-    final spans = <TextSpan>[];
-    final mentionPattern = RegExp(r'@[A-Za-z0-9_]+');
-    var offset = 0;
-    for (final match in mentionPattern.allMatches(comment.text)) {
-      if (match.start > offset) {
-        spans.add(TextSpan(text: comment.text.substring(offset, match.start)));
-      }
-      spans.add(
-        TextSpan(
-          text: match.group(0),
-          style: const TextStyle(
-            color: AppColors.brandBlue,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-      offset = match.end;
-    }
-    if (offset < comment.text.length) {
-      spans.add(TextSpan(text: comment.text.substring(offset)));
-    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -755,20 +750,18 @@ class _CommentRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border.all(
-                color: isOwner
-                    ? AppColors.brandBluePastel
-                    : AppColors.slateBorder,
-              ),
+              color: isOwner ? const Color(0xFFF0F7FF) : AppColors.cardWhite,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: const [
+              border: isOwner
+                  ? Border.all(color: AppColors.brandBluePastel)
+                  : null,
+              boxShadow: [
                 BoxShadow(
-                  color: AppColors.shadowLight,
+                  color: AppColors.slateTextDark.withValues(alpha: 0.05),
                   blurRadius: 8,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
@@ -777,54 +770,61 @@ class _CommentRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Flexible(
-                      child: GestureDetector(
-                        onTap: onUserTap,
-                        behavior: HitTestBehavior.opaque,
-                        child: Text(
-                          comment.displayHandle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.navyDarkText,
+                    Expanded(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: GestureDetector(
+                              onTap: onUserTap,
+                              behavior: HitTestBehavior.opaque,
+                              child: Text(
+                                comment.displayHandle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navyDarkText,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                          if (comment.level != null) ...[
+                            const SizedBox(width: 5),
+                            ViajaChip(
+                              label: comment.level!,
+                              backgroundColor: AppColors.brandBluePastel,
+                              textColor: AppColors.brandBlueDark,
+                              fontSize: 9,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                            ),
+                          ],
+                          if (isOwner) ...[
+                            const SizedBox(width: 5),
+                            ViajaChip(
+                              label: 'Pemilik',
+                              backgroundColor: AppColors.navyDarkText,
+                              textColor: AppColors.cardWhite,
+                              fontSize: 8,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    if (comment.level != null) ...[
-                      const SizedBox(width: 5),
-                      ViajaChip(
-                        label: comment.level!,
-                        backgroundColor: AppColors.brandBluePastel,
-                        textColor: AppColors.brandBlueDark,
-                        fontSize: 9,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                      ),
-                    ],
-                    if (isOwner) ...[
-                      const SizedBox(width: 5),
-                      ViajaChip(
-                        label: 'Pemilik',
-                        backgroundColor: AppColors.navyDarkText,
-                        textColor: AppColors.cardWhite,
-                        fontSize: 8,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                      ),
-                    ],
                     const SizedBox(width: 6),
                     Text(
                       comment.timeAgo,
                       style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: AppColors.slateTextLight,
+                        fontSize: 10.5,
+                        color: AppColors.slateTextMuted,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -834,7 +834,10 @@ class _CommentRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                         onTap: onReply,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
                           child: Text(
                             'Balas',
                             style: GoogleFonts.poppins(
@@ -848,7 +851,7 @@ class _CommentRow extends StatelessWidget {
                     ),
                     if (comment.authorId == 'kamu' ||
                         comment.author == 'Kamu') ...[
-                      const Spacer(),
+                      const SizedBox(width: 4),
                       Material(
                         color: Colors.transparent,
                         shape: const CircleBorder(),
@@ -868,9 +871,9 @@ class _CommentRow extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 5),
-                Text.rich(
-                  TextSpan(children: spans),
+                const SizedBox(height: 4),
+                MentionRichText(
+                  comment.text,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     height: 1.4,
@@ -906,17 +909,19 @@ class _StampPicker extends ConsumerWidget {
           ),
       ],
       child: Container(
-        width: 44,
-        height: 44,
+        width: 42,
+        height: 42,
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: AppColors.socialPinkPastel,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.socialPink),
+          border: Border.all(
+            color: AppColors.socialPink.withValues(alpha: 0.35),
+          ),
         ),
         child: const Icon(
           Icons.approval_rounded,
           color: AppColors.socialPink,
-          size: 20,
+          size: 19,
         ),
       ),
     );

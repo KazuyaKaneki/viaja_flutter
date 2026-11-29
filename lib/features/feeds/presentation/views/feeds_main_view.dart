@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
+import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
@@ -17,6 +17,8 @@ import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_
 import 'package:viaja_app/features/feeds/presentation/views/feeds_search_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/feed_story_card.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class FeedsMainView extends ConsumerWidget {
@@ -27,12 +29,15 @@ class FeedsMainView extends ConsumerWidget {
     final state = ref.watch(feedsViewModelProvider);
     final viewModel = ref.read(feedsViewModelProvider.notifier);
     final posts = viewModel.visiblePosts;
+    final unreadCount = state.notifications
+        .where((item) => item.isUnread)
+        .length;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.brandBlue,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarColor: AppColors.cardWhite,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: AppColors.pageBackground,
@@ -41,11 +46,19 @@ class FeedsMainView extends ConsumerWidget {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverToBoxAdapter(
-                child: _FeedsHeader(
-                  unreadCount: state.notifications
-                      .where((item) => item.isUnread)
-                      .length,
+              SliverAppBar(
+                floating: true,
+                snap: true,
+                pinned: false,
+                automaticallyImplyLeading: false,
+                backgroundColor: AppColors.cardWhite,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                titleSpacing: 0,
+                toolbarHeight: 58,
+                title: _FeedsHeaderTopRow(
+                  unreadCount: unreadCount,
                   onCreatePost: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (context) => const FeedCreatePostView(),
@@ -65,24 +78,35 @@ class FeedsMainView extends ConsumerWidget {
                     ),
                   ),
                 ),
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(57),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
+                        child: _FeedModeSelector(),
+                      ),
+                      Container(height: 1, color: AppColors.slateDivider),
+                    ],
+                  ),
+                ),
               ),
               SliverToBoxAdapter(
-                child: ColoredBox(
-                  color: AppColors.cardWhite,
-                  child: _FeedStories(
-                    stories: state.sortedStories,
-                    viewedStoryUserIds: state.viewedStoryUserIds,
-                    storiesError: state.storiesError,
-                    onRetryStories: () => viewModel.refreshStories(),
-                    onAddFriend: () {
-                      viewModel.clearSearchQuery();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (context) => const FeedsSearchView(),
-                        ),
-                      );
-                    },
-                    onStoryTap: (index) {
+                child: _FeedStories(
+                  stories: state.sortedStories,
+                  viewedStoryUserIds: state.viewedStoryUserIds,
+                  storiesError: state.storiesError,
+                  onRetryStories: () => viewModel.refreshStories(),
+                  onAddFriend: () {
+                    viewModel.clearSearchQuery();
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const FeedsSearchView(),
+                      ),
+                    );
+                  },
+                  onStoryTap: (index) {
                     if (index == 0) {
                       final myStory = state.sortedStories.isNotEmpty
                           ? state.sortedStories[0]
@@ -220,101 +244,100 @@ class FeedsMainView extends ConsumerWidget {
                   },
                 ),
               ),
-            ),
-            if (posts.isEmpty &&
-                (state.followingOnly
-                    ? (state.followingPostsError ??
-                          (state.followingPosts == null
-                              ? state.postsError
-                              : null))
-                    : state.postsError) !=
-                    null)
-              SliverToBoxAdapter(
-                child: _PostsErrorState(
-                  onRetry: () => state.followingOnly
-                      ? viewModel.loadFollowingPosts()
-                      : viewModel.refreshPosts(),
-                ),
-              )
-            else if (posts.isEmpty)
-              SliverToBoxAdapter(
-                child: state.followingOnly
-                    ? _FollowingEmptyState(
-                        onExploreForYou: () =>
-                            viewModel.setTab(followingOnly: false),
-                      )
-                    : const _EmptyPostsState(),
-              )
-            else ...[
-              if ((state.followingOnly
-                      ? state.followingPostsError
+              if (posts.isEmpty &&
+                  (state.followingOnly
+                      ? (state.followingPostsError ??
+                            (state.followingPosts == null
+                                ? state.postsError
+                                : null))
                       : state.postsError) !=
-                  null)
+                      null)
                 SliverToBoxAdapter(
-                  child: _InlineErrorBanner(
+                  child: _PostsErrorState(
                     onRetry: () => state.followingOnly
                         ? viewModel.loadFollowingPosts()
                         : viewModel.refreshPosts(),
                   ),
-                ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                sliver: SliverList.separated(
-                  itemCount: posts.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 16),
-                  itemBuilder: (context, index) {
-                    final post = posts[index];
-                    return FeedPostCard(
-                      post: post,
-                      isLiked: state.likedPostIds.contains(post.id),
-                      isSaved: state.savedPostIds.contains(post.id),
-                      commentCount: post.commentsCount,
-                      onLike: () => viewModel.toggleLike(post.id),
-                      onComment: () => FeedInteractionSheets.showComments(
-                        context: context,
-                        ref: ref,
+                )
+              else if (posts.isEmpty)
+                SliverToBoxAdapter(
+                  child: state.followingOnly
+                      ? _FollowingEmptyState(
+                          onExploreForYou: () =>
+                              viewModel.setTab(followingOnly: false),
+                        )
+                      : const _EmptyPostsState(),
+                )
+              else ...[
+                if ((state.followingOnly
+                        ? state.followingPostsError
+                        : state.postsError) !=
+                    null)
+                  SliverToBoxAdapter(
+                    child: _InlineErrorBanner(
+                      onRetry: () => state.followingOnly
+                          ? viewModel.loadFollowingPosts()
+                          : viewModel.refreshPosts(),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  sliver: SliverList.separated(
+                    itemCount: posts.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 14),
+                    itemBuilder: (context, index) {
+                      final post = posts[index];
+                      return FeedPostCard(
                         post: post,
-                      ),
-                      onShare: () => FeedInteractionSheets.showShare(
-                        context: context,
-                        ref: ref,
-                        post: post,
-                      ),
-                      onSave: () => viewModel.toggleSaved(post.id),
-                      onDelete: () {
-                        unawaited(() async {
-                          final deleted = await viewModel.deletePost(post.id);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                deleted
-                                    ? 'Postingan berhasil dihapus.'
-                                    : 'Gagal menghapus postingan. Coba lagi.',
+                        isLiked: state.likedPostIds.contains(post.id),
+                        isSaved: state.savedPostIds.contains(post.id),
+                        commentCount: post.commentsCount,
+                        onLike: () => viewModel.toggleLike(post.id),
+                        onComment: () => FeedInteractionSheets.showComments(
+                          context: context,
+                          ref: ref,
+                          post: post,
+                        ),
+                        onShare: () => FeedInteractionSheets.showShare(
+                          context: context,
+                          ref: ref,
+                          post: post,
+                        ),
+                        onSave: () => viewModel.toggleSaved(post.id),
+                        onDelete: () {
+                          unawaited(() async {
+                            final deleted = await viewModel.deletePost(post.id);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  deleted
+                                      ? 'Postingan berhasil dihapus.'
+                                      : 'Gagal menghapus postingan. Coba lagi.',
+                                ),
                               ),
-                            ),
-                          );
-                        }());
-                      },
-                      onAuthorTap: () =>
-                          _openUserProfile(context, post.authorId),
-                    );
-                  },
+                            );
+                          }());
+                        },
+                        onAuthorTap: () =>
+                            _openUserProfile(context, post.authorId),
+                      );
+                    },
+                  ),
+                ),
+              ],
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height:
+                      AppDimensions.bottomNavbarHeight +
+                      25.0 +
+                      MediaQuery.paddingOf(context).bottom,
                 ),
               ),
             ],
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height:
-                    AppDimensions.bottomNavbarHeight +
-                    25.0 +
-                    MediaQuery.paddingOf(context).bottom,
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -336,13 +359,13 @@ class FeedsMainView extends ConsumerWidget {
   }
 }
 
-class _FeedsHeader extends StatelessWidget {
+class _FeedsHeaderTopRow extends StatelessWidget {
   final int unreadCount;
   final VoidCallback onCreatePost;
   final VoidCallback onSearch;
   final VoidCallback onNotifications;
 
-  const _FeedsHeader({
+  const _FeedsHeaderTopRow({
     required this.unreadCount,
     required this.onCreatePost,
     required this.onSearch,
@@ -351,61 +374,72 @@ class _FeedsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.brandBlue,
-      padding: EdgeInsets.fromLTRB(
-        24,
-        MediaQuery.paddingOf(context).top + 24,
-        24,
-        18,
-      ),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Row(
         children: [
-          SizedBox(
-            height: 56,
-            child: Row(
-              children: [
-                ClipOval(
-                  child: Image.asset(
-                    'assets/images/feeds/logo.png',
-                    width: 32,
-                    height: 32,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Viaja! Feeds',
-                      maxLines: 1,
-                      style: GoogleFonts.poppins(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.cardWhite,
-                      ),
-                    ),
-                  ),
-                ),
-                _HeaderAction(
-                  icon: Icons.add_box_outlined,
-                  onTap: onCreatePost,
-                ),
-                const SizedBox(width: 8),
-                _HeaderAction(icon: Icons.search_rounded, onTap: onSearch),
-                const SizedBox(width: 8),
-                _HeaderAction(
-                  icon: Icons.notifications_none_rounded,
-                  onTap: onNotifications,
-                  showDot: unreadCount > 0,
-                ),
-              ],
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.slateBorder),
+            ),
+            child: const ClipOval(
+              child: AppLogo(
+                variant: AppLogoVariant.noBackground,
+                size: 30,
+                paddingFactor: 0.14,
+              ),
             ),
           ),
-          const SizedBox(height: 20),
-          const _FeedModeSelector(),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(
+                  text: 'Viaja!',
+                  style: GoogleFonts.poppins(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navyDarkText,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: ' Feeds',
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slateTextMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+              ),
+            ),
+          ),
+          _HeaderAction(
+            icon: Icons.add_rounded,
+            tooltip: 'Buat Postingan',
+            onTap: onCreatePost,
+          ),
+          const SizedBox(width: 8),
+          _HeaderAction(
+            icon: Icons.search_rounded,
+            tooltip: 'Cari',
+            onTap: onSearch,
+          ),
+          const SizedBox(width: 8),
+          _HeaderAction(
+            icon: Icons.notifications_none_rounded,
+            tooltip: 'Notifikasi',
+            onTap: onNotifications,
+            showDot: unreadCount > 0,
+          ),
         ],
       ),
     );
@@ -414,11 +448,13 @@ class _FeedsHeader extends StatelessWidget {
 
 class _HeaderAction extends StatelessWidget {
   final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
   final bool showDot;
 
   const _HeaderAction({
     required this.icon,
+    required this.tooltip,
     required this.onTap,
     this.showDot = false,
   });
@@ -433,15 +469,24 @@ class _HeaderAction extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           Material(
-            color: AppColors.cardWhite.withValues(alpha: 0.18),
-            shape: const CircleBorder(),
+            color: AppColors.pageBackground,
+            shape: const CircleBorder(
+              side: BorderSide(color: AppColors.slateBorder),
+            ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,
-              child: SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(icon, color: AppColors.cardWhite, size: 20),
+              child: Tooltip(
+                message: tooltip,
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Icon(
+                    icon,
+                    color: AppColors.slateTextDark,
+                    size: 19,
+                  ),
+                ),
               ),
             ),
           ),
@@ -452,9 +497,10 @@ class _HeaderAction extends StatelessWidget {
               child: Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.streakOrange,
                   shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.cardWhite, width: 1.5),
                 ),
               ),
             ),
@@ -474,20 +520,31 @@ class _FeedModeSelector extends ConsumerWidget {
     );
     final viewModel = ref.read(feedsViewModelProvider.notifier);
 
-    return Row(
-      children: [
-        _FeedModeChip(
-          label: 'Untukmu',
-          isSelected: !followingOnly,
-          onTap: () => viewModel.setFollowingOnly(false),
-        ),
-        const SizedBox(width: 8),
-        _FeedModeChip(
-          label: 'Mengikuti',
-          isSelected: followingOnly,
-          onTap: () => viewModel.setFollowingOnly(true),
-        ),
-      ],
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.pageBackground,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _FeedModeChip(
+              label: 'Untukmu',
+              isSelected: !followingOnly,
+              onTap: () => viewModel.setFollowingOnly(false),
+            ),
+          ),
+          Expanded(
+            child: _FeedModeChip(
+              label: 'Mengikuti',
+              isSelected: followingOnly,
+              onTap: () => viewModel.setFollowingOnly(true),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -505,24 +562,39 @@ class _FeedModeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 38),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.cardWhite : AppColors.transparent,
-          border: Border.all(color: AppColors.cardWhite, width: 1.5),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-            color: isSelected ? AppColors.brandBlue : AppColors.cardWhite,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.cardWhite : AppColors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: AppColors.slateTextDark.withValues(alpha: 0.08),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected
+                  ? AppColors.brandBlue
+                  : AppColors.slateTextMuted,
+            ),
           ),
         ),
       ),
@@ -549,22 +621,21 @@ class _FeedStories extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const horizontalInset = 20.0;
+    const horizontalInset = 16.0;
     const storyGap = 10.0;
-    // Your story, then every friend's story, then the add-friend circle last.
     final addFriendPosition = stories.length;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 106,
+          height: FeedStoryCard.itemHeight + 16,
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(
               horizontalInset,
               12,
               horizontalInset,
-              8,
+              4,
             ),
             scrollDirection: Axis.horizontal,
             itemCount: stories.length + 1,
@@ -572,14 +643,13 @@ class _FeedStories extends StatelessWidget {
                 const SizedBox(width: storyGap),
             itemBuilder: (context, position) {
               if (position == addFriendPosition) {
-                return _AddFriendCircle(
-                  width: StoryAvatar.itemWidth,
-                  size: StoryAvatar.avatarSize,
-                  onTap: onAddFriend,
-                );
+                return FeedAddFriendStoryCard(onTap: onAddFriend);
               }
               final story = stories[position];
               final isOwn = position == 0;
+              final latestCover = story.items.isNotEmpty
+                  ? story.items.last.imagePath
+                  : '';
               return StoryAvatar(
                 imagePath: story.avatarPath,
                 name: isOwn ? 'Ceritamu' : story.name,
@@ -587,6 +657,10 @@ class _FeedStories extends StatelessWidget {
                 isViewed: viewedStoryUserIds.contains(story.userId),
                 showAddBadge: isOwn,
                 emphasizeName: isOwn,
+                useCardStyle: true,
+                coverImagePath: latestCover,
+                isOwnStory: isOwn,
+                hasStoryItems: story.items.isNotEmpty,
                 onTap: () => onStoryTap(position),
               );
             },
@@ -594,10 +668,10 @@ class _FeedStories extends StatelessWidget {
         ),
         if (storiesError != null)
           Container(
-            margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.pageBackgroundAlt,
+              color: AppColors.cardWhite,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.slateBorder),
             ),
@@ -638,66 +712,6 @@ class _FeedStories extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// Circle that opens the user search so the explorer can find people to follow.
-class _AddFriendCircle extends StatelessWidget {
-  final double width;
-  final double size;
-  final VoidCallback onTap;
-
-  const _AddFriendCircle({
-    required this.width,
-    required this.size,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(36),
-        child: Column(
-          children: [
-            SizedBox(
-              width: size + 6,
-              height: size + 6,
-              child: Center(
-                child: Container(
-                  width: size,
-                  height: size,
-                  decoration: BoxDecoration(
-                    color: AppColors.brandBluePastel,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.brandBlue, width: 1.5),
-                  ),
-                  child: const Icon(
-                    Icons.person_add_alt_1_rounded,
-                    size: 24,
-                    color: AppColors.brandBlue,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Tambah',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: AppColors.slateTextDark,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

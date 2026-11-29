@@ -14,6 +14,9 @@ class AppSearchBar extends StatefulWidget {
   final bool readOnly;
   final bool autofocus;
   final bool showFilter;
+  final Color? backgroundColor;
+  final bool showShadow;
+  final Color? hintColor;
 
   const AppSearchBar({
     super.key,
@@ -28,6 +31,9 @@ class AppSearchBar extends StatefulWidget {
     this.readOnly = false,
     this.autofocus = false,
     this.showFilter = true,
+    this.backgroundColor,
+    this.showShadow = true,
+    this.hintColor,
   });
 
   @override
@@ -66,20 +72,23 @@ class _AppSearchBarState extends State<AppSearchBar> {
   Widget build(BuildContext context) {
     final effectiveText = widget.controller?.text ?? widget.query ?? '';
     final hasText = effectiveText.isNotEmpty;
+    final effectiveHintColor = widget.hintColor ?? AppColors.slateTextLight;
 
     return Container(
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: widget.backgroundColor ?? AppColors.cardWhite,
         borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: widget.showShadow
+            ? [
+                BoxShadow(
+                  color: AppColors.black.withValues(alpha: 0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
       ),
       child: Row(
         children: [
@@ -94,9 +103,9 @@ class _AppSearchBarState extends State<AppSearchBar> {
                     height: 46,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.search_rounded,
-                          color: AppColors.slateTextLight,
+                          color: effectiveHintColor,
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -107,7 +116,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
                               fontSize: 12,
                               color: hasText
                                   ? AppColors.slateTextDark
-                                  : AppColors.slateTextLight,
+                                  : effectiveHintColor,
                             ),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
@@ -120,9 +129,9 @@ class _AppSearchBarState extends State<AppSearchBar> {
               ),
             )
           else ...[
-            const Icon(
+            Icon(
               Icons.search_rounded,
-              color: AppColors.slateTextLight,
+              color: effectiveHintColor,
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -134,14 +143,14 @@ class _AppSearchBarState extends State<AppSearchBar> {
                 onChanged: widget.onChanged,
                 onSubmitted: widget.onSubmitted,
                 style: GoogleFonts.poppins(
-                  fontSize: 12,
+                  fontSize: 12.5,
                   color: AppColors.slateTextDark,
                 ),
                 decoration: InputDecoration(
                   hintText: widget.hintText,
                   hintStyle: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: AppColors.slateTextLight,
+                    fontSize: 12.5,
+                    color: effectiveHintColor,
                   ),
                   border: InputBorder.none,
                   isCollapsed: true,

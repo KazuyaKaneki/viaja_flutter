@@ -46,13 +46,12 @@ class FeedPostCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
-        boxShadow: const [
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
           BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 12,
-            offset: Offset(0, 4),
+            color: AppColors.slateTextDark.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -89,7 +88,7 @@ class FeedPostCard extends StatelessWidget {
                     ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -99,12 +98,16 @@ class FeedPostCard extends StatelessWidget {
                       isStamped: isLiked,
                       count: post.likesCount,
                       onTap: onLike,
+                      usePillSurface: true,
+                      minTouchTarget: 40,
+                      iconSize: 17,
                     ),
                     const SizedBox(width: 8),
                     _InteractionButton(
                       icon: Icons.chat_bubble_outline_rounded,
                       count: commentCount,
                       color: AppColors.slateTextMuted,
+                      usePillSurface: true,
                       semanticsLabel: 'Komentar, $commentCount',
                       onTap: onComment,
                     ),
@@ -113,44 +116,52 @@ class FeedPostCard extends StatelessWidget {
                       icon: Icons.send_outlined,
                       count: shareCount ?? post.sharesCount,
                       color: AppColors.slateTextMuted,
+                      usePillSurface: true,
                       semanticsLabel:
                           'Bagikan, ${shareCount ?? post.sharesCount}',
                       onTap: onShare,
                     ),
                     const Spacer(),
-                    IconButton(
-                      onPressed: onSave,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
-                      ),
-                      icon: Icon(
-                        isSaved
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: isSaved
-                            ? AppColors.brandBlue
-                            : AppColors.slateTextMuted,
-                        size: 22,
+                    Semantics(
+                      button: true,
+                      label: isSaved ? 'Hapus dari tersimpan' : 'Simpan',
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        child: InkWell(
+                          onTap: onSave,
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 36,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: isSaved
+                                  ? AppColors.brandBluePastel
+                                  : AppColors.pageBackground,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              isSaved
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              color: isSaved
+                                  ? AppColors.brandBlue
+                                  : AppColors.slateTextMuted,
+                              size: 19,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  post.handle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-                const SizedBox(height: 1),
+                const SizedBox(height: 8),
                 MentionRichText(
                   post.caption,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
@@ -158,38 +169,40 @@ class FeedPostCard extends StatelessWidget {
                     color: AppColors.slateTextDark,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 2,
-                  children: post.hashtags
-                      .map(
-                        (hashtag) => InkWell(
-                          onTap: () => _openSearch(context, hashtag),
-                          borderRadius: BorderRadius.circular(4),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 2,
-                              vertical: 2,
-                            ),
-                            child: Text(
-                              hashtag,
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlue,
+                if (post.hashtags.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    children: post.hashtags
+                        .map(
+                          (hashtag) => InkWell(
+                            onTap: () => _openSearch(context, hashtag),
+                            borderRadius: BorderRadius.circular(4),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                hashtag,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.brandBlue,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      )
-                      .toList(),
-                ),
+                        )
+                        .toList(),
+                  ),
+                ],
                 const SizedBox(height: 4),
                 Text(
                   post.timeAgo,
                   style: GoogleFonts.poppins(
-                    fontSize: 10,
+                    fontSize: 10.5,
                     color: AppColors.slateTextLight,
                   ),
                 ),
@@ -228,7 +241,7 @@ class _PostAuthor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 9),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
       child: Row(
         children: [
           Material(
@@ -237,10 +250,10 @@ class _PostAuthor extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onAuthorTap,
-              child: FeedAvatar(imagePath: post.avatarPath, size: 36),
+              child: FeedAvatar(imagePath: post.avatarPath, size: 38),
             ),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,6 +261,7 @@ class _PostAuthor extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
+                      flex: 3,
                       child: GestureDetector(
                         onTap: onAuthorTap,
                         child: Text(
@@ -255,72 +269,95 @@ class _PostAuthor extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.poppins(
-                            fontSize: 14,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                             color: AppColors.navyDarkText,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 6),
                     ViajaChip(
                       label: post.level,
                       backgroundColor: AppColors.brandBluePastel,
                       textColor: AppColors.brandBlueDark,
                       fontSize: 9,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
+                        horizontal: 6,
                         vertical: 2,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 1),
-                GestureDetector(
-                  onTap: onAuthorTap,
-                  child: Text(
-                    post.handle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: AppColors.slateTextMuted,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 1),
-                InkWell(
-                  onTap: () {
-                    final query = post.location.split(',').first.trim();
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => FeedsSearchView(initialQuery: query),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(4),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_rounded,
-                        size: 12,
-                        color: AppColors.brandBlue,
-                      ),
-                      const SizedBox(width: 2),
-                      Expanded(
-                        child: Text(
-                          post.location,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 10,
-                            color: AppColors.slateTextMuted,
+                    if (post.handle.trim().isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Flexible(
+                        flex: 2,
+                        child: GestureDetector(
+                          onTap: onAuthorTap,
+                          child: Text(
+                            post.handle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              color: AppColors.slateTextMuted,
+                            ),
                           ),
                         ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
+                if (post.location.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                      onTap: () {
+                        final query = post.location.split(',').first.trim();
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                FeedsSearchView(initialQuery: query),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.pageBackground,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.location_on_rounded,
+                              size: 12,
+                              color: AppColors.brandBlue,
+                            ),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                post.location,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.slateTextMedium,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -465,19 +502,90 @@ class _PostPhoto extends StatefulWidget {
 }
 
 class _PostPhotoState extends State<_PostPhoto> {
+  static const double _fallbackAspectRatio = 4 / 3;
+  static const double _minAspectRatio = 0.8;
+  static const double _maxAspectRatio = 1.77;
+  static final Map<String, double> _aspectRatioCache = {};
+
   int _currentPhotoIndex = 0;
   late final PageController _pageController;
+  late double _resolvedAspectRatio;
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+    _resolvedAspectRatio = _initialRatioFor(widget.post);
+    _resolvePrimaryImageRatio();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PostPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldPrimary = _primaryImagePath(oldWidget.post);
+    final newPrimary = _primaryImagePath(widget.post);
+    if (oldPrimary != newPrimary) {
+      _resolvedAspectRatio = _initialRatioFor(widget.post);
+      _resolvePrimaryImageRatio();
+    }
   }
 
   @override
   void dispose() {
+    _detachImageListener();
     _pageController.dispose();
     super.dispose();
+  }
+
+  String _primaryImagePath(FeedPost post) {
+    final images = post.allImages;
+    return images.isNotEmpty ? images.first : post.imagePath;
+  }
+
+  double _initialRatioFor(FeedPost post) {
+    final path = _primaryImagePath(post);
+    return _aspectRatioCache[path] ?? _fallbackAspectRatio;
+  }
+
+  void _detachImageListener() {
+    if (_imageStream != null && _imageListener != null) {
+      _imageStream!.removeListener(_imageListener!);
+    }
+    _imageStream = null;
+    _imageListener = null;
+  }
+
+  void _resolvePrimaryImageRatio() {
+    _detachImageListener();
+    final path = _primaryImagePath(widget.post);
+    if (path.trim().isEmpty || _aspectRatioCache.containsKey(path)) return;
+
+    try {
+      final provider = FeedMediaPickerHelper.getImageProvider(path);
+      final stream = provider.resolve(ImageConfiguration.empty);
+      _imageStream = stream;
+      _imageListener = ImageStreamListener(
+        (imageInfo, synchronousCall) {
+          final width = imageInfo.image.width.toDouble();
+          final height = imageInfo.image.height.toDouble();
+          if (width > 0 && height > 0) {
+            final clamped = (width / height)
+                .clamp(_minAspectRatio, _maxAspectRatio)
+                .toDouble();
+            _aspectRatioCache[path] = clamped;
+            if (mounted && (clamped - _resolvedAspectRatio).abs() > 0.01) {
+              setState(() {
+                _resolvedAspectRatio = clamped;
+              });
+            }
+          }
+        },
+        onError: (error, stackTrace) {},
+      );
+      stream.addListener(_imageListener!);
+    } catch (_) {}
   }
 
   @override
@@ -485,141 +593,181 @@ class _PostPhotoState extends State<_PostPhoto> {
     final images = widget.post.allImages;
     final displayImages = images.isNotEmpty ? images : [widget.post.imagePath];
     final hasMultipleImages = displayImages.length > 1;
+    final hasBottomOverlay =
+        hasMultipleImages || widget.post.completedMission != null;
 
-    return GestureDetector(
-      onDoubleTap: widget.onDoubleTap,
-      child: AspectRatio(
-        aspectRatio: 1.66,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (!hasMultipleImages)
-              _buildTappablePhoto(
-                context,
-                displayImages.first,
-                0,
-                errorPlaceholder: Container(
-                  color: AppColors.brandBluePastel,
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.landscape_rounded,
-                      color: AppColors.brandBlue, size: 48),
-                ),
-              )
-            else
-              PageView.builder(
-                controller: _pageController,
-                itemCount: displayImages.length,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentPhotoIndex = index;
-                  });
-                },
-                itemBuilder: (context, index) {
-                  return _buildTappablePhoto(
-                    context,
-                    displayImages[index],
-                    index,
-                    errorPlaceholder: Container(
-                      color: AppColors.brandBluePastel,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.landscape_rounded,
-                        color: AppColors.brandBlue,
-                        size: 48,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            if (hasMultipleImages)
-              Positioned(
-                top: 10,
-                right: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.photoOverlayDark,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${_currentPhotoIndex + 1}/${displayImages.length}',
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.cardWhite,
-                    ),
-                  ),
-                ),
-              ),
-            if (hasMultipleImages)
-              Positioned(
-                bottom: widget.post.completedMission != null ? 40 : 10,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(displayImages.length, (index) {
-                      final isActive = index == _currentPhotoIndex;
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                        width: isActive ? 14 : 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? AppColors.cardWhite
-                              : AppColors.cardWhite.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(3),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          child: GestureDetector(
+            onDoubleTap: widget.onDoubleTap,
+            child: AspectRatio(
+              aspectRatio: _resolvedAspectRatio,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (!hasMultipleImages)
+                    _buildTappablePhoto(
+                      context,
+                      displayImages.first,
+                      0,
+                      errorPlaceholder: Container(
+                        color: AppColors.brandBluePastel,
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.landscape_rounded,
+                          color: AppColors.brandBlue,
+                          size: 48,
                         ),
-                      );
-                    }),
-                  ),
-                ),
-              ),
-            if (widget.post.completedMission != null)
-              Positioned(
-                left: 10,
-                right: 10,
-                bottom: 10,
-                child: IgnorePointer(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: ViajaChip(
-                          icon: Icons.flag_rounded,
-                          iconColor: AppColors.infoCyan,
-                          label:
-                              'Misi Selesai · ${widget.post.completedMission!.name}',
-                          backgroundColor: AppColors.photoOverlayDark,
-                          textColor: AppColors.cardWhite,
-                          fontSize: 10,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                      ),
+                    )
+                  else
+                    PageView.builder(
+                      controller: _pageController,
+                      itemCount: displayImages.length,
+                      onPageChanged: (index) {
+                        setState(() {
+                          _currentPhotoIndex = index;
+                        });
+                      },
+                      itemBuilder: (context, index) {
+                        return _buildTappablePhoto(
+                          context,
+                          displayImages[index],
+                          index,
+                          errorPlaceholder: Container(
+                            color: AppColors.brandBluePastel,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.landscape_rounded,
+                              color: AppColors.brandBlue,
+                              size: 48,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  if (hasBottomOverlay)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 68,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                AppColors.slateTextDark.withValues(alpha: 0.77),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      ViajaChip(
-                        label: '+${widget.post.completedMission!.xp} XP',
-                        backgroundColor: AppColors.rewardAmberPastel,
-                        textColor: AppColors.rewardAmberText,
-                        fontSize: 10,
+                    ),
+                  if (hasMultipleImages)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
-                          vertical: 4,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.photoOverlayDark,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${_currentPhotoIndex + 1}/${displayImages.length}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.cardWhite,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  if (hasMultipleImages)
+                    Positioned(
+                      bottom: widget.post.completedMission != null ? 44 : 10,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(displayImages.length, (
+                            index,
+                          ) {
+                            final isActive = index == _currentPhotoIndex;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 2.5,
+                              ),
+                              width: isActive ? 14 : 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: isActive
+                                    ? AppColors.cardWhite
+                                    : AppColors.cardWhite.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                    ),
+                  if (widget.post.completedMission != null)
+                    Positioned(
+                      left: 10,
+                      right: 10,
+                      bottom: 10,
+                      child: IgnorePointer(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: ViajaChip(
+                                icon: Icons.flag_rounded,
+                                iconColor: AppColors.infoCyan,
+                                label:
+                                    'Misi Selesai · ${widget.post.completedMission!.name}',
+                                backgroundColor: AppColors.photoOverlayDark,
+                                textColor: AppColors.cardWhite,
+                                fontSize: 10,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            ViajaChip(
+                              label: '+${widget.post.completedMission!.xp} XP',
+                              backgroundColor: AppColors.rewardAmberPastel,
+                              textColor: AppColors.rewardAmberText,
+                              fontSize: 10,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );
@@ -645,7 +793,7 @@ class _PostPhotoState extends State<_PostPhoto> {
         child: SizedBox.expand(
           child: FeedMediaPickerHelper.buildImageWidget(
             path,
-            fit: BoxFit.contain,
+            fit: BoxFit.cover,
             errorPlaceholder: errorPlaceholder,
           ),
         ),
@@ -763,6 +911,7 @@ class _InteractionButton extends StatelessWidget {
   final String? semanticsLabel;
   final Color color;
   final VoidCallback onTap;
+  final bool usePillSurface;
 
   const _InteractionButton({
     required this.icon,
@@ -770,38 +919,59 @@ class _InteractionButton extends StatelessWidget {
     required this.onTap,
     this.count,
     this.semanticsLabel,
+    this.usePillSurface = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final rowContent = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: usePillSurface ? 17 : 21),
+        if (count != null) ...[
+          const SizedBox(width: 5),
+          Text(
+            AppNumberFormatter.formatCompact(count!),
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.slateTextDark,
+            ),
+          ),
+        ],
+      ],
+    );
+
     return Semantics(
       button: true,
       label: semanticsLabel,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        constraints: BoxConstraints(
+          minWidth: usePillSurface ? 0 : 48,
+          minHeight: usePillSurface ? 40 : 48,
+        ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: color, size: 21),
-                if (count != null) ...[
-                  const SizedBox(width: 5),
-                  Text(
-                    AppNumberFormatter.formatCompact(count!),
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
-                    ),
+          borderRadius: BorderRadius.circular(usePillSurface ? 999 : 24),
+          child: usePillSurface
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
                   ),
-                ],
-              ],
-            ),
-          ),
+                  decoration: BoxDecoration(
+                    color: AppColors.pageBackground,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: rowContent,
+                )
+              : Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 8,
+                  ),
+                  child: rowContent,
+                ),
         ),
       ),
     );

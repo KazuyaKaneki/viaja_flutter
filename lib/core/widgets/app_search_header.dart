@@ -10,6 +10,7 @@ class AppSearchHeader extends StatelessWidget {
   final bool showBack;
   final VoidCallback? onBack;
   final Widget searchBar;
+  final bool lightEditorialStyle;
 
   const AppSearchHeader({
     super.key,
@@ -17,10 +18,66 @@ class AppSearchHeader extends StatelessWidget {
     this.showBack = false,
     this.onBack,
     required this.searchBar,
+    this.lightEditorialStyle = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (lightEditorialStyle) {
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: AppColors.cardWhite,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.cardWhite,
+            border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      if (showBack) ...[
+                        SearchBackButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: onBack,
+                          backgroundColor: AppColors.pageBackground,
+                          iconColor: AppColors.slateTextDark,
+                          isCircle: true,
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            color: AppColors.navyDarkText,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  searchBar,
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: AppColors.brandBlue,

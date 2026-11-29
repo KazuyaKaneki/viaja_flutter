@@ -315,7 +315,12 @@ void main() {
         expect(find.text('Komentar pengujian dari penjelajah'), findsOneWidget);
         expect(
           find.byWidgetPredicate(
-            (w) => w is Text && (w.data == 'Kamu' || w.data == 'ArkansasPP'),
+            (w) =>
+                w is Text &&
+                (w.data == 'Kamu' ||
+                    w.data == 'ArkansasPP' ||
+                    w.data == '@kamu' ||
+                    w.data == '@arkangaming123'),
           ),
           findsOneWidget,
         );
