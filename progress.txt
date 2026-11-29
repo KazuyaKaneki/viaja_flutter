@@ -4,12 +4,15 @@
 COMPLETED
 
 ## Last Updated
-2026-11-29 17:49:15
+2026-11-29 18:27:00
 
 ## Current Task
-Fix server-driven QR plakat validation, streak milestones, mock helper decoupling, production scheduler/queue setup, and admin migration trigger URL across viaja_laravel and viaja_flutter
+Laravel pagination summary component, @mention tagging with blue highlights & FCM push, FCM error reporting, admin log viewer, and notification modal fix
 
 ## Completed
+- Admin Pagination Summary: created `resources/views/components/pagination-footer.blade.php` showing current page, total pages, showing range, total items, and Laravel default pagination links across super-admin views.
+- @Mention Tagging & Push: added `MentionNotificationService` (`POST /api/posts`, `POST /api/posts/{post}/comments`), `'mention'` in `FcmPushService::MOBILE_PUSH_TYPES`, and `MentionTextEditingController`, `MentionRichText`, `MentionSuggestionStrip`, `FeedsViewModel.searchMentionUsers` in Flutter (`feed_post_card.dart`, `feed_create_post_view.dart`, `feed_interaction_sheets.dart`).
+- Notification & FCM Log Fixes: exposed `FcmPushService::lastError()` in `FcmSettingsController::testPush()`, added admin-only `GET /master/system/logs` (`SystemMaintenanceController::logs`) + link on FCM settings page, fixed duplicate closing tag and filter-clearing reload in `notifications.blade.php`.
 - Admin Migration Trigger URL: added `SystemMaintenanceController::migrate()` and `GET/POST /master/system/migrate` (`master.system.migrate`) in `viaja_laravel`, verified by `SystemMigrationTest` (2 passed).
 - Laravel QR Plakat Validation: added `plakat_code` column + backfill migration (`2026_11_29_000002_add_plakat_code_to_destinations_table.php`), `Destination::resolvedPlakatCode()` + auto-generation on create, `plakat_code` in `ExplorationController::summary()`, QR code verification in `GamificationController::checkIn()`, and `POST /api/gamification/validate-qr`.
 - Flutter QR Plakat Validation: added `plakatCode` to `RemoteDestination`, `gamificationValidateQr` to `ApiConstants`, `RemoteScanQrRepository` calling `POST /api/gamification/validate-qr` (with `MockScanQrRepository` fallback only in `SampleData.enabled`), and updated `ScanQrViewModel._claim` to use `validateAsync`.

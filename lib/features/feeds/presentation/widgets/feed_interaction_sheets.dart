@@ -18,6 +18,7 @@ import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_mod
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachment_card.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
+import 'package:viaja_app/features/feeds/presentation/widgets/mention_text.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
@@ -139,7 +140,8 @@ class _CommentsSheet extends ConsumerStatefulWidget {
 }
 
 class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
-  final TextEditingController _commentController = TextEditingController();
+  final TextEditingController _commentController =
+      MentionTextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
@@ -400,6 +402,13 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                         ],
                       ),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: MentionSuggestionStrip(
+                      controller: _commentController,
+                      focusNode: _commentFocusNode,
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                     child: Row(

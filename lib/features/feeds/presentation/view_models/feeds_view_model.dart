@@ -980,6 +980,50 @@ class FeedsViewModel extends Notifier<FeedsState> {
     );
   }
 
+  Future<List<FeedTraveler>> searchMentionUsers(String query) async {
+    final trimmed = query.trim().toLowerCase();
+    final local = <String, FeedTraveler>{};
+    for (final traveler in [
+      ...state.recommendedTravelers,
+      ...state.serverSearchTravelers,
+    ]) {
+      local[traveler.id] = traveler;
+    }
+    for (final post in state.posts) {
+      if (post.authorId.isEmpty) continue;
+      local.putIfAbsent(
+        post.authorId,
+        () => FeedTraveler(
+          id: post.authorId,
+          name: post.author,
+          handle: post.handle,
+          level: post.level,
+          avatarPath: post.avatarPath,
+          isOnline: false,
+          isVerified: false,
+        ),
+      );
+    }
+
+    if (_isOnline && trimmed.isNotEmpty) {
+      try {
+        final users = await _remote.searchUsers(trimmed);
+        for (final (traveler, _) in users) {
+          local[traveler.id] = traveler;
+        }
+      } catch (_) {}
+    }
+
+    final matches = local.values.where((t) {
+      if (trimmed.isEmpty) return true;
+      final cleanHandle = t.handle.replaceFirst(RegExp(r'^@+'), '').toLowerCase();
+      return cleanHandle.contains(trimmed) ||
+          t.name.toLowerCase().contains(trimmed);
+    }).toList();
+
+    return matches.take(6).toList();
+  }
+
   void addSearchHistory(String value) {
     final query = value.trim();
     if (query.isEmpty) return;
