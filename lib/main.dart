@@ -7,6 +7,7 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/notifications/push_notification_banner.dart';
 import 'package:viaja_app/core/notifications/push_notification_service.dart';
+import 'package:viaja_app/core/routing/app_deep_link_handler.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/config_error_app.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -44,10 +45,18 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
+  final AppDeepLinkHandler _deepLinkHandler = AppDeepLinkHandler();
+
   @override
   void initState() {
     super.initState();
     Future.microtask(_setupPushNotifications);
+    Future.microtask(
+      () => _deepLinkHandler.initialize(
+        ref: ref,
+        navigatorKey: appNavigatorKey,
+      ),
+    );
   }
 
   Future<void> _setupPushNotifications() async {
@@ -117,6 +126,14 @@ class _MyAppState extends ConsumerState<MyApp> {
             authToken: session.accessToken!,
           ),
         );
+      }
+      if (session != null && session.isLoggedIn && session.hasAccessToken) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _deepLinkHandler.flushPending(
+            ref: ref,
+            navigatorKey: appNavigatorKey,
+          );
+        });
       }
       if (!wasLoggedIn || session == null || !session.wasExpired) return;
       appNavigatorKey.currentState?.pushAndRemoveUntil(
