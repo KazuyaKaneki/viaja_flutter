@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
 import 'package:viaja_app/features/event/presentation/utils/event_navigation.dart';
@@ -47,7 +48,8 @@ class EventExpeditionView extends ConsumerWidget {
         text:
             'Ikut berburu kode rahasia "${babak.title}" di Viaja! '
             'Lokasi: $places · ${babak.periodText}. '
-            'Hadiah utama: ${babak.grandPrize.title}.',
+            'Hadiah utama: ${babak.grandPrize.title}. '
+            '${AppShareLinks.event(babak.roundTitle)}',
       ),
     );
     if (!context.mounted) return;

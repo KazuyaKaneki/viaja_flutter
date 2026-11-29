@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 
 class ExplorationShareText {
@@ -9,7 +10,8 @@ class ExplorationShareText {
     if (location.isNotEmpty) {
       buffer.write(' · $location');
     }
-    buffer.write('\nJelajahi destinasi ini via Viaja');
+    buffer.write('\nJelajahi destinasi ini di Viaja: ');
+    buffer.write(AppShareLinks.destination(destination.id));
     return buffer.toString();
   }
 

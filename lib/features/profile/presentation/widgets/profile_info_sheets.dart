@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -1255,7 +1256,7 @@ class ProfileShareSheet extends StatelessWidget {
                   Clipboard.setData(
                     ClipboardData(
                       text:
-                          'Ikuti petualangan ${profile.name} di Viaja! https://viaja.app/u/${profile.username}',
+                          'Ikuti petualangan ${profile.name} di Viaja! ${AppShareLinks.userProfile(profile.username)}',
                     ),
                   );
                   Navigator.of(context).pop();
