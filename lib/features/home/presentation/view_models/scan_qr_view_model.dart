@@ -249,7 +249,8 @@ class ScanQrViewModel extends Notifier<ScanQrState> {
   /// Plakat codes check in through the server (GPS and radius are still
   /// verified there); mission and event codes belong to their own screens.
   Future<ScanCodeValidation> _claim(String rawValue) async {
-    final validation = _repository.validate(rawValue);
+    final validation = await _repository.validateAsync(rawValue);
+    if (!ref.mounted) return validation;
     if (!validation.isValid) {
       state = state.copyWith(
         status: ScanQrStatus.invalid,

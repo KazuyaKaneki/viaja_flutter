@@ -35,6 +35,7 @@ class FeedInteractionSheets {
     return _showBlurredPopup(
       context: context,
       label: 'Komentar dan suka',
+      expandToFullHeight: true,
       child: _CommentsSheet(post: post),
     );
   }
@@ -56,6 +57,7 @@ class FeedInteractionSheets {
     required BuildContext context,
     required String label,
     required Widget child,
+    bool expandToFullHeight = false,
   }) {
     return showGeneralDialog<void>(
       context: context,
@@ -79,18 +81,30 @@ class FeedInteractionSheets {
                   ),
                 ),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: AnimatedPadding(
-                  duration: const Duration(milliseconds: 180),
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.viewInsetsOf(context).bottom,
+              if (expandToFullHeight)
+                Positioned.fill(
+                  child: AnimatedPadding(
+                    duration: const Duration(milliseconds: 180),
+                    padding: EdgeInsets.only(
+                      top: MediaQuery.paddingOf(context).top,
+                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: child,
                   ),
-                  child: child,
+                )
+              else
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: AnimatedPadding(
+                    duration: const Duration(milliseconds: 180),
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: child,
+                  ),
                 ),
-              ),
             ],
           ),
         );
@@ -127,10 +141,15 @@ class _CommentsSheet extends ConsumerStatefulWidget {
 class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocusNode = FocusNode();
+  final DraggableScrollableController _sheetController =
+      DraggableScrollableController();
   FeedComment? _replyingToComment;
+  bool _isClosing = false;
+  bool _isFullScreen = false;
 
   @override
   void dispose() {
+    _sheetController.dispose();
     _commentController.dispose();
     _commentFocusNode.dispose();
     super.dispose();
@@ -181,115 +200,159 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       orElse: () => widget.post,
     );
     final comments = state.commentsByPost[post.id] ?? const [];
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    final topPadding = MediaQuery.paddingOf(context).top;
-    final maxHeight = (screenHeight - bottomInset - topPadding - 32).clamp(
-      450.0,
-      screenHeight * 0.76,
-    );
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: const BoxDecoration(
-        color: AppColors.pageBackground,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowMedium,
-            blurRadius: 20,
-            offset: Offset(0, -4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const _PopupHandle(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Row(
+    return NotificationListener<DraggableScrollableNotification>(
+      onNotification: (notification) {
+        final full = notification.extent >= 0.96;
+        if (full != _isFullScreen && mounted) {
+          setState(() => _isFullScreen = full);
+        }
+        if (!_isClosing && notification.extent <= 0.30) {
+          _isClosing = true;
+          Navigator.of(context).pop();
+        }
+        return false;
+      },
+      child: DraggableScrollableSheet(
+        controller: _sheetController,
+        initialChildSize: 0.72,
+        minChildSize: 0.22,
+        maxChildSize: 1.0,
+        expand: true,
+        snap: true,
+        snapSizes: const [0.72, 1.0],
+        builder: (context, scrollController) {
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              color: AppColors.pageBackground,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(_isFullScreen ? 0 : 32),
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadowMedium,
+                  blurRadius: 20,
+                  offset: Offset(0, -4),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Komentar & Suka',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                  child: CustomScrollView(
+                    controller: scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const _PopupHandle(),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Komentar & Suka',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.navyDarkText,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Diskusi Postingan',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 12,
+                                            color: AppColors.slateTextLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  StampButton(
+                                    variant: StampButtonVariant.badgeWithCount,
+                                    isStamped: state.likedPostIds.contains(
+                                      post.id,
+                                    ),
+                                    count: post.likesCount,
+                                    iconSize: 15,
+                                    minTouchTarget: 40,
+                                    onTap: () {
+                                      ref
+                                          .read(feedsViewModelProvider.notifier)
+                                          .toggleLike(post.id);
+                                    },
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _PopupCloseButton(
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              child: _CommentPostPreview(
+                                post: post,
+                                onUserTap: () =>
+                                    _openUserProfile(post.authorId),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                         ),
                       ),
-                      Text(
-                        'Diskusi Postingan',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: AppColors.slateTextLight,
+                      if (comments.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Center(
+                              child: Text(
+                                'Jadilah yang pertama berkomentar',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  color: AppColors.slateTextMuted,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                          sliver: SliverList.separated(
+                            itemCount: comments.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) => _CommentRow(
+                              comment: comments[index],
+                              post: post,
+                              onUserTap: () =>
+                                  _openUserProfile(comments[index].authorId),
+                              onDelete: () =>
+                                  _confirmDeleteComment(comments[index]),
+                              onReply: () =>
+                                  _onReplyToComment(comments[index]),
+                            ),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
-                StampButton(
-                  variant: StampButtonVariant.badgeWithCount,
-                  isStamped: state.likedPostIds.contains(post.id),
-                  count: post.likesCount,
-                  iconSize: 15,
-                  minTouchTarget: 40,
-                  onTap: () {
-                    ref
-                        .read(feedsViewModelProvider.notifier)
-                        .toggleLike(post.id);
-                  },
-                ),
-                const SizedBox(width: 8),
-                _PopupCloseButton(onPressed: () => Navigator.of(context).pop()),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _CommentPostPreview(
-              post: post,
-              onUserTap: () => _openUserProfile(post.authorId),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Flexible(
-            child: comments.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Center(
-                      child: Text(
-                        'Jadilah yang pertama berkomentar',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    shrinkWrap: true,
-                    itemCount: comments.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 12),
-                    itemBuilder: (context, index) => _CommentRow(
-                      comment: comments[index],
-                      post: post,
-                      onUserTap: () =>
-                          _openUserProfile(comments[index].authorId),
-                      onDelete: () => _confirmDeleteComment(comments[index]),
-                      onReply: () => _onReplyToComment(comments[index]),
-                    ),
-                  ),
-          ),
-          Container(
-            color: AppColors.cardWhite,
+                Container(
+                  color: AppColors.cardWhite,
             child: SafeArea(
               top: false,
               child: Column(
@@ -402,6 +465,9 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
             ),
           ),
         ],
+      ),
+          );
+        },
       ),
     );
   }

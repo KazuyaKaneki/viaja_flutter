@@ -5,7 +5,7 @@ import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
-import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
+import 'package:viaja_app/core/utils/travel_formatters.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
@@ -1956,12 +1956,11 @@ class _ExplorationDetailSheetState
 
   /// Beyond walking distance the time is shown by car, as on Home.
   static bool _isDriving(ExplorationDestination destination) =>
-      (destination.distanceMeters ?? 0) >
-      MockHomeArrivalRepository.maxWalkingMeters;
+      (destination.distanceMeters ?? 0) > TravelFormatters.maxWalkingMeters;
 
   static String _travelLabel(ExplorationDestination destination) =>
       _isDriving(destination)
-      ? MockHomeArrivalRepository.travelLabelFor(destination.distanceMeters!)
+      ? TravelFormatters.travelLabelFor(destination.distanceMeters!)
       : 'Jalan kaki ±${destination.walkingMinutes} mnt';
 
   String _openStatusText(ExplorationDestination destination) {

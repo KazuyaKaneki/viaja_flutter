@@ -4,6 +4,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 
 class ProfileAccountSection extends StatelessWidget {
   final VoidCallback onEditProfileTap;
+  final VoidCallback? onContributorApplicationTap;
   final VoidCallback onChangePasswordTap;
   final VoidCallback? onReportIssueTap;
   final VoidCallback? onDeleteAccountTap;
@@ -12,6 +13,7 @@ class ProfileAccountSection extends StatelessWidget {
   const ProfileAccountSection({
     super.key,
     required this.onEditProfileTap,
+    this.onContributorApplicationTap,
     required this.onChangePasswordTap,
     this.onReportIssueTap,
     this.onDeleteAccountTap,
@@ -57,6 +59,14 @@ class ProfileAccountSection extends StatelessWidget {
                 title: 'Ubah Profil',
                 onTap: onEditProfileTap,
               ),
+              if (onContributorApplicationTap != null) ...[
+                const SizedBox(height: 4),
+                _buildMenuItem(
+                  icon: Icons.volunteer_activism_outlined,
+                  title: 'Ajukan sebagai Kontributor',
+                  onTap: onContributorApplicationTap!,
+                ),
+              ],
               const SizedBox(height: 4),
               _buildMenuItem(
                 icon: Icons.lock_outline_rounded,
@@ -156,10 +166,7 @@ class ProfileAccountSection extends StatelessWidget {
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: badgeBg,
-              ),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: badgeBg),
               child: Icon(icon, size: 18, color: iconColor),
             ),
             const SizedBox(width: 12),

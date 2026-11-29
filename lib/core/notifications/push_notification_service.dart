@@ -8,6 +8,7 @@ import 'package:flutter/material.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/theme/app_colors.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -70,7 +71,7 @@ class PushNotificationService {
   }
 
   Future<void> initializeListeners({
-    required VoidCallback onForegroundMessage,
+    required void Function(RemoteMessage message) onForegroundMessage,
     required void Function(Map<String, dynamic> data) onNotificationTap,
   }) async {
     if (!isSupportedPlatform || !_firebaseReady || _listenersReady) return;
@@ -88,7 +89,7 @@ class PushNotificationService {
 
       _onMessageSub = FirebaseMessaging.onMessage.listen((message) {
         _showForegroundBanner(message);
-        onForegroundMessage();
+        onForegroundMessage(message);
       });
 
       _onOpenedAppSub = FirebaseMessaging.onMessageOpenedApp.listen((message) {
@@ -328,6 +329,26 @@ class PushNotificationService {
         ?.createNotificationChannel(channel);
   }
 
+  static Color accentColorForType(String? type) {
+    switch ((type ?? '').toLowerCase()) {
+      case 'like':
+      case 'comment':
+      case 'follow':
+        return AppColors.socialPink;
+      case 'mission':
+      case 'mission_complete':
+        return AppColors.missionPurple;
+      case 'reward':
+      case 'promo':
+      case 'event':
+        return AppColors.rewardAmber;
+      case 'security':
+        return AppColors.coralAccent;
+      default:
+        return AppColors.brandBlue;
+    }
+  }
+
   Future<void> _showForegroundBanner(RemoteMessage message) async {
     final title =
         message.notification?.title ??
@@ -337,7 +358,16 @@ class PushNotificationService {
         message.notification?.body ?? message.data['message']?.toString() ?? '';
     if (title.trim().isEmpty && body.trim().isEmpty) return;
 
-    const details = NotificationDetails(
+    final accentColor = accentColorForType(message.data['type']?.toString());
+    final styleInfo = body.trim().isNotEmpty
+        ? BigTextStyleInformation(
+            body,
+            contentTitle: title,
+            summaryText: 'Viaja',
+          )
+        : null;
+
+    final details = NotificationDetails(
       android: AndroidNotificationDetails(
         androidChannelId,
         androidChannelName,
@@ -345,10 +375,11 @@ class PushNotificationService {
         importance: Importance.high,
         priority: Priority.high,
         icon: 'ic_stat_viaja',
-        color: Color(0xFF0284C7),
-        largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+        color: accentColor,
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+        styleInformation: styleInfo,
       ),
-      iOS: DarwinNotificationDetails(
+      iOS: const DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
         presentSound: true,

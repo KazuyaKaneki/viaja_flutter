@@ -8,6 +8,7 @@ class RemoteDestination {
 
   /// Stable key shared with the Flutter catalog ids (e.g. `lawang-sewu`).
   final String? slug;
+  final String? plakatCode;
   final String categoryName;
   final String? city;
   final String? province;
@@ -37,6 +38,7 @@ class RemoteDestination {
     required this.id,
     required this.name,
     this.slug,
+    this.plakatCode,
     this.categoryName = '',
     this.city,
     this.province,
@@ -128,6 +130,7 @@ class RemoteDestination {
       id: _readInt(json['id']) ?? 0,
       name: _readText(json['name']) ?? '',
       slug: _readText(json['slug']),
+      plakatCode: _readText(json['plakat_code']),
       categoryName: _readCategoryName(json),
       city: _readText(json['city']),
       province: _readText(json['province']),

@@ -2343,25 +2343,41 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.brandBlue,
+          disabledBackgroundColor: AppColors.brandBlue.withValues(alpha: 0.72),
           foregroundColor: AppColors.cardWhite,
-          elevation: 2,
+          disabledForegroundColor: AppColors.cardWhite,
+          elevation: _isPublishing ? 0 : 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(26),
           ),
         ),
-        onPressed: _publishPost,
+        onPressed: _isPublishing ? null : _publishPost,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.send_rounded,
-              size: 18,
-              color: AppColors.cardWhite,
-            ),
+            if (_isPublishing)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColors.cardWhite,
+                  ),
+                ),
+              )
+            else
+              const Icon(
+                Icons.send_rounded,
+                size: 18,
+                color: AppColors.cardWhite,
+              ),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                'Publikasikan Postingan',
+                _isPublishing
+                    ? 'Mempublikasikan...'
+                    : 'Publikasikan Postingan',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
