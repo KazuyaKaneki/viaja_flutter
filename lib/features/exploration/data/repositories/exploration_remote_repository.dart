@@ -180,6 +180,9 @@ class ExplorationRemoteRepository implements ExplorationRepository {
             (c) => c.label.toLowerCase() == remote.categoryName.toLowerCase(),
             orElse: () => ExplorationCategory.wisataBudaya,
           ),
+          categoryName: remote.categoryName.trim().isNotEmpty
+              ? remote.categoryName.trim()
+              : null,
           latitude: remote.latitude ?? catalogDest.latitude,
           longitude: remote.longitude ?? catalogDest.longitude,
           rating: remote.rating ?? catalogDest.rating,

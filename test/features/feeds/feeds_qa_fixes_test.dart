@@ -471,8 +471,8 @@ void main() {
             .read(feedsViewModelProvider)
             .stories
             .firstWhere((s) => s.userId == 'kamu');
-        expect(ownStory.items.first.caption, isEmpty);
-        expect(ownStory.items.first.location, isEmpty);
+        expect(ownStory.items.last.caption, isEmpty);
+        expect(ownStory.items.last.location, isEmpty);
       },
     );
   });
@@ -1007,6 +1007,127 @@ void main() {
         await tester.tap(find.text('Untukmu'));
         await tester.pumpAndSettle();
         expect(container.read(feedsViewModelProvider).followingOnly, isFalse);
+      },
+    );
+  });
+
+  group('Story bar ordering (oldest left, newest right)', () {
+    test(
+      'FeedsRemoteRepository.fetchStories sorts items oldest-first using created_at or expires_at and id',
+      () async {
+        final now = DateTime.now().toUtc();
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/stories') {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'user_id': 20,
+                    'name': 'Dengan CreatedAt',
+                    'items': [
+                      {
+                        'id': 30,
+                        'image_path': '/storage/stories/30.jpg',
+                        'caption': 'Terbaru',
+                        'created_at': now
+                            .subtract(const Duration(minutes: 5))
+                            .toIso8601String(),
+                        'expires_at': now
+                            .add(const Duration(hours: 23, minutes: 55))
+                            .toIso8601String(),
+                      },
+                      {
+                        'id': 10,
+                        'image_path': '/storage/stories/10.jpg',
+                        'caption': 'Paling Lama',
+                        'created_at': now
+                            .subtract(const Duration(hours: 3))
+                            .toIso8601String(),
+                        'expires_at': now
+                            .add(const Duration(hours: 21))
+                            .toIso8601String(),
+                      },
+                      {
+                        'id': 20,
+                        'image_path': '/storage/stories/20.jpg',
+                        'caption': 'Tengah',
+                        'created_at': now
+                            .subtract(const Duration(hours: 1))
+                            .toIso8601String(),
+                        'expires_at': now
+                            .add(const Duration(hours: 23))
+                            .toIso8601String(),
+                      },
+                    ],
+                  },
+                  {
+                    'user_id': 21,
+                    'name': 'Tanpa CreatedAt',
+                    'items': [
+                      {
+                        'id': 102,
+                        'image_path': '/storage/stories/102.jpg',
+                        'caption': 'Baru',
+                        'expires_at': now
+                            .add(const Duration(hours: 23))
+                            .toIso8601String(),
+                      },
+                      {
+                        'id': 101,
+                        'image_path': '/storage/stories/101.jpg',
+                        'caption': 'Lama',
+                        'expires_at': now
+                            .add(const Duration(hours: 20))
+                            .toIso8601String(),
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'data': []}), 200);
+        });
+
+        final repo = FeedsRemoteRepository(
+          FeedsApiService(
+            ApiClient(client: client, baseUrl: 'http://fake.local'),
+          ),
+        );
+
+        final stories = await repo.fetchStories();
+        expect(stories, hasLength(2));
+        expect(stories[0].items.map((e) => e.id).toList(), ['10', '20', '30']);
+        expect(stories[0].items.map((e) => e.caption).toList(), [
+          'Paling Lama',
+          'Tengah',
+          'Terbaru',
+        ]);
+        expect(stories[1].items.map((e) => e.id).toList(), ['101', '102']);
+      },
+    );
+
+    test(
+      'FeedsViewModel.addStory appends new story to the rightmost bar slot',
+      () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+
+        final notifier = container.read(feedsViewModelProvider.notifier);
+        notifier.addStory(imagePath: 'first.jpg', caption: 'Story Lama');
+        notifier.addStory(imagePath: 'second.jpg', caption: 'Story Baru');
+
+        final ownStory = container
+            .read(feedsViewModelProvider)
+            .stories
+            .firstWhere((s) => s.userId == 'kamu');
+        final captions = ownStory.items.map((item) => item.caption).toList();
+        final lamaIndex = captions.indexOf('Story Lama');
+        final baruIndex = captions.indexOf('Story Baru');
+        expect(lamaIndex, greaterThanOrEqualTo(0));
+        expect(baruIndex, lamaIndex + 1);
+        expect(ownStory.items.last.caption, 'Story Baru');
       },
     );
   });

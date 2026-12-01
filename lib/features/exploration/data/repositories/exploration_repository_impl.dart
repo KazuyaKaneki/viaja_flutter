@@ -194,6 +194,9 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       id: remote.catalogStyleId,
       name: remote.name,
       category: categoryForRemote(remote.categoryName),
+      categoryName: remote.categoryName.trim().isNotEmpty
+          ? remote.categoryName.trim()
+          : null,
       latitude: remote.latitude!,
       longitude: remote.longitude!,
       rating: remote.rating ?? 0,
@@ -276,6 +279,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         final searchable = [
           d.name,
           d.address,
+          d.displayCategory,
           d.category.label,
           ...d.hashtags,
         ].join(' ').toLowerCase();
@@ -287,6 +291,32 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       result = result
           .where((d) => filters.selectedCategories.contains(d.category))
           .toList();
+    }
+
+    if (filters.selectedCategoryNames.isNotEmpty) {
+      final selectedNames = filters.selectedCategoryNames
+          .map((e) => e.trim().toLowerCase())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      if (selectedNames.isNotEmpty) {
+        final selectedSampleBuckets = {
+          for (final name in filters.selectedCategoryNames)
+            categoryForRemote(name),
+        };
+        result = result.where((d) {
+          final custom = d.categoryName?.trim();
+          final hasRemoteCategory =
+              custom != null &&
+              custom.isNotEmpty &&
+              custom.toLowerCase() != 'cagar budaya';
+          if (hasRemoteCategory) {
+            return selectedNames.contains(custom.toLowerCase());
+          }
+          return selectedNames.contains(d.displayCategory.trim().toLowerCase()) ||
+              selectedNames.contains(d.category.label.trim().toLowerCase()) ||
+              selectedSampleBuckets.contains(d.category);
+        }).toList();
+      }
     }
 
     // Distance filtering is optional (null = Bebas across the whole selected

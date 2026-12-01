@@ -6,6 +6,7 @@ class ExplorationDestination {
   final String id;
   final String name;
   final ExplorationCategory category;
+  final String? categoryName;
   final double latitude;
   final double longitude;
   final double rating;
@@ -46,6 +47,7 @@ class ExplorationDestination {
     required this.id,
     required this.name,
     required this.category,
+    this.categoryName,
     required this.latitude,
     required this.longitude,
     required this.rating,
@@ -111,10 +113,17 @@ class ExplorationDestination {
     ];
   }
 
+  /// Exact category label from backend/catalog, falling back to enum label.
+  String get displayCategory {
+    final custom = categoryName?.trim();
+    return (custom != null && custom.isNotEmpty) ? custom : category.label;
+  }
+
   ExplorationDestination copyWith({
     String? id,
     String? name,
     ExplorationCategory? category,
+    String? categoryName,
     double? latitude,
     double? longitude,
     double? rating,
@@ -148,6 +157,7 @@ class ExplorationDestination {
       id: id ?? this.id,
       name: name ?? this.name,
       category: category ?? this.category,
+      categoryName: categoryName ?? this.categoryName,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       rating: rating ?? this.rating,
@@ -184,6 +194,7 @@ class ExplorationDestination {
       'id': id,
       'name': name,
       'category': category.name,
+      if (categoryName != null) 'categoryName': categoryName,
       'latitude': latitude,
       'longitude': longitude,
       'rating': rating,
@@ -223,6 +234,7 @@ class ExplorationDestination {
         (c) => c.name == json['category'],
         orElse: () => ExplorationCategory.wisataBudaya,
       ),
+      categoryName: json['categoryName'] as String?,
       latitude: (json['latitude'] as num).toDouble(),
       longitude: (json['longitude'] as num).toDouble(),
       rating: (json['rating'] as num).toDouble(),
@@ -278,6 +290,7 @@ class ExplorationDestination {
         other.id == id &&
         other.name == name &&
         other.category == category &&
+        other.categoryName == categoryName &&
         other.latitude == latitude &&
         other.longitude == longitude &&
         other.rating == rating &&
@@ -305,7 +318,7 @@ class ExplorationDestination {
   int get hashCode => Object.hash(
     id,
     name,
-    category,
+    Object.hash(category, categoryName),
     latitude,
     longitude,
     rating,

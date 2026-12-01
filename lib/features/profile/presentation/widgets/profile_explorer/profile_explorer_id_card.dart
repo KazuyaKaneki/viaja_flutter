@@ -334,7 +334,7 @@ class _PassportPhoto extends StatelessWidget {
     return Transform.rotate(
       angle: -0.04,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+        padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
           color: AppColors.cardWhite,
           borderRadius: BorderRadius.circular(6),
@@ -348,9 +348,8 @@ class _PassportPhoto extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(4),
-          child: SizedBox(
-            width: 84,
-            height: 100,
+          child: SizedBox.square(
+            dimension: 88,
             child: ProfilePathImage(
               path: path,
               fallback: ColoredBox(

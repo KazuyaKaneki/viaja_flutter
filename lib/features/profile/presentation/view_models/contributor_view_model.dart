@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/profile/data/repositories/contributor_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
@@ -61,8 +63,39 @@ class ContributorViewModel extends Notifier<ContributorState> {
   ContributorRepository get _repository =>
       ref.read(contributorRepositoryProvider);
 
+  bool _isAllowedSession(UserSession? session) {
+    if (session == null || !session.isLoggedIn) return true;
+    final role = session.userRole?.trim();
+    if (role == null || role.isEmpty) return true;
+    return isAdminOrContributorRole(role);
+  }
+
   @override
   ContributorState build() {
+    ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
+      final prev = previous?.value;
+      final curr = next.value;
+      final changed =
+          prev?.isLoggedIn != curr?.isLoggedIn ||
+          prev?.userId != curr?.userId ||
+          prev?.userRole != curr?.userRole ||
+          prev?.accessToken != curr?.accessToken;
+      if (!changed) return;
+      if (!_isAllowedSession(curr)) {
+        state = const ContributorState(
+          errorMessage: contributorForbiddenMessage,
+        );
+        return;
+      }
+      state = const ContributorState(isLoading: true);
+      Future.microtask(load);
+    });
+    final session = ref.read(sessionProvider).value;
+    if (!_isAllowedSession(session)) {
+      return const ContributorState(
+        errorMessage: contributorForbiddenMessage,
+      );
+    }
     Future.microtask(load);
     return const ContributorState(isLoading: true);
   }
@@ -74,6 +107,13 @@ class ContributorViewModel extends Notifier<ContributorState> {
 
   /// Loads everything the screens need; keeps what loaded on a failure.
   Future<void> load() async {
+    final session = ref.read(sessionProvider).value;
+    if (!_isAllowedSession(session)) {
+      state = const ContributorState(
+        errorMessage: contributorForbiddenMessage,
+      );
+      return;
+    }
     state = state.copyWith(isLoading: true, errorMessage: () => null);
     try {
       final results = await Future.wait([

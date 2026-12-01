@@ -48,13 +48,27 @@ class ProfileRepository {
       ? _userProfile
       : _userProfile.copyWith(photosCount: _photos.length);
 
-  void applySessionIdentity({String? name, String? email}) {
+  void applySessionIdentity({
+    String? userId,
+    String? name,
+    String? email,
+    String? role,
+  }) {
+    final trimmedId = userId?.trim();
     final trimmedName = name?.trim();
     final trimmedEmail = email?.trim();
+    final normalizedRole = role?.trim().toLowerCase();
     final handle = (trimmedEmail != null && trimmedEmail.contains('@'))
         ? trimmedEmail.split('@').first
         : null;
+    final hasExplicitRole =
+        normalizedRole != null && normalizedRole.isNotEmpty;
+    final roleIsContributor =
+        normalizedRole == 'contributor' || normalizedRole == 'admin';
     _userProfile = _userProfile.copyWith(
+      id: (!_hasServerProfile && trimmedId != null && trimmedId.isNotEmpty)
+          ? trimmedId
+          : null,
       name: (trimmedName != null && trimmedName.isNotEmpty)
           ? trimmedName
           : null,
@@ -64,6 +78,7 @@ class ProfileRepository {
       username: (!_hasServerProfile && handle != null && handle.isNotEmpty)
           ? handle
           : null,
+      isContributor: hasExplicitRole ? roleIsContributor : null,
     );
   }
 

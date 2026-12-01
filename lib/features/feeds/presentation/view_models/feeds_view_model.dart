@@ -685,8 +685,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
       expiresAt: DateTime.now().add(const Duration(hours: 24)),
     );
 
+    var foundOwn = false;
     final updatedStories = state.stories.map((story) {
       if (story.userId == 'kamu' || story.id == 'your-story') {
+        foundOwn = true;
         return FeedStory(
           id: story.id,
           userId: story.userId,
@@ -694,11 +696,26 @@ class FeedsViewModel extends Notifier<FeedsState> {
           avatarPath: profile.avatarPath,
           handle: story.handle,
           level: story.level,
-          items: [newItem, ...story.items],
+          items: [...story.items, newItem],
         );
       }
       return story;
     }).toList();
+
+    if (!foundOwn) {
+      updatedStories.insert(
+        0,
+        FeedStory(
+          id: 'your-story',
+          userId: 'kamu',
+          name: 'Ceritamu',
+          avatarPath: profile.avatarPath,
+          handle: profile.username,
+          level: profile.levelTitle,
+          items: [newItem],
+        ),
+      );
+    }
 
     state = state.copyWith(stories: updatedStories);
   }

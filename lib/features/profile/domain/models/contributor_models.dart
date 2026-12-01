@@ -1,4 +1,40 @@
 import 'package:viaja_app/core/data/destination_info.dart';
+import 'package:viaja_app/features/auth/domain/models/user_session.dart';
+
+const String contributorForbiddenMessage =
+    'Hanya kontributor atau admin yang dapat mengakses fitur ini.';
+
+/// Returns true only for `admin` and `contributor` roles.
+bool isAdminOrContributorRole(String? role) {
+  final normalized = role?.trim().toLowerCase();
+  return normalized == 'admin' || normalized == 'contributor';
+}
+
+/// Resolves whether the current session (and fallback profile for signed-out
+/// widget tests) may view or call contributor workspace features.
+bool canAccessContributorMenu({
+  required UserSession? session,
+  bool profileIsContributor = false,
+  String? profileId,
+}) {
+  if (session != null && session.isLoggedIn) {
+    final role = session.userRole?.trim();
+    if (role != null && role.isNotEmpty) {
+      return isAdminOrContributorRole(role);
+    }
+    final sessionId = session.userId?.trim();
+    final currentProfileId = profileId?.trim();
+    if (sessionId != null &&
+        sessionId.isNotEmpty &&
+        currentProfileId != null &&
+        currentProfileId.isNotEmpty &&
+        sessionId != currentProfileId) {
+      return false;
+    }
+    return profileIsContributor;
+  }
+  return profileIsContributor;
+}
 
 /// Review state of an event or mission a contributor proposed.
 enum ContributionStatus {

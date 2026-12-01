@@ -5,15 +5,17 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_map_picker_page.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 
 /// Shared building blocks of the contributor workspace screens.
 
-class ContributorScaffold extends StatelessWidget {
+class ContributorScaffold extends ConsumerWidget {
   final String title;
   final Widget body;
   final Widget? bottomBar;
@@ -28,7 +30,24 @@ class ContributorScaffold extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider).value;
+    final profile = ref.watch(profileViewModelProvider).userProfile;
+    final isBlocked =
+        session != null &&
+        session.isLoggedIn &&
+        !canAccessContributorMenu(
+          session: session,
+          profileIsContributor: profile.isContributor,
+          profileId: profile.id,
+        );
+    final effectiveBody = isBlocked
+        ? const ContributorMessageView(
+            icon: Icons.lock_outline_rounded,
+            title: 'Akses Ditolak',
+            message: contributorForbiddenMessage,
+          )
+        : body;
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
       appBar: AppBar(
@@ -53,9 +72,9 @@ class ContributorScaffold extends StatelessWidget {
           ),
         ),
       ),
-      body: body,
-      floatingActionButton: floatingActionButton,
-      bottomNavigationBar: bottomBar,
+      body: effectiveBody,
+      floatingActionButton: isBlocked ? null : floatingActionButton,
+      bottomNavigationBar: isBlocked ? null : bottomBar,
     );
   }
 }

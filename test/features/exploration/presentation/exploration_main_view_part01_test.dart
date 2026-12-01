@@ -28,7 +28,7 @@ import 'exploration_test_harness.dart';
 
 void main() {
   testWidgets(
-    'T33: ExplorationHeaderWidget renders title, XP bolt chip, wilayah card, and search field',
+    'T33: ExplorationHeaderWidget renders title, wilayah card, and search field without Total XP pill',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         createExplorationTestWidget(child: const ExplorationHeaderWidget()),
@@ -36,8 +36,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Eksplorasi'), findsOneWidget);
-      expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
-      expect(find.text('33,7k Total XP'), findsOneWidget);
+      expect(find.byIcon(Icons.bolt_rounded), findsNothing);
+      expect(find.textContaining('Total XP'), findsNothing);
       expect(find.text('WILAYAH'), findsOneWidget);
       expect(find.text('Magelang, Jawa Tengah'), findsOneWidget);
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
