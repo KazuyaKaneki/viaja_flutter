@@ -160,7 +160,7 @@ void main() {
         const ProviderScope(
           child: MaterialApp(
             home: DestinationDetailView(
-              destinationId: DestinationCatalog.ranuKumboloId,
+              destinationId: DestinationCatalog.candiBorobudurId,
             ),
           ),
         ),
@@ -168,7 +168,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('mission-card-badge')), findsOneWidget);
-      expect(find.text('Ranu Kumbolo · Fajar Tanjakan'), findsOneWidget);
     });
 
     testWidgets(

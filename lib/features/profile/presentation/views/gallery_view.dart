@@ -9,6 +9,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/photo_detail_she
 import 'package:viaja_app/features/profile/presentation/widgets/photo_upload_sheet.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 
 class GalleryView extends ConsumerStatefulWidget {
   const GalleryView({super.key});
@@ -346,44 +347,30 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    PopupMenuButton<String>(
-                      onSelected: (category) {
-                        viewModel.setSelectedPhotoFilter(category);
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
+                    CategoryPopupSelector<String>(
+                      key: const ValueKey('profile-gallery-category-selector'),
+                      compact: true,
+                      options: [
+                        CategoryPopupOption(
                           value: 'Semua',
-                          child: Text('Semua Foto (${state.photos.length})'),
+                          label: 'Semua Foto (${state.photos.length})',
                         ),
-                        const PopupMenuItem(
-                          value: 'Gunung & Alam',
-                          child: Text('Gunung & Alam'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'Wisata Budaya',
-                          child: Text('Wisata Budaya'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'Bahari',
-                          child: Text('Bahari'),
-                        ),
-                        const PopupMenuItem(
-                          value: 'Kuliner',
-                          child: Text('Kuliner'),
-                        ),
+                        for (final category in const [
+                          'Gunung & Alam',
+                          'Wisata Budaya',
+                          'Bahari',
+                          'Kuliner',
+                        ])
+                          CategoryPopupOption(value: category, label: category),
                       ],
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.slateDivider),
-                        ),
-                        child: const Icon(
-                          Icons.filter_alt_outlined,
-                          size: 16,
-                          color: AppColors.slateTextDark,
-                        ),
+                      selectedValues: [
+                        state.selectedPhotoFilter.startsWith('Semua')
+                            ? 'Semua'
+                            : state.selectedPhotoFilter,
+                      ],
+                      allLabel: 'Semua Foto (${state.photos.length})',
+                      onChanged: (values) => viewModel.setSelectedPhotoFilter(
+                        values.firstOrNull ?? 'Semua',
                       ),
                     ),
                   ],

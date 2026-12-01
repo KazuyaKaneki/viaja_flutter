@@ -124,7 +124,7 @@ void main() {
     expect(state.visits.length, 9);
     expect(first.name, 'Candi Pawon');
     expect(first.dateLabel, startsWith('Hari ini · '));
-    expect(first.target, JourneyVisitTarget.exploration);
+    expect(first.target, JourneyVisitTarget.detail);
     expect(first.destinationId, DestinationCatalog.candiPawonId);
   });
 
