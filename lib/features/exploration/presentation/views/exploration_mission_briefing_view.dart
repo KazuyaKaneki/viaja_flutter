@@ -23,28 +23,9 @@ List<String> briefingSteps(
   int bonusXp = 0,
 }) {
   if (waypoints.isEmpty) return const ['Misi ini belum punya waypoint.'];
-  final byType = <String, int>{};
-  for (final waypoint in waypoints) {
-    final type = switch (waypoint.verificationType) {
-      'photo' || 'photo_ai' => 'photo',
-      'code' => 'code',
-      'qr' => 'qr',
-      'qr_or_photo' => 'either',
-      _ => 'gps',
-    };
-    byType[type] = (byType[type] ?? 0) + 1;
-  }
   return [
     'Datangi ${waypoints.length} titik waypoint di $placeName',
-    if (byType['code'] case final count?)
-      'Masukkan kode plakat di $count titik',
-    if (byType['qr'] case final count?) 'Scan QR di $count titik',
-    if (byType['photo'] case final count?)
-      'Ambil foto objek yang diminta di $count titik',
-    if (byType['either'] case final count?)
-      'Scan QR atau ambil foto di $count titik',
-    if (byType['gps'] case final count?)
-      'Cukup tiba di lokasi untuk $count titik',
+    'Masuk area radius GPS lalu ketuk Konfirmasi Tiba di setiap waypoint',
     if (bonusXp > 0) 'Selesaikan semua titik untuk bonus +$bonusXp XP',
   ];
 }
@@ -159,15 +140,7 @@ class _ExplorationMissionBriefingViewState
                     _buildSafetyRulesCard(widget.destination.safetyRules),
                   ],
                   const SizedBox(height: 14),
-                  _buildReadinessPillsRow(
-                    needsCamera: waypoints.any(
-                      (w) => const {
-                        'photo',
-                        'photo_ai',
-                        'qr_or_photo',
-                      }.contains(w.verificationType),
-                    ),
-                  ),
+                  _buildReadinessPillsRow(needsCamera: false),
                   const SizedBox(height: 16),
                 ],
               ),

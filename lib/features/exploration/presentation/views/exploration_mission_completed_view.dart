@@ -6,10 +6,17 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
-import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/feeds/domain/models/feed_models.dart'
+    hide CompletedMission;
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
+import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
+import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
+import 'package:viaja_app/features/mission_history/presentation/widgets/mission_history_parts.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/views/badges_list_view.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/badge_trail_section.dart';
 
 class ExplorationMissionCompletedView extends ConsumerStatefulWidget {
   const ExplorationMissionCompletedView({super.key});
@@ -21,7 +28,9 @@ class ExplorationMissionCompletedView extends ConsumerStatefulWidget {
 
 class _ExplorationMissionCompletedViewState
     extends ConsumerState<ExplorationMissionCompletedView> {
-  /// Name of the finished mission, e.g. "Tantangan Borobudur".
+  bool _hasSharedToFeeds = false;
+  bool _isComposingShare = false;
+
   String get _missionTitle {
     final state = ref.read(explorationActiveMissionViewModelProvider);
     final destination = state.destination;
@@ -35,47 +44,77 @@ class _ExplorationMissionCompletedViewState
       ref.read(explorationActiveMissionViewModelProvider).destination?.name ??
       'destinasi ini';
 
-  /// Badge of the finished mission (same as on its mission card).
-  MissionBadgeReward get _badge {
-    final state = ref.read(explorationActiveMissionViewModelProvider);
-    final mission = state.destination?.mission;
-    return MissionBadgeCatalog.forMission(
-      missionId:
-          mission?.id ??
-          (state.serverMissionId == null
-              ? ''
-              : 'srv-mission-${state.serverMissionId}'),
+  String get _waypointProgress {
+    final state = ref.watch(explorationActiveMissionViewModelProvider);
+    return '${state.completedCount}/${state.totalWaypoints}';
+  }
+
+  CompletedMission _buildPassportStampModel(ExplorationActiveMissionState state) {
+    final completedAt =
+        state.finishedAt ?? ref.read(missionClockProvider)();
+    final duration = state.startedAt != null
+        ? completedAt.difference(state.startedAt!)
+        : Duration.zero;
+    final categoryName = state.destination?.category ?? '';
+    final stampCategory = MissionHistoryServerMapper.categoryForServer(
+      categoryName,
+    );
+    final stampBadge = MissionBadgeCatalog.forMission(
+      missionId: state.serverMissionId != null
+          ? 'srv-mission-${state.serverMissionId}'
+          : (state.destination?.mission?.id ?? ''),
       title: _missionTitle,
-      xpReward: mission?.xpReward ?? state.totalMissionXp,
+      xpReward: state.totalMissionXp,
+    );
+    return CompletedMission(
+      id: 'completed-${state.serverMissionId ?? _missionTitle}',
+      missionId: state.serverMissionId?.toString() ?? '',
+      title: _missionTitle,
+      destinationId: state.destination?.id ?? '',
+      destinationName: _placeName,
+      regionLabel: state.destination?.address ?? _placeName,
+      category: stampCategory,
+      imagePath: '',
+      completedAt: completedAt,
+      duration: duration.isNegative ? Duration.zero : duration,
+      distanceKm: 0,
+      xpEarned: state.totalMissionXp,
+      waypoints: const [],
+      badge: stampBadge,
     );
   }
 
-  FeedBadgeAttachment _shareBadge() {
-    final badge = _badge;
-    final destination = ref
-        .read(explorationActiveMissionViewModelProvider)
-        .destination;
+  FeedBadgeAttachment? _shareBadge(ExplorationActiveMissionState state) {
+    final badge = state.unlockedBadge;
+    if (badge == null) return null;
+    final rarity = switch (badge.difficulty) {
+      BadgeDifficulty.hard => FeedBadgeRarity.epic,
+      BadgeDifficulty.medium => FeedBadgeRarity.rare,
+      BadgeDifficulty.easy => FeedBadgeRarity.common,
+    };
     return FeedBadgeAttachment(
       id: badge.id,
       name: badge.name,
       subtitle: badge.subtitle,
-      rarity: FeedBadgeRarity.values.byName(badge.rarity.name),
+      rarity: rarity,
       progressLabel: _waypointProgress,
       iconKey: badge.iconKey,
-      location: destination?.address.isNotEmpty == true
-          ? destination!.address
+      location: state.destination?.address.isNotEmpty == true
+          ? state.destination!.address
           : _placeName,
     );
   }
-
-  bool _hasSharedToFeeds = false;
-  bool _isComposingShare = false;
 
   Future<void> _shareToFeeds() async {
     if (_hasSharedToFeeds || _isComposingShare) return;
     _isComposingShare = true;
     final mission = ref.read(explorationActiveMissionViewModelProvider);
     final destinationName = _placeName;
+    final unlocked = mission.unlockedBadge;
+    final caption = unlocked != null
+        ? 'Baru saja menuntaskan $_missionTitle dan meraih lencana ${unlocked.name}!'
+        : 'Baru saja menuntaskan misi $_missionTitle di $destinationName!';
+
     final published = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => FeedCreatePostView(
@@ -84,9 +123,8 @@ class _ExplorationMissionCompletedViewState
               ? mission.destination!.address
               : destinationName,
           initialSpot: 'Spot: $destinationName',
-          initialCaption:
-              'Baru saja menuntaskan $_missionTitle dan meraih lencana ${_badge.name}!',
-          initialBadge: _shareBadge(),
+          initialCaption: caption,
+          initialBadge: _shareBadge(mission),
           awardPostXp: false,
           missionServerId: mission.serverMissionId,
         ),
@@ -94,10 +132,7 @@ class _ExplorationMissionCompletedViewState
     );
     _isComposingShare = false;
     if (published != true || !mounted || _hasSharedToFeeds) return;
-    setState(() {
-      _hasSharedToFeeds = true;
-    });
-    // XP for the post is given by the server (shown in the post dialog).
+    setState(() => _hasSharedToFeeds = true);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -122,102 +157,69 @@ class _ExplorationMissionCompletedViewState
     return '$xp';
   }
 
-  void _claimAndExit() {
-    final state = ref.read(explorationActiveMissionViewModelProvider);
-    final totalXp = state.totalMissionXp;
+  String _formatDuration(ExplorationActiveMissionState state) {
+    final start = state.startedAt;
+    if (start == null) return 'Selesai';
+    final end = state.finishedAt ?? ref.read(missionClockProvider)();
+    final diff = end.difference(start);
+    if (diff.isNegative || diff.inMinutes < 1) return '< 1 Menit';
+    if (diff.inHours >= 1) {
+      final mins = diff.inMinutes.remainder(60);
+      return mins > 0 ? '${diff.inHours}j ${mins}m' : '${diff.inHours} Jam';
+    }
+    return '${diff.inMinutes} Menit';
+  }
+
+  void _openPrimaryDestination(ExplorationActiveMissionState state) {
     ref
         .read(explorationActiveMissionViewModelProvider.notifier)
         .claimFinalMissionRewards();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          state.isPracticeReplay
-              ? 'Latihan selesai. Progres misi asli dan XP tetap aman.'
-              : state.isServerBacked
-              ? 'Misi selesai! +${_formatXp(totalXp)} XP sudah masuk ke akunmu'
-              : 'Misi demo selesai. XP diberikan untuk misi di server.',
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.cardWhite,
-          ),
-        ),
-        backgroundColor: AppColors.successGreen,
+    if (state.isPracticeReplay) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return;
+    }
+    final openBadges = state.unlockedBadge != null;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            openBadges ? const BadgesListView() : const MissionHistoryView(),
       ),
     );
-    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  void _backToHome() {
+  void _backToExploration() {
     ref
         .read(explorationActiveMissionViewModelProvider.notifier)
         .claimFinalMissionRewards();
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
-
-  void _viewInProfile() {
-    ref
-        .read(explorationActiveMissionViewModelProvider.notifier)
-        .claimFinalMissionRewards();
-    ref.read(homeViewModelProvider.notifier).setNavIndex(4);
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(explorationActiveMissionViewModelProvider);
+    final stampMission = _buildPassportStampModel(state);
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
       body: Column(
         children: [
-          _buildHeader(context),
+          _buildHeroHeader(context, state, stampMission),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildTrophyMedallion(),
-                  const SizedBox(height: 14),
-                  _buildStatusPill(),
-                  const SizedBox(height: 10),
-                  Text(
-                    state.isPracticeReplay
-                        ? 'Latihan $_missionTitle Selesai'
-                        : '$_missionTitle Tuntas!',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.slateTextDark,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    state.isPracticeReplay
-                        ? 'Semua waypoint latihan di $_placeName selesai. Progres misi asli tidak berubah dan XP tidak diberikan.'
-                        : 'Hebat! Kamu berhasil menuntaskan semua waypoint di kawasan $_placeName.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: AppColors.slateTextMuted,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
                   _buildRewardCard(state),
-                  if (!state.isPracticeReplay) ...[
-                    const SizedBox(height: 16),
-                    _buildBadgeCard(),
-                  ],
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  if (!state.isPracticeReplay)
+                    state.unlockedBadge != null
+                        ? _buildUnlockedBadgeCard(context, state.unlockedBadge!)
+                        : _buildHistoryRecordCard(),
+                  const SizedBox(height: 14),
                   _buildStatsRow(state),
-                  if (!state.isPracticeReplay) ...[
-                    const SizedBox(height: 16),
-                    _buildActionCards(),
-                  ],
-                  const SizedBox(height: 20),
-                  _buildBottomActions(),
+                  const SizedBox(height: 18),
+                  _buildBottomActions(state),
                 ],
               ),
             ),
@@ -227,48 +229,134 @@ class _ExplorationMissionCompletedViewState
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeroHeader(
+    BuildContext context,
+    ExplorationActiveMissionState state,
+    CompletedMission stampMission,
+  ) {
     return Container(
-      color: AppColors.brandBlue,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: AppColors.homeSecondaryHeroGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
+          child: Column(
             children: [
-              IconButton(
-                key: const ValueKey('close-mission-completed-button'),
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: AppColors.cardWhite,
-                  size: 22,
-                ),
-                onPressed: () =>
-                    Navigator.of(context).popUntil((route) => route.isFirst),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Misi Selesai',
+              Row(
+                children: [
+                  Material(
+                    color: AppColors.cardWhite.withValues(alpha: 0.18),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      key: const ValueKey('close-mission-completed-button'),
+                      customBorder: const CircleBorder(),
+                      onTap: _backToExploration,
+                      child: const SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: AppColors.cardWhite,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          state.isPracticeReplay
+                              ? 'Latihan Selesai'
+                              : 'Misi Selesai',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                        Text(
+                          _missionTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.brandBluePastel,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardWhite.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '$_waypointProgress Waypoint',
                       style: GoogleFonts.poppins(
-                        fontSize: 16,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppColors.cardWhite,
                       ),
                     ),
-                    Text(
-                      _missionTitle,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.brandBluePastel,
-                      ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Container(
+                key: const ValueKey('mission-completed-passport-stamp'),
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.cardWhite,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.shadowMedium,
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
                     ),
                   ],
+                ),
+                child: MissionPassportStamp(
+                  mission: stampMission,
+                  size: 110,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                state.isPracticeReplay
+                    ? 'Latihan Misi Selesai!'
+                    : 'Cap Paspor Tercetak!',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.cardWhite,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                state.isPracticeReplay
+                    ? 'Semua titik latihan di $_placeName selesai. Progres asli tidak berubah.'
+                    : 'Misi tuntas di $_placeName dan tersimpan ke Riwayat & Linimasa Misi.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppColors.brandBluePastel,
+                  height: 1.4,
                 ),
               ),
             ],
@@ -278,81 +366,11 @@ class _ExplorationMissionCompletedViewState
     );
   }
 
-  Widget _buildTrophyMedallion() {
-    return Container(
-      width: 80,
-      height: 80,
-      decoration: BoxDecoration(
-        color: AppColors.rewardAmberPastel,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.rewardAmberBorder, width: 2),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowMedium,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: const Icon(
-        Icons.emoji_events_rounded,
-        size: 46,
-        color: AppColors.rewardAmber,
-      ),
-    );
-  }
-
-  /// Verified waypoints of this run, e.g. 1/1 for a server mission.
-  String get _waypointProgress {
-    final state = ref.watch(explorationActiveMissionViewModelProvider);
-    return '${state.completedCount}/${state.totalWaypoints}';
-  }
-
-  Widget _buildStatusPill() {
-    final state = ref.watch(explorationActiveMissionViewModelProvider);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.successGreenPastel,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.successGreen, width: 0.8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: const BoxDecoration(
-              color: AppColors.successGreen,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              state.isPracticeReplay
-                  ? 'Mode Latihan · $_waypointProgress Waypoint'
-                  : 'Misi Selesai · $_waypointProgress Waypoint',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.successGreenText,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildRewardCard(ExplorationActiveMissionState state) {
     if (state.isPracticeReplay) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.brandBluePastel,
           borderRadius: BorderRadius.circular(18),
@@ -363,15 +381,15 @@ class _ExplorationMissionCompletedViewState
             const Icon(
               Icons.school_rounded,
               color: AppColors.brandBlueDark,
-              size: 28,
+              size: 26,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Mode latihan selesai. Tidak ada XP atau hadiah tambahan.',
+                'Mode latihan selesai. Tidak ada XP atau lencana tambahan.',
                 style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.brandBlueDark,
                 ),
               ),
@@ -380,27 +398,23 @@ class _ExplorationMissionCompletedViewState
         ),
       );
     }
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.rewardAmberPastel,
+        gradient: const LinearGradient(
+          colors: [AppColors.rewardAmberPastel, Color(0xFFFEF0B8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.rewardAmberBorder, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Text(
@@ -410,33 +424,37 @@ class _ExplorationMissionCompletedViewState
                     fontWeight: FontWeight.w700,
                     color: AppColors.rewardAmberText,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
               Text(
                 '+${_formatXp(state.totalMissionXp)} XP',
                 style: GoogleFonts.poppins(
-                  fontSize: 22,
+                  fontSize: 21,
                   fontWeight: FontWeight.w800,
                   color: AppColors.rewardAmberDark,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Container(height: 1, color: AppColors.rewardAmberBorder),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _buildBreakdownRow(
-            '${state.totalWaypoints} Waypoint Terverifikasi',
+            '${state.totalWaypoints} Waypoint Terkonfirmasi',
             '+${state.earnedWaypointXp} XP',
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           _buildBreakdownRow(
-            'Bonus Penyelesaian',
+            'Bonus Penyelesaian Misi',
             '+${state.completionBonusXp} XP',
           ),
+          if (state.awardedBadgeXp > 0) ...[
+            const SizedBox(height: 6),
+            _buildBreakdownRow(
+              'Bonus Lencana Misi',
+              '+${state.awardedBadgeXp} XP',
+            ),
+          ],
         ],
       ),
     );
@@ -470,14 +488,72 @@ class _ExplorationMissionCompletedViewState
     );
   }
 
-  Widget _buildBadgeCard() {
+  Widget _buildHistoryRecordCard() {
     return Container(
+      key: const ValueKey('mission-completed-history-only-card'),
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.brandBluePastel.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.brandBlue.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppColors.brandBluePastel,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.menu_book_rounded,
+              size: 22,
+              color: AppColors.brandBlueDark,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tercatat di Riwayat & Linimasa Misi',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.brandBlueDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Misi ini hanya mencetak Cap Paspor (belum ditautkan lencana khusus admin).',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    color: AppColors.slateTextMedium,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUnlockedBadgeCard(BuildContext context, ProfileBadge badge) {
+    return Container(
+      key: const ValueKey('mission-completed-admin-badge-card'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: AppColors.rewardAmber, width: 1.3),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -487,53 +563,77 @@ class _ExplorationMissionCompletedViewState
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          MissionBadgeMedallion(
-            badge: _badge,
-            size: 48,
-            ringColor: AppColors.cardWhite,
+          SizedBox(
+            width: 86,
+            child: BadgePatch(
+              badge: badge,
+              onTap: () => BadgeDetailSheet.show(context, badge),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.streakOrange,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'BARU',
+                        style: GoogleFonts.poppins(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.cardWhite,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'LENCANA MISI',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.rewardAmberDark,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Text(
-                  'Lencana',
+                  badge.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.slateTextDark,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  '${_badge.name} · $_waypointProgress',
+                  'Terbuka di koleksi Badge → Lencana Misi · +${badge.xpReward} XP',
                   style: GoogleFonts.poppins(
-                    fontSize: 12,
+                    fontSize: 11,
                     color: AppColors.slateTextMuted,
+                    height: 1.35,
                   ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: MissionBadgeColors.rarity(_badge.rarity).$1,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: MissionBadgeColors.rarity(_badge.rarity).$2,
-                width: 0.8,
-              ),
-            ),
-            child: Text(
-              _badge.rarityLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: MissionBadgeColors.rarity(_badge.rarity).$2,
-              ),
             ),
           ),
         ],
@@ -552,41 +652,44 @@ class _ExplorationMissionCompletedViewState
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.slateBorder),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.timer_outlined,
-                      size: 16,
-                      color: AppColors.brandBlue,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Sisa waktu',
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.schedule_rounded,
+                    size: 18,
+                    color: AppColors.brandBlue,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Durasi',
                         style: GoogleFonts.poppins(
-                          fontSize: 11,
+                          fontSize: 10.5,
                           color: AppColors.slateTextMuted,
                         ),
+                      ),
+                      Text(
+                        _formatDuration(state),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  state.hasTimer
-                      ? ExplorationActiveMissionState.formatClock(
-                          state.remainingAt(ref.read(missionClockProvider)()),
-                        )
-                      : 'Tanpa Timer',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    ],
                   ),
                 ),
               ],
@@ -602,37 +705,44 @@ class _ExplorationMissionCompletedViewState
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.slateBorder),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.camera_alt_outlined,
-                      size: 16,
-                      color: AppColors.successGreen,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Foto & QR',
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.successGreenPastel,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.verified_user_rounded,
+                    size: 18,
+                    color: AppColors.successGreen,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Konfirmasi',
                         style: GoogleFonts.poppins(
-                          fontSize: 11,
+                          fontSize: 10.5,
                           color: AppColors.slateTextMuted,
                         ),
+                      ),
+                      Text(
+                        '$_waypointProgress GPS',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slateTextDark,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _waypointProgress,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    ],
                   ),
                 ),
               ],
@@ -643,156 +753,86 @@ class _ExplorationMissionCompletedViewState
     );
   }
 
-  Widget _buildActionCards() {
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
-            key: const ValueKey('view-profile-button'),
-            onTap: _viewInProfile,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.slateBorder),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.workspace_premium_rounded,
-                    size: 18,
-                    color: AppColors.rewardAmberDark,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Lihat di Profil',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: InkWell(
-            key: const ValueKey('share-to-feeds-button'),
-            onTap: _shareToFeeds,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: _hasSharedToFeeds
-                      ? AppColors.successGreen
-                      : AppColors.brandBlue,
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    _hasSharedToFeeds
-                        ? Icons.check_circle_rounded
-                        : Icons.share_rounded,
-                    size: 18,
-                    color: _hasSharedToFeeds
-                        ? AppColors.successGreen
-                        : AppColors.brandBlue,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      _hasSharedToFeeds ? 'Dibagikan' : 'Bagikan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _hasSharedToFeeds
-                            ? AppColors.successGreenText
-                            : AppColors.brandBlueDark,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (!_hasSharedToFeeds) ...[
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '+50 XP',
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberText,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBottomActions() {
+  Widget _buildBottomActions(ExplorationActiveMissionState state) {
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ElevatedButton(
-            key: const ValueKey('claim-mission-reward-button'),
-            onPressed: _claimAndExit,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandBlue,
-              foregroundColor: AppColors.cardWhite,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          SizedBox(
+            height: 48,
+            child: ElevatedButton.icon(
+              key: const ValueKey('claim-mission-reward-button'),
+              onPressed: () => _openPrimaryDestination(state),
+              icon: const Icon(Icons.explore_outlined, size: 18),
+              label: Text(
+                state.isPracticeReplay
+                    ? 'Selesai · Kembali'
+                    : state.unlockedBadge != null
+                    ? 'Lihat Lencana & Riwayat'
+                    : 'Lihat di Riwayat Misi',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            child: Text(
-              ref.watch(explorationActiveMissionViewModelProvider).isPracticeReplay
-                  ? 'Selesai · Kembali →'
-                  : 'Klaim Hadiah & Lihat Lencana →',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandBlue,
+                foregroundColor: AppColors.cardWhite,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          if (!state.isPracticeReplay) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 46,
+              child: OutlinedButton.icon(
+                key: const ValueKey('share-to-feeds-button'),
+                onPressed: _shareToFeeds,
+                icon: Icon(
+                  _hasSharedToFeeds
+                      ? Icons.check_circle_rounded
+                      : Icons.share_outlined,
+                  size: 18,
+                  color: _hasSharedToFeeds
+                      ? AppColors.successGreen
+                      : AppColors.brandBlue,
+                ),
+                label: Text(
+                  _hasSharedToFeeds ? 'Sudah Dibagikan ke Feeds' : 'Bagikan ke Feeds',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _hasSharedToFeeds
+                        ? AppColors.successGreenDark
+                        : AppColors.brandBlueDark,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColors.cardWhite,
+                  side: BorderSide(
+                    color: _hasSharedToFeeds
+                        ? AppColors.successGreen
+                        : AppColors.brandBlue,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 6),
           TextButton(
             key: const ValueKey('back-to-home-button'),
-            onPressed: _backToHome,
+            onPressed: _backToExploration,
             child: Text(
-              'Kembali ke Beranda',
+              'Kembali ke Peta Eksplorasi',
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,

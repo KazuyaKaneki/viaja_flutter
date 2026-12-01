@@ -110,10 +110,11 @@ class AdminCurationViewModel extends Notifier<AdminCurationState> {
   Future<String?> rejectEvent(int id, {required String notes}) =>
       _runAndRefresh(() => _api.rejectEvent(id, notes: notes));
 
-  Future<String?> approveMission(int id, {String? notes}) => _runAndRefresh(
-    () => _api.approveMission(id, notes: notes),
-    refreshDestinations: true,
-  );
+  Future<String?> approveMission(int id, {String? notes, int? badgeId}) =>
+      _runAndRefresh(
+        () => _api.approveMission(id, notes: notes, badgeId: badgeId),
+        refreshDestinations: true,
+      );
 
   Future<String?> rejectMission(int id, {required String notes}) =>
       _runAndRefresh(() => _api.rejectMission(id, notes: notes));

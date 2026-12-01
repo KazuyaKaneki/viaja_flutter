@@ -11,8 +11,6 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/profile/data/repositories/profile_repository.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_repository.dart';
-import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
-import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -223,13 +221,8 @@ class ProfileViewModel extends Notifier<ProfileState> {
         .getStreak(today: ref.read(streakClockProvider)());
     final journey = ref.read(journeyRepositoryProvider).getJourney();
     final base = ref.read(serverBadgesProvider) ?? _repository.getBadges();
-    final baseIds = base.map((b) => b.id).toSet();
-    final missions =
-        ref.read(serverMissionHistoryProvider) ??
-        ref.read(missionHistoryRepositoryProvider).getCompletedMissions();
     return List.unmodifiable([
       ...base,
-      ...ProgressBadges.mission(missions).where((b) => !baseIds.contains(b.id)),
       ...ProgressBadges.streak(streak),
       ...ProgressBadges.distance(
         milestones: journey.milestones,

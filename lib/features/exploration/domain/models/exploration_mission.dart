@@ -1,5 +1,62 @@
 import 'package:viaja_app/features/exploration/domain/models/exploration_geo_point.dart';
 
+class MissionLinkedBadge {
+  final String id;
+  final String name;
+  final String description;
+  final int xpReward;
+  final String? difficulty;
+  final String iconKey;
+
+  const MissionLinkedBadge({
+    required this.id,
+    required this.name,
+    this.description = '',
+    this.xpReward = 0,
+    this.difficulty,
+    this.iconKey = 'star',
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'description': description,
+      'xp_reward': xpReward,
+      'difficulty': difficulty,
+      'icon_key': iconKey,
+    };
+  }
+
+  factory MissionLinkedBadge.fromJson(Map<String, dynamic> json) {
+    final xpRaw = json['xp_reward'] ?? json['xpReward'];
+    return MissionLinkedBadge(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? 'Lencana Misi').toString(),
+      description: (json['description'] ?? '').toString(),
+      xpReward: xpRaw is num ? xpRaw.toInt() : int.tryParse('${xpRaw ?? 0}') ?? 0,
+      difficulty: json['difficulty']?.toString(),
+      iconKey: (json['icon_key'] ?? json['iconKey'] ?? 'star').toString(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is MissionLinkedBadge &&
+        other.id == id &&
+        other.name == name &&
+        other.description == description &&
+        other.xpReward == xpReward &&
+        other.difficulty == difficulty &&
+        other.iconKey == iconKey;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, description, xpReward, difficulty, iconKey);
+}
+
 class ExplorationMission {
   final String id;
   final String title;
@@ -9,6 +66,7 @@ class ExplorationMission {
   final String difficulty;
   final bool unlockedOnlyAtLocation;
   final List<ExplorationGeoPoint> waypoints;
+  final MissionLinkedBadge? linkedBadge;
 
   const ExplorationMission({
     required this.id,
@@ -19,6 +77,7 @@ class ExplorationMission {
     required this.difficulty,
     this.unlockedOnlyAtLocation = true,
     this.waypoints = const [],
+    this.linkedBadge,
   });
 
   ExplorationMission copyWith({
@@ -30,6 +89,7 @@ class ExplorationMission {
     String? difficulty,
     bool? unlockedOnlyAtLocation,
     List<ExplorationGeoPoint>? waypoints,
+    MissionLinkedBadge? Function()? linkedBadge,
   }) {
     return ExplorationMission(
       id: id ?? this.id,
@@ -41,6 +101,7 @@ class ExplorationMission {
       unlockedOnlyAtLocation:
           unlockedOnlyAtLocation ?? this.unlockedOnlyAtLocation,
       waypoints: waypoints ?? this.waypoints,
+      linkedBadge: linkedBadge != null ? linkedBadge() : this.linkedBadge,
     );
   }
 
@@ -54,10 +115,12 @@ class ExplorationMission {
       'difficulty': difficulty,
       'unlockedOnlyAtLocation': unlockedOnlyAtLocation,
       'waypoints': waypoints.map((wp) => wp.toJson()).toList(),
+      if (linkedBadge != null) 'linkedBadge': linkedBadge!.toJson(),
     };
   }
 
   factory ExplorationMission.fromJson(Map<String, dynamic> json) {
+    final badgeJson = json['linkedBadge'] ?? json['badge'];
     return ExplorationMission(
       id: json['id'] as String,
       title: json['title'] as String,
@@ -73,6 +136,9 @@ class ExplorationMission {
               )
               .toList() ??
           const [],
+      linkedBadge: badgeJson is Map<String, dynamic>
+          ? MissionLinkedBadge.fromJson(badgeJson)
+          : null,
     );
   }
 
@@ -86,7 +152,8 @@ class ExplorationMission {
         other.waypointCount == waypointCount &&
         other.durationMinutes == durationMinutes &&
         other.difficulty == difficulty &&
-        other.unlockedOnlyAtLocation == unlockedOnlyAtLocation;
+        other.unlockedOnlyAtLocation == unlockedOnlyAtLocation &&
+        other.linkedBadge == linkedBadge;
   }
 
   @override
@@ -98,5 +165,6 @@ class ExplorationMission {
     durationMinutes,
     difficulty,
     unlockedOnlyAtLocation,
+    linkedBadge,
   );
 }

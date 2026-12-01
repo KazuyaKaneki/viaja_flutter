@@ -100,12 +100,13 @@ class AdminCurationApiService {
     );
   }
 
-  Future<void> approveMission(int id, {String? notes}) async {
+  Future<void> approveMission(int id, {String? notes, int? badgeId}) async {
     await _client.post(
       ApiConstants.approveContributionMission(id),
       body: {
         if (notes != null && notes.trim().isNotEmpty)
           'review_notes': notes.trim(),
+        'badge_id': ?badgeId,
       },
     );
   }

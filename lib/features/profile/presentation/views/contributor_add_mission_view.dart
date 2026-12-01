@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
@@ -13,7 +11,6 @@ import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.d
 /// Same limit the server checks: every step stays in the destination area.
 const double missionStepMaxDistanceKm = 5;
 const int missionMaxSteps = 10;
-const int missionMaxReferencePhotos = 3;
 
 class _StepRow {
   final TextEditingController title;
@@ -21,19 +18,9 @@ class _StepRow {
   final TextEditingController location;
   final TextEditingController targetTitle;
   final TextEditingController targetHint;
-  final TextEditingController plaque;
   final TextEditingController xp;
-  final TextEditingController photoSubject;
   LatLng? point;
   int radius;
-  final bool hadPlaque;
-
-  /// Every step is a photo step. A step loaded from an older GPS mission
-  /// stays false until the contributor converts it, so it is never saved
-  /// as a GPS step again.
-  bool isPhotoCheck;
-  final List<String> referenceUrls;
-  bool isUploading = false;
   final GlobalKey cardKey = GlobalKey();
   final GlobalKey mapKey = GlobalKey();
 
@@ -43,14 +30,9 @@ class _StepRow {
       location = TextEditingController(text: step?.locationDescription ?? ''),
       targetTitle = TextEditingController(text: step?.targetTitle ?? ''),
       targetHint = TextEditingController(text: step?.targetHint ?? ''),
-      plaque = TextEditingController(),
       xp = TextEditingController(text: '${step?.xpReward ?? 100}'),
-      photoSubject = TextEditingController(text: step?.photoSubject ?? ''),
       point = step == null ? null : LatLng(step.latitude, step.longitude),
-      radius = step?.radiusMeters ?? 50,
-      hadPlaque = step?.hasPlaque ?? false,
-      isPhotoCheck = step == null || step.isPhotoCheck,
-      referenceUrls = [...?step?.photoReferenceUrls];
+      radius = step?.radiusMeters ?? 50;
 
   void dispose() {
     for (final controller in [
@@ -59,9 +41,7 @@ class _StepRow {
       location,
       targetTitle,
       targetHint,
-      plaque,
       xp,
-      photoSubject,
     ]) {
       controller.dispose();
     }
@@ -76,16 +56,14 @@ class _StepRow {
     radiusMeters: radius,
     targetTitle: targetTitle.text,
     targetHint: targetHint.text,
-    plaqueCode: plaque.text,
+    plaqueCode: '',
     xpReward: int.tryParse(xp.text.trim()) ?? 100,
-    isPhotoCheck: isPhotoCheck,
-    photoSubject: photoSubject.text,
-    photoReferenceUrls: List.of(referenceUrls),
+    isPhotoCheck: false,
   );
 }
 
-/// Proposes a mission of photo steps around one destination, or changes a
-/// proposal that is not published yet.
+/// Proposes a mission of GPS arrival steps around one destination, or changes
+/// a proposal that is not published yet.
 class ContributorAddMissionView extends ConsumerStatefulWidget {
   final ContributorMission? mission;
   final int? initialDestinationId;
@@ -198,10 +176,6 @@ class _ContributorAddMissionViewState
   String? _problem(DestinationOption? destination) {
     if (destination == null) return 'Pilih destinasi misi.';
     for (var i = 0; i < _steps.length; i++) {
-      if (!_steps[i].isPhotoCheck) {
-        return 'Langkah ${i + 1} masih check-in GPS. Ganti menjadi langkah '
-            'foto objek sebelum menyimpan.';
-      }
       final km = _stepDistanceKm(destination, _steps[i].point);
       if (km == null) return 'Taruh titik langkah ${i + 1} di peta.';
       if (km > missionStepMaxDistanceKm) {
@@ -216,9 +190,7 @@ class _ContributorAddMissionViewState
     if (_destinationId == null || destination == null) return _destinationKey;
     if (_title.text.trim().isEmpty) return _titleKey;
     for (final step in _steps) {
-      if (!step.isPhotoCheck ||
-          step.title.text.trim().isEmpty ||
-          (step.isPhotoCheck && step.photoSubject.text.trim().isEmpty)) {
+      if (step.title.text.trim().isEmpty) {
         return step.cardKey;
       }
       final km = _stepDistanceKm(destination, step.point);
@@ -313,9 +285,9 @@ class _ContributorAddMissionViewState
                   'Langkah (${_steps.length}/$missionMaxSteps) · $totalXp XP',
               icon: Icons.route_rounded,
               subtitle:
-                  'Penjelajah memotret objek yang kamu tentukan di setiap '
-                  'titik, sesuai urutan. Taruh titik di tempat yang aman dan '
-                  'bisa dicapai, paling jauh '
+                  'Masuk area radius GPS dan konfirmasi tiba di setiap titik, '
+                  'sesuai urutan. Taruh titik di tempat yang aman dan bisa '
+                  'dicapai, paling jauh '
                   '${missionStepMaxDistanceKm.toStringAsFixed(0)} km dari '
                   'destinasi.',
               children: [
@@ -472,7 +444,7 @@ class _ContributorAddMissionViewState
           TextFormField(
             controller: step.title,
             decoration: contributorInputDecoration(
-              'Judul, mis. Foto Gerbang Utama',
+              'Judul, mis. Gerbang Utama Waduk',
             ),
             validator: requiredField('Judul langkah'),
           ),
@@ -484,8 +456,6 @@ class _ContributorAddMissionViewState
               'Apa yang dilakukan di titik ini (opsional)',
             ),
           ),
-          const SizedBox(height: 8),
-          _verificationSection(step, index),
           const SizedBox(height: 8),
           KeyedSubtree(
             key: step.mapKey,
@@ -526,7 +496,7 @@ class _ContributorAddMissionViewState
               ),
             ),
           Text(
-            'Radius area foto: ${step.radius} m',
+            'Radius area konfirmasi: ${step.radius} m',
             style: GoogleFonts.poppins(fontSize: 12),
           ),
           Slider(
@@ -555,25 +525,37 @@ class _ContributorAddMissionViewState
             children: [
               Expanded(
                 flex: 3,
-                child: TextFormField(
-                  controller: step.plaque,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9_-]')),
-                    LengthLimitingTextInputFormatter(40),
-                  ],
-                  decoration: contributorInputDecoration(
-                    step.hadPlaque
-                        ? 'Isi ulang kode plakat'
-                        : step.isPhotoCheck
-                        ? 'Kode cadangan (opsional)'
-                        : 'Kode plakat (opsional)',
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
                   ),
-                  validator: (value) {
-                    final code = (value ?? '').trim();
-                    return code.isNotEmpty && code.length < 4
-                        ? 'Minimal 4 karakter'
-                        : null;
-                  },
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBluePastel.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.my_location_rounded,
+                        size: 16,
+                        color: AppColors.brandBlue,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Verifikasi tiba GPS',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.brandBlueDark,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -594,191 +576,9 @@ class _ContributorAddMissionViewState
               ),
             ],
           ),
-          if (step.hadPlaque)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'Kode plakat lama tidak bisa ditampilkan. Isi lagi bila '
-                'langkah ini tetap memakai plakat.',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: AppColors.rewardAmberText,
-                ),
-              ),
-            ),
         ],
         ),
       ),
-    );
-  }
-
-  Future<void> _addReferencePhoto(_StepRow step) async {
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 85,
-    );
-    if (file == null || !mounted) return;
-    setState(() => step.isUploading = true);
-    final (url, error) = await ref
-        .read(contributorViewModelProvider.notifier)
-        .uploadImage(file.path);
-    if (!mounted) return;
-    setState(() {
-      step.isUploading = false;
-      if (url != null) step.referenceUrls.add(url);
-    });
-    if (error != null) showContributorSnack(context, error);
-  }
-
-  Widget _verificationSection(_StepRow step, int index) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!step.isPhotoCheck)
-          Container(
-            key: ValueKey('mission-step-gps-notice-$index'),
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.rewardAmberPastel,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Langkah ini masih check-in GPS. Misi sekarang hanya memakai '
-                  'foto objek, jadi ganti langkah ini menjadi foto sebelum '
-                  'menyimpan.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.rewardAmberText,
-                  ),
-                ),
-                TextButton.icon(
-                  key: ValueKey('mission-step-convert-photo-$index'),
-                  onPressed: () => setState(() => step.isPhotoCheck = true),
-                  icon: const Icon(Icons.photo_camera_outlined, size: 16),
-                  label: const Text('Ganti jadi langkah foto'),
-                ),
-                if (_submitted) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Langkah ${index + 1} masih check-in GPS. Ganti menjadi '
-                    'langkah foto objek sebelum menyimpan.',
-                    key: ValueKey('mission-step-gps-error-$index'),
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.badgeRed,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        if (step.isPhotoCheck) ...[
-          const SizedBox(height: 8),
-          TextFormField(
-            key: ValueKey('mission-step-photo-subject-$index'),
-            controller: step.photoSubject,
-            maxLines: 2,
-            maxLength: 500,
-            decoration: contributorInputDecoration(
-              'Objek yang difoto, mis. Gapura batu bertuliskan "Basecamp Sawit"',
-            ),
-            validator: (value) =>
-                step.isPhotoCheck && (value ?? '').trim().isEmpty
-                ? 'Jelaskan objek yang harus difoto'
-                : null,
-          ),
-          Text(
-            'Foto contoh membantu AI mengenali objek '
-            '(maks $missionMaxReferencePhotos).',
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: AppColors.slateTextMuted,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final url in step.referenceUrls)
-                Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image(
-                        image: destinationImageProvider(url),
-                        width: 72,
-                        height: 72,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    Positioned(
-                      top: 2,
-                      right: 2,
-                      child: InkWell(
-                        onTap: () =>
-                            setState(() => step.referenceUrls.remove(url)),
-                        child: const CircleAvatar(
-                          radius: 11,
-                          backgroundColor: AppColors.badgeRed,
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 14,
-                            color: AppColors.cardWhite,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              if (step.referenceUrls.length < missionMaxReferencePhotos)
-                InkWell(
-                  key: ValueKey('mission-step-add-reference-$index'),
-                  onTap: step.isUploading
-                      ? null
-                      : () => _addReferencePhoto(step),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: AppColors.pageBackground,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.slateBorder),
-                    ),
-                    child: step.isUploading
-                        ? const Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : const Icon(
-                            Icons.add_photo_alternate_outlined,
-                            color: AppColors.brandBlue,
-                          ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Kode plakat di bawah jadi cadangan bila AI sedang tidak '
-            'tersedia atau foto ditolak 3 kali.',
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: AppColors.slateTextMuted,
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

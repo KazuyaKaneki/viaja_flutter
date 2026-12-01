@@ -207,11 +207,21 @@ class _ExplorationMissionMapState
       final isCompleted = widget.completedWaypointIds.contains(wp.id);
       final isActive =
           widget.currentWaypointIndex == (wp.number - 1) && !isCompleted;
+      final String distanceLabel = userLocation != null
+          ? HaversineDistanceCalculator.formatDistance(
+              HaversineDistanceCalculator.calculateDistanceMeters(
+                userLocation.latitude,
+                userLocation.longitude,
+                wp.latitude,
+                wp.longitude,
+              ),
+            )
+          : wp.distanceText.trim();
 
       markers.add(
         Marker(
           point: LatLng(wp.latitude, wp.longitude),
-          width: 90,
+          width: 112,
           height: 100,
           alignment: Alignment.center,
           child: Column(
@@ -219,48 +229,42 @@ class _ExplorationMissionMapState
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (isActive)
+              if (isActive && distanceLabel.isNotEmpty)
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     key: const ValueKey('active-waypoint-distance-pill'),
-                  onTap: widget.onArriveWaypoint,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 4),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.slateTextDark,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.shadowMedium,
-                          blurRadius: 4,
-                          offset: Offset(0, 2),
+                    onTap: widget.onArriveWaypoint,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.slateTextDark,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadowMedium,
+                            blurRadius: 4,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        distanceLabel,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.cardWhite,
                         ),
-                      ],
-                    ),
-                    child: Text(
-                      (debugEnabled && userLocation != null)
-                          ? HaversineDistanceCalculator.formatDistance(
-                              HaversineDistanceCalculator.calculateDistanceMeters(
-                                userLocation.latitude,
-                                userLocation.longitude,
-                                wp.latitude,
-                                wp.longitude,
-                              ),
-                            )
-                          : wp.distanceText,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.cardWhite,
                       ),
                     ),
-                  ),
                   ),
                 ),
               Material(

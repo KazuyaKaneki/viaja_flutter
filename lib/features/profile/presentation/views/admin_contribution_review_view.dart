@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/submission_preview_helpers.dart';
@@ -28,6 +30,34 @@ class _AdminContributionReviewViewState
   final _notesController = TextEditingController();
   bool _isBusy = false;
   String? _notesError;
+  List<ProfileBadge> _missionBadges = const [];
+  bool _loadingBadges = false;
+  int? _selectedBadgeId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.mission != null) {
+      _loadMissionBadges();
+    }
+  }
+
+  Future<void> _loadMissionBadges() async {
+    setState(() => _loadingBadges = true);
+    try {
+      final badges = await ref
+          .read(badgeRemoteRepositoryProvider)
+          .fetchMissionBadges();
+      if (!mounted) return;
+      setState(() {
+        _missionBadges = badges;
+        _loadingBadges = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingBadges = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -57,6 +87,7 @@ class _AdminContributionReviewViewState
         : await notifier.approveMission(
             widget.mission!.id,
             notes: notes.isEmpty ? null : notes,
+            badgeId: _selectedBadgeId,
           );
     if (!mounted) return;
     setState(() => _isBusy = false);
@@ -72,6 +103,100 @@ class _AdminContributionReviewViewState
     );
     final navigator = Navigator.of(context);
     if (navigator.canPop()) navigator.pop(true);
+  }
+
+  Widget _buildMissionBadgeLinkCard() {
+    final validBadgeItems = <DropdownMenuItem<int?>>[
+      const DropdownMenuItem<int?>(
+        value: null,
+        child: Text('Tanpa lencana (Cap Paspor saja)'),
+      ),
+      for (final badge in _missionBadges)
+        if (int.tryParse(badge.id.replaceFirst('server-badge-', '')) != null)
+          DropdownMenuItem<int?>(
+            value: int.parse(badge.id.replaceFirst('server-badge-', '')),
+            child: Text(
+              badge.xpReward > 0
+                  ? '${badge.name} (+${badge.xpReward} XP)'
+                  : badge.name,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.slateBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.workspace_premium_outlined,
+                size: 18,
+                color: AppColors.brandBlue,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Tautkan Lencana Misi (Opsional)',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+              ),
+              if (_loadingBadges)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Biarkan default jika misi cukup mencetak Cap Paspor tanpa lencana khusus.',
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int?>(
+            key: const ValueKey('admin-mission-badge-dropdown'),
+            initialValue: _selectedBadgeId,
+            isExpanded: true,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: AppColors.pageBackground,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppColors.slateBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppColors.slateBorder),
+              ),
+            ),
+            items: validBadgeItems,
+            onChanged: _isBusy
+                ? null
+                : (value) => setState(() => _selectedBadgeId = value),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _reject() async {
@@ -243,6 +368,10 @@ class _AdminContributionReviewViewState
                 ),
                 const SizedBox(height: 8),
               ],
+            ],
+            if (!isEvent) ...[
+              const SizedBox(height: 16),
+              _buildMissionBadgeLinkCard(),
             ],
             const SizedBox(height: 16),
             AdminReviewNotesCard(

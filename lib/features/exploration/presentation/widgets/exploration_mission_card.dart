@@ -31,7 +31,9 @@ class ExplorationMissionCard extends StatelessWidget {
           top: 8,
           right: 12,
           child: Tooltip(
-            message: 'Lencana ${badge.fullName}',
+            message: mission.linkedBadge != null
+                ? 'Lencana ${badge.fullName}'
+                : 'Cap Paspor Misi',
             child: MissionBadgeMedallion(
               key: const ValueKey('mission-card-badge-compact'),
               badge: badge,
@@ -86,11 +88,27 @@ class ExplorationMissionCard extends StatelessWidget {
     return '±${minutes}m';
   }
 
-  MissionBadgeReward get badge => MissionBadgeCatalog.forMission(
-    missionId: mission.id,
-    title: mission.title,
-    xpReward: mission.xpReward,
-  );
+  MissionBadgeReward get badge {
+    final linked = mission.linkedBadge;
+    if (linked != null) {
+      return MissionBadgeReward(
+        id: linked.id,
+        name: linked.name,
+        subtitle: linked.description.isNotEmpty
+            ? linked.description
+            : 'Lencana Misi',
+        iconKey: 'star',
+        rarity: MissionBadgeCatalog.rarityForXp(
+          linked.xpReward > 0 ? linked.xpReward : mission.xpReward,
+        ),
+      );
+    }
+    return MissionBadgeCatalog.forMission(
+      missionId: mission.id,
+      title: mission.title,
+      xpReward: mission.xpReward,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -207,8 +225,11 @@ class ExplorationMissionCard extends StatelessWidget {
     }
 
     final xpLabel = '+${formatXp(mission.xpReward)} XP';
-    final subtitleText =
-        '${mission.waypointCount} waypoint · ${formatDuration(mission.durationMinutes)} · ${mission.difficulty}';
+    final subtitleText = [
+      '${mission.waypointCount} waypoint',
+      formatDuration(mission.durationMinutes),
+      if (mission.difficulty.trim().isNotEmpty) mission.difficulty.trim(),
+    ].join(' · ');
 
     return _withCompactBadge(
       Container(
@@ -281,7 +302,10 @@ class ExplorationMissionCard extends StatelessWidget {
             ),
             if (!compact) ...[
               const SizedBox(height: 10),
-              MissionBadgeStrip(badge: badge, isEarned: false),
+              if (mission.linkedBadge != null)
+                MissionBadgeStrip(badge: badge, isEarned: false)
+              else
+                _buildPassportStampStrip(),
             ],
             if (!isAtLocation) ...[
               const SizedBox(height: 10),
@@ -316,11 +340,94 @@ class ExplorationMissionCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ] else if (compact) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: Color(0xFF86EFAC),
+                      size: 14,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Misi terbuka — siap dimulai sekarang',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.cardWhite,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ],
         ),
       ),
       AppColors.cardWhite,
+    );
+  }
+
+  Widget _buildPassportStampStrip() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: AppColors.cardWhite.withValues(alpha: 0.22),
+        ),
+      ),
+      child: Row(
+        children: [
+          MissionBadgeMedallion(
+            badge: badge,
+            size: 28,
+            ringColor: AppColors.cardWhite,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CAP PASPOR MISI',
+                  style: GoogleFonts.poppins(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.cardWhite.withValues(alpha: 0.8),
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  'Tercatat di Riwayat Misi · ${mission.title}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.cardWhite,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

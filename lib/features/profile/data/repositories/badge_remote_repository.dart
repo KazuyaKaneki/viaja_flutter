@@ -29,6 +29,7 @@ class BadgeRemoteRepository {
 
   /// Server category key => (app category, icon).
   static const Map<String, (BadgeCategory, String)> _visuals = {
+    'mission': (BadgeCategory.mission, 'flag'),
     'unesco': (BadgeCategory.unesco, 'museum'),
     'heritage': (BadgeCategory.unesco, 'museum'),
     'mountain_peak': (BadgeCategory.volcanic, 'mountain'),
@@ -77,6 +78,7 @@ class BadgeRemoteRepository {
       category: visual.$1,
       xpReward: _readInt(json['xp_reward']),
       isUnlocked: isUnlocked,
+      isNew: json['is_new'] == true,
       difficulty: _difficulty(json['difficulty']),
       completionDate: isUnlocked ? _date(json['unlocked_at']) : '-',
       collectorsCount: 0,
@@ -91,7 +93,7 @@ class BadgeRemoteRepository {
       iconKey: visual.$2,
       progressCurrent: _readInt(json['progress_current']),
       progressTarget: _readInt(json['progress_target']),
-      progressUnit: 'destinasi',
+      progressUnit: json['category'] == 'mission' ? 'misi' : 'destinasi',
     );
   }
 
@@ -100,6 +102,20 @@ class BadgeRemoteRepository {
     final list = response is Map<String, dynamic> && response['data'] is List
         ? response['data'] as List
         : const [];
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>()) parse(item),
+    ];
+  }
+
+  Future<List<ProfileBadge>> fetchMissionBadges() async {
+    final response = await _client.get(
+      ApiConstants.badges,
+      queryParameters: const {'category': 'mission', 'per_page': 100},
+    );
+    final data = response is Map<String, dynamic> ? response['data'] : null;
+    final list = data is Map<String, dynamic> && data['data'] is List
+        ? data['data'] as List
+        : (data is List ? data : const []);
     return [
       for (final item in list.whereType<Map<String, dynamic>>()) parse(item),
     ];

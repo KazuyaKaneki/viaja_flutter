@@ -35,6 +35,8 @@ class BadgeVisualHelper {
         return Icons.local_fire_department_rounded;
       case 'route':
         return Icons.hiking_rounded;
+      case 'flag':
+        return Icons.flag_rounded;
       default:
         return Icons.military_tech_rounded;
     }
