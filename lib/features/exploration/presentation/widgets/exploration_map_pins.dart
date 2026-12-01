@@ -1,11 +1,14 @@
+import 'package:viaja_app/core/data/category_names_provider.dart';
+import 'package:viaja_app/core/data/category_visuals.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
 class ExplorationUserMarker extends StatelessWidget {
   final VoidCallback? onTap;
@@ -56,7 +59,7 @@ class ExplorationUserMarker extends StatelessWidget {
   }
 }
 
-class ExplorationCategoryMarker extends StatelessWidget {
+class ExplorationCategoryMarker extends ConsumerWidget {
   final ExplorationDestination destination;
   final bool isSelected;
   final VoidCallback onTap;
@@ -69,22 +72,27 @@ class ExplorationCategoryMarker extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final (borderColor, iconData) = switch (destination.category) {
-      ExplorationCategory.gunungAlam => (
-        AppColors.successGreen,
-        Icons.terrain_rounded,
-      ),
-      ExplorationCategory.wisataBudaya => (
-        AppColors.rewardAmber,
-        Icons.account_balance_rounded,
-      ),
-      ExplorationCategory.kuliner => (
-        AppColors.streakOrange,
-        Icons.restaurant_rounded,
-      ),
-      ExplorationCategory.bahari => (AppColors.infoCyan, Icons.water_rounded),
-    };
+  Widget build(BuildContext context, WidgetRef ref) {
+    var iconName = destination.categoryIcon;
+    var hexColor = destination.categoryHexColor;
+    if ((iconName == null || iconName.isEmpty) ||
+        (hexColor == null || hexColor.isEmpty)) {
+      final categories =
+          ref.watch(publicCategoriesProvider).asData?.value ??
+          const <DestinationCategory>[];
+      final targetName = destination.displayCategory.trim().toLowerCase();
+      if (targetName.isNotEmpty) {
+        for (final cat in categories) {
+          if (cat.name.trim().toLowerCase() == targetName) {
+            iconName ??= cat.icon;
+            hexColor ??= cat.hexColor;
+            break;
+          }
+        }
+      }
+    }
+    final borderColor = CategoryVisuals.colorFromHex(hexColor);
+    final iconData = CategoryVisuals.iconFor(iconName);
 
     final size = isSelected ? 46.0 : 38.0;
 

@@ -1,6 +1,5 @@
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -12,17 +11,6 @@ class ExplorationCatalogMapper {
   const ExplorationCatalogMapper._();
 
   static const int defaultMissionMinutes = 90;
-
-  static ExplorationCategory categoryOf(String catalogCategory) {
-    switch (catalogCategory) {
-      case DestinationCatalog.categoryAlam:
-        return ExplorationCategory.gunungAlam;
-      case DestinationCatalog.categoryBahari:
-        return ExplorationCategory.bahari;
-      default:
-        return ExplorationCategory.wisataBudaya;
-    }
-  }
 
   static int minutesOf(String trekDuration) {
     final hours = RegExp(r'(\d+)\s*j').firstMatch(trekDuration);
@@ -45,8 +33,10 @@ class ExplorationCatalogMapper {
     return ExplorationDestination(
       id: catalog.id,
       name: catalog.name,
-      category: categoryOf(catalog.category),
-      categoryName: catalog.id == 'candi-borobudur' ? 'Cagar Budaya' : null,
+      category: catalog.category,
+      categoryName: catalog.category.trim().isNotEmpty
+          ? catalog.category.trim()
+          : null,
       latitude: catalog.latitude,
       longitude: catalog.longitude,
       rating: catalog.rating,

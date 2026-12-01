@@ -8,10 +8,10 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
     required this.onEnableGpsTap,
     required this.onSettingsTap,
     required this.onRecommendationTap,
-    this.totalDestinationsCount = 8,
+    this.totalDestinationsCount = 0,
     this.showBottomPill = true,
-    this.regionName = 'Magelang',
-    this.recommendationName = 'Borobudur',
+    this.regionName = 'Indonesia',
+    this.recommendationName = 'Destinasi',
   });
 
   final VoidCallback onEnableGpsTap;
@@ -201,7 +201,7 @@ class ExplorationGpsDisabledCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(24),
-            key: const ValueKey('recommendation-borobudur-pill'),
+            key: const ValueKey('recommendation-destination-pill'),
           onTap: onRecommendationTap,
           child: Container(
             constraints: const BoxConstraints(maxWidth: 340),

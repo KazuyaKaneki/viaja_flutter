@@ -7,7 +7,6 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
@@ -148,7 +147,7 @@ void main() {
         DestinationCatalog.ranuKumboloId,
       )!;
       expect(ranu.mission?.title, 'Matahari Terbit Tanjakan Cinta');
-      expect(ranu.category, ExplorationCategory.gunungAlam);
+      expect(ranu.category, 'Gunung & Alam');
       expect(ranu.distanceMeters, greaterThan(100000));
     });
 

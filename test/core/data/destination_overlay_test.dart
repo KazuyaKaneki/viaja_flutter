@@ -6,7 +6,6 @@ import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/search/data/repositories/search_repository.dart';
 
 const _pawonServer = RemoteDestination(
@@ -131,7 +130,7 @@ void main() {
 
       final prambanan = all.firstWhere((d) => d.id == 'srv-3');
       expect(prambanan.name, 'Candi Prambanan');
-      expect(prambanan.category, ExplorationCategory.wisataBudaya);
+      expect(prambanan.category, 'Wisata Budaya');
       expect(prambanan.serverId, 3);
     });
 

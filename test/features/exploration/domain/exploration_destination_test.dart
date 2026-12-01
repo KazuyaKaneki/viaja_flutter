@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_geo_point.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
@@ -10,7 +9,7 @@ void main() {
       const destination1 = ExplorationDestination(
         id: 'dest-1',
         name: 'Candi Borobudur',
-        category: ExplorationCategory.wisataBudaya,
+        category: 'Wisata Budaya',
         latitude: -7.607874,
         longitude: 110.203751,
         rating: 4.9,
@@ -27,7 +26,7 @@ void main() {
       const destination2 = ExplorationDestination(
         id: 'dest-1',
         name: 'Candi Borobudur',
-        category: ExplorationCategory.wisataBudaya,
+        category: 'Wisata Budaya',
         latitude: -7.607874,
         longitude: 110.203751,
         rating: 4.9,
@@ -43,8 +42,8 @@ void main() {
 
       expect(destination1, equals(destination2));
       expect(destination1.hashCode, equals(destination2.hashCode));
-      expect(destination1.category, equals(ExplorationCategory.wisataBudaya));
-      expect(destination1.category.label, equals('Wisata Budaya'));
+      expect(destination1.category, equals('Wisata Budaya'));
+      expect(destination1.displayCategory, equals('Wisata Budaya'));
       expect(destination1.walkingMinutes, equals(5));
     });
 
@@ -52,7 +51,7 @@ void main() {
       const original = ExplorationDestination(
         id: 'dest-1',
         name: 'Candi Borobudur',
-        category: ExplorationCategory.wisataBudaya,
+        category: 'Wisata Budaya',
         latitude: -7.607874,
         longitude: 110.203751,
         rating: 4.9,

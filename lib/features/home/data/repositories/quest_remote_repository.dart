@@ -96,25 +96,7 @@ class QuestRemoteRepository {
     );
   }
 
-  static const List<(List<String> keywords, List<String> regionIds, String city, String fullName)> _regionHints = [
-    (['borobudur', 'magelang', 'merapi', 'setumbu', 'rhema', 'mendut', 'pawon', 'candirejo', 'bukit dagi'], ['magelang'], 'Magelang', 'Magelang, Jawa Tengah'),
-    (['semarang', 'lawang sewu', 'kota lama', 'sam poo kong', 'ungaran', 'gedong songo', 'curug lawe'], ['semarang'], 'Semarang', 'Semarang, Jawa Tengah'),
-    (['yogyakarta', 'jogja', 'malioboro', 'keraton', 'prambanan', 'sleman'], ['sleman', 'yogyakarta'], 'Yogyakarta', 'Yogyakarta, D.I. Yogyakarta'),
-    (['dieng', 'telaga warna', 'banjarnegara', 'wonosobo'], ['banjarnegara', 'dieng'], 'Dieng', 'Dieng, Jawa Tengah'),
-    (['banyuwangi', 'ijen'], ['banyuwangi'], 'Banyuwangi', 'Banyuwangi, Jawa Timur'),
-    (['komodo', 'labuan bajo', 'pantai pink', 'manggarai'], ['manggarai-barat'], 'Manggarai Barat', 'Manggarai Barat, Nusa Tenggara Timur'),
-    (['toba', 'samosir'], ['toba-samosir'], 'Toba Samosir', 'Toba Samosir, Sumatera Utara'),
-    (['nusa penida', 'kelingking', 'klungkung'], ['klungkung'], 'Klungkung', 'Klungkung, Bali'),
-    (['rinjani', 'lombok'], ['lombok-timur'], 'Lombok Timur', 'Lombok Timur, Nusa Tenggara Barat'),
-    (['raja ampat', 'wayag'], ['raja-ampat'], 'Raja Ampat', 'Raja Ampat, Papua Barat Daya'),
-    (['toraja', 'kete kesu'], ['toraja-utara'], 'Toraja Utara', 'Toraja Utara, Sulawesi Selatan'),
-    (['bunaken', 'manado'], ['manado'], 'Manado', 'Manado, Sulawesi Utara'),
-    (['wakatobi'], ['wakatobi'], 'Wakatobi', 'Wakatobi, Sulawesi Tenggara'),
-    (['derawan', 'kakaban', 'berau'], ['berau'], 'Berau', 'Berau, Kalimantan Timur'),
-    (['belitung', 'tanjung tinggi'], ['belitung-barat'], 'Belitung Barat', 'Belitung Barat, Kep. Bangka Belitung'),
-    (['malang', 'coban rondo'], ['malang'], 'Malang', 'Malang, Jawa Timur'),
-    (['semeru', 'ranu kumbolo', 'lumajang'], ['lumajang'], 'Lumajang', 'Lumajang, Jawa Timur'),
-  ];
+  static const List<(List<String> keywords, List<String> regionIds, String city, String fullName)> _regionHints = [];
 
   /// Reconciles a quest's region against canonical Exploration destinations
   /// and known location keywords so typos (e.g. "semarnag") merge into the

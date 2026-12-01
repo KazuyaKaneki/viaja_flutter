@@ -52,7 +52,7 @@ class ExplorationActiveMissionState {
     this.destination,
     this.playMode = ExplorationMissionPlayMode.relaxed,
     this.stage = ExplorationActiveMissionStage.preparingRoute,
-    this.waypoints = borobudurWaypointTasks,
+    this.waypoints = const [],
     this.currentWaypointIndex = 0,
     this.completedWaypointIds = const {},
     this.earnedWaypointXp = 0,
@@ -182,11 +182,8 @@ class ExplorationActiveMissionViewModel
 
   @override
   ExplorationActiveMissionState build() {
-    // Release builds start without the bundled Borobudur route.
-    return ExplorationActiveMissionState(
-      waypoints: SampleData.enabled
-          ? borobudurWaypointTasks
-          : const <ExplorationWaypointTask>[],
+    return const ExplorationActiveMissionState(
+      waypoints: <ExplorationWaypointTask>[],
     );
   }
 

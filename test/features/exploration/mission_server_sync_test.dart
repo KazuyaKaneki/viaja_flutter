@@ -152,10 +152,22 @@ void main() {
     container
         .read(userProgressProvider.notifier)
         .applyCheckInXp(awarded: 0, newTotalXp: 3600);
-    borobudur = const ExplorationRepositoryImpl()
-        .getAllDestinations()
-        .first
-        .copyWith(serverId: 2);
+    borobudur = const ExplorationDestination(
+      id: 'srv-2',
+      serverId: 2,
+      name: 'Candi Borobudur',
+      category: 'Wisata Budaya',
+      latitude: -7.607874,
+      longitude: 110.203751,
+      rating: 0,
+      reviewCount: 0,
+      xpReward: 150,
+      isOpen: true,
+      openingHours: '07:00 - 17:00',
+      ticketPrice: 'Gratis',
+      address: 'Magelang, Jawa Tengah',
+      description: '',
+    );
   });
 
   Future<void> startAndLoad() async {

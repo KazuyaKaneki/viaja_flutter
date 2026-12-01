@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 
 void main() {
@@ -76,9 +78,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(selected, containsAll(['alam', 'pantai']));
-    expect(find.text('2 kategori dipilih'), findsOneWidget);
+    expect(find.text('Alam & Gunung'), findsOneWidget);
+    expect(find.text('Pantai'), findsOneWidget);
 
-    await tester.tap(find.text('2 kategori dipilih'));
+    await tester.tap(find.text('Alam & Gunung'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Semua Kategori'));
@@ -89,7 +92,7 @@ void main() {
     expect(find.text('Semua Kategori'), findsOneWidget);
   });
 
-  testWidgets('compact mode opens popup menu and selects option', (
+  testWidgets('compact mode opens popup dialog and selects option', (
     tester,
   ) async {
     List<String> selected = const [];
@@ -139,5 +142,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tidak ada kategori'), findsOneWidget);
+  });
+
+  testWidgets('CategoryChip shows close button only when onRemove is set', (
+    tester,
+  ) async {
+    var removed = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                const CategoryChip(label: 'Gunung & Pendakian'),
+                CategoryChip(
+                  label: 'Bahari',
+                  onRemove: () => removed = true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Gunung & Pendakian'), findsOneWidget);
+    expect(find.text('Bahari'), findsOneWidget);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    expect(removed, isTrue);
   });
 }

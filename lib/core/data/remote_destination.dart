@@ -10,6 +10,8 @@ class RemoteDestination {
   final String? slug;
   final String? plakatCode;
   final String categoryName;
+  final String? categoryIcon;
+  final String? categoryHexColor;
   final String? city;
   final String? province;
   final String? address;
@@ -40,6 +42,8 @@ class RemoteDestination {
     this.slug,
     this.plakatCode,
     this.categoryName = '',
+    this.categoryIcon,
+    this.categoryHexColor,
     this.city,
     this.province,
     this.address,
@@ -110,28 +114,37 @@ class RemoteDestination {
 
   /// The API sends `categories` (list of objects); older payloads sent one
   /// `category` object. The first category names the destination.
-  static String _readCategoryName(Map<String, dynamic> json) {
+  static Map<dynamic, dynamic>? _readCategoryMap(Map<String, dynamic> json) {
     final categories = json['categories'];
     if (categories is List) {
       for (final item in categories) {
-        if (item is Map) {
-          final name = _readText(item['name']);
-          if (name != null) return name;
-        }
+        if (item is Map && _readText(item['name']) != null) return item;
       }
     }
     final category = json['category'];
-    if (category is Map) return _readText(category['name']) ?? '';
-    return '';
+    if (category is Map) return category;
+    return null;
+  }
+
+  static String _readCategoryName(Map<String, dynamic> json) {
+    final map = _readCategoryMap(json);
+    if (map != null) return _readText(map['name']) ?? '';
+    return _readText(json['category']) ?? '';
   }
 
   factory RemoteDestination.fromJson(Map<String, dynamic> json) {
+    final categoryMap = _readCategoryMap(json);
     return RemoteDestination(
       id: _readInt(json['id']) ?? 0,
       name: _readText(json['name']) ?? '',
       slug: _readText(json['slug']),
       plakatCode: _readText(json['plakat_code']),
       categoryName: _readCategoryName(json),
+      categoryIcon:
+          _readText(categoryMap?['icon']) ?? _readText(json['category_icon']),
+      categoryHexColor:
+          _readText(categoryMap?['hex_color'] ?? categoryMap?['color']) ??
+          _readText(json['category_hex_color']),
       city: _readText(json['city']),
       province: _readText(json['province']),
       address: _readText(json['address']),
@@ -144,8 +157,8 @@ class RemoteDestination {
       xpReward: _readInt(json['xp_reward']) ?? 0,
       coverImageUrl: _readText(json['cover_image_url']),
       galleryUrls: _readGallery(json['visual_spots']),
-      rating: _readDouble(json['reviews_avg_rating']),
-      reviewCount: _readInt(json['reviews_count']),
+      rating: _readDouble(json['reviews_avg_rating'] ?? json['rating']),
+      reviewCount: _readInt(json['reviews_count'] ?? json['review_count']),
       info:
           json.containsKey('opening_hours') || json.containsKey('ticket_prices')
           ? DestinationInfo.fromJson(json)

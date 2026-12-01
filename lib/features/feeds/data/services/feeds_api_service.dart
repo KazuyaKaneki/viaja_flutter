@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/server_url.dart';
 
 class FeedPostImageUpload {
   final String? filePath;
@@ -18,7 +19,7 @@ class FeedsApiService {
 
   Future<dynamic> getPosts({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     String? search,
     String? userId,
     String? destinationId,
@@ -45,10 +46,7 @@ class FeedsApiService {
   }
 
   /// Absolute URL for a server file path such as `/storage/posts/a.jpg`.
-  String resolveUrl(String path) {
-    if (path.startsWith('/storage/')) return '${_client.baseUrl}$path';
-    return path;
-  }
+  String resolveUrl(String path) => resolveServerUrl(path, _client.baseUrl);
 
   static Future<http.MultipartFile?> _file(
     String field, {
@@ -176,7 +174,7 @@ class FeedsApiService {
   Future<dynamic> getComments(
     String postId, {
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     String? search,
   }) async {
     final params = <String, dynamic>{'page': page, 'per_page': perPage};
@@ -200,14 +198,14 @@ class FeedsApiService {
     );
   }
 
-  Future<dynamic> getLikedPosts({int page = 1, int perPage = 15}) async {
+  Future<dynamic> getLikedPosts({int page = 1, int perPage = 10}) async {
     return _client.get(
       ApiConstants.likedPosts,
       queryParameters: {'page': page, 'per_page': perPage},
     );
   }
 
-  Future<dynamic> getSavedPosts({int page = 1, int perPage = 15}) async {
+  Future<dynamic> getSavedPosts({int page = 1, int perPage = 10}) async {
     return _client.get(
       ApiConstants.savedPosts,
       queryParameters: {'page': page, 'per_page': perPage},
@@ -241,7 +239,7 @@ class FeedsApiService {
   Future<dynamic> searchUsers(
     String keyword, {
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
   }) async {
     return _client.get(
       ApiConstants.searchUsers,

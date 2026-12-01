@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 
 void main() {
@@ -7,7 +6,7 @@ void main() {
     test('T04: ExplorationFilters default state has 0 active filters and Bebas (null) radius', () {
       const filters = ExplorationFilters();
 
-      expect(filters.selectedCategories, isEmpty);
+      expect(filters.selectedCategoryNames, isEmpty);
       expect(filters.maxRadiusKm, isNull);
       expect(filters.onlyOpenNow, isFalse);
       expect(filters.minRating, equals(0.0));
@@ -17,7 +16,7 @@ void main() {
 
     test('T05: ExplorationFilters activeFilterCount calculates categories, radius, open, and rating', () {
       final filters1 = const ExplorationFilters().copyWith(
-        selectedCategories: {ExplorationCategory.wisataBudaya},
+        selectedCategoryNames: {'Wisata Budaya'},
       );
       expect(filters1.activeFilterCount, equals(1));
       expect(filters1.isDefault, isFalse);

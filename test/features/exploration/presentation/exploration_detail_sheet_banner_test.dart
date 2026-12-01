@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_photo_gallery_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
@@ -15,7 +14,7 @@ ExplorationDestination _destination({
   final photos = ExplorationDestination(
     id: 'srv-1',
     name: 'QA Desa Adat Uji',
-    category: ExplorationCategory.wisataBudaya,
+    category: 'Wisata Budaya',
     latitude: -7.05,
     longitude: 110.43,
     rating: 0,
@@ -163,7 +162,7 @@ void main() {
       const closedKnown = ExplorationDestination(
         id: 'srv-1',
         name: 'Candi Tutup',
-        category: ExplorationCategory.wisataBudaya,
+        category: 'Wisata Budaya',
         latitude: -7.05,
         longitude: 110.43,
         rating: 4.5,

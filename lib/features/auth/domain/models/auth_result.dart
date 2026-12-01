@@ -39,6 +39,7 @@ class AuthResult {
 enum AuthFailureKind {
   invalidCredentials,
   banned,
+  adminPortalOnly,
   emailTaken,
   validation,
   network,

@@ -65,14 +65,17 @@ class ApiClient {
 
   Uri _buildUri(String path, [Map<String, dynamic>? queryParameters]) {
     final cleanPath = path.startsWith('/') ? path : '/$path';
-    final fullUrl = '$baseUrl$cleanPath';
+    final cleanBaseUrl = baseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final fullUrl = '$cleanBaseUrl$cleanPath';
     final uri = Uri.parse(fullUrl);
     if (queryParameters == null || queryParameters.isEmpty) {
       return uri;
     }
-    final stringParams = queryParameters.map(
-      (key, value) => MapEntry(key, value?.toString() ?? ''),
-    );
+    final stringParams = <String, String>{
+      for (final entry in queryParameters.entries)
+        if (entry.value != null) entry.key: entry.value.toString(),
+    };
+    if (stringParams.isEmpty) return uri;
     return uri.replace(queryParameters: stringParams);
   }
 
@@ -192,21 +195,8 @@ class ApiClient {
       onNetworkStatusChanged?.call(false);
       rethrow;
     } on http.ClientException {
-      try {
-        return await execute().timeout(effectiveTimeout);
-      } on TimeoutException {
-        onNetworkStatusChanged?.call(false);
-        throw const ApiException(
-          statusCode: 408,
-          message: 'Server tidak merespons. Coba lagi.',
-        );
-      } on SocketException {
-        onNetworkStatusChanged?.call(false);
-        rethrow;
-      } on http.ClientException {
-        onNetworkStatusChanged?.call(false);
-        rethrow;
-      }
+      onNetworkStatusChanged?.call(false);
+      rethrow;
     }
   }
 
@@ -222,6 +212,47 @@ class ApiClient {
     return _processResponse(response, uri);
   }
 
+  /// Fetches every page from Laravel's standard paginated `data` response.
+  Future<List<Map<String, dynamic>>> getAllPages(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    int perPage = 10,
+  }) async {
+    if (perPage < 1) {
+      throw ArgumentError.value(perPage, 'perPage', 'Must be greater than 0');
+    }
+
+    final items = <Map<String, dynamic>>[];
+    var page = 1;
+    while (true) {
+      final response = await get(
+        path,
+        queryParameters: {
+          ...?queryParameters,
+          'page': page,
+          'per_page': perPage,
+        },
+      );
+      if (response is! Map<String, dynamic> || response['data'] is! List) {
+        throw const FormatException('Respons paginasi server tidak dikenali');
+      }
+
+      items.addAll(
+        (response['data'] as List).whereType<Map<String, dynamic>>(),
+      );
+
+      final rawLastPage = response['last_page'];
+      final lastPage = rawLastPage is num
+          ? rawLastPage.toInt()
+          : int.tryParse(rawLastPage?.toString() ?? '');
+      if (rawLastPage != null && (lastPage == null || lastPage < 1)) {
+        throw const FormatException('Metadata halaman server tidak valid');
+      }
+      if (lastPage == null || page >= lastPage) return items;
+      page++;
+    }
+  }
+
   Future<dynamic> post(
     String path, {
     dynamic body,
@@ -231,11 +262,8 @@ class ApiClient {
     final uri = _buildUri(path, queryParameters);
     final encodedBody = body != null ? jsonEncode(body) : null;
     final response = await _runWithTimeout(
-      () => _client.post(
-        uri,
-        headers: _buildHeaders(headers),
-        body: encodedBody,
-      ),
+      () =>
+          _client.post(uri, headers: _buildHeaders(headers), body: encodedBody),
     );
     return _processResponse(response, uri);
   }
@@ -249,11 +277,8 @@ class ApiClient {
     final uri = _buildUri(path, queryParameters);
     final encodedBody = body != null ? jsonEncode(body) : null;
     final response = await _runWithTimeout(
-      () => _client.put(
-        uri,
-        headers: _buildHeaders(headers),
-        body: encodedBody,
-      ),
+      () =>
+          _client.put(uri, headers: _buildHeaders(headers), body: encodedBody),
     );
     return _processResponse(response, uri);
   }

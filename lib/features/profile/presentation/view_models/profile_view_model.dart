@@ -24,17 +24,7 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
 );
 
 class ProfileState {
-  /// Featured badges of the offline sample profile.
-  /// Featured badges before the server's choice arrives: the sample set in
-  /// debug, none in release.
-  static List<String> get initialSelectedBadgeIds =>
-      SampleData.enabled ? sampleSelectedBadgeIds : const [];
-
-  static const List<String> sampleSelectedBadgeIds = [
-    'borobudur-master-kuil',
-    'suhu-dingin-puncak-es',
-    'waypoint-penjejak-30',
-  ];
+  static List<String> get initialSelectedBadgeIds => const [];
 
   final UserProfile userProfile;
   final List<ProfileBadge> badges;
@@ -71,7 +61,7 @@ class ProfileState {
     this.selectedSort = 'Terbaru',
     this.activeFollowTab = FollowTab.following,
     this.searchQuery = '',
-    this.selectedBadgeIds = sampleSelectedBadgeIds,
+    this.selectedBadgeIds = const [],
     this.isLoading = false,
     this.isSuccess = false,
     this.errorMessage,

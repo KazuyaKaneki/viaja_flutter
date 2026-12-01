@@ -155,7 +155,7 @@ class _ContributorDestinationFormViewState
   final _elevation = TextEditingController();
   final _newRule = TextEditingController();
 
-  int? _categoryId;
+  final Set<int> _categoryIds = {};
   String? _coverUrl;
   final List<_GalleryPhoto> _gallery = [];
   bool _coverMissing = false;
@@ -170,6 +170,7 @@ class _ContributorDestinationFormViewState
   final List<_DayHours> _days = List.generate(7, (_) => _DayHours());
   final List<_PriceRow> _prices = [];
   final Set<String> _vehicleSet = {};
+  final Set<String> _facilities = {};
   final List<_TransportRow> _transport = [];
   final List<String> _rules = [];
   String? _difficulty;
@@ -187,7 +188,23 @@ class _ContributorDestinationFormViewState
     _city.text = fields['city']?.toString() ?? '';
     _province.text = fields['province']?.toString() ?? '';
     _description.text = fields['description']?.toString() ?? '';
-    _categoryId = (fields['category_id'] as num?)?.toInt();
+    final categoryIds = fields['category_ids'];
+    if (categoryIds is List) {
+      _categoryIds.addAll(
+        categoryIds.map((id) => int.tryParse('$id')).whereType<int>(),
+      );
+    }
+    final categories = fields['categories'];
+    if (categories is List) {
+      _categoryIds.addAll(
+        categories
+            .whereType<Map>()
+            .map((category) => int.tryParse('${category['id']}'))
+            .whereType<int>(),
+      );
+    }
+    final primaryCategoryId = int.tryParse('${fields['category_id'] ?? ''}');
+    if (primaryCategoryId != null) _categoryIds.add(primaryCategoryId);
     _coverUrl = fields['cover_image_url']?.toString();
     final spots = fields['visual_spots'];
     if (spots is List) {
@@ -249,6 +266,12 @@ class _ContributorDestinationFormViewState
       }
     }
     _rules.addAll(info.safetyRules);
+    final facilities = fields['facilities'];
+    if (facilities is List) {
+      _facilities.addAll(
+        facilities.map((e) => e.toString().trim()).where((e) => e.isNotEmpty),
+      );
+    }
     _emergency.text = info.emergencyContact ?? '';
     _bestTime.text = info.bestTime ?? '';
     _visitDuration.text = info.visitDurationMinutes?.toString() ?? '';
@@ -392,12 +415,16 @@ class _ContributorDestinationFormViewState
         transport.isNotEmpty ||
         text(_accessNote) != null;
     return {
-      'category_id': _categoryId,
+      // Keep category_id for older server consumers; category_ids is the
+      // authoritative multi-category contract used by the web editor too.
+      'category_id': _categoryIds.firstOrNull,
+      'category_ids': _categoryIds.toList(),
       'name': _name.text.trim(),
       'address': text(_address),
       'city': text(_city),
       'province': text(_province),
       'description': text(_description),
+      'facilities': _facilities.isEmpty ? null : _facilities.toList(),
       'cover_image_url': _coverUrl,
       'visual_spots': [
         for (var i = 0; i < _gallery.length; i++)
@@ -500,7 +527,7 @@ class _ContributorDestinationFormViewState
       snackProblem = 'Unggah foto sampul destinasi.';
     } else if (_name.text.trim().isEmpty) {
       snackProblem = 'Isi nama destinasi.';
-    } else if (_categoryId == null) {
+    } else if (_categoryIds.isEmpty) {
       snackProblem = 'Pilih kategori destinasi.';
     } else if (centerMissing) {
       snackProblem = 'Taruh titik destinasi di peta.';
@@ -510,7 +537,7 @@ class _ContributorDestinationFormViewState
 
     if (!formValid ||
         coverMissing ||
-        _categoryId == null ||
+        _categoryIds.isEmpty ||
         centerMissing ||
         hoursErr != null) {
       setState(() {
@@ -525,7 +552,7 @@ class _ContributorDestinationFormViewState
           ? _coverKey
           : _name.text.trim().isEmpty
           ? _nameKey
-          : _categoryId == null
+          : _categoryIds.isEmpty
           ? _categoryKey
           : centerMissing
           ? _centerKey
@@ -579,6 +606,9 @@ class _ContributorDestinationFormViewState
     final categories = ref.watch(
       contributorViewModelProvider.select((s) => s.categories),
     );
+    final availableFacilities = ref.watch(
+      contributorViewModelProvider.select((s) => s.facilities),
+    );
     return ContributorScaffold(
       title: _isEdit ? 'Ajukan Perubahan' : 'Ajukan Destinasi',
       bottomBar: ContributorBottomBar(
@@ -610,6 +640,8 @@ class _ContributorDestinationFormViewState
               _pricesSection(),
               const SizedBox(height: 14),
               _accessSection(),
+              const SizedBox(height: 14),
+              _facilitiesSection(availableFacilities),
               const SizedBox(height: 14),
               _safetySection(),
               const SizedBox(height: 14),
@@ -714,25 +746,37 @@ class _ContributorDestinationFormViewState
         const SizedBox(height: 6),
         KeyedSubtree(
           key: _categoryKey,
-          child: FormField<int>(
+          child: FormField<List<int>>(
             key: const ValueKey('destination-category-field'),
-            initialValue: categories.any((c) => c.id == _categoryId)
-                ? _categoryId
-                : null,
+            initialValue: [
+              for (final category in categories)
+                if (_categoryIds.contains(category.id)) category.id,
+            ],
             validator: (value) =>
-                value == null ? 'Pilih kategori destinasi.' : null,
+                value == null || value.isEmpty
+                    ? 'Pilih minimal satu kategori destinasi.'
+                    : null,
             builder: (field) => CategoryPopupSelector<int>(
               options: [
                 for (final category in categories)
-                  CategoryPopupOption(value: category.id, label: category.name),
+                  CategoryPopupOption(
+                    value: category.id,
+                    label: category.name,
+                    icon: category.icon,
+                    hexColor: category.hexColor,
+                  ),
               ],
-              selectedValues: field.value == null ? const [] : [field.value!],
+              selectedValues: field.value ?? const [],
               allLabel: 'Pilih kategori',
+              multiSelect: true,
               errorText: field.errorText,
               onChanged: (values) {
-                final value = values.firstOrNull;
-                field.didChange(value);
-                setState(() => _categoryId = value);
+                field.didChange(values);
+                setState(() {
+                  _categoryIds
+                    ..clear()
+                    ..addAll(values);
+                });
               },
             ),
           ),
@@ -1243,6 +1287,45 @@ class _ContributorDestinationFormViewState
           hint: 'Contoh: Parkir di sisi timur, masuk lewat Jl. Pemuda',
           maxLines: 2,
         ),
+      ],
+    );
+  }
+
+  Widget _facilitiesSection(List<String> availableFacilities) {
+    final options = <String>{...availableFacilities, ..._facilities}.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return ContributorSectionCard(
+      title: 'Fasilitas',
+      icon: Icons.deck_rounded,
+      subtitle: 'Pilih fasilitas yang tersedia di destinasi ini.',
+      children: [
+        if (options.isEmpty)
+          Text(
+            'Daftar fasilitas belum tersedia.',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              color: AppColors.slateTextMuted,
+            ),
+          )
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final facility in options)
+                FilterChip(
+                  label: Text(facility),
+                  selected: _facilities.contains(facility),
+                  onSelected: (selected) => setState(() {
+                    if (selected) {
+                      _facilities.add(facility);
+                    } else {
+                      _facilities.remove(facility);
+                    }
+                  }),
+                ),
+            ],
+          ),
       ],
     );
   }

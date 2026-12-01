@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
+import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/widgets/destination_review_card.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
@@ -73,7 +74,11 @@ class _DestinationReviewsViewState
         onRefresh: () async {
           await viewModel.loadReviews(destinationId);
         },
-        child: CustomScrollView(
+        child: InfiniteScrollListener(
+          hasMore: viewModel.hasMoreReviews(destinationId),
+          isLoading: false,
+          onLoadMore: () => viewModel.loadMoreReviews(destinationId),
+          child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverPadding(
@@ -97,6 +102,7 @@ class _DestinationReviewsViewState
               ),
             ),
           ],
+          ),
         ),
       ),
     );

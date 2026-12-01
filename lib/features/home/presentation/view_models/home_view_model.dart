@@ -12,7 +12,7 @@ class HomeState {
   const HomeState({
     this.variation = HomeVariation.main,
     this.selectedNavIndex = 0,
-    this.activeDestination = 'Lawang Sewu',
+    this.activeDestination = '',
     this.isGpsEnabled = true,
   });
 

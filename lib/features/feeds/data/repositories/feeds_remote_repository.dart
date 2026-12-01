@@ -11,11 +11,13 @@ class FeedPostPage {
   final List<FeedPost> posts;
   final Set<String> likedIds;
   final Set<String> savedIds;
+  final bool hasNextPage;
 
   const FeedPostPage({
     required this.posts,
     this.likedIds = const {},
     this.savedIds = const {},
+    this.hasNextPage = false,
   });
 }
 
@@ -99,6 +101,15 @@ class FeedsRemoteRepository implements FeedsRepository {
       }
     }
     return const [];
+  }
+
+  bool _hasNextPage(dynamic response, int requestedPage) {
+    if (response is! Map<String, dynamic>) return false;
+    final lastPage = response['last_page'];
+    final lastPageNumber = lastPage is num
+        ? lastPage.toInt()
+        : int.tryParse('$lastPage');
+    return lastPageNumber != null && requestedPage < lastPageNumber;
   }
 
   Map<String, dynamic>? _extractMap(dynamic response) {
@@ -324,7 +335,7 @@ class FeedsRemoteRepository implements FeedsRepository {
   /// and following fetches leave it as it is.
   Future<FeedPostPage> fetchPostPage({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     String? search,
     String? userId,
     String? destinationId,
@@ -343,6 +354,7 @@ class FeedsRemoteRepository implements FeedsRepository {
       posts: list.map((item) => _parsePost(item)).toList(),
       likedIds: _flaggedIds(list, 'is_liked'),
       savedIds: _flaggedIds(list, 'is_saved'),
+      hasNextPage: _hasNextPage(response, page),
     );
     final isMainFeed =
         page == 1 &&
@@ -360,7 +372,7 @@ class FeedsRemoteRepository implements FeedsRepository {
 
   Future<List<FeedPost>> fetchPosts({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     String? search,
     String? userId,
     String? destinationId,
@@ -756,7 +768,7 @@ class FeedsRemoteRepository implements FeedsRepository {
   Future<List<FeedComment>> fetchComments(
     String postId, {
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     String? search,
   }) async {
     final response = await _apiService.getComments(
@@ -798,7 +810,7 @@ class FeedsRemoteRepository implements FeedsRepository {
 
   Future<List<FeedPost>> fetchLikedPosts({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
   }) async {
     final response = await _apiService.getLikedPosts(
       page: page,
@@ -810,7 +822,7 @@ class FeedsRemoteRepository implements FeedsRepository {
 
   Future<List<FeedPost>> fetchSavedPosts({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
   }) async {
     final response = await _apiService.getSavedPosts(
       page: page,

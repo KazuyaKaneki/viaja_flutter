@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
@@ -116,7 +115,7 @@ void main() {
     test('T15: ExplorationRepository category filter Wisata Budaya returns 5 cultural destinations', () {
       final results = repository.queryDestinations(
         filters: const ExplorationFilters(
-          selectedCategories: {ExplorationCategory.wisataBudaya},
+          selectedCategoryNames: {'Wisata Budaya'},
         ),
         tab: ExplorationTab.nearest,
         sortBy: ExplorationSortBy.distance,
@@ -124,14 +123,14 @@ void main() {
 
       expect(results.length, equals(5));
       for (final d in results) {
-        expect(d.category, equals(ExplorationCategory.wisataBudaya));
+        expect(d.category, equals('Wisata Budaya'));
       }
     });
 
     test('T16: ExplorationRepository category filter Gunung & Alam returns 3 nature destinations', () {
       final results = repository.queryDestinations(
         filters: const ExplorationFilters(
-          selectedCategories: {ExplorationCategory.gunungAlam},
+          selectedCategoryNames: {'Gunung & Alam'},
         ),
         tab: ExplorationTab.nearest,
         sortBy: ExplorationSortBy.distance,
@@ -139,14 +138,14 @@ void main() {
 
       expect(results.length, equals(3));
       for (final d in results) {
-        expect(d.category, equals(ExplorationCategory.gunungAlam));
+        expect(d.category, equals('Gunung & Alam'));
       }
     });
 
     test('T17: ExplorationRepository category filter Kuliner and Bahari returns empty list for G3b demo', () {
       final kulinerResults = repository.queryDestinations(
         filters: const ExplorationFilters(
-          selectedCategories: {ExplorationCategory.kuliner},
+          selectedCategoryNames: {'Kuliner'},
         ),
         tab: ExplorationTab.nearest,
         sortBy: ExplorationSortBy.distance,
@@ -155,7 +154,7 @@ void main() {
 
       final bahariResults = repository.queryDestinations(
         filters: const ExplorationFilters(
-          selectedCategories: {ExplorationCategory.bahari},
+          selectedCategoryNames: {'Bahari'},
         ),
         tab: ExplorationTab.nearest,
         sortBy: ExplorationSortBy.distance,

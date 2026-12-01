@@ -62,6 +62,7 @@ final searchRepositoryProvider = Provider<SearchRepository>(
 
 class SearchViewModel extends Notifier<SearchState> {
   late SearchRepository _repository;
+  final Set<String> _loadingMoreReviewDestinations = {};
 
   @override
   SearchState build() {
@@ -89,6 +90,9 @@ class SearchViewModel extends Notifier<SearchState> {
   bool hasServerReviews(String destinationId) =>
       state.serverReviews.containsKey(destinationId);
 
+  bool hasMoreReviews(String destinationId) =>
+      state.serverReviews[destinationId]?.hasNextPage ?? false;
+
   int reviewCountFor(String destinationId) {
     final server = state.serverReviews[destinationId];
     if (server != null) return server.reviewsCount;
@@ -114,6 +118,44 @@ class SearchViewModel extends Notifier<SearchState> {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Fetches the next page while retaining the already visible reviews.
+  Future<void> loadMoreReviews(String destinationId) async {
+    final current = state.serverReviews[destinationId];
+    if (current == null ||
+        !current.hasNextPage ||
+        !_loadingMoreReviewDestinations.add(destinationId)) {
+      return;
+    }
+    try {
+      final serverId = _repository.serverIdFor(destinationId);
+      if (serverId == null) return;
+      final next = await ref
+          .read(destinationReviewRemoteRepositoryProvider)
+          .fetch(
+            serverDestinationId: serverId,
+            destinationId: destinationId,
+            page: (current.reviews.length ~/ 10) + 1,
+          );
+      if (!ref.mounted) return;
+      final knownIds = current.reviews.map((review) => review.id).toSet();
+      final merged = ServerReviewSummary(
+        averageRating: next.averageRating,
+        reviewsCount: next.reviewsCount,
+        reviews: [
+          ...current.reviews,
+          ...next.reviews.where((review) => knownIds.add(review.id)),
+        ],
+        myReview: next.myReview ?? current.myReview,
+        hasNextPage: next.hasNextPage,
+      );
+      state = state.copyWith(
+        serverReviews: {...state.serverReviews, destinationId: merged},
+      );
+    } finally {
+      _loadingMoreReviewDestinations.remove(destinationId);
     }
   }
 

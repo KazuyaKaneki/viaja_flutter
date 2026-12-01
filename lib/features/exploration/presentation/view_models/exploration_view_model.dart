@@ -6,7 +6,6 @@ import 'package:viaja_app/features/exploration/domain/repositories/exploration_r
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
@@ -232,15 +231,6 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final radius = filters.maxRadiusKm;
     final canExpand = radius != null && radius < 20.0;
     _refresh(filters: filters, canExpandRadius: canExpand);
-  }
-
-  void removeCategoryFilter(ExplorationCategory category) {
-    final updated = Set<ExplorationCategory>.from(
-      state.filters.selectedCategories,
-    )..remove(category);
-    applyFilters(
-      state.filters.copyWith(selectedCategories: Set.unmodifiable(updated)),
-    );
   }
 
   void removeCategoryNameFilter(String categoryName) {

@@ -375,15 +375,17 @@ class EventApiService {
   }
 
   EventBabak _parseEventBabak(Map<String, dynamic> json) {
-    final code = json['code']?.toString() ?? 'EVT1A2';
-    final title = json['title']?.toString() ?? 'Festival Candi Nusantara';
-    final description =
-        json['description']?.toString() ?? 'Event Eksklusif Penjelajah';
+    final code = json['code']?.toString() ?? '';
+    final title = json['title']?.toString() ?? '';
+    final description = json['description']?.toString() ?? '';
     final startTime = json['start_time']?.toString() ?? '';
     final endTime = json['end_time']?.toString() ?? '';
     final periodText = _formatPeriod(startTime, endTime);
-    final prizeName =
-        json['grand_prize_name']?.toString() ?? 'Tiket Liburan Eksklusif';
+    final prizeName = json['grand_prize_name']?.toString() ?? '';
+    final participantsCount =
+        (json['participants_count'] as num?)?.toInt() ??
+        (json['total_participants'] as num?)?.toInt() ??
+        0;
     final isActive =
         json['is_active'] == true ||
         (json['is_active'] == null && json['status'] != 'completed');
@@ -393,7 +395,7 @@ class EventApiService {
       title: title,
       subtitle: description,
       periodText: periodText,
-      totalParticipants: 128,
+      totalParticipants: participantsCount,
       grandPrize: EventPrizeInfo(
         title: prizeName,
         subtitle: 'Pemenang Pertama',

@@ -11,7 +11,7 @@ import 'package:viaja_app/features/exploration/presentation/views/exploration_ac
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -102,7 +102,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(ExplorationBorobudurSchematicMap), findsOneWidget);
+      expect(find.byType(ExplorationMissionMap), findsOneWidget);
       expect(find.text('WP #1'), findsOneWidget);
       expect(find.text('WP #2'), findsOneWidget);
       expect(find.text('WP #3'), findsOneWidget);
@@ -436,7 +436,35 @@ void main() {
   testWidgets(
     'T149: Waypoint kode menampilkan verifikasi plakat tanpa hasil AI palsu',
     (WidgetTester tester) async {
-      final waypoint = borobudurWaypointTasks.first;
+      const waypoint = ExplorationWaypointTask(
+        id: 'wp-1',
+        number: 1,
+        title: 'Gerbang Utama',
+        subtitle: 'Gerbang Selatan',
+        listDescription: 'Checkpoint awal misi',
+        xpReward: 150,
+        instructionTitle: 'Lurus menuju gerbang',
+        instructionSubtitle: '35 m di depan',
+        distanceText: '35 m',
+        durationText: '±1 mnt',
+        autoOpenHint: 'Pemindai QR terbuka otomatis saat kamu sampai di titik',
+        nearDistanceMeters: 8,
+        distanceMeters: 35,
+        estimatedMinutes: 1,
+        scanRadiusMeters: 10,
+        verificationType: 'qr_or_photo',
+        latitude: -7.607874,
+        longitude: 110.205500,
+        targetTitle: 'Plakat Selamat Datang No. 1',
+        targetSubtitle: 'Cari plakat batu di sisi kiri gerbang',
+        isLastWaypoint: false,
+        aiAnalyzingText: 'Menganalisis plakat...',
+        aiMatchedSubtitle: 'Plakat terverifikasi',
+        verifiedLocationSubtitle: 'Gerbang Utama',
+        isQrVerifiedBadge: true,
+        nextPreviewText: 'Berikutnya: WP #2',
+        nextDistanceDurationText: '150 m',
+      );
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(

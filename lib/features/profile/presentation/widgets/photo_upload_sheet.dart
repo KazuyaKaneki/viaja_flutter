@@ -10,31 +10,28 @@ import 'package:viaja_app/core/widgets/app_path_image.dart';
 typedef PhotoFilesUploader = Future<String?> Function(List<String> filePaths);
 
 class PhotoUploadSheet extends StatefulWidget {
-  static const List<String> sampleSlotPaths = [
-    '/storage/destinations/coban-rondo-hd.jpg',
-    '/storage/destinations/kawah-ijen-hd.jpg',
-  ];
+  static const List<String> sampleSlotPaths = [];
 
   final ValueChanged<ProfilePhoto>? onPhotoUploaded;
 
   /// Signed in: every picked file goes to the server through this.
   final PhotoFilesUploader? onUploadFiles;
 
-  /// Slots shown when the sheet opens (sample photos offline).
+  /// Slots shown when the sheet opens.
   final List<String> initialSlotPaths;
 
   const PhotoUploadSheet({
     super.key,
     this.onPhotoUploaded,
     this.onUploadFiles,
-    this.initialSlotPaths = sampleSlotPaths,
+    this.initialSlotPaths = const [],
   });
 
   static Future<void> show(
     BuildContext context, {
     ValueChanged<ProfilePhoto>? onPhotoUploaded,
     PhotoFilesUploader? onUploadFiles,
-    List<String> initialSlotPaths = sampleSlotPaths,
+    List<String> initialSlotPaths = const [],
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -546,21 +543,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
     }
   }
 
-  String _getPhotoTitle(String path) {
-    if (path.contains('pantai_pink')) return 'Pantai Pink Horizon';
-    if (path.contains('ranu_kumbolo')) return 'Ranu Kumbolo Fajar';
-    if (path.contains('lawang_sewu')) return 'Lawang Sewu Night';
-    if (path.contains('kawah_ijen')) return 'Kawah Ijen Sunrise';
-    if (path.contains('curug_lawe')) return 'Curug Lawe Alami';
-    return 'Coban Rondo Mist';
-  }
+  String _getPhotoTitle(String path) => 'Foto Eksplorasi';
 
-  String _getPhotoLocation(String path) {
-    if (path.contains('pantai_pink')) return 'Labuan Bajo, NTT';
-    if (path.contains('ranu_kumbolo')) return 'Semeru, Jawa Timur';
-    if (path.contains('lawang_sewu')) return 'Semarang, Jawa Tengah';
-    if (path.contains('kawah_ijen')) return 'Banyuwangi, Jawa Timur';
-    if (path.contains('curug_lawe')) return 'Ungaran, Jawa Tengah';
-    return 'Malang, Jawa Timur';
-  }
+  String _getPhotoLocation(String path) => 'Indonesia';
 }

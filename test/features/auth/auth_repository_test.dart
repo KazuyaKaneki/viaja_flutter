@@ -195,6 +195,50 @@ void main() {
       );
     });
 
+    test('maps 403 admin portal error to adminPortalOnly', () async {
+      final repository = AuthRepository(
+        _client(
+          (_) async => _json(403, {
+            'status': 403,
+            'error': 'Akun admin hanya dapat masuk melalui portal web.',
+          }),
+        ),
+      );
+
+      await expectLater(
+        repository.login(email: 'admin@viaja.com', password: 'password123'),
+        throwsA(
+          isA<AuthFailure>()
+              .having((f) => f.kind, 'kind', AuthFailureKind.adminPortalOnly)
+              .having(
+                (f) => f.message,
+                'message',
+                'Akun admin hanya dapat masuk melalui portal web.',
+              ),
+        ),
+      );
+    });
+
+    test('maps 403 banned error to banned', () async {
+      final repository = AuthRepository(
+        _client(
+          (_) async => _json(403, {
+            'status': 403,
+            'error': 'This account is banned.',
+          }),
+        ),
+      );
+
+      await expectLater(
+        repository.login(email: 'banned@viaja.com', password: 'password123'),
+        throwsA(
+          isA<AuthFailure>()
+              .having((f) => f.kind, 'kind', AuthFailureKind.banned)
+              .having((f) => f.message, 'message', 'Akun ini sedang diblokir'),
+        ),
+      );
+    });
+
     test('maps a taken email on register to emailTaken', () async {
       final repository = AuthRepository(
         _client(

@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
@@ -194,7 +193,7 @@ void main() {
 
       vm.applyFilters(
         const ExplorationFilters(
-          selectedCategories: {ExplorationCategory.wisataBudaya},
+          selectedCategoryNames: {'Wisata Budaya'},
           maxRadiusKm: 2.0,
         ),
       );
@@ -252,7 +251,7 @@ void main() {
       vm.setSortBy(ExplorationSortBy.rating);
       vm.setSearchQuery('Candi');
       const customFilters = ExplorationFilters(
-        selectedCategories: {ExplorationCategory.wisataBudaya},
+        selectedCategoryNames: {'Wisata Budaya'},
         maxRadiusKm: 15.0,
         minRating: 4.5,
       );
@@ -287,7 +286,7 @@ void main() {
       vm.setSortBy(ExplorationSortBy.xp);
       vm.setSearchQuery('Borobudur');
       const customFilters = ExplorationFilters(
-        selectedCategories: {ExplorationCategory.wisataBudaya},
+        selectedCategoryNames: {'Wisata Budaya'},
       );
       vm.applyFilters(customFilters);
       vm.toggleSubFilter(ExplorationSubFilter.visited);

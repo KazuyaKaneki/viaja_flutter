@@ -1,17 +1,35 @@
-# viaja_app
+# Viaja Flutter
 
-A new Flutter project.
+Flutter client for the Viaja Laravel API. Requests use
+`<API_BASE_URL>/api/...`; provide the Laravel application origin without a
+trailing `/api`.
 
-## Getting Started
+## Local development
 
-This project is a starting point for a Flutter application.
+- Android emulator: `http://10.0.2.2:8000`
+- Browser or desktop on the Laravel host: `http://127.0.0.1:8000`
+- Physical device: `http://<computer-LAN-IP>:8000`
 
-A few resources to get you started if this is your first Flutter project:
+For example:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```sh
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+See the Laravel project's README for startup, authentication, and API details.
+
+Release builds must explicitly provide an HTTPS API origin:
+
+```sh
+flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com
+```
+
+The app stops with a configuration message if a release build omits the
+variable or supplies a non-HTTPS URL.
+
+## Checks
+
+```sh
+flutter analyze
+flutter test
+```

@@ -1,4 +1,3 @@
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
 
@@ -91,6 +90,12 @@ class FeedsState {
   final String? postsError;
   final String? followingPostsError;
   final String? storiesError;
+  final bool hasMorePosts;
+  final bool isLoadingMorePosts;
+  final int nextPostsPage;
+  final bool hasMoreFollowingPosts;
+  final bool isLoadingMoreFollowingPosts;
+  final int nextFollowingPostsPage;
 
   const FeedsState({
     this.users = const [],
@@ -119,6 +124,12 @@ class FeedsState {
     this.postsError,
     this.followingPostsError,
     this.storiesError,
+    this.hasMorePosts = false,
+    this.isLoadingMorePosts = false,
+    this.nextPostsPage = 2,
+    this.hasMoreFollowingPosts = false,
+    this.isLoadingMoreFollowingPosts = false,
+    this.nextFollowingPostsPage = 2,
   });
 
   FeedsState copyWith({
@@ -152,6 +163,12 @@ class FeedsState {
     bool clearFollowingPostsError = false,
     String? storiesError,
     bool clearStoriesError = false,
+    bool? hasMorePosts,
+    bool? isLoadingMorePosts,
+    int? nextPostsPage,
+    bool? hasMoreFollowingPosts,
+    bool? isLoadingMoreFollowingPosts,
+    int? nextFollowingPostsPage,
   }) {
     return FeedsState(
       users: users ?? this.users,
@@ -189,6 +206,15 @@ class FeedsState {
       storiesError: clearStoriesError
           ? null
           : (storiesError ?? this.storiesError),
+      hasMorePosts: hasMorePosts ?? this.hasMorePosts,
+      isLoadingMorePosts: isLoadingMorePosts ?? this.isLoadingMorePosts,
+      nextPostsPage: nextPostsPage ?? this.nextPostsPage,
+      hasMoreFollowingPosts:
+          hasMoreFollowingPosts ?? this.hasMoreFollowingPosts,
+      isLoadingMoreFollowingPosts:
+          isLoadingMoreFollowingPosts ?? this.isLoadingMoreFollowingPosts,
+      nextFollowingPostsPage:
+          nextFollowingPostsPage ?? this.nextFollowingPostsPage,
     );
   }
 
@@ -376,7 +402,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
           ) ??
           _repository.getNotifications(),
       followingOnly: false,
-      followedTravelerIds: SampleData.enabled ? const {'rakhuy'} : const {},
+      followedTravelerIds: const {},
       viewedStoryUserIds: const {},
     );
   }
@@ -395,11 +421,11 @@ class FeedsViewModel extends Notifier<FeedsState> {
     if (!_isOnline) return;
     final myId = _session?.userId;
     try {
-      final posts = await _remote.fetchPosts();
+      final page = await _remote.fetchPostPage();
       if (!ref.mounted) return;
       final profile = ref.read(profileViewModelProvider).userProfile;
       final mappedPosts = [
-        for (final post in posts)
+        for (final post in page.posts)
           post.authorId == myId
               ? post.copyWith(
                   authorId: 'kamu',
@@ -413,11 +439,42 @@ class FeedsViewModel extends Notifier<FeedsState> {
         posts: mappedPosts,
         likedPostIds: _remote.likedPostIds,
         savedPostIds: _remote.savedPostIds,
+        hasMorePosts: page.hasNextPage,
+        nextPostsPage: 2,
+        isLoadingMorePosts: false,
         clearPostsError: true,
       );
     } catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(postsError: _errorText(error));
+    }
+  }
+
+  /// Appends the next server page to the main feed.
+  Future<void> loadMorePosts() async {
+    if (!_isOnline || !state.hasMorePosts || state.isLoadingMorePosts) return;
+    state = state.copyWith(isLoadingMorePosts: true);
+    try {
+      final page = await _remote.fetchPostPage(page: state.nextPostsPage);
+      if (!ref.mounted) return;
+      _mergePostFlags(page);
+      final knownIds = state.posts.map((post) => post.id).toSet();
+      state = state.copyWith(
+        posts: [
+          ...state.posts,
+          ..._mapOwnPosts(page.posts).where((post) => knownIds.add(post.id)),
+        ],
+        hasMorePosts: page.hasNextPage,
+        nextPostsPage: state.nextPostsPage + 1,
+        isLoadingMorePosts: false,
+        clearPostsError: true,
+      );
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        isLoadingMorePosts: false,
+        postsError: _errorText(error),
+      );
     }
   }
 
@@ -540,11 +597,50 @@ class FeedsViewModel extends Notifier<FeedsState> {
       _mergePostFlags(page);
       state = state.copyWith(
         followingPosts: _mapOwnPosts(page.posts),
+        hasMoreFollowingPosts: page.hasNextPage,
+        nextFollowingPostsPage: 2,
+        isLoadingMoreFollowingPosts: false,
         clearFollowingPostsError: true,
       );
     } catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(followingPostsError: _errorText(error));
+    }
+  }
+
+  /// Appends the next server page for the Following tab.
+  Future<void> loadMoreFollowingPosts() async {
+    if (!_isOnline ||
+        !state.hasMoreFollowingPosts ||
+        state.isLoadingMoreFollowingPosts) {
+      return;
+    }
+    state = state.copyWith(isLoadingMoreFollowingPosts: true);
+    try {
+      final page = await _remote.fetchPostPage(
+        page: state.nextFollowingPostsPage,
+        following: true,
+      );
+      if (!ref.mounted) return;
+      _mergePostFlags(page);
+      final existing = state.followingPosts ?? const <FeedPost>[];
+      final knownIds = existing.map((post) => post.id).toSet();
+      state = state.copyWith(
+        followingPosts: [
+          ...existing,
+          ..._mapOwnPosts(page.posts).where((post) => knownIds.add(post.id)),
+        ],
+        hasMoreFollowingPosts: page.hasNextPage,
+        nextFollowingPostsPage: state.nextFollowingPostsPage + 1,
+        isLoadingMoreFollowingPosts: false,
+        clearFollowingPostsError: true,
+      );
+    } catch (error) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        isLoadingMoreFollowingPosts: false,
+        followingPostsError: _errorText(error),
+      );
     }
   }
 

@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.dart';
@@ -43,7 +44,17 @@ class FeedsMainView extends ConsumerWidget {
         backgroundColor: AppColors.pageBackground,
         body: RefreshIndicator(
           onRefresh: () => viewModel.refreshFromServer(),
-          child: CustomScrollView(
+          child: InfiniteScrollListener(
+            hasMore: state.followingOnly
+                ? state.hasMoreFollowingPosts
+                : state.hasMorePosts,
+            isLoading: state.followingOnly
+                ? state.isLoadingMoreFollowingPosts
+                : state.isLoadingMorePosts,
+            onLoadMore: state.followingOnly
+                ? viewModel.loadMoreFollowingPosts
+                : viewModel.loadMorePosts,
+            child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverAppBar(
@@ -326,6 +337,15 @@ class FeedsMainView extends ConsumerWidget {
                     },
                   ),
                 ),
+                if (state.followingOnly
+                    ? state.isLoadingMoreFollowingPosts
+                    : state.isLoadingMorePosts)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ),
               ],
               SliverToBoxAdapter(
                 child: SizedBox(
@@ -336,6 +356,7 @@ class FeedsMainView extends ConsumerWidget {
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),

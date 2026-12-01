@@ -524,7 +524,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                 : mediaQuery.size.height;
             final fallbackHeaderHeight =
                 mediaQuery.padding.top +
-                (state.filters.selectedCategories.isNotEmpty ? 214.0 : 178.0);
+                (state.filters.selectedCategoryNames.isNotEmpty ? 214.0 : 178.0);
             final headerHeight = _measuredHeaderHeight ?? fallbackHeaderHeight;
             _lastScreenHeight = screenHeight;
             final maxChildSize = screenHeight > 0

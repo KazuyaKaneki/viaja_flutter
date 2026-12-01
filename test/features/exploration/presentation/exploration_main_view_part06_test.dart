@@ -3,7 +3,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -66,7 +65,7 @@ void main() {
           .read(explorationViewModelProvider.notifier)
           .applyFilters(
             const ExplorationFilters(
-              selectedCategories: {ExplorationCategory.bahari},
+              selectedCategoryNames: {'Bahari'},
             ),
           );
       await tester.pumpAndSettle();
@@ -209,7 +208,7 @@ void main() {
           .read(explorationViewModelProvider.notifier)
           .applyFilters(
             const ExplorationFilters(
-              selectedCategories: {ExplorationCategory.bahari},
+              selectedCategoryNames: {'Bahari'},
             ),
           );
       await tester.pumpAndSettle();
