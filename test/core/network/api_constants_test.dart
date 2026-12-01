@@ -50,10 +50,10 @@ void main() {
       );
     });
 
-    test('release builds need an https API_BASE_URL', () {
+    test('release builds require an explicit https API_BASE_URL', () {
       expect(
         ApiConstants.releaseConfigError(defined: '', isRelease: true),
-        isNull,
+        contains('wajib'),
       );
       expect(
         ApiConstants.releaseConfigError(

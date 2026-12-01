@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
@@ -307,17 +308,6 @@ class _HeroCard extends StatelessWidget {
 
   const _HeroCard({required this.destination});
 
-  IconData _categoryIcon(String category) {
-    final lower = category.toLowerCase();
-    if (lower.contains('budaya') || lower.contains('sejarah')) {
-      return Icons.account_balance_outlined;
-    }
-    if (lower.contains('pantai') || lower.contains('bahari')) {
-      return Icons.beach_access_outlined;
-    }
-    return Icons.landscape_outlined;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -347,41 +337,9 @@ class _HeroCard extends StatelessWidget {
               Positioned(
                 top: 12,
                 left: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 6,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _categoryIcon(destination.category),
-                        size: 13,
-                        color: AppColors.brandBlue,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        destination.category,
-                        style: GoogleFonts.poppins(
-                          color: AppColors.brandBlue,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: CategoryChip(
+                  label: destination.category,
+                  compact: true,
                 ),
               ),
               Positioned(

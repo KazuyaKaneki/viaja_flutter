@@ -41,8 +41,8 @@ void main() {
     final feed = defaultFeedsRepository();
     expect(feed, isA<EmptyFeedsRepository>());
     expect(feed.getPosts(), isEmpty);
-    expect(feed.getUsers().map((u) => u.id), ['kamu']);
-    expect(feed.getStories().single.items, isEmpty);
+    expect(feed.getUsers(), isEmpty);
+    expect(feed.getStories(), isEmpty);
     expect(feed.getNotifications(), isEmpty);
   });
 
@@ -72,10 +72,24 @@ void main() {
   });
 
   test('catalogue ratings are hidden until the server sends reviews', () {
-    expect(DestinationCatalog.lawangSewu.rating, 0);
-    expect(DestinationCatalog.lawangSewu.reviewCount, 0);
+    const sample = CatalogDestination(
+      id: 'dest-1',
+      name: 'Destinasi',
+      location: 'Lokasi',
+      category: '',
+      latitude: 0,
+      longitude: 0,
+      rating: 4.8,
+      reviewCount: 120,
+      xpReward: 100,
+      openingHours: '-',
+      ticketPrice: '-',
+      imagePath: '',
+    );
+    expect(sample.rating, 0);
+    expect(sample.reviewCount, 0);
 
-    final reviewed = DestinationCatalog.lawangSewu.copyWith(
+    final reviewed = sample.copyWith(
       rating: 4.5,
       reviewCount: 2,
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
@@ -202,6 +203,7 @@ class ExplorationListView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(explorationViewModelProvider);
+    final syncState = ref.watch(destinationDirectorySyncProvider);
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final favorites = ref.watch(explorationFavoritesProvider);
     final destinations = state.destinations;
@@ -216,9 +218,12 @@ class ExplorationListView extends ConsumerWidget {
         children: [
           Positioned.fill(
             top: headerHeight,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(0, 16, 0, 96),
+            child: RefreshIndicator(
+              onRefresh: () =>
+                  ref.read(destinationDirectoryProvider.notifier).refresh(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(0, 16, 0, 96),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -451,6 +456,86 @@ class ExplorationListView extends ConsumerWidget {
                         ),
                       ),
                     )
+                  else if (destinations.isEmpty &&
+                      query.isEmpty &&
+                      state.filters.isDefault &&
+                      state.subFilters.isEmpty &&
+                      syncState.isLoading)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 48,
+                      ),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColors.brandBlue,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Memuat destinasi...',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (destinations.isEmpty &&
+                      query.isEmpty &&
+                      state.filters.isDefault &&
+                      state.subFilters.isEmpty &&
+                      syncState.hasError)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 40,
+                      ),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.cloud_off_rounded,
+                              size: 36,
+                              color: AppColors.slateTextMuted,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Gagal memuat destinasi',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.slateTextDark,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Periksa koneksi internetmu lalu coba lagi.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            FilledButton.icon(
+                              onPressed: () => ref
+                                  .read(destinationDirectoryProvider.notifier)
+                                  .refresh(),
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: const Text('Coba lagi'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
                   else
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 20),
@@ -481,6 +566,7 @@ class ExplorationListView extends ConsumerWidget {
                 if (otherRegion.isNotEmpty)
                   ExplorationOtherRegionResults(destinations: otherRegion),
               ],
+            ),
             ),
           ),
           Positioned(

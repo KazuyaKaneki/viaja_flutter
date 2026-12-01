@@ -238,16 +238,11 @@ class EventViewModel extends Notifier<EventState> {
   }
 
   EventState _demoState() {
-    final locations = SampleData.enabled
-        ? _repository.getLocations()
-        : const <EventLocation>[];
     return EventState(
       activeBabak: _repository.getActiveEvent(),
-      locations: locations,
-      selectedLocationId: locations.isNotEmpty ? locations.first.id : '',
-      leaderboard: SampleData.enabled
-          ? _repository.getLeaderboard()
-          : const <EventLeaderboardEntry>[],
+      locations: const <EventLocation>[],
+      selectedLocationId: '',
+      leaderboard: const <EventLeaderboardEntry>[],
       currentUserEntry: _repository.getCurrentUserEntry(),
       activeScenario: _repository.currentScenario,
       referenceDate: _repository.demoNow,
@@ -294,9 +289,7 @@ class EventViewModel extends Notifier<EventState> {
         }
       }
       if (json == null || json.isEmpty) {
-        // Nothing to show. Without sample content, drop an event that has
-        // ended instead of keeping it on screen.
-        if (!SampleData.enabled) state = _demoState();
+        state = _demoState();
         return;
       }
       await _applyEventJson(json);

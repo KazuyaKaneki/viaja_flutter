@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
@@ -168,6 +169,13 @@ class _FeedOtherUserGalleryPreviewState
                 final List<String> categories =
                     widget.categories ??
                     (ref.watch(categoryNamesProvider) ?? const <String>[]);
+                final publicCategories =
+                    ref.watch(publicCategoriesProvider).asData?.value ??
+                    const [];
+                final byName = {
+                  for (final c in publicCategories)
+                    c.name.trim().toLowerCase(): c,
+                };
                 return CategoryPopupSelector<String>(
                   key: const ValueKey('feed-gallery-category-selector'),
                   options: [
@@ -183,7 +191,13 @@ class _FeedOtherUserGalleryPreviewState
                       )
                     else
                       for (final category in categories)
-                        CategoryPopupOption(value: category, label: category),
+                        CategoryPopupOption(
+                          value: category,
+                          label: category,
+                          icon: byName[category.trim().toLowerCase()]?.icon,
+                          hexColor:
+                              byName[category.trim().toLowerCase()]?.hexColor,
+                        ),
                   ],
               selectedValues: [isAllSelected ? 'Semua' : _selectedFilter],
               allLabel: 'Semua Foto (${_currentPhotos.length})',
@@ -394,24 +408,7 @@ class _FeedOtherPhotoDetailSheetState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      widget.photo.categoryTag,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlueDark,
-                      ),
-                    ),
-                  ),
+                  CategoryChip(label: widget.photo.categoryTag),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     visualDensity: VisualDensity.compact,

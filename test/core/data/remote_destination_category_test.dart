@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 
 Map<String, dynamic> _json(Map<String, dynamic> extra) => {
   'id': 31,
@@ -18,17 +16,20 @@ void main() {
         _json({
           'category_id': 7,
           'categories': [
-            {'id': 7, 'name': 'Desa Wisata Adat'},
+            {
+              'id': 7,
+              'name': 'Desa Wisata Adat',
+              'icon': 'lucide:house',
+              'hex_color': '#8B5CF6',
+            },
             {'id': 2, 'name': 'Sejarah & Benteng'},
           ],
         }),
       );
 
       expect(remote.categoryName, 'Desa Wisata Adat');
-      expect(
-        ExplorationRepositoryImpl.categoryForRemote(remote.categoryName),
-        ExplorationCategory.wisataBudaya,
-      );
+      expect(remote.categoryIcon, 'lucide:house');
+      expect(remote.categoryHexColor, '#8B5CF6');
     });
 
     test('still reads the older single category object', () {

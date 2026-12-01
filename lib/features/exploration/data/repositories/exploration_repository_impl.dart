@@ -4,7 +4,6 @@ import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
@@ -20,8 +19,8 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       DestinationCatalog.simulatedUserLatitude;
   static const double defaultUserLongitude =
       DestinationCatalog.simulatedUserLongitude;
-  static const double atLocationUserLatitude = -7.608220;
-  static const double atLocationUserLongitude = 110.203850;
+  static const double atLocationUserLatitude = defaultUserLatitude;
+  static const double atLocationUserLongitude = defaultUserLongitude;
 
   @override
   final double userLatitude;
@@ -142,24 +141,6 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     );
   }
 
-  static ExplorationCategory categoryForRemote(String categoryName) {
-    final name = categoryName.toLowerCase();
-    if (name.contains('kuliner')) return ExplorationCategory.kuliner;
-    if (name.contains('bahari') ||
-        name.contains('pulau') ||
-        name.contains('pantai') ||
-        name.contains('mangrove')) {
-      return ExplorationCategory.bahari;
-    }
-    if (name.contains('budaya') ||
-        name.contains('candi') ||
-        name.contains('sejarah') ||
-        name.contains('desa')) {
-      return ExplorationCategory.wisataBudaya;
-    }
-    return ExplorationCategory.gunungAlam;
-  }
-
   /// Replaces catalog hours, price, safety and best-time text with the
   /// server's structured info; text without a server value is kept.
   static ExplorationDestination _withInfo(
@@ -193,10 +174,12 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     return ExplorationDestination(
       id: remote.catalogStyleId,
       name: remote.name,
-      category: categoryForRemote(remote.categoryName),
+      category: remote.categoryName.trim(),
       categoryName: remote.categoryName.trim().isNotEmpty
           ? remote.categoryName.trim()
           : null,
+      categoryIcon: remote.categoryIcon,
+      categoryHexColor: remote.categoryHexColor,
       latitude: remote.latitude!,
       longitude: remote.longitude!,
       rating: remote.rating ?? 0,
@@ -280,17 +263,10 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
           d.name,
           d.address,
           d.displayCategory,
-          d.category.label,
           ...d.hashtags,
         ].join(' ').toLowerCase();
         return queryTerms.every(searchable.contains);
       }).toList();
-    }
-
-    if (filters.selectedCategories.isNotEmpty) {
-      result = result
-          .where((d) => filters.selectedCategories.contains(d.category))
-          .toList();
     }
 
     if (filters.selectedCategoryNames.isNotEmpty) {
@@ -299,22 +275,12 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
           .where((e) => e.isNotEmpty)
           .toSet();
       if (selectedNames.isNotEmpty) {
-        final selectedSampleBuckets = {
-          for (final name in filters.selectedCategoryNames)
-            categoryForRemote(name),
-        };
         result = result.where((d) {
           final custom = d.categoryName?.trim();
-          final hasRemoteCategory =
-              custom != null &&
-              custom.isNotEmpty &&
-              custom.toLowerCase() != 'cagar budaya';
-          if (hasRemoteCategory) {
+          if (custom != null && custom.isNotEmpty) {
             return selectedNames.contains(custom.toLowerCase());
           }
-          return selectedNames.contains(d.displayCategory.trim().toLowerCase()) ||
-              selectedNames.contains(d.category.label.trim().toLowerCase()) ||
-              selectedSampleBuckets.contains(d.category);
+          return selectedNames.contains(d.displayCategory.trim().toLowerCase());
         }).toList();
       }
     }
@@ -464,12 +430,6 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
 
   @override
   List<ExplorationWaypointTask> getMissionWaypoints(String missionId) {
-    // The built-in Borobudur route is sample content; release builds only
-    // run missions whose waypoints come from the server.
-    if (!SampleData.enabled) return const [];
-    if (missionId == 'mgl-borobudur-challenge' || missionId == 'm-borobudur') {
-      return borobudurWaypointTasks;
-    }
     return const [];
   }
 }

@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
@@ -19,7 +18,7 @@ import 'package:viaja_app/features/exploration/presentation/views/exploration_ac
 import 'package:viaja_app/features/exploration/presentation/views/exploration_main_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_debug_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
@@ -362,7 +361,7 @@ void main() {
         id: 'srv-31',
         serverId: 31,
         name: 'Titik Kumpul Bersama King Bahrul',
-        category: ExplorationCategory.wisataBudaya,
+        category: 'Wisata Budaya',
         latitude: -7.0512,
         longitude: 110.4391,
         rating: 0,
@@ -501,7 +500,7 @@ void main() {
                   } else {
                     standardLayer = widget as TileLayer;
                   }
-                  return ExplorationBorobudurSchematicMap(
+                  return ExplorationMissionMap(
                     waypoints: const [_debugPhotoWaypoint],
                     currentWaypointIndex: 0,
                     completedWaypointIds: const <String>{},

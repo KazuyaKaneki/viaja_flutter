@@ -28,7 +28,7 @@ class ProfileRepository {
 
   /// Gallery of the signed-in user (GET /api/me/photos); null offline.
   List<ProfilePhoto>? _serverPhotos;
-  String _currentPassword = 'ViajaDemo123';
+  String _currentPassword = '';
 
   final List<ProfileBadge> _badges = const [];
 

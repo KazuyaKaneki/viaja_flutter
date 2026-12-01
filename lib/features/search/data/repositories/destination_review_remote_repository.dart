@@ -15,12 +15,14 @@ class ServerReviewSummary {
   final int reviewsCount;
   final List<DestinationReview> reviews;
   final DestinationReview? myReview;
+  final bool hasNextPage;
 
   const ServerReviewSummary({
     required this.averageRating,
     required this.reviewsCount,
     required this.reviews,
     this.myReview,
+    this.hasNextPage = false,
   });
 }
 
@@ -118,6 +120,9 @@ class DestinationReviewServerMapper {
               resolveUrl: resolveUrl,
             )
           : null,
+      hasNextPage:
+          (json['current_page'] as num? ?? 1) <
+          (json['last_page'] as num? ?? 1),
     );
   }
 }
@@ -132,9 +137,11 @@ class DestinationReviewRemoteRepository {
   Future<ServerReviewSummary> fetch({
     required int serverDestinationId,
     required String destinationId,
+    int page = 1,
   }) async {
     final response = await _client.get(
       ApiConstants.destinationReviews('$serverDestinationId'),
+      queryParameters: {'page': page, 'per_page': 10},
     );
     final data = response is Map<String, dynamic> ? response['data'] : null;
     if (data is! Map<String, dynamic>) {

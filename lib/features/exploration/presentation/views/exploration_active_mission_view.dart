@@ -12,7 +12,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_debug_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_dialogs.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
@@ -298,7 +298,7 @@ class _ExplorationActiveMissionViewState
                 return Stack(
                   children: [
                     Positioned.fill(
-                      child: ExplorationBorobudurSchematicMap(
+                      child: ExplorationMissionMap(
                         waypoints: state.waypoints,
                         currentWaypointIndex: state.currentWaypointIndex,
                         completedWaypointIds: state.completedWaypointIds,

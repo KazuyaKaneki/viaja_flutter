@@ -56,15 +56,12 @@ class ExplorationApiService {
   Future<List<int>> findMissionIdsForDestination(
     int destinationServerId,
   ) async {
-    final response = await _client.get(
+    final missions = await _client.getAllPages(
       ApiConstants.missions,
-      queryParameters: {'destination_id': destinationServerId, 'per_page': 20},
+      queryParameters: {'destination_id': destinationServerId},
     );
-    final list = response is Map<String, dynamic> && response['data'] is List
-        ? response['data'] as List
-        : const [];
     return [
-      for (final item in list.whereType<Map<String, dynamic>>())
+      for (final item in missions)
         if (item['id'] is num)
           (item['id'] as num).toInt()
         else if (int.tryParse('${item['id'] ?? ''}') != null)
@@ -143,8 +140,9 @@ class ExplorationApiService {
           ? response['data'] as Map<String, dynamic>
           : response;
       final valid = data['valid'] == true;
-      final message =
-          (data['message'] ?? response['message'] ?? '').toString().trim();
+      final message = (data['message'] ?? response['message'] ?? '')
+          .toString()
+          .trim();
       return (
         valid: valid,
         message: message.isEmpty
@@ -188,7 +186,7 @@ class ExplorationApiService {
 
   Future<dynamic> getDestinations({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     Map<String, dynamic>? additionalFilters,
   }) async {
     final queryParams = <String, dynamic>{'page': page, 'per_page': perPage};

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 
-class ProfileGalleryPreview extends StatelessWidget {
+class ProfileGalleryPreview extends ConsumerWidget {
   final List<ProfilePhoto> photos;
   final List<String> categories;
   final String selectedFilter;
@@ -40,7 +42,12 @@ class ProfileGalleryPreview extends StatelessWidget {
   static const int maxPhotoCells = 5;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final publicCategories =
+        ref.watch(publicCategoriesProvider).asData?.value ?? const [];
+    final categoryByName = {
+      for (final c in publicCategories) c.name.trim().toLowerCase(): c,
+    };
     final isAllSelected =
         selectedFilter.startsWith('Semua') || selectedFilter == 'Semua';
     final displayedPhotos = isAllSelected
@@ -155,7 +162,13 @@ class ProfileGalleryPreview extends StatelessWidget {
                 )
               else
                 for (final category in categories)
-                  CategoryPopupOption(value: category, label: category),
+                  CategoryPopupOption(
+                    value: category,
+                    label: category,
+                    icon: categoryByName[category.trim().toLowerCase()]?.icon,
+                    hexColor: categoryByName[category.trim().toLowerCase()]
+                        ?.hexColor,
+                  ),
             ],
             selectedValues: [isAllSelected ? 'Semua' : selectedFilter],
             allLabel: 'Semua Foto (${photos.length})',

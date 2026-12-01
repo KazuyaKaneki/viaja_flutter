@@ -158,6 +158,12 @@ class AuthRepository {
       );
     }
     if (e.statusCode == 403) {
+      if (message.contains('admin') || message.contains('portal web')) {
+        return const AuthFailure(
+          AuthFailureKind.adminPortalOnly,
+          'Akun admin hanya dapat masuk melalui portal web.',
+        );
+      }
       return const AuthFailure(
         AuthFailureKind.banned,
         'Akun ini sedang diblokir',

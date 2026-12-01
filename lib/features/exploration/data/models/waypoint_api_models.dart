@@ -84,6 +84,7 @@ class WaypointCurrentStepInfo {
   final String type;
   final WaypointGeofenceInfo? geofence;
   final String? targetIdentification;
+  final String? targetIdentificationHint;
   final int xpReward;
   final String? instructionText;
 
@@ -95,6 +96,7 @@ class WaypointCurrentStepInfo {
     this.type = 'ar_scan',
     this.geofence,
     this.targetIdentification,
+    this.targetIdentificationHint,
     this.xpReward = 50,
     this.instructionText,
   });
@@ -110,6 +112,14 @@ class WaypointCurrentStepInfo {
       geofenceInfo = WaypointGeofenceInfo.fromJson(json);
     }
 
+    final rawTargetIdentification = json['target_identification'];
+    final targetIdentification = rawTargetIdentification is Map
+        ? rawTargetIdentification['title']?.toString()
+        : rawTargetIdentification?.toString();
+    final targetIdentificationHint = rawTargetIdentification is Map
+        ? rawTargetIdentification['hint']?.toString()
+        : null;
+
     return WaypointCurrentStepInfo(
       id:
           (json['id'] as num?)?.toInt() ??
@@ -121,7 +131,8 @@ class WaypointCurrentStepInfo {
       locationDescription: json['location_description']?.toString(),
       type: json['type']?.toString() ?? 'ar_scan',
       geofence: geofenceInfo,
-      targetIdentification: json['target_identification']?.toString(),
+      targetIdentification: targetIdentification,
+      targetIdentificationHint: targetIdentificationHint,
       xpReward: (json['xp_reward'] as num?)?.toInt() ?? 50,
       instructionText: json['instruction_text']?.toString(),
     );
@@ -135,7 +146,10 @@ class WaypointCurrentStepInfo {
       'location_description': locationDescription,
       'type': type,
       'geofence': geofence?.toJson(),
-      'target_identification': targetIdentification,
+      'target_identification':
+          targetIdentification == null && targetIdentificationHint == null
+          ? null
+          : {'title': targetIdentification, 'hint': targetIdentificationHint},
       'xp_reward': xpReward,
       'instruction_text': instructionText,
     };
@@ -199,16 +213,14 @@ class WaypointCurrentResponse {
     };
   }
 
-  ExplorationWaypointTask toDomainTask({
-    String missionId = 'mgl-borobudur-challenge',
-  }) {
+  ExplorationWaypointTask toDomainTask({String missionId = ''}) {
     final step = currentStep;
     final stepNum = step?.stepNumber ?? 1;
     final stepTitle = step?.title ?? 'Waypoint #$stepNum';
     final stepDesc = step?.locationDescription ?? '';
     final radius = step?.geofence?.radiusMeters.toInt() ?? 50;
-    final lat = step?.geofence?.targetLatitude ?? -7.607874;
-    final lng = step?.geofence?.targetLongitude ?? 110.203751;
+    final lat = step?.geofence?.targetLatitude ?? 0.0;
+    final lng = step?.geofence?.targetLongitude ?? 0.0;
     final total = mission?.totalSteps ?? 5;
     final completed = mission?.completedSteps ?? 0;
     final isLast = (completed + 1) >= total;
@@ -236,9 +248,9 @@ class WaypointCurrentResponse {
       latitude: lat,
       longitude: lng,
       targetTitle: step?.targetIdentification ?? 'Target Waypoint',
-      targetSubtitle: stepDesc.isNotEmpty
-          ? stepDesc
-          : 'Identifikasi target di lokasi',
+      targetSubtitle:
+          step?.targetIdentificationHint ??
+          (stepDesc.isNotEmpty ? stepDesc : 'Identifikasi target di lokasi'),
       isLastWaypoint: isLast,
       aiAnalyzingText: 'Memvalidasi waypoint...',
       aiMatchedSubtitle: 'Waypoint terverifikasi',
@@ -280,22 +292,45 @@ class WaypointVerifyResponse {
         json.containsKey('data') && json['data'] is Map<String, dynamic>
         ? json['data'] as Map<String, dynamic>
         : json;
+    final rewards = data['rewards'] is Map<String, dynamic>
+        ? data['rewards'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final progress = data['progress'] is Map<String, dynamic>
+        ? data['progress'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+
+    final missionCompleted =
+        (data['is_mission_completed'] as bool?) ??
+        (progress['mission_complete'] as bool?) ??
+        false;
+    final badgeTitle =
+        data['badge_unlocked']?.toString() ??
+        (missionCompleted ? progress['badge_title']?.toString() : null);
 
     return WaypointVerifyResponse(
-      success: json['success'] as bool? ?? true,
-      message: json['message']?.toString() ?? 'Waypoint berhasil diverifikasi',
+      success:
+          (data['verified'] as bool?) ?? (json['success'] as bool?) ?? true,
+      message:
+          data['message']?.toString() ??
+          json['message']?.toString() ??
+          'Waypoint berhasil diverifikasi',
       stepId:
           (data['step_id'] as num?)?.toInt() ?? (data['id'] as num?)?.toInt(),
       isCompleted:
           (data['completed'] as bool?) ??
           (data['is_completed'] as bool?) ??
+          (data['verified'] as bool?) ??
           true,
-      accumulatedXp: (data['accumulated_xp'] as num?)?.toInt(),
+      accumulatedXp:
+          (data['accumulated_xp'] as num?)?.toInt() ??
+          (rewards['accumulated_xp'] as num?)?.toInt(),
       xpEarned:
           (data['xp_earned'] as num?)?.toInt() ??
-          (data['xp_reward'] as num?)?.toInt(),
-      isMissionCompleted: (data['is_mission_completed'] as bool?) ?? false,
-      badgeUnlocked: data['badge_unlocked']?.toString(),
+          (data['xp_reward'] as num?)?.toInt() ??
+          (rewards['total_xp_awarded'] as num?)?.toInt() ??
+          (rewards['xp_earned'] as num?)?.toInt(),
+      isMissionCompleted: missionCompleted,
+      badgeUnlocked: badgeTitle,
       nextStep: data['next_step'],
       rawData: json,
     );

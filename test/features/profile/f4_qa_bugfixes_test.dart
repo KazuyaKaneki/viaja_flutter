@@ -14,7 +14,6 @@ import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/domain/models/auth_result.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -75,7 +74,7 @@ ExplorationDestination _dest({
     id: id,
     serverId: serverId,
     name: name,
-    category: ExplorationCategory.gunungAlam,
+    category: 'Gunung & Alam',
     latitude: -7.05,
     longitude: 110.44,
     rating: 4.5,

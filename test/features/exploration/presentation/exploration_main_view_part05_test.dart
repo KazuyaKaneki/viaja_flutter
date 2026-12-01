@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -680,7 +679,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('recommendation-borobudur-pill')),
+        find.byKey(const ValueKey('recommendation-destination-pill')),
         findsOneWidget,
       );
       expect(
@@ -702,10 +701,10 @@ void main() {
       );
 
       await tester.ensureVisible(
-        find.byKey(const ValueKey('recommendation-borobudur-pill')),
+        find.byKey(const ValueKey('recommendation-destination-pill')),
       );
       await tester.tap(
-        find.byKey(const ValueKey('recommendation-borobudur-pill')),
+        find.byKey(const ValueKey('recommendation-destination-pill')),
       );
       await tester.pumpAndSettle();
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
@@ -731,7 +730,7 @@ void main() {
           .read(explorationViewModelProvider.notifier)
           .applyFilters(
             const ExplorationFilters(
-              selectedCategories: {ExplorationCategory.bahari},
+              selectedCategoryNames: {'Bahari'},
             ),
           );
 
@@ -790,7 +789,7 @@ void main() {
           .read(explorationViewModelProvider.notifier)
           .applyFilters(
             const ExplorationFilters(
-              selectedCategories: {ExplorationCategory.kuliner},
+              selectedCategoryNames: {'Kuliner'},
               maxRadiusKm: 10.0,
             ),
           );

@@ -16,6 +16,7 @@ class ContributorState {
   final List<ContributorMission> missions;
   final List<DestinationOption> destinationOptions;
   final List<DestinationCategory> categories;
+  final List<String> facilities;
 
   const ContributorState({
     this.isLoading = false,
@@ -25,6 +26,7 @@ class ContributorState {
     this.missions = const [],
     this.destinationOptions = const [],
     this.categories = const [],
+    this.facilities = const [],
   });
 
   int get publishedEventsCount =>
@@ -41,6 +43,7 @@ class ContributorState {
     List<ContributorMission>? missions,
     List<DestinationOption>? destinationOptions,
     List<DestinationCategory>? categories,
+    List<String>? facilities,
   }) {
     return ContributorState(
       isLoading: isLoading ?? this.isLoading,
@@ -50,6 +53,7 @@ class ContributorState {
       missions: missions ?? this.missions,
       destinationOptions: destinationOptions ?? this.destinationOptions,
       categories: categories ?? this.categories,
+      facilities: facilities ?? this.facilities,
     );
   }
 }
@@ -122,6 +126,7 @@ class ContributorViewModel extends Notifier<ContributorState> {
         _repository.fetchMissions(),
         _repository.fetchDestinationOptions(),
         _repository.fetchCategories(),
+        _repository.fetchFacilities(),
       ]);
       if (!ref.mounted) return;
       state = state.copyWith(
@@ -131,6 +136,7 @@ class ContributorViewModel extends Notifier<ContributorState> {
         missions: results[2] as List<ContributorMission>,
         destinationOptions: results[3] as List<DestinationOption>,
         categories: results[4] as List<DestinationCategory>,
+        facilities: results[5] as List<String>,
       );
     } catch (error) {
       if (!ref.mounted) return;

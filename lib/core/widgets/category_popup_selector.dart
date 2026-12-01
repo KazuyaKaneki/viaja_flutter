@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/data/category_visuals.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/category_chip.dart';
 
 class CategoryPopupOption<T> {
   final T value;
   final String label;
+  final String? icon;
+  final String? hexColor;
   final bool enabled;
 
   const CategoryPopupOption({
     required this.value,
     required this.label,
+    this.icon,
+    this.hexColor,
     this.enabled = true,
   });
 }
 
-/// Shared popup selector for category fields and category filters.
+/// Shared popup selector with clickable category chips (matching web UI).
 class CategoryPopupSelector<T> extends StatelessWidget {
   final List<CategoryPopupOption<T>> options;
   final List<T> selectedValues;
@@ -36,25 +42,23 @@ class CategoryPopupSelector<T> extends StatelessWidget {
     this.errorText,
   });
 
-  String get _selectionLabel {
-    if (selectedValues.isEmpty) return allLabel;
-    if (multiSelect && selectedValues.length > 1) {
-      return '${selectedValues.length} kategori dipilih';
-    }
-    return options
-            .where((option) => option.value == selectedValues.first)
-            .map((option) => option.label)
-            .firstOrNull ??
-        placeholder;
+  List<CategoryPopupOption<T>> get _selectedOptions {
+    if (selectedValues.isEmpty) return const [];
+    final selectedSet = selectedValues.toSet();
+    return [
+      for (final option in options)
+        if (selectedSet.contains(option.value)) option,
+    ];
   }
 
-  Future<void> _showMultiSelect(BuildContext context) async {
+  Future<void> _openPopup(BuildContext context) async {
     final result = await showDialog<List<T>>(
       context: context,
-      builder: (context) => _MultiCategoryDialog<T>(
+      builder: (context) => _CategoryPopupDialog<T>(
         options: options,
         selectedValues: selectedValues,
         allLabel: allLabel,
+        multiSelect: multiSelect,
       ),
     );
     if (result != null) onChanged(result);
@@ -62,126 +66,139 @@ class CategoryPopupSelector<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = selectedValues.isEmpty && !multiSelect
-        ? placeholder
-        : _selectionLabel;
-    final content = compact
-        ? Tooltip(
-            message: label,
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.slateDivider),
-              ),
-              child: Icon(
-                Icons.filter_alt_outlined,
-                size: 18,
+    final emptyLabel = multiSelect ? allLabel : placeholder;
+    final selectedOptions = _selectedOptions;
+
+    if (compact) {
+      return Tooltip(
+        message: selectedOptions.isEmpty
+            ? emptyLabel
+            : selectedOptions.map((o) => o.label).join(', '),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _openPopup(context),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.cardWhite,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
                 color: selectedValues.isEmpty
-                    ? AppColors.slateTextDark
+                    ? AppColors.slateDivider
                     : AppColors.brandBlue,
               ),
             ),
-          )
-        : Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selectedValues.isEmpty && !multiSelect
-                        ? AppColors.slateTextMuted
-                        : AppColors.slateTextDark,
-                  ),
-                ),
-              ),
-              const Icon(Icons.keyboard_arrow_down_rounded),
-            ],
-          );
-
-    if (compact) {
-      return PopupMenuButton<T>(
-        tooltip: label,
-        initialValue: selectedValues.isEmpty ? null : selectedValues.first,
-        onSelected: (value) => onChanged([value]),
-        itemBuilder: (context) => [
-          if (options.isEmpty)
-            PopupMenuItem<T>(
-              enabled: false,
-              child: const Text('Tidak ada kategori'),
-            )
-          else
-            for (final option in options)
-              PopupMenuItem<T>(
-                value: option.value,
-                enabled: option.enabled,
-                child: Text(option.label),
-              ),
-        ],
-        child: content,
+            child: Icon(
+              Icons.filter_alt_outlined,
+              size: 18,
+              color: selectedValues.isEmpty
+                  ? AppColors.slateTextDark
+                  : AppColors.brandBlue,
+            ),
+          ),
+        ),
       );
     }
 
     return InputDecorator(
       decoration: InputDecoration(
         errorText: errorText,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.slateBorder),
         ),
       ),
-      child: multiSelect
-          ? InkWell(onTap: () => _showMultiSelect(context), child: content)
-          : PopupMenuButton<T>(
-              tooltip: 'Pilih kategori',
-              initialValue: selectedValues.isEmpty
-                  ? null
-                  : selectedValues.first,
-              onSelected: (value) => onChanged([value]),
-              itemBuilder: (context) => [
-                if (options.isEmpty)
-                  PopupMenuItem<T>(
-                    enabled: false,
-                    child: const Text('Tidak ada kategori'),
-                  )
-                else
-                  for (final option in options)
-                    PopupMenuItem<T>(
-                      value: option.value,
-                      enabled: option.enabled,
-                      child: Text(option.label),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _openPopup(context),
+        child: Row(
+          children: [
+            Expanded(
+              child: selectedOptions.isEmpty
+                  ? Row(
+                      children: [
+                        Icon(
+                          Icons.sell_outlined,
+                          size: 16,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            emptyLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.slateTextMuted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final option in selectedOptions)
+                          CategoryChip(
+                            label: option.label,
+                            icon: option.icon,
+                            hexColor: option.hexColor,
+                            onTap: () => _openPopup(context),
+                            onRemove: multiSelect
+                                ? () => onChanged(
+                                    selectedValues
+                                        .where((v) => v != option.value)
+                                        .toList(),
+                                  )
+                                : () => onChanged(const []),
+                          ),
+                      ],
                     ),
-              ],
-              child: content,
             ),
+            const SizedBox(width: 6),
+            Icon(
+              Icons.tune_rounded,
+              size: 18,
+              color: selectedOptions.isEmpty
+                  ? AppColors.slateTextMuted
+                  : AppColors.brandBlue,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _MultiCategoryDialog<T> extends StatefulWidget {
+class _CategoryPopupDialog<T> extends StatefulWidget {
   final List<CategoryPopupOption<T>> options;
   final List<T> selectedValues;
   final String allLabel;
+  final bool multiSelect;
 
-  const _MultiCategoryDialog({
+  const _CategoryPopupDialog({
     required this.options,
     required this.selectedValues,
     required this.allLabel,
+    required this.multiSelect,
   });
 
   @override
-  State<_MultiCategoryDialog<T>> createState() =>
-      _MultiCategoryDialogState<T>();
+  State<_CategoryPopupDialog<T>> createState() =>
+      _CategoryPopupDialogState<T>();
 }
 
-class _MultiCategoryDialogState<T> extends State<_MultiCategoryDialog<T>> {
+class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
   late Set<T> _selected;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -189,51 +206,317 @@ class _MultiCategoryDialogState<T> extends State<_MultiCategoryDialog<T>> {
     _selected = widget.selectedValues.toSet();
   }
 
+  List<CategoryPopupOption<T>> get _filteredOptions {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return widget.options;
+    return widget.options
+        .where((o) => o.label.toLowerCase().contains(query))
+        .toList(growable: false);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Kategori'),
-      content: SizedBox(
-        width: 320,
-        child: SingleChildScrollView(
-          child: Column(
+    final filtered = _filteredOptions;
+    return Dialog(
+      backgroundColor: AppColors.cardWhite,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460, maxHeight: 560),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBlue.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.brandBlue.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.sell_rounded,
+                      size: 18,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Pilih Kategori',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.multiSelect
+                              ? 'Klik satu atau beberapa kategori'
+                              : 'Klik salah satu kategori',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    color: AppColors.slateTextMuted,
+                    tooltip: 'Tutup',
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.slateDivider),
+
+            // Search & toolbar
+            if (widget.options.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(
+                  children: [
+                    TextField(
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Cari kategori...',
+                        hintStyle: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          size: 18,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: AppColors.slateBorder,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (widget.multiSelect) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          ActionChip(
+                            label: Text(
+                              widget.allLabel,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            backgroundColor: _selected.isEmpty
+                                ? AppColors.brandBlue.withValues(alpha: 0.12)
+                                : AppColors.cardWhite,
+                            side: BorderSide(
+                              color: _selected.isEmpty
+                                  ? AppColors.brandBlue
+                                  : AppColors.slateBorder,
+                            ),
+                            onPressed: () => setState(_selected.clear),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${_selected.length} dipilih',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+            // Clickable Category Chips Grid
+            Flexible(
+              child: widget.options.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Center(
+                        child: Text(
+                          'Tidak ada kategori',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    )
+                  : filtered.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Center(
+                        child: Text(
+                          'Tidak ada kategori yang cocok',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final option in filtered)
+                            _PopupCategoryChip<T>(
+                              option: option,
+                              selected: _selected.contains(option.value),
+                              onTap: !option.enabled
+                                  ? null
+                                  : () {
+                                      if (!widget.multiSelect) {
+                                        Navigator.of(
+                                          context,
+                                        ).pop([option.value]);
+                                        return;
+                                      }
+                                      setState(() {
+                                        if (_selected.contains(option.value)) {
+                                          _selected.remove(option.value);
+                                        } else {
+                                          _selected.add(option.value);
+                                        }
+                                      });
+                                    },
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+
+            // Footer
+            if (widget.multiSelect) ...[
+              const Divider(height: 1, color: AppColors.slateDivider),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Batal'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () =>
+                          Navigator.of(context).pop(_selected.toList()),
+                      child: const Text('Terapkan'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PopupCategoryChip<T> extends StatelessWidget {
+  final CategoryPopupOption<T> option;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _PopupCategoryChip({
+    required this.option,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = CategoryVisuals.colorFromHex(option.hexColor);
+    final iconData = CategoryVisuals.iconFor(
+      option.icon,
+      fallback: Icons.sell_rounded,
+    );
+
+    return Material(
+      color: selected ? color.withValues(alpha: 0.12) : AppColors.cardWhite,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? color : AppColors.slateBorder,
+              width: selected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(widget.allLabel),
-                value: _selected.isEmpty,
-                onChanged: (_) => setState(_selected.clear),
-              ),
-              for (final option in widget.options)
-                CheckboxListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(option.label),
-                  value: _selected.contains(option.value),
-                  onChanged: (checked) => setState(() {
-                    if (checked == true) {
-                      _selected.add(option.value);
-                    } else {
-                      _selected.remove(option.value);
-                    }
-                  }),
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
                 ),
+                child: Icon(iconData, size: 15, color: color),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                option.label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: option.enabled
+                      ? AppColors.slateTextDark
+                      : AppColors.slateTextMuted,
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 6),
+                Icon(Icons.check_circle_rounded, size: 16, color: color),
+              ],
             ],
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_selected.toList()),
-          child: const Text('Terapkan'),
-        ),
-      ],
     );
   }
 }

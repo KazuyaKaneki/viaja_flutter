@@ -5,12 +5,12 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
-import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationHeaderWidget extends ConsumerStatefulWidget {
   final VoidCallback? onFilterTap;
@@ -56,7 +56,6 @@ class _ExplorationHeaderWidgetState
     final topInset = MediaQuery.of(context).padding.top;
 
     final hasActiveFilters = explorationState.filters.activeFilterCount > 0;
-    final selectedCategories = explorationState.filters.selectedCategories;
     final selectedCategoryNames =
         explorationState.filters.selectedCategoryNames;
     final selectedRegion = ref.watch(explorationSelectedRegionProvider);
@@ -176,8 +175,7 @@ class _ExplorationHeaderWidgetState
               ),
             ],
           ),
-          if (selectedCategories.isNotEmpty ||
-              selectedCategoryNames.isNotEmpty) ...[
+          if (selectedCategoryNames.isNotEmpty) ...[
             const SizedBox(height: 10),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -186,44 +184,11 @@ class _ExplorationHeaderWidgetState
                   for (final name in selectedCategoryNames)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () =>
-                              viewModel.removeCategoryNameFilter(name),
-                          child: ViajaChip(
-                            label: '$name  ✕',
-                            backgroundColor: AppColors.cardWhite,
-                            textColor: AppColors.brandBlue,
-                            fontSize: 11,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  for (final category in selectedCategories)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => viewModel.removeCategoryFilter(category),
-                          child: ViajaChip(
-                            label: '${category.label}  ✕',
-                            backgroundColor: AppColors.cardWhite,
-                            textColor: AppColors.brandBlue,
-                            fontSize: 11,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                          ),
-                        ),
+                      child: CategoryChip(
+                        label: name,
+                        compact: true,
+                        onRemove: () =>
+                            viewModel.removeCategoryNameFilter(name),
                       ),
                     ),
                 ],

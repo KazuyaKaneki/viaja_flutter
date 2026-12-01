@@ -3,7 +3,6 @@ import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
@@ -380,8 +379,6 @@ class MainNavigationScaffold extends ConsumerWidget {
           );
           if (arrival.isAtDestination) {
             arrivalNotifier.leaveDestination();
-          } else {
-            arrivalNotifier.arriveAt(DestinationCatalog.candiBorobudur);
           }
         } else if (action == 'ARRIVAL_RESET') {
           ref.read(homeArrivalViewModelProvider.notifier).reset();
@@ -410,14 +407,11 @@ class MainNavigationScaffold extends ConsumerWidget {
               ),
             ),
           ),
-          PopupMenuItem<Object>(
-            value: 'ARRIVAL_TOGGLE',
-            child: Text(
-              arrival.isAtDestination
-                  ? 'Tinggalkan lokasi (kartu navigasi)'
-                  : 'Tiba di Candi Borobudur',
+          if (arrival.isAtDestination)
+            const PopupMenuItem<Object>(
+              value: 'ARRIVAL_TOGGLE',
+              child: Text('Tinggalkan lokasi (kartu navigasi)'),
             ),
-          ),
           const PopupMenuItem<Object>(
             value: 'ARRIVAL_RESET',
             child: Text('↺ Reset Check-in'),

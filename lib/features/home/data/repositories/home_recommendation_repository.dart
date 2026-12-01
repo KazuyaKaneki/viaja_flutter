@@ -47,12 +47,7 @@ class HomeRecommendationRepository {
   static const int hiddenGemMaxReviews = 500;
   static const double hiddenGemMinRating = 4.6;
 
-  static const Map<String, List<String>> _regionKeywords = {
-    'magelang': ['Magelang'],
-    'semarang': ['Semarang', 'Ungaran', 'Bandungan'],
-    'yogyakarta': ['Yogyakarta', 'Sleman', 'Bantul'],
-    'dieng': ['Dieng', 'Wonosobo', 'Banjarnegara'],
-  };
+  static const Map<String, List<String>> _regionKeywords = {};
 
   static DestinationItem itemFromCatalog(CatalogDestination destination) {
     return DestinationItem(

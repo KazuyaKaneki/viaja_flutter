@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/home_arrival_repository.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
@@ -148,17 +147,9 @@ class HomeArrivalViewModel extends Notifier<HomeArrival> {
   /// keep the real position.
   void _simulatePositionAt(CatalogDestination destination) {
     if (!DemoConfig.isDemoMenuVisible) return;
-    final isBorobudur = destination.id == DestinationCatalog.candiBorobudurId;
     ref
         .read(userLocationProvider.notifier)
-        .simulateAt(
-          isBorobudur
-              ? ExplorationRepositoryImpl.atLocationUserLatitude
-              : destination.latitude,
-          isBorobudur
-              ? ExplorationRepositoryImpl.atLocationUserLongitude
-              : destination.longitude,
-        );
+        .simulateAt(destination.latitude, destination.longitude);
   }
 
   void _clearSimulatedPosition() {

@@ -13,7 +13,6 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
@@ -55,7 +54,7 @@ ExplorationDestination _dest({
   return ExplorationDestination(
     id: id,
     name: name,
-    category: ExplorationCategory.wisataBudaya,
+    category: 'Wisata Budaya',
     latitude: lat,
     longitude: lng,
     rating: 4.8,

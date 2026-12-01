@@ -1,14 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 
 class UserProgressNotifier extends Notifier<UserProgress> {
-  /// Before the server progress arrives: the sample level in debug, a
-  /// fresh account (0 XP) in release.
-  static UserProgress get initial => SampleData.enabled
-      ? const UserProgress()
-      : UserProgress.fromTotalXp(0);
+  static UserProgress get initial => UserProgress.fromTotalXp(0);
 
   @override
   UserProgress build() {

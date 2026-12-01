@@ -425,9 +425,9 @@ class EventPrizeView extends ConsumerWidget {
     dynamic topEntry,
   ) {
     final isCompleted = state.activeBabak.status == EventStatus.completed;
-    final topName = topEntry != null ? topEntry.name : 'Nadira Putri';
-    final topKeys = topEntry != null ? topEntry.keysCount : 1;
-    final topInitials = topEntry != null ? topEntry.initials : 'NP';
+    final topName = topEntry != null ? topEntry.name : 'Belum ada peringkat';
+    final topKeys = topEntry != null ? topEntry.keysCount : 0;
+    final topInitials = topEntry != null ? topEntry.initials : '-';
 
     String statusChipText;
     Color chipColor;

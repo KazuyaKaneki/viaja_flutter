@@ -27,6 +27,18 @@ class ContributorRepository {
   Future<List<DestinationCategory>> fetchCategories() async =>
       (await _api.fetchCategories()).map(DestinationCategory.fromJson).toList();
 
+  Future<List<String>> fetchFacilities() async {
+    try {
+      final rows = await _api.fetchFacilities();
+      return rows
+          .map((row) => row['name']?.toString().trim() ?? '')
+          .where((name) => name.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   /// New destination proposal, or changes to [destinationId].
   Future<String?> proposeDestination(
     Map<String, dynamic> fields, {

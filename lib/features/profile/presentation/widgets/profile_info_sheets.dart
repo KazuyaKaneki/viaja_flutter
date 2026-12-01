@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
+import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/category_chip.dart';
 
 class DestinationsSummarySheet extends StatelessWidget {
   final List<VisitedDestinationItem> destinations;
@@ -153,23 +155,9 @@ class DestinationsSummarySheet extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.brandBluePastel,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              item.category,
-                              style: GoogleFonts.poppins(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlueDark,
-                              ),
-                            ),
+                          CategoryChip(
+                            label: item.category,
+                            compact: true,
                           ),
                         ],
                       ),
@@ -288,7 +276,7 @@ class ExpeditionDetailSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Rute penjelajahan lintas pulau dari Semarang, Yogyakarta, Bromo, hingga pesisir Bali.',
+                    'Rute penjelajahan aktif berdasarkan check-in dan misi yang kamu selesaikan.',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       color: AppColors.slateTextMuted,
@@ -442,22 +430,38 @@ class LevelInfoSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              '4.200 / 5.000 XP untuk mencapai Level 15',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: AppColors.slateTextMuted,
-              ),
-            ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: const LinearProgressIndicator(
-                value: 4200 / 5000,
-                minHeight: 8,
-                backgroundColor: AppColors.slateDivider,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
-              ),
+            Builder(
+              builder: (context) {
+                final xpProgress = UserProgress.fromTotalXp(profile.xp ?? 0);
+                final nextLevel = xpProgress.level + 1;
+                final ratio = xpProgress.nextLevelXp > 0
+                    ? (xpProgress.currentXp / xpProgress.nextLevelXp)
+                        .clamp(0.0, 1.0)
+                    : 0.0;
+                return Column(
+                  children: [
+                    Text(
+                      '${xpProgress.currentXp} / ${xpProgress.nextLevelXp} XP untuk mencapai Level $nextLevel',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 8,
+                        backgroundColor: AppColors.slateDivider,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.brandBlue,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 20),
             SizedBox(
