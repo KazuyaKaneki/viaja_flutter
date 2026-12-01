@@ -7,6 +7,7 @@ import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 
 class ProfileGalleryPreview extends StatelessWidget {
   final List<ProfilePhoto> photos;
+  final List<String> categories;
   final String selectedFilter;
   final ValueChanged<String> onFilterSelected;
   final VoidCallback onViewAllTap;
@@ -16,6 +17,7 @@ class ProfileGalleryPreview extends StatelessWidget {
   const ProfileGalleryPreview({
     super.key,
     required this.photos,
+    this.categories = const [],
     required this.selectedFilter,
     required this.onFilterSelected,
     required this.onViewAllTap,
@@ -36,13 +38,6 @@ class ProfileGalleryPreview extends StatelessWidget {
 
   static const int columns = 3;
   static const int maxPhotoCells = 5;
-
-  static const List<String> categories = [
-    'Gunung & Alam',
-    'Wisata Budaya',
-    'Bahari',
-    'Kuliner',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -152,8 +147,15 @@ class ProfileGalleryPreview extends StatelessWidget {
                 value: 'Semua',
                 label: 'Semua Foto (${photos.length})',
               ),
-              for (final category in categories)
-                CategoryPopupOption(value: category, label: category),
+              if (categories.isEmpty)
+                const CategoryPopupOption(
+                  value: '__empty__',
+                  label: 'Tidak ada kategori',
+                  enabled: false,
+                )
+              else
+                for (final category in categories)
+                  CategoryPopupOption(value: category, label: category),
             ],
             selectedValues: [isAllSelected ? 'Semua' : selectedFilter],
             allLabel: 'Semua Foto (${photos.length})',

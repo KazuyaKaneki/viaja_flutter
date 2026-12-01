@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_section_style_view_model.dart';
@@ -22,10 +21,7 @@ import 'package:viaja_app/features/home/presentation/widgets/home_weather_widget
 class HomeMainView extends ConsumerWidget {
   const HomeMainView({super.key});
 
-  static final List<DestinationItem> _destinations =
-      HomeRecommendationsWidget.catalogItems(
-        DestinationCatalog.nearbyRecommendationIds,
-      );
+  static const List<DestinationItem> _destinations = [];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

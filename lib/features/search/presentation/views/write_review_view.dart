@@ -307,12 +307,7 @@ class WriteReviewView extends ConsumerWidget {
             final state = ref.watch(searchViewModelProvider);
             final draft = state.reviewDraft;
             final viewModel = ref.read(searchViewModelProvider.notifier);
-            const photos = [
-              'assets/images/foto_gallery_1.png',
-              '/storage/destinations/ranu-kumbolo-hd.jpg',
-              '/storage/destinations/borobudur-hd.jpg',
-              '/storage/destinations/kawah-ijen-hd.jpg',
-            ];
+            final photos = draft?.photos ?? const <String>[];
             return Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
               child: Column(

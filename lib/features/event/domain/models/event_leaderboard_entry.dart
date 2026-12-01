@@ -17,7 +17,7 @@ class EventLeaderboardEntry {
     this.avatarAsset,
     required this.keysCount,
     required this.locationsCompleted,
-    this.totalLocations = 3,
+    this.totalLocations = 0,
     this.isCurrentUser = false,
     this.explorerOrder = 999,
     this.claimedKeyTimes = const [],

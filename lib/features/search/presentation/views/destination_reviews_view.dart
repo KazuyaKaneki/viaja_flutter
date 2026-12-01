@@ -39,8 +39,6 @@ class _DestinationReviewsViewState
     final reviews = viewModel.reviewsFor(destinationId);
     final rating = viewModel.averageRatingFor(destinationId);
     final total = viewModel.reviewCountFor(destinationId);
-    // Sample data spreads the catalog count on its rating; server data
-    // counts the listed reviews only.
     final fromServer = viewModel.hasServerReviews(destinationId);
     final distribution = List.generate(5, (index) {
       final star = 5 - index;
@@ -77,28 +75,29 @@ class _DestinationReviewsViewState
         },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
-            sliver: SliverToBoxAdapter(
-              child: _RatingSummary(
-                rating: rating,
-                total: total,
-                distribution: distribution,
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+              sliver: SliverToBoxAdapter(
+                child: _RatingSummary(
+                  rating: rating,
+                  total: total,
+                  distribution: distribution,
+                ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
-            sliver: SliverList.separated(
-              itemCount: reviews.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) =>
-                  DestinationReviewCard(review: reviews[index]),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+              sliver: SliverList.separated(
+                itemCount: reviews.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 10),
+                itemBuilder: (context, index) =>
+                    DestinationReviewCard(review: reviews[index]),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }

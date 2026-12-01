@@ -2,9 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
-import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 import 'package:viaja_app/features/search/presentation/views/write_review_view.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
+import 'package:viaja_app/core/data/remote_destination.dart';
+import 'package:viaja_app/features/search/data/repositories/search_repository.dart';
+import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
+import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+
+const _borobudurOverlay = DestinationOverlay(
+  byCatalogId: {
+    'candi-borobudur': RemoteDestination(
+      id: 5,
+      name: 'Candi Borobudur',
+      slug: 'candi-borobudur',
+      latitude: -7.607874,
+      longitude: 110.203751,
+    ),
+  },
+);
+
+ProviderContainer _serverContainer() => ProviderContainer(
+  overrides: [
+    searchRepositoryProvider.overrideWithValue(
+      SearchRepository(overlay: _borobudurOverlay),
+    ),
+    explorationRepositoryProvider.overrideWithValue(
+      ExplorationRepositoryImpl(overlay: _borobudurOverlay),
+    ),
+  ],
+);
 
 void main() {
   testWidgets(
@@ -14,7 +42,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      final container = ProviderContainer();
+      final container = _serverContainer();
       addTearDown(container.dispose);
 
       await tester.pumpWidget(
@@ -53,7 +81,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      final container = ProviderContainer();
+      final container = _serverContainer();
       addTearDown(container.dispose);
 
       container

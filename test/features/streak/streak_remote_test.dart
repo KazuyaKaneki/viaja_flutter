@@ -57,7 +57,7 @@ void main() {
     expect(data.isActive(DateTime(2026, 10, 21)), isFalse);
     expect(data.shieldsOwned, 1);
     expect(data.dailyXpReward, 350);
-    expect(data.milestones, MockStreakRepository.milestones);
+    expect(data.milestones, isEmpty);
   });
 
   test('parse handles an empty streak', () {

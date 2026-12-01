@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
-class FeedOtherUserGalleryPreview extends StatefulWidget {
+class FeedOtherUserGalleryPreview extends ConsumerStatefulWidget {
   final List<FeedOtherUserPhoto> photos;
+  final List<String>? categories;
 
   /// Called with the photo and its new liked state (server photos sync the
   /// like through this); null keeps the like on this screen only.
@@ -15,23 +18,17 @@ class FeedOtherUserGalleryPreview extends StatefulWidget {
   const FeedOtherUserGalleryPreview({
     super.key,
     required this.photos,
+    this.categories,
     this.onLikeChanged,
   });
 
-  static const List<String> categories = [
-    'Gunung & Alam',
-    'Wisata Budaya',
-    'Bahari',
-    'Kuliner',
-  ];
-
   @override
-  State<FeedOtherUserGalleryPreview> createState() =>
+  ConsumerState<FeedOtherUserGalleryPreview> createState() =>
       _FeedOtherUserGalleryPreviewState();
 }
 
 class _FeedOtherUserGalleryPreviewState
-    extends State<FeedOtherUserGalleryPreview> {
+    extends ConsumerState<FeedOtherUserGalleryPreview> {
   late String _selectedFilter;
   late List<FeedOtherUserPhoto> _currentPhotos;
 
@@ -166,16 +163,28 @@ class _FeedOtherUserGalleryPreviewState
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: CategoryPopupSelector<String>(
-              key: const ValueKey('feed-gallery-category-selector'),
-              options: [
-                CategoryPopupOption(
-                  value: 'Semua',
-                  label: 'Semua Foto (${_currentPhotos.length})',
-                ),
-                for (final category in FeedOtherUserGalleryPreview.categories)
-                  CategoryPopupOption(value: category, label: category),
-              ],
+            child: Builder(
+              builder: (context) {
+                final List<String> categories =
+                    widget.categories ??
+                    (ref.watch(categoryNamesProvider) ?? const <String>[]);
+                return CategoryPopupSelector<String>(
+                  key: const ValueKey('feed-gallery-category-selector'),
+                  options: [
+                    CategoryPopupOption(
+                      value: 'Semua',
+                      label: 'Semua Foto (${_currentPhotos.length})',
+                    ),
+                    if (categories.isEmpty)
+                      const CategoryPopupOption(
+                        value: '__empty__',
+                        label: 'Tidak ada kategori',
+                        enabled: false,
+                      )
+                    else
+                      for (final category in categories)
+                        CategoryPopupOption(value: category, label: category),
+                  ],
               selectedValues: [isAllSelected ? 'Semua' : _selectedFilter],
               allLabel: 'Semua Foto (${_currentPhotos.length})',
               onChanged: (values) => setState(() {
@@ -184,6 +193,8 @@ class _FeedOtherUserGalleryPreviewState
                     ? 'Semua Foto (${_currentPhotos.length})'
                     : value;
               }),
+                );
+              },
             ),
           ),
           const SizedBox(height: 14),

@@ -3,7 +3,6 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
-import 'package:viaja_app/features/streak/data/repositories/streak_repository.dart';
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 
 class StreakRemoteRepository {
@@ -45,7 +44,7 @@ class StreakRemoteRepository {
     };
     final lastActive = _readDate(json['last_active_date']) ?? day;
     final rawMilestones = json['milestones'];
-    final parsedMilestones = rawMilestones is List && rawMilestones.isNotEmpty
+    final parsedMilestones = rawMilestones is List
         ? [
             for (final item in rawMilestones)
               if (item is Map)
@@ -57,20 +56,18 @@ class StreakRemoteRepository {
                       : StreakMilestoneRewardType.xp,
                 ),
           ]
-        : MockStreakRepository.milestones;
+        : const <StreakMilestone>[];
     return StreakData(
       currentStreak: _readInt(json['current_streak'], 0),
       recordStreak: _readInt(json['record_streak'], 0),
       activeSince: _readDate(json['active_since']) ?? lastActive,
       lastActiveDate: lastActive,
       activeDays: Set.unmodifiable(activeDays),
-      milestones: parsedMilestones.isNotEmpty
-          ? parsedMilestones
-          : MockStreakRepository.milestones,
+      milestones: parsedMilestones,
       shieldsUsed: _readInt(json['shields_used'], 0),
       shieldsOwned: _readInt(json['shields_owned'], 0),
-      shieldCapacity: _readInt(json['shield_capacity'], 3),
-      shieldEarnEveryDays: _readInt(json['shield_earn_every_days'], 7),
+      shieldCapacity: _readInt(json['shield_capacity'], 0),
+      shieldEarnEveryDays: _readInt(json['shield_earn_every_days'], 0),
       dailyXpReward: _readInt(json['xp_today'], 0),
     );
   }

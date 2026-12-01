@@ -434,6 +434,21 @@ void main() {
 
     test('likePost and unlikePost mutate cached post likesCount', () async {
       final mockClient = MockHttpClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {
+                  'id': 1,
+                  'caption': 'Server post',
+                  'user': {'id': 2, 'name': 'Explorer'},
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         final isLike = request.method == 'POST';
         return http.Response(
           jsonEncode({
@@ -451,6 +466,7 @@ void main() {
       final apiClient = ApiClient(client: mockClient);
       final service = FeedsApiService(apiClient);
       final repository = FeedsRemoteRepository(service);
+      await repository.fetchPosts(page: 1);
 
       final initialLikes = repository.getPosts().first.likesCount;
       final targetId = repository.getPosts().first.id;
@@ -490,6 +506,21 @@ void main() {
     test('fetchComments and addComment cache comments', () async {
       final mockClient = MockHttpClient((request) async {
         if (request.method == 'GET') {
+          if (request.url.path.endsWith('/posts')) {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'id': 1,
+                    'caption': 'Server post',
+                    'user': {'id': 2, 'name': 'Explorer'},
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
           return http.Response(
             jsonEncode({
               'data': [
@@ -525,6 +556,7 @@ void main() {
       final apiClient = ApiClient(client: mockClient);
       final service = FeedsApiService(apiClient);
       final repository = FeedsRemoteRepository(service);
+      await repository.fetchPosts(page: 1);
 
       final targetPostId = repository.getPosts().first.id;
       final initialCommentsCount = repository.getPosts().first.commentsCount;
@@ -580,6 +612,21 @@ void main() {
 
     test('deletePost removes post from cached list', () async {
       final mockClient = MockHttpClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {
+                  'id': 1,
+                  'caption': 'Server post',
+                  'user': {'id': 2, 'name': 'Explorer'},
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         return http.Response(
           jsonEncode({'message': 'Deleted'}),
           200,
@@ -590,6 +637,7 @@ void main() {
       final apiClient = ApiClient(client: mockClient);
       final service = FeedsApiService(apiClient);
       final repository = FeedsRemoteRepository(service);
+      await repository.fetchPosts(page: 1);
 
       final targetId = repository.getPosts().first.id;
       final initialCount = repository.getPosts().length;
@@ -600,7 +648,7 @@ void main() {
       expect(repository.getPosts().any((p) => p.id == targetId), isFalse);
     });
 
-    test('fallback methods return default values', () {
+    test('empty server cache does not expose sample feature data', () {
       final apiClient = ApiClient(
         client: MockHttpClient((_) async {
           return http.Response('{}', 200);
@@ -609,14 +657,17 @@ void main() {
       final service = FeedsApiService(apiClient);
       final repository = FeedsRemoteRepository(service);
 
-      expect(repository.getUsers(), isNotEmpty);
-      expect(repository.getStories(), isNotEmpty);
-      expect(repository.getSearchHistory(), isNotEmpty);
-      expect(repository.getPopularHashtags(), isNotEmpty);
-      expect(repository.getRecommendedTravelers(), isNotEmpty);
-      expect(repository.getPopularDestinations(), isNotEmpty);
-      expect(repository.getNotifications(), isNotEmpty);
-      expect(repository.getTravelerProfile('bahrul'), isNotNull);
+      expect(repository.getUsers(), hasLength(1)); // Signed-in user's own row.
+      expect(
+        repository.getStories(),
+        hasLength(1),
+      ); // Empty "Your Story" affordance.
+      expect(repository.getSearchHistory(), isEmpty);
+      expect(repository.getPopularHashtags(), isEmpty);
+      expect(repository.getRecommendedTravelers(), isEmpty);
+      expect(repository.getPopularDestinations(), isEmpty);
+      expect(repository.getNotifications(), isEmpty);
+      expect(repository.getTravelerProfile('bahrul'), isNull);
     });
 
     test('Riverpod providers resolve correctly', () {

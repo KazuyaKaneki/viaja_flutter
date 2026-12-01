@@ -19,10 +19,12 @@ void main() {
   group('Feeds Module - Data and Behavior Tests', () {
     testWidgets('Feed gallery category popup filters photos', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: FeedOtherUserGalleryPreview(
-              photos: [
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: FeedOtherUserGalleryPreview(
+                categories: ['Wisata Budaya', 'Gunung & Alam'],
+                photos: [
                 FeedOtherUserPhoto(
                   id: 'culture',
                   title: 'Candi',
@@ -44,6 +46,7 @@ void main() {
               ],
             ),
           ),
+        ),
         ),
       );
       await tester.pumpAndSettle();

@@ -1,24 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-/// Whether the app may show its built-in sample content (demo event, sample
-/// feed posts, sample profile, …) when the server has nothing or cannot be
-/// reached.
-///
-/// On in debug and tests so screens stay explorable offline; off in release
-/// builds, where users only see real data and empty or error states.
-/// Override with `--dart-define=SAMPLE_DATA=false` to preview the release
-/// behaviour in a debug run against a local server.
+/// Whether tests may show built-in sample content. App builds always default
+/// to server data and real empty/error states.
 class SampleData {
-  static const bool _defaultEnabled = bool.fromEnvironment(
-    'SAMPLE_DATA',
-    defaultValue: !kReleaseMode,
-  );
+  static const bool _defaultEnabled = false;
 
   static bool _enabled = _defaultEnabled;
 
   static bool get enabled => _enabled;
 
-  /// Tests switch sample content off to check the release behaviour.
+  /// Tests may enable fixtures explicitly when a UI needs populated data.
   @visibleForTesting
   static set enabled(bool value) => _enabled = value;
 

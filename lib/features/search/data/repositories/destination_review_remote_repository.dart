@@ -148,8 +148,7 @@ class DestinationReviewRemoteRepository {
     );
   }
 
-  /// Writes or updates the user's review. Photos may be bundled assets
-  /// (the sample gallery) or files picked from the phone.
+  /// Writes or updates the user's review with files picked from the phone.
   Future<DestinationReview> submit({
     required int serverDestinationId,
     required String destinationId,

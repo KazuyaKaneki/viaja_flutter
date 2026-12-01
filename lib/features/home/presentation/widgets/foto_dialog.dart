@@ -193,14 +193,11 @@ class FotoDialog extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                _buildPhotoSlot(
-                  imagePath: 'assets/images/foto_gallery_1.png',
-                  badge: 'Utama',
-                ),
-                const SizedBox(width: 10),
-                _buildPhotoSlot(imagePath: 'assets/images/foto_gallery_2.png'),
-                const SizedBox(width: 10),
                 _buildAddSlot(),
+                const SizedBox(width: 10),
+                _buildEmptySlot(),
+                const SizedBox(width: 10),
+                _buildEmptySlot(),
                 const SizedBox(width: 10),
                 _buildEmptySlot(),
               ],
@@ -272,45 +269,6 @@ class FotoDialog extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildPhotoSlot({required String imagePath, String? badge}) {
-    return Stack(
-      children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            image: DecorationImage(
-              image: AssetImage(imagePath),
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
-        if (badge != null)
-          Positioned(
-            bottom: 4,
-            left: 4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                badge,
-                style: GoogleFonts.poppins(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 

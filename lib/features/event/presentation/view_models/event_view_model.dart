@@ -10,6 +10,7 @@ import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/event/data/mappers/event_server_mapper.dart';
 import 'package:viaja_app/features/event/data/repositories/event_repository.dart';
+import 'package:viaja_app/features/event/data/repositories/event_remote_repository.dart';
 import 'package:viaja_app/features/event/data/services/event_api_service.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
@@ -191,7 +192,7 @@ class EventState {
 }
 
 final eventRepositoryProvider = Provider<EventRepository>((ref) {
-  return MockEventRepository();
+  return ref.watch(eventRemoteRepositoryProvider);
 });
 
 class EventDemoScenarioNotifier extends Notifier<EventDemoScenario> {

@@ -49,7 +49,7 @@ class RemoteDestination {
     this.checkInLatitude,
     this.checkInLongitude,
     this.checkInRadiusMeters = 100,
-    this.xpReward = 150,
+    this.xpReward = 0,
     this.coverImageUrl,
     this.galleryUrls = const [],
     this.rating,
@@ -75,7 +75,7 @@ class RemoteDestination {
       city,
       province,
     ].whereType<String>().where((part) => part.trim().isNotEmpty).toList();
-    return parts.isEmpty ? 'Indonesia' : parts.join(', ');
+    return parts.join(', ');
   }
 
   static double? _readDouble(dynamic value) {
@@ -141,7 +141,7 @@ class RemoteDestination {
       checkInLatitude: _readDouble(json['checkin_latitude']),
       checkInLongitude: _readDouble(json['checkin_longitude']),
       checkInRadiusMeters: _readInt(json['checkin_radius_m']) ?? 100,
-      xpReward: _readInt(json['xp_reward']) ?? 150,
+      xpReward: _readInt(json['xp_reward']) ?? 0,
       coverImageUrl: _readText(json['cover_image_url']),
       galleryUrls: _readGallery(json['visual_spots']),
       rating: _readDouble(json['reviews_avg_rating']),

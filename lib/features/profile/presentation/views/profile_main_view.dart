@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
@@ -209,6 +210,7 @@ class ProfileMainView extends ConsumerWidget {
                   const SizedBox(height: 16),
                   ProfileGalleryPreview(
                     photos: state.photos,
+                    categories: ref.watch(categoryNamesProvider),
                     selectedFilter: state.selectedPhotoFilter,
                     onFilterSelected: viewModel.setSelectedPhotoFilter,
                     onViewAllTap: () {

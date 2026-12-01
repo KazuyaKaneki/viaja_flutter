@@ -4,8 +4,13 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class CategoryPopupOption<T> {
   final T value;
   final String label;
+  final bool enabled;
 
-  const CategoryPopupOption({required this.value, required this.label});
+  const CategoryPopupOption({
+    required this.value,
+    required this.label,
+    this.enabled = true,
+  });
 }
 
 /// Shared popup selector for category fields and category filters.
@@ -104,8 +109,18 @@ class CategoryPopupSelector<T> extends StatelessWidget {
         initialValue: selectedValues.isEmpty ? null : selectedValues.first,
         onSelected: (value) => onChanged([value]),
         itemBuilder: (context) => [
-          for (final option in options)
-            PopupMenuItem<T>(value: option.value, child: Text(option.label)),
+          if (options.isEmpty)
+            PopupMenuItem<T>(
+              enabled: false,
+              child: const Text('Tidak ada kategori'),
+            )
+          else
+            for (final option in options)
+              PopupMenuItem<T>(
+                value: option.value,
+                enabled: option.enabled,
+                child: Text(option.label),
+              ),
         ],
         child: content,
       );
@@ -130,11 +145,18 @@ class CategoryPopupSelector<T> extends StatelessWidget {
                   : selectedValues.first,
               onSelected: (value) => onChanged([value]),
               itemBuilder: (context) => [
-                for (final option in options)
+                if (options.isEmpty)
                   PopupMenuItem<T>(
-                    value: option.value,
-                    child: Text(option.label),
-                  ),
+                    enabled: false,
+                    child: const Text('Tidak ada kategori'),
+                  )
+                else
+                  for (final option in options)
+                    PopupMenuItem<T>(
+                      value: option.value,
+                      enabled: option.enabled,
+                      child: Text(option.label),
+                    ),
               ],
               child: content,
             ),

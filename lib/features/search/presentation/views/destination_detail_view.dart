@@ -25,7 +25,6 @@ import 'package:viaja_app/features/search/presentation/view_models/search_view_m
 import 'package:viaja_app/features/search/presentation/views/destination_reviews_view.dart';
 import 'package:viaja_app/features/search/presentation/views/write_review_view.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 
 class DestinationDetailView extends ConsumerStatefulWidget {
   final String destinationId;
@@ -83,48 +82,46 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _HeroCard(destination: destination),
-                  _MainInfoCard(
-                    destination: destination,
-                    rating: currentRating,
-                    reviewCount: viewModel.reviewCountFor(destinationId),
-                  ),
-                  _MissionCard(
-                    destination: destination,
-                    explorationDestination: explorationDestination,
-                  ),
-                  if (SampleData.enabled)
-                    _WeatherCard(destination: destination),
-                  _AboutCard(aboutText: destination.about),
-                  _FacilitiesCard(
-                    destination: destination,
-                    onWriteReview: () async {
-                      viewModel.beginReview(destination.id);
-                      await Navigator.of(context).push<bool>(
-                        MaterialPageRoute<bool>(
-                          builder: (context) =>
-                              WriteReviewView(destinationId: destination.id),
-                        ),
-                      );
-                    },
-                  ),
-                  _ReviewsCard(
-                    reviews: reviews,
-                    onViewAll: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => DestinationReviewsView(
-                          destinationId: destination.id,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _HeroCard(destination: destination),
+                    _MainInfoCard(
+                      destination: destination,
+                      rating: currentRating,
+                      reviewCount: viewModel.reviewCountFor(destinationId),
+                    ),
+                    _MissionCard(
+                      destination: destination,
+                      explorationDestination: explorationDestination,
+                    ),
+                    _AboutCard(aboutText: destination.about),
+                    _FacilitiesCard(
+                      destination: destination,
+                      onWriteReview: () async {
+                        viewModel.beginReview(destination.id);
+                        await Navigator.of(context).push<bool>(
+                          MaterialPageRoute<bool>(
+                            builder: (context) =>
+                                WriteReviewView(destinationId: destination.id),
+                          ),
+                        );
+                      },
+                    ),
+                    _ReviewsCard(
+                      reviews: reviews,
+                      onViewAll: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => DestinationReviewsView(
+                            destinationId: destination.id,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 36),
-                ],
+                    const SizedBox(height: 36),
+                  ],
+                ),
               ),
-            ),
             ),
           ),
         ],
@@ -256,9 +253,7 @@ class _DetailHeader extends StatelessWidget {
                           size: 20,
                         ),
                         onPressed: () {
-                          Clipboard.setData(
-                            ClipboardData(text: shareText),
-                          );
+                          Clipboard.setData(ClipboardData(text: shareText));
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
@@ -717,10 +712,7 @@ class _MissionCard extends ConsumerWidget {
   final Destination destination;
   final ExplorationDestination? explorationDestination;
 
-  const _MissionCard({
-    required this.destination,
-    this.explorationDestination,
-  });
+  const _MissionCard({required this.destination, this.explorationDestination});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -947,126 +939,6 @@ class _MissionCard extends ConsumerWidget {
           ],
           const SizedBox(height: 12),
           MissionBadgeStrip(badge: badge, isEarned: false),
-        ],
-      ),
-    );
-  }
-}
-
-class _WeatherCard extends StatelessWidget {
-  final Destination destination;
-
-  const _WeatherCard({required this.destination});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.skyBlueBadge,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.wb_cloudy_outlined,
-              color: AppColors.brandBlue,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      '${destination.weatherTemperature}°C',
-                      style: GoogleFonts.poppins(
-                        color: AppColors.slateTextDark,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        '• ${destination.weatherCondition}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          color: AppColors.slateTextMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Waktu terbaik: ${destination.bestVisitTime}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.brandBlue,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'INDEKS UV',
-                style: GoogleFonts.poppins(
-                  color: AppColors.slateTextLight,
-                  fontSize: 8,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.rewardAmberPastel,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  destination.uvIndex,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.rewardAmberText,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );

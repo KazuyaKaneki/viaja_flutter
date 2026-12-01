@@ -66,6 +66,21 @@ class AppImagePath {
               ),
             );
 
+    if (value.isEmpty) {
+      return Container(
+        key: key,
+        width: width,
+        height: height,
+        color: AppColors.slateDivider,
+        child: const Center(
+          child: Icon(
+            Icons.image_outlined,
+            size: 20,
+            color: AppColors.slateTextMuted,
+          ),
+        ),
+      );
+    }
     if (isRemote(value)) {
       return Image.network(
         key: key,

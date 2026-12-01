@@ -16,7 +16,7 @@ import 'package:viaja_app/features/mission_history/domain/models/completed_missi
 class MissionHistoryServerMapper {
   const MissionHistoryServerMapper._();
 
-  static const String imagePlaceholder = 'assets/images/foto_gallery_1.png';
+  static const String imagePlaceholder = '';
 
   static int _int(Object? value) =>
       value is num ? value.toInt() : int.tryParse('${value ?? ''}') ?? 0;

@@ -56,22 +56,10 @@ abstract class ScanQrRepository {
 }
 
 class MockScanQrRepository implements ScanQrRepository {
-  static const Map<String, String> knownPlakatCodes = {
-    'VIAJA-BOROBUDUR': 'QR Plakat Candi Borobudur',
-    'VIAJA-PRAMBANAN': 'QR Plakat Candi Prambanan',
-    'VIAJA-LAWANGSEWU': 'QR Plakat Lawang Sewu',
-    'VIAJA-KOTALAMA': 'QR Plakat Kota Lama Semarang',
-    'VIAJA-RELIEF01': 'QR Relief Karmawibhangga',
-    'VIAJA-PRASASTI01': 'QR Batu Prasasti Canggal',
-  };
+  static const Map<String, String> knownPlakatCodes = {};
 
   /// Destination plakat codes and the destination each one checks in to.
-  static const Map<String, String> plakatDestinationNames = {
-    'VIAJA-BOROBUDUR': 'Candi Borobudur',
-    'VIAJA-PRAMBANAN': 'Candi Prambanan',
-    'VIAJA-LAWANGSEWU': 'Lawang Sewu',
-    'VIAJA-KOTALAMA': 'Kota Lama Semarang',
-  };
+  static const Map<String, String> plakatDestinationNames = {};
 
   static final RegExp _manualCodePattern = RegExp(
     '^[A-Z0-9]{$scanManualCodeMinLength,$scanManualCodeMaxLength}\$',

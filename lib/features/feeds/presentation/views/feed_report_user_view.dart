@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
@@ -9,21 +12,20 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart'
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
-class FeedReportUserView extends StatefulWidget {
+class FeedReportUserView extends ConsumerStatefulWidget {
   final FeedOtherUserProfile profile;
 
   const FeedReportUserView({super.key, required this.profile});
 
   @override
-  State<FeedReportUserView> createState() => _FeedReportUserViewState();
+  ConsumerState<FeedReportUserView> createState() => _FeedReportUserViewState();
 }
 
-class _FeedReportUserViewState extends State<FeedReportUserView> {
+class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
   int _selectedReasonIndex = 0;
   final TextEditingController _descController = TextEditingController();
-  final List<String> _attachedEvidence = [
-    'assets/images/laporan_bukti_tangkapan.png',
-  ];
+  final List<String> _attachedEvidence = [];
+  bool _isSubmitting = false;
 
   final List<String> _reasons = const [
     'Akun Palsu / Peniruan Identitas',
@@ -39,18 +41,55 @@ class _FeedReportUserViewState extends State<FeedReportUserView> {
     super.dispose();
   }
 
-  void _submitReport() {
+  Future<void> _submitReport() async {
+    if (_isSubmitting) return;
     final selectedReason = _reasons[_selectedReasonIndex];
-    FeedDialogs.showSuccess(
-      context: context,
-      title: 'Sukses',
-      message:
-          'Laporan untuk "$selectedReason" terhadap ${widget.profile.name} berhasil dikirim. Terima kasih telah menjaga kenyamanan komunitas.',
-      buttonText: 'Selesai',
-      onContinue: () {
-        Navigator.of(context).pop();
-      },
-    );
+    final details = _descController.text.trim();
+    setState(() => _isSubmitting = true);
+
+    try {
+      await ref.read(apiClientProvider).post(
+        ApiConstants.reportUsers,
+        body: <String, dynamic>{
+          'user_id': widget.profile.id,
+          'reason': selectedReason,
+          if (details.isNotEmpty) 'details': details,
+        },
+      );
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      FeedDialogs.showSuccess(
+        context: context,
+        title: 'Sukses',
+        message:
+            'Laporan untuk "$selectedReason" terhadap ${widget.profile.name} berhasil dikirim. Terima kasih telah menjaga kenyamanan komunitas.',
+        buttonText: 'Selesai',
+        onContinue: () {
+          Navigator.of(context).pop();
+        },
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message, style: GoogleFonts.poppins(fontSize: 12)),
+          backgroundColor: AppColors.badgeRed,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal mengirim laporan. Periksa koneksi Anda lalu coba lagi.',
+            style: GoogleFonts.poppins(fontSize: 12),
+          ),
+          backgroundColor: AppColors.badgeRed,
+        ),
+      );
+    }
   }
 
   Future<void> _addEvidence() async {
