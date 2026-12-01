@@ -141,12 +141,12 @@ class AccountRemoteRepository {
     final image = json['image_path']?.toString() ?? '';
     return ProfilePhoto(
       id: json['id']?.toString() ?? '',
-      title: json['title']?.toString() ?? 'Eksplorasi',
-      location: json['location']?.toString() ?? 'Nusantara',
+      title: json['title']?.toString() ?? 'Tidak ada judul',
+      location: json['location']?.toString() ?? 'Tidak ada lokasi',
       date: json['date']?.toString() ?? '',
       likesCount: likes is num ? likes.toInt() : int.tryParse('$likes') ?? 0,
       imagePath: resolveUrl(image),
-      categoryTag: json['category_tag']?.toString() ?? 'Gunung & Alam',
+      categoryTag: json['category_tag']?.toString() ?? 'Tidak ada kategori',
       caption: json['caption']?.toString() ?? '',
       isLikedByUser: json['is_liked_by_user'] == true,
     );
@@ -215,10 +215,7 @@ class AccountRemoteRepository {
 
   /// DELETE /api/me with `{password}` to permanently delete the account.
   Future<void> deleteAccount({required String password}) async {
-    await _client.delete(
-      ApiConstants.meAccount,
-      body: {'password': password},
-    );
+    await _client.delete(ApiConstants.meAccount, body: {'password': password});
   }
 }
 

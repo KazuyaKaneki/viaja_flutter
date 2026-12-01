@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/views/badges_list_view.dart';
@@ -16,6 +17,9 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.
 
 void main() {
   group('Profile UI Widget Tests', () {
+    setUp(() => SampleData.enabled = true);
+    tearDown(SampleData.reset);
+
     testWidgets(
       'renders ProfileMainView with all sections on 360dp without overflow',
       (tester) async {
@@ -274,6 +278,7 @@ void main() {
                 builder: (ctx, setLocal) {
                   return ProfileGalleryPreview(
                     photos: photos,
+                    categories: const ['Gunung & Alam', 'Wisata Budaya'],
                     selectedFilter: selected,
                     onFilterSelected: (newFilter) {
                       setLocal(() => selected = newFilter);
@@ -335,6 +340,7 @@ void main() {
                 builder: (ctx, setLocal) {
                   return ProfileGalleryPreview(
                     photos: photos,
+                    categories: const ['Gunung & Alam', 'Wisata Budaya'],
                     selectedFilter: selected,
                     onFilterSelected: (newFilter) {
                       setLocal(() => selected = newFilter);

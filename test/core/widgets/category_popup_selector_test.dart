@@ -118,4 +118,26 @@ void main() {
 
     expect(selected, ['pantai']);
   });
+
+  testWidgets('shows Tidak ada kategori when options are empty', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CategoryPopupSelector<String>(
+            options: const [],
+            selectedValues: const [],
+            allLabel: 'Pilih kategori',
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Pilih kategori'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tidak ada kategori'), findsOneWidget);
+  });
 }

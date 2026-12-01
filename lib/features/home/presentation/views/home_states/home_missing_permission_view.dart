@@ -1,6 +1,5 @@
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
@@ -17,10 +16,7 @@ import 'package:viaja_app/features/home/presentation/widgets/home_streak_widget.
 class HomeMissingPermissionView extends StatelessWidget {
   const HomeMissingPermissionView({super.key});
 
-  static final List<DestinationItem> _nationalDestinations =
-      HomeRecommendationsWidget.catalogItems(
-        DestinationCatalog.nationalRecommendationIds,
-      );
+  static const List<DestinationItem> _nationalDestinations = [];
 
   @override
   Widget build(BuildContext context) {

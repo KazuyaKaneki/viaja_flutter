@@ -422,9 +422,7 @@ class FeedsRemoteRepository implements FeedsRepository {
       isFollowing: raw['is_following'] == true,
       isFollower: raw['is_follower'] == true,
       isVerified: false,
-      bio:
-          raw['bio']?.toString() ??
-          'Penjelajah keindahan alam Nusantara bersama komunitas Viaja.',
+      bio: raw['bio']?.toString() ?? 'Tidak ada bio',
       title: 'Penjelajah • Level $level',
     );
   }
@@ -482,9 +480,7 @@ class FeedsRemoteRepository implements FeedsRepository {
       avatarPath: _apiService.resolveUrl(
         AvatarPaths.of(raw['avatar_path']?.toString()),
       ),
-      coverPath: _apiService.resolveUrl(
-        raw['cover_path']?.toString() ?? 'assets/images/backgrounduser.png',
-      ),
+      coverPath: _apiService.resolveUrl(raw['cover_path']?.toString() ?? ''),
       destinationsCount: _readInt(raw['destinations_count']),
       followersCount: _readInt(raw['followers_count']),
       followingCount: _readInt(raw['following_count']),
@@ -499,14 +495,15 @@ class FeedsRemoteRepository implements FeedsRepository {
                 .whereType<Map<String, dynamic>>())
           FeedOtherUserPhoto(
             id: '${photo['id']}',
-            title: photo['title']?.toString() ?? 'Eksplorasi',
-            location: photo['location']?.toString() ?? 'Nusantara',
+            title: photo['title']?.toString() ?? 'Tidak ada judul',
+            location: photo['location']?.toString() ?? 'Tidak ada lokasi',
             date: photo['date']?.toString() ?? '',
             likesCount: _readInt(photo['likes_count']),
             imagePath: _apiService.resolveUrl(
               photo['image_path']?.toString() ?? '',
             ),
-            categoryTag: photo['category_tag']?.toString() ?? 'Gunung & Alam',
+            categoryTag:
+                photo['category_tag']?.toString() ?? 'Tidak ada kategori',
             caption: photo['caption']?.toString() ?? '',
             isLikedByUser: photo['is_liked_by_user'] == true,
           ),
@@ -607,7 +604,7 @@ class FeedsRemoteRepository implements FeedsRepository {
             item['image_path']?.toString() ?? '',
           ),
           caption: item['caption']?.toString() ?? '',
-          location: item['location']?.toString() ?? 'Indonesia',
+          location: item['location']?.toString() ?? 'Tidak ada lokasi',
           timeAgo: item['time_ago']?.toString() ?? '',
           expiresAt: expiresAt,
         );

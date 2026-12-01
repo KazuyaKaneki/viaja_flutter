@@ -1,6 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
@@ -16,6 +21,20 @@ import 'package:viaja_app/features/feeds/presentation/views/feeds_notifications_
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  ApiClient fakeReportClient() => ApiClient(
+    client: MockClient((request) async {
+      if (request.method == 'POST' &&
+          request.url.path.contains('/api/reports/')) {
+        return http.Response(
+          jsonEncode({'success': true, 'data': {'status': 'received'}}),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{"message":"offline"}', 503);
+    }),
+  );
 
   group('Feeds Module - Data and Behavior Tests', () {
     testWidgets(
@@ -108,7 +127,10 @@ void main() {
         );
 
         await tester.pumpWidget(
-          const MaterialApp(home: FeedReportPostView(post: post)),
+          ProviderScope(
+            overrides: [apiClientProvider.overrideWithValue(fakeReportClient())],
+            child: const MaterialApp(home: FeedReportPostView(post: post)),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -445,8 +467,9 @@ void main() {
         });
 
         await tester.pumpWidget(
-          const ProviderScope(
-            child: MaterialApp(
+          ProviderScope(
+            overrides: [apiClientProvider.overrideWithValue(fakeReportClient())],
+            child: const MaterialApp(
               home: FeedOtherUserProfileView(userId: 'rakhuy'),
             ),
           ),

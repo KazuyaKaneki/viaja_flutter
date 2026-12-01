@@ -1,5 +1,5 @@
 class DestinationReview {
-  /// Server id; empty for the bundled sample reviews.
+  /// Server id; empty for a locally added review that has not been synchronized.
   final String id;
   final String destinationId;
   final String author;

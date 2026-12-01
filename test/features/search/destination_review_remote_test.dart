@@ -143,7 +143,7 @@ void main() {
     ]);
   });
 
-  test('server reviews replace the sample, rating and count', () async {
+  test('server reviews replace the local state, rating and count', () async {
     final container = _container((request) async {
       expect(request.url.path, '/api/destinations/5/reviews');
       return http.Response(
@@ -157,8 +157,7 @@ void main() {
       );
     });
     final viewModel = container.read(searchViewModelProvider.notifier);
-    final sampleCount = viewModel.reviewCountFor(_borobudur);
-    expect(sampleCount, greaterThan(2));
+    expect(viewModel.reviewCountFor(_borobudur), 0);
 
     expect(await viewModel.loadReviews(_borobudur), isTrue);
 

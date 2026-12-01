@@ -14,12 +14,23 @@ class HomeArrival {
     required this.destinationName,
     required this.photoAsset,
     required this.xpReward,
-    this.distanceLabel = '1,2 km',
-    this.travelLabel = 'Jalan kaki 15 mnt',
-    this.openUntilLabel = 'Buka sampai 17:00',
-    this.isAtDestination = true,
+    this.distanceLabel = '',
+    this.travelLabel = '',
+    this.openUntilLabel = '',
+    this.isAtDestination = false,
     this.isCheckedIn = false,
   });
+
+  const HomeArrival.empty()
+    : destinationId = '',
+      destinationName = '',
+      photoAsset = '',
+      xpReward = 0,
+      distanceLabel = '',
+      travelLabel = '',
+      openUntilLabel = '',
+      isAtDestination = false,
+      isCheckedIn = false;
 
   bool get canCheckIn => isAtDestination && !isCheckedIn;
 

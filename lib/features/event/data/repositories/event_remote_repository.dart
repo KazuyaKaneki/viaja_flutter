@@ -18,7 +18,7 @@ class EventRemoteRepository implements EventRepository {
   late EventLeaderboardEntry _cachedCurrentUserEntry;
 
   EventRemoteRepository(this._apiService, {EventRepository? fallback})
-    : _fallback = fallback ?? MockEventRepository() {
+    : _fallback = fallback ?? const EmptyEventRepository() {
     _cachedActiveEvent = _fallback.getActiveEvent();
     _cachedLocations = List.of(_fallback.getLocations());
     _cachedLeaderboard = List.of(_fallback.getLeaderboard());

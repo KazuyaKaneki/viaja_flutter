@@ -219,7 +219,7 @@ void main() {
 
     test('applying a server profile keeps the server values', () {
       final repo = ProfileRepository();
-      expect(repo.getUserProfile().photosCount, 20);
+      expect(repo.getUserProfile().photosCount, 0);
       repo.applyRemoteProfile(
         RemoteProfile.fromJson({
           'data': _profile(avatar: '$_base/storage/avatars/a.jpg', photos: 3),
@@ -235,7 +235,7 @@ void main() {
       expect(profile.domicile, 'Jl. Dago Asri No. 12, Bandung, Jawa Barat');
 
       repo.clearServerData();
-      expect(repo.getUserProfile().photosCount, 20);
+      expect(repo.getUserProfile().photosCount, 0);
     });
   });
 
@@ -394,17 +394,20 @@ void main() {
       expect(state.userProfile.photosCount, 1);
     });
 
-    test('signing out brings back the sample gallery', () async {
-      final server = _Server();
-      final container = _container(server);
-      await _signInAndSync(container);
+    test(
+      'signing out leaves the gallery empty when no server profile is active',
+      () async {
+        final server = _Server();
+        final container = _container(server);
+        await _signInAndSync(container);
 
-      await container.read(sessionProvider.notifier).signOut();
+        await container.read(sessionProvider.notifier).signOut();
 
-      final state = container.read(profileViewModelProvider);
-      expect(state.photos.length, greaterThan(2));
-      expect(state.selectedBadgeIds, ProfileState.sampleSelectedBadgeIds);
-    });
+        final state = container.read(profileViewModelProvider);
+        expect(state.photos, isEmpty);
+        expect(state.selectedBadgeIds, isEmpty);
+      },
+    );
   });
 
   group('offline', () {

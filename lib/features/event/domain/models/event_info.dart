@@ -30,8 +30,8 @@ class EventPrizeInfo {
   const EventPrizeInfo({
     required this.title,
     required this.subtitle,
-    this.badgeText = 'GRAND PRIZE',
-    this.countText = '01 / 01',
+    this.badgeText = '',
+    this.countText = '',
     this.imageAsset,
   });
 }
@@ -74,20 +74,39 @@ class EventBabak {
     required this.title,
     required this.subtitle,
     required this.periodText,
-    this.totalParticipants = 128,
+    this.totalParticipants = 0,
     required this.grandPrize,
     this.terms = const [],
     this.status = EventStatus.active,
     this.officialWinnerName,
     this.bonusClaimed = false,
-    this.winnerBonusXp = 500,
-    this.keyHolderBonusXp = 300,
-    this.participantBonusXp = 100,
-    this.coverAsset = '/storage/destinations/ranu-kumbolo-hd.jpg',
-    this.rewardXp = 1200,
-    this.tagline = 'Eksplorasi sunrise point eksotis',
-    this.badgeRewardLabel = 'Lencana Cahaya Timur · Epic',
+    this.winnerBonusXp = 0,
+    this.keyHolderBonusXp = 0,
+    this.participantBonusXp = 0,
+    this.coverAsset = '',
+    this.rewardXp = 0,
+    this.tagline = '',
+    this.badgeRewardLabel = '',
   });
+
+  const EventBabak.empty()
+    : roundTitle = '',
+      title = '',
+      subtitle = '',
+      periodText = '',
+      totalParticipants = 0,
+      grandPrize = const EventPrizeInfo(title: '', subtitle: ''),
+      terms = const [],
+      status = EventStatus.completed,
+      officialWinnerName = null,
+      bonusClaimed = false,
+      winnerBonusXp = 0,
+      keyHolderBonusXp = 0,
+      participantBonusXp = 0,
+      coverAsset = '',
+      rewardXp = 0,
+      tagline = '',
+      badgeRewardLabel = '';
 
   EventBabak copyWith({
     String? roundTitle,

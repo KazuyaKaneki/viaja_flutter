@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/utils/travel_formatters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -72,12 +73,7 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
 
   @override
   HomeArrival getCurrentArrival() {
-    return nearestTo(
-      const LatLng(
-        DestinationCatalog.simulatedUserLatitude,
-        DestinationCatalog.simulatedUserLongitude,
-      ),
-    );
+    return const HomeArrival.empty();
   }
 
   @override
@@ -85,15 +81,38 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
     LatLng user, {
     DestinationOverlay overlay = const DestinationOverlay.empty(),
   }) {
-    final (destination, meters) = nearestCatalog(user, overlay: overlay).single;
+    final candidates = <RemoteDestination>[
+      ...overlay.byCatalogId.values,
+      ...overlay.extras,
+    ].where((destination) => destination.hasCoordinates).toList();
+    if (candidates.isEmpty) return const HomeArrival.empty();
+    candidates.sort((a, b) {
+      final aDistance = _distance.as(
+        LengthUnit.Meter,
+        user,
+        LatLng(a.latitude!, a.longitude!),
+      );
+      final bDistance = _distance.as(
+        LengthUnit.Meter,
+        user,
+        LatLng(b.latitude!, b.longitude!),
+      );
+      return aDistance.compareTo(bDistance);
+    });
+    final destination = candidates.first;
+    final meters = _distance.as(
+      LengthUnit.Meter,
+      user,
+      LatLng(destination.latitude!, destination.longitude!),
+    );
     return HomeArrival(
-      destinationId: destination.id,
+      destinationId: destination.catalogStyleId,
       destinationName: destination.name,
-      photoAsset: destination.imagePath,
+      photoAsset: destination.coverImageUrl ?? '',
       xpReward: destination.xpReward,
       distanceLabel: formatDistance(meters),
       travelLabel: travelLabelFor(meters),
-      openUntilLabel: _openUntil(destination),
+      openUntilLabel: destination.info?.hoursText(DateTime.now()) ?? '',
       isAtDestination: false,
     );
   }

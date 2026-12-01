@@ -42,7 +42,7 @@ class EventLocation {
     this.clues = const [],
     this.latitude = 0,
     this.longitude = 0,
-    this.radiusMeters = 100,
+    this.radiusMeters = 0,
     this.spotLabel = '',
     this.claimedAt,
   });

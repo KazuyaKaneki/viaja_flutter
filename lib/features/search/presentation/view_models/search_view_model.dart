@@ -85,8 +85,7 @@ class SearchViewModel extends Notifier<SearchState> {
         .toList();
   }
 
-  /// True once the server's reviews of [destinationId] are loaded; the
-  /// bundled sample reviews and catalog rating are shown until then.
+  /// True once the server's reviews of [destinationId] are loaded.
   bool hasServerReviews(String destinationId) =>
       state.serverReviews.containsKey(destinationId);
 
