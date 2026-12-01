@@ -9,7 +9,6 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dar
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 
 class ExplorationRemoteRepository implements ExplorationRepository {
@@ -125,7 +124,7 @@ class ExplorationRemoteRepository implements ExplorationRepository {
 
   Future<dynamic> getDestinations({
     int page = 1,
-    int perPage = 15,
+    int perPage = 10,
     Map<String, dynamic>? additionalFilters,
   }) {
     return apiService.getDestinations(
@@ -176,13 +175,12 @@ class ExplorationRemoteRepository implements ExplorationRepository {
         return ExplorationDestination(
           id: catalogDest.id,
           name: remote.name.isNotEmpty ? remote.name : catalogDest.name,
-          category: ExplorationCategory.values.firstWhere(
-            (c) => c.label.toLowerCase() == remote.categoryName.toLowerCase(),
-            orElse: () => ExplorationCategory.wisataBudaya,
-          ),
+          category: remote.categoryName.trim(),
           categoryName: remote.categoryName.trim().isNotEmpty
               ? remote.categoryName.trim()
               : null,
+          categoryIcon: remote.categoryIcon,
+          categoryHexColor: remote.categoryHexColor,
           latitude: remote.latitude ?? catalogDest.latitude,
           longitude: remote.longitude ?? catalogDest.longitude,
           rating: remote.rating ?? catalogDest.rating,

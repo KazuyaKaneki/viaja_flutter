@@ -364,13 +364,22 @@ class DestinationOption {
 class DestinationCategory {
   final int id;
   final String name;
+  final String? icon;
+  final String? hexColor;
 
-  const DestinationCategory({required this.id, required this.name});
+  const DestinationCategory({
+    required this.id,
+    required this.name,
+    this.icon,
+    this.hexColor,
+  });
 
   factory DestinationCategory.fromJson(Map<String, dynamic> json) {
     return DestinationCategory(
       id: _int(json['id']),
       name: _text(json['name']) ?? 'Kategori',
+      icon: _text(json['icon']),
+      hexColor: _text(json['hex_color'] ?? json['color']),
     );
   }
 }

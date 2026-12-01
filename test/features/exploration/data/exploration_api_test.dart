@@ -288,14 +288,12 @@ void main() {
       expect(verifyResult.badgeUnlocked, equals('Penakluk Borobudur'));
 
       final destinations = repository.getAllDestinations();
-      expect(destinations.length, equals(8));
-      expect(destinations.first.name, equals('Candi Borobudur'));
+      expect(destinations, isEmpty);
 
       final waypoints = repository.getMissionWaypoints(
         'mgl-borobudur-challenge',
       );
-      expect(waypoints.length, equals(5));
-      expect(waypoints.first.title, equals('Gerbang Utama'));
+      expect(waypoints, isEmpty);
     });
   });
 }

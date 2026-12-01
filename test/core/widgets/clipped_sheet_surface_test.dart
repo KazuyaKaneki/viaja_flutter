@@ -8,7 +8,6 @@ import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/register_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_bottom_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
@@ -192,7 +191,7 @@ void main() {
           (i) => ExplorationDestination(
             id: 'dest-$i',
             name: 'Destinasi $i',
-            category: ExplorationCategory.gunungAlam,
+            category: 'Gunung & Alam',
             latitude: -7.0 + i * 0.01,
             longitude: 110.4 + i * 0.01,
             rating: 4.8,

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/location/location_fix.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -22,10 +23,10 @@ import '../../helpers/fake_location_service.dart';
 
 const _cover = 'assets/images/avatar_default.png';
 const _gallery = [
-  'assets/images/avatar_magelang.png',
-  'assets/images/avatar_rakhuy_explorer.png',
   'assets/images/avatar_default.png',
-  'assets/images/avatar_magelang.png',
+  'assets/images/avatar_default.png',
+  'assets/images/avatar_default.png',
+  'assets/images/avatar_default.png',
 ];
 
 class _Server {
@@ -45,7 +46,7 @@ class _Server {
       });
     }
     if (path == '/api/destinations') {
-      return json({'data': {'data': []}});
+      return json({'data': [], 'last_page': 1});
     }
     if (path == '/api/categories') {
       return json({
@@ -65,6 +66,7 @@ class _Server {
 }
 
 Future<void> _pump(WidgetTester tester, Widget view, _Server server) async {
+  SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(1080, 20000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);

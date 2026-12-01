@@ -1,4 +1,3 @@
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 
 abstract class FeedsRepository {

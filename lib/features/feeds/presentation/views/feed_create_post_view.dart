@@ -2490,7 +2490,7 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
 
     try {
       final client = ref.read(apiClientProvider);
-      final queryParams = <String, dynamic>{'page': page, 'per_page': 15};
+      final queryParams = <String, dynamic>{'page': page, 'per_page': 10};
       if (_activeQuery.isNotEmpty) {
         queryParams['search'] = _activeQuery;
       }

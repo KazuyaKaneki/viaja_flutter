@@ -6,7 +6,7 @@ import 'package:viaja_app/core/location/location_fix.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 
 class _FixedUserLocationNotifier extends UserLocationNotifier {
@@ -40,7 +40,7 @@ void main() {
             body: SizedBox(
               width: 390,
               height: 600,
-              child: ExplorationBorobudurSchematicMap(
+              child: ExplorationMissionMap(
                 waypoints: [],
                 currentWaypointIndex: 0,
                 completedWaypointIds: {},
@@ -128,7 +128,7 @@ void main() {
               body: SizedBox(
                 width: 390,
                 height: 600,
-                child: ExplorationBorobudurSchematicMap(
+                child: ExplorationMissionMap(
                   waypoints: waypoints,
                   currentWaypointIndex: 0,
                   completedWaypointIds: const {},
@@ -181,7 +181,7 @@ void main() {
             body: SizedBox(
               width: 390,
               height: 600,
-              child: ExplorationBorobudurSchematicMap(
+              child: ExplorationMissionMap(
                 waypoints: waypoints,
                 currentWaypointIndex: index,
                 completedWaypointIds: const {},

@@ -255,7 +255,7 @@ class FeedOtherUserPhoto {
     required this.date,
     required this.likesCount,
     required this.imagePath,
-    this.categoryTag = 'Gunung & Alam',
+    this.categoryTag = '',
     this.caption = '',
     this.isLikedByUser = false,
   });
@@ -340,32 +340,7 @@ class FeedOtherUserProfile {
     required this.photos,
     this.viewerFollows,
     this.postsCount,
-    this.badges = const [
-      FeedOtherUserBadge(
-        id: 'b-borobudur',
-        title: 'Borobudur',
-        iconKey: 'star',
-        category: 'rare',
-      ),
-      FeedOtherUserBadge(
-        id: 'b-suhu-dingin',
-        title: 'Suhu Dingin',
-        iconKey: 'ice',
-        category: 'nature',
-      ),
-      FeedOtherUserBadge(
-        id: 'b-waypoint',
-        title: 'Waypoint',
-        iconKey: 'pin',
-        category: 'marine',
-      ),
-      FeedOtherUserBadge(
-        id: 'b-biosphere',
-        title: 'Biosphere',
-        iconKey: 'leaf',
-        category: 'unesco',
-      ),
-    ],
+    this.badges = const [],
   });
 }
 

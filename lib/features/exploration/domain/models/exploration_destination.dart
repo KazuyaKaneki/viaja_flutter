@@ -1,12 +1,13 @@
 import 'package:viaja_app/core/data/destination_info.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 
 class ExplorationDestination {
   final String id;
   final String name;
-  final ExplorationCategory category;
+  final String category;
   final String? categoryName;
+  final String? categoryIcon;
+  final String? categoryHexColor;
   final double latitude;
   final double longitude;
   final double rating;
@@ -47,8 +48,10 @@ class ExplorationDestination {
   const ExplorationDestination({
     required this.id,
     required this.name,
-    required this.category,
+    this.category = '',
     this.categoryName,
+    this.categoryIcon,
+    this.categoryHexColor,
     required this.latitude,
     required this.longitude,
     required this.rating,
@@ -119,17 +122,19 @@ class ExplorationDestination {
   int get displayCheckInCount =>
       isVisited && checkInCount < 1 ? 1 : checkInCount;
 
-  /// Exact category label from backend/catalog, falling back to enum label.
+  /// Exact category label from backend/catalog.
   String get displayCategory {
     final custom = categoryName?.trim();
-    return (custom != null && custom.isNotEmpty) ? custom : category.label;
+    return (custom != null && custom.isNotEmpty) ? custom : category.trim();
   }
 
   ExplorationDestination copyWith({
     String? id,
     String? name,
-    ExplorationCategory? category,
+    String? category,
     String? categoryName,
+    String? categoryIcon,
+    String? categoryHexColor,
     double? latitude,
     double? longitude,
     double? rating,
@@ -165,6 +170,8 @@ class ExplorationDestination {
       name: name ?? this.name,
       category: category ?? this.category,
       categoryName: categoryName ?? this.categoryName,
+      categoryIcon: categoryIcon ?? this.categoryIcon,
+      categoryHexColor: categoryHexColor ?? this.categoryHexColor,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       rating: rating ?? this.rating,
@@ -201,8 +208,10 @@ class ExplorationDestination {
     return {
       'id': id,
       'name': name,
-      'category': category.name,
+      'category': category,
       if (categoryName != null) 'categoryName': categoryName,
+      if (categoryIcon != null) 'categoryIcon': categoryIcon,
+      if (categoryHexColor != null) 'categoryHexColor': categoryHexColor,
       'latitude': latitude,
       'longitude': longitude,
       'rating': rating,
@@ -239,11 +248,10 @@ class ExplorationDestination {
     return ExplorationDestination(
       id: json['id'] as String,
       name: json['name'] as String,
-      category: ExplorationCategory.values.firstWhere(
-        (c) => c.name == json['category'],
-        orElse: () => ExplorationCategory.wisataBudaya,
-      ),
+      category: json['category'] as String? ?? '',
       categoryName: json['categoryName'] as String?,
+      categoryIcon: json['categoryIcon'] as String?,
+      categoryHexColor: json['categoryHexColor'] as String?,
       latitude: (json['latitude'] as num).toDouble(),
       longitude: (json['longitude'] as num).toDouble(),
       rating: (json['rating'] as num).toDouble(),

@@ -3,24 +3,7 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
-/// Canonical destination categories seeded in the backend (`CoreDataSeeder`).
-const List<String> kCanonicalDestinationCategoryNames = [
-  'Gunung & Pendakian',
-  'Bahari & Kepulauan',
-  'Budaya & Candi',
-  'Kuliner Nusantara',
-  'Hutan Lindung & Rimba',
-  'Danau & Air Terjun',
-  'Desa Wisata Adat',
-  'Gua & Formasi Karst',
-  'Taman Nasional Satwa',
-  'Sejarah & Benteng',
-  'Pemandian Air Panas',
-  'Pulau Eksotis Terluar',
-  'Savana & Padang Stepa',
-  'Ekowisata Mangrove',
-  'Agrowisata Perkebunan',
-];
+const List<String> kCanonicalDestinationCategoryNames = [];
 
 List<DestinationCategory> _parseCategoriesResponse(dynamic raw) {
   List<dynamic>? items;
@@ -47,15 +30,9 @@ List<DestinationCategory> _parseCategoriesResponse(dynamic raw) {
 final publicCategoriesProvider = FutureProvider<List<DestinationCategory>>((
   ref,
 ) async {
-  try {
-    final apiClient = ref.watch(apiClientProvider);
-    final response = await apiClient.get(
-      '${ApiConstants.categories}?per_page=100',
-    );
-    return _parseCategoriesResponse(response);
-  } catch (_) {
-    return const <DestinationCategory>[];
-  }
+  final apiClient = ref.watch(apiClientProvider);
+  final response = await apiClient.getAllPages(ApiConstants.categories);
+  return _parseCategoriesResponse(response);
 });
 
 /// Live category names loaded from the backend database (`/api/categories`).
@@ -70,9 +47,8 @@ final categoryNamesProvider = Provider<List<String>>((ref) {
   ];
 });
 
-/// Destination categories shown in Exploration filters and forms, using live
-/// backend names when available and falling back to canonical categories offline.
+/// Destination categories shown in Exploration filters and forms, loaded from
+/// the backend database (`/api/categories`). Returns empty when none exist.
 final filterCategoryNamesProvider = Provider<List<String>>((ref) {
-  final liveNames = ref.watch(categoryNamesProvider);
-  return liveNames.isNotEmpty ? liveNames : kCanonicalDestinationCategoryNames;
+  return ref.watch(categoryNamesProvider);
 });

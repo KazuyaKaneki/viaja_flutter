@@ -5,6 +5,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/category_chip.dart';
 
 class PhotoDetailSheet extends StatelessWidget {
   final ProfilePhoto photo;
@@ -83,24 +84,7 @@ class PhotoDetailSheet extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      photo.categoryTag,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlueDark,
-                      ),
-                    ),
-                  ),
+                  CategoryChip(label: photo.categoryTag),
                   Row(
                     children: [
                       if (onDelete != null)

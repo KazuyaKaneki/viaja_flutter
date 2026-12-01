@@ -12,7 +12,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 
-class ExplorationBorobudurSchematicMap extends ConsumerStatefulWidget {
+class ExplorationMissionMap extends ConsumerStatefulWidget {
   final List<ExplorationWaypointTask> waypoints;
   final int currentWaypointIndex;
   final Set<String> completedWaypointIds;
@@ -22,7 +22,7 @@ class ExplorationBorobudurSchematicMap extends ConsumerStatefulWidget {
   final VoidCallback? onLayersTap;
   final void Function(TapPosition, LatLng)? onMapTap;
 
-  const ExplorationBorobudurSchematicMap({
+  const ExplorationMissionMap({
     super.key,
     required this.waypoints,
     required this.currentWaypointIndex,
@@ -35,12 +35,12 @@ class ExplorationBorobudurSchematicMap extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ExplorationBorobudurSchematicMap> createState() =>
-      _ExplorationBorobudurSchematicMapState();
+  ConsumerState<ExplorationMissionMap> createState() =>
+      _ExplorationMissionMapState();
 }
 
-class _ExplorationBorobudurSchematicMapState
-    extends ConsumerState<ExplorationBorobudurSchematicMap> {
+class _ExplorationMissionMapState
+    extends ConsumerState<ExplorationMissionMap> {
   late final MapController _mapController;
   bool _mapReady = false;
 
@@ -104,7 +104,7 @@ class _ExplorationBorobudurSchematicMapState
   }
 
   @override
-  void didUpdateWidget(covariant ExplorationBorobudurSchematicMap oldWidget) {
+  void didUpdateWidget(covariant ExplorationMissionMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     final oldActive = _activePointFor(
       oldWidget.waypoints,

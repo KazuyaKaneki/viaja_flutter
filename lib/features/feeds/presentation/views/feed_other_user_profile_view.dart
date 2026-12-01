@@ -57,7 +57,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
       rankBadge: user.title,
       bio: user.bio,
       avatarPath: user.avatarPath,
-      coverPath: 'assets/images/backgrounduser.png',
+      coverPath: '',
       destinationsCount: user.visitedSpotsCount,
       followersCount: 0,
       followingCount: 0,

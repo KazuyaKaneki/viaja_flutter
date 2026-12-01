@@ -32,6 +32,11 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
   Widget build(BuildContext context) {
     final state = ref.watch(profileViewModelProvider);
     final categories = ref.watch(categoryNamesProvider);
+    final publicCategories =
+        ref.watch(publicCategoriesProvider).asData?.value ?? const [];
+    final categoryByName = {
+      for (final c in publicCategories) c.name.trim().toLowerCase(): c,
+    };
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final profile = state.userProfile;
     final isTwoColumn = state.galleryLayoutMode == GalleryLayoutMode.twoColumn;
@@ -372,6 +377,12 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                               CategoryPopupOption(
                                 value: category,
                                 label: category,
+                                icon: categoryByName[
+                                        category.trim().toLowerCase()]
+                                    ?.icon,
+                                hexColor: categoryByName[
+                                        category.trim().toLowerCase()]
+                                    ?.hexColor,
                               ),
                         ],
                         selectedValues: [

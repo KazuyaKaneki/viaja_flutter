@@ -8,9 +8,6 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 
 class DestinationRemoteRepository {
-  static const int pageSize = 100;
-  static const int maxPages = 20;
-
   final ApiClient _client;
 
   DestinationRemoteRepository(this._client);
@@ -26,22 +23,7 @@ class DestinationRemoteRepository {
   }
 
   Future<List<Map<String, dynamic>>> fetchAllRaw() async {
-    final result = <Map<String, dynamic>>[];
-    var page = 1;
-    while (page <= maxPages) {
-      final response = await _client.get(
-        ApiConstants.destinations,
-        queryParameters: {'page': page, 'per_page': pageSize},
-      );
-      if (response is! Map<String, dynamic>) break;
-      final data = response['data'];
-      if (data is! List) break;
-      result.addAll(data.whereType<Map<String, dynamic>>());
-      final lastPage = response['last_page'];
-      if (lastPage is! num || page >= lastPage.toInt()) break;
-      page++;
-    }
-    return result;
+    return _client.getAllPages(ApiConstants.destinations);
   }
 }
 
@@ -82,6 +64,41 @@ class DestinationCache {
   }
 }
 
+class DestinationDirectorySyncState {
+  final bool isLoading;
+  final bool hasError;
+
+  const DestinationDirectorySyncState({
+    this.isLoading = false,
+    this.hasError = false,
+  });
+}
+
+class DestinationDirectorySyncNotifier
+    extends Notifier<DestinationDirectorySyncState> {
+  @override
+  DestinationDirectorySyncState build() =>
+      const DestinationDirectorySyncState();
+
+  void setLoading() {
+    state = const DestinationDirectorySyncState(isLoading: true);
+  }
+
+  void setSuccess() {
+    state = const DestinationDirectorySyncState();
+  }
+
+  void setError() {
+    state = const DestinationDirectorySyncState(hasError: true);
+  }
+}
+
+final destinationDirectorySyncProvider =
+    NotifierProvider<
+      DestinationDirectorySyncNotifier,
+      DestinationDirectorySyncState
+    >(DestinationDirectorySyncNotifier.new);
+
 class DestinationDirectoryNotifier extends Notifier<DestinationOverlay> {
   @override
   DestinationOverlay build() {
@@ -97,17 +114,21 @@ class DestinationDirectoryNotifier extends Notifier<DestinationOverlay> {
   }
 
   Future<bool> refresh() async {
+    ref.read(destinationDirectorySyncProvider.notifier).setLoading();
     try {
       final repository = ref.read(destinationRemoteRepositoryProvider);
       final remote = await repository.fetchAll();
-      if (remote.isEmpty) return false;
       final raw = repository.lastRaw;
       if (raw != null) await DestinationCache.save(raw);
       if (!ref.mounted) return true;
       state = DestinationOverlay.build(remote);
+      ref.read(destinationDirectorySyncProvider.notifier).setSuccess();
       return true;
     } catch (_) {
       await restoreCached();
+      if (ref.mounted) {
+        ref.read(destinationDirectorySyncProvider.notifier).setError();
+      }
       return false;
     }
   }

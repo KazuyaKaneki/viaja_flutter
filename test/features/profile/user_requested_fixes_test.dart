@@ -12,7 +12,6 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/data/repositories/session_repository.dart';
 import 'package:viaja_app/features/auth/domain/models/auth_result.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
@@ -226,9 +225,16 @@ void main() {
               200,
             );
           }
+          if (request.url.path.endsWith('/api/destinations')) {
+            return http.Response(
+              jsonEncode({'data': [], 'last_page': 1}),
+              200,
+            );
+          }
           if (request.url.path.endsWith('/api/contributor/events') ||
               request.url.path.endsWith('/api/contributor/missions') ||
-              request.url.path.endsWith('/api/contributor/destinations/options')) {
+              request.url.path.endsWith('/api/contributor/destinations/options') ||
+              request.url.path.endsWith('/api/facilities')) {
             return http.Response(jsonEncode({'data': []}), 200);
           }
           return http.Response(jsonEncode({'data': {}}), 200);
@@ -310,7 +316,7 @@ void main() {
         const destination = ExplorationDestination(
           id: 'bahrul-ngoding',
           name: 'bahrul ngoding',
-          category: ExplorationCategory.wisataBudaya,
+          category: 'Wisata Budaya',
           categoryName: 'Budaya & Candi',
           latitude: -7.052,
           longitude: 110.435,

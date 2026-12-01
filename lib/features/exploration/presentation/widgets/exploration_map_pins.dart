@@ -1,12 +1,14 @@
+import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/data/category_visuals.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
 class ExplorationUserMarker extends StatelessWidget {
   final VoidCallback? onTap;
@@ -71,28 +73,7 @@ class ExplorationCategoryPinStyle {
   static ExplorationCategoryPinStyle resolve(
     ExplorationDestination destination,
   ) {
-    final fallback = switch (destination.category) {
-      ExplorationCategory.gunungAlam => const CategoryVisual(
-        color: AppColors.successGreen,
-        icon: Icons.terrain_rounded,
-      ),
-      ExplorationCategory.wisataBudaya => const CategoryVisual(
-        color: AppColors.rewardAmber,
-        icon: Icons.account_balance_rounded,
-      ),
-      ExplorationCategory.kuliner => const CategoryVisual(
-        color: AppColors.streakOrange,
-        icon: Icons.restaurant_rounded,
-      ),
-      ExplorationCategory.bahari => const CategoryVisual(
-        color: AppColors.infoCyanDark,
-        icon: Icons.waves_rounded,
-      ),
-    };
-    final visual = resolveCategoryVisual(
-      destination.displayCategory,
-      fallback: fallback,
-    );
+    final visual = resolveCategoryVisual(destination.displayCategory);
     return ExplorationCategoryPinStyle(
       color: visual.color,
       icon: visual.icon,
@@ -100,7 +81,7 @@ class ExplorationCategoryPinStyle {
   }
 }
 
-class ExplorationCategoryMarker extends StatelessWidget {
+class ExplorationCategoryMarker extends ConsumerWidget {
   final ExplorationDestination destination;
   final bool isSelected;
   final VoidCallback onTap;
@@ -113,10 +94,34 @@ class ExplorationCategoryMarker extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final style = ExplorationCategoryPinStyle.resolve(destination);
-    final borderColor = style.color;
-    final iconData = style.icon;
+  Widget build(BuildContext context, WidgetRef ref) {
+    var iconName = destination.categoryIcon;
+    var hexColor = destination.categoryHexColor;
+    if ((iconName == null || iconName.isEmpty) ||
+        (hexColor == null || hexColor.isEmpty)) {
+      final categories =
+          ref.watch(publicCategoriesProvider).asData?.value ??
+          const <DestinationCategory>[];
+      final targetName = destination.displayCategory.trim().toLowerCase();
+      if (targetName.isNotEmpty) {
+        for (final cat in categories) {
+          if (cat.name.trim().toLowerCase() == targetName) {
+            iconName ??= cat.icon;
+            hexColor ??= cat.hexColor;
+            break;
+          }
+        }
+      }
+    }
+    final fallbackStyle = ExplorationCategoryPinStyle.resolve(destination);
+    final borderColor = CategoryVisuals.colorFromHex(
+      hexColor,
+      fallback: fallbackStyle.color,
+    );
+    final iconData = CategoryVisuals.iconFor(
+      iconName,
+      fallback: fallbackStyle.icon,
+    );
 
     final size = isSelected ? 46.0 : 38.0;
 

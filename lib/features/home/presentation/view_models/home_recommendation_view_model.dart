@@ -5,7 +5,6 @@ import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -137,11 +136,6 @@ final homeSourceDestinationsProvider =
     });
 
 DestinationItem _itemFromExploration(ExplorationDestination d) {
-  final category = switch (d.category) {
-    ExplorationCategory.wisataBudaya => 'Budaya',
-    ExplorationCategory.bahari => 'Bahari',
-    _ => 'Alam',
-  };
   return DestinationItem(
     id: d.id,
     title: d.name,
@@ -149,7 +143,7 @@ DestinationItem _itemFromExploration(ExplorationDestination d) {
     rating: d.rating,
     xpReward: d.xpReward,
     imagePath: d.assetPath ?? '',
-    category: category,
+    category: d.displayCategory,
   );
 }
 

@@ -7,11 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/network/api_client.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
@@ -22,6 +20,24 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_popular.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 
+const _canonical15Categories = [
+  'Gunung & Pendakian',
+  'Bahari & Kepulauan',
+  'Budaya & Candi',
+  'Kuliner Nusantara',
+  'Hutan Lindung & Rimba',
+  'Danau & Air Terjun',
+  'Desa Wisata Adat',
+  'Gua & Formasi Karst',
+  'Taman Nasional Satwa',
+  'Sejarah & Benteng',
+  'Pemandian Air Panas',
+  'Pulau Eksotis Terluar',
+  'Savana & Padang Stepa',
+  'Ekowisata Mangrove',
+  'Agrowisata Perkebunan',
+];
+
 ExplorationDestination _sampleDestination({
   String id = 'waduk-1',
   String? categoryName = 'Hutan Lindung & Rimba',
@@ -30,7 +46,7 @@ ExplorationDestination _sampleDestination({
   return ExplorationDestination(
     id: id,
     name: 'Titik Kumpul Bersama King Bahrul',
-    category: ExplorationCategory.gunungAlam,
+    category: 'Gunung & Pendakian',
     categoryName: categoryName,
     latitude: -7.0527,
     longitude: 110.4354,
@@ -50,9 +66,9 @@ void main() {
   test(
     'all 15 canonical categories resolve to distinct map pin icons',
     () {
-      expect(kCanonicalDestinationCategoryNames.length, 15);
+      expect(_canonical15Categories.length, 15);
       final resolvedIcons = <IconData>{};
-      for (final categoryName in kCanonicalDestinationCategoryNames) {
+      for (final categoryName in _canonical15Categories) {
         final style = ExplorationCategoryPinStyle.resolve(
           _sampleDestination(categoryName: categoryName),
         );
@@ -60,7 +76,7 @@ void main() {
       }
       expect(
         resolvedIcons.length,
-        kCanonicalDestinationCategoryNames.length,
+        _canonical15Categories.length,
         reason: 'Every canonical category should have its own distinct pin icon',
       );
     },

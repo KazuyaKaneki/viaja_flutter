@@ -73,7 +73,7 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             message ??
-                'Destinasi eksplorasi di wilayah ini sedang dikurasi. Jelajahi Magelang dulu atau pilih wilayah lain.',
+                'Destinasi eksplorasi di wilayah ini sedang dikurasi. Pilih wilayah lain yang tersedia.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 12,
@@ -95,7 +95,7 @@ class ExplorationRegionEmptyCard extends StatelessWidget {
                 color: AppColors.cardWhite,
               ),
               label: Text(
-                backLabel ?? 'Jelajahi Magelang',
+                backLabel ?? 'Pilih Wilayah Lain',
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

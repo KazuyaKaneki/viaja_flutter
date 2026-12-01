@@ -90,6 +90,7 @@ class _ExplorationNavigationViewState
   final RerouteTracker _rerouteTracker = RerouteTracker();
   bool _isRerouting = false;
   bool _userPannedMap = false;
+  bool _isStraightLineFallback = false;
 
   @override
   void initState() {
@@ -205,8 +206,18 @@ class _ExplorationNavigationViewState
       profile: _profile,
     );
     if (mounted && osrmPath.isNotEmpty && !_hasArrivedInRoute) {
+      final isFallback =
+          osrmPath.length <= 2 &&
+          HaversineDistanceCalculator.calculateDistanceMeters(
+                _origin.latitude,
+                _origin.longitude,
+                widget.destination.latitude,
+                widget.destination.longitude,
+              ) >
+              100;
       setState(() {
         _bfsPath = _withDestinationEnd(osrmPath);
+        _isStraightLineFallback = isFallback;
       });
     }
   }
@@ -454,9 +465,7 @@ class _ExplorationNavigationViewState
       ),
     );
 
-    final subtitle = widget.destination.id == 'candi-borobudur'
-        ? 'Gerbang Utama · Taman Wisata Candi'
-        : widget.destination.address;
+    final subtitle = widget.destination.address;
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -497,6 +506,61 @@ class _ExplorationNavigationViewState
               ],
             ),
           ),
+          if (_isStraightLineFallback && !_hasArrivedInRoute)
+            Positioned(
+              left: 16,
+              top: 120,
+              child: Container(
+                key: const ValueKey('navigation-osrm-fallback-banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.rewardAmber),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowLight,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      size: 16,
+                      color: AppColors.rewardAmberText,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Jalur lurus (offline)',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: _loadOsrmPath,
+                      child: Text(
+                        'Coba lagi',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.brandBlue,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           Positioned(
             right: 16,
             top: 120,

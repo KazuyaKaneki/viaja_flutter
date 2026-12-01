@@ -133,19 +133,14 @@ class ContributorApiService {
   }
 
   /// Published destinations, for picking event posts and mission places.
-  Future<List<Map<String, dynamic>>> fetchDestinationOptions() async => _list(
-    await _client.get(
-      ApiConstants.destinations,
-      queryParameters: const {'per_page': 200},
-    ),
-  );
+  Future<List<Map<String, dynamic>>> fetchDestinationOptions() =>
+      _client.getAllPages(ApiConstants.destinations);
 
-  Future<List<Map<String, dynamic>>> fetchCategories() async => _list(
-    await _client.get(
-      ApiConstants.categories,
-      queryParameters: const {'per_page': 100},
-    ),
-  );
+  Future<List<Map<String, dynamic>>> fetchCategories() =>
+      _client.getAllPages(ApiConstants.categories);
+
+  Future<List<Map<String, dynamic>>> fetchFacilities() async =>
+      _list(await _client.get(ApiConstants.facilities));
 }
 
 final contributorApiServiceProvider = Provider<ContributorApiService>(

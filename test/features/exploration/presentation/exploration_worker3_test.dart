@@ -99,13 +99,54 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      final borobudur = const ExplorationRepositoryImpl()
-          .getAllDestinations()
-          .first;
+      const borobudur = ExplorationDestination(
+        id: 'srv-2',
+        serverId: 2,
+        name: 'Candi Borobudur',
+        category: 'Wisata Budaya',
+        latitude: -7.607874,
+        longitude: 110.203751,
+        rating: 0,
+        reviewCount: 0,
+        xpReward: 150,
+        isOpen: true,
+        openingHours: '07:00 - 17:00',
+        ticketPrice: 'Gratis',
+        address: 'Magelang, Jawa Tengah',
+        description: '',
+      );
       container
           .read(explorationActiveMissionViewModelProvider.notifier)
           .startMission(borobudur);
-      final waypoint = borobudurWaypointTasks.first;
+      const waypoint = ExplorationWaypointTask(
+        id: 'wp-1',
+        number: 1,
+        title: 'Gerbang Utama',
+        subtitle: 'Gerbang Selatan',
+        listDescription: 'Checkpoint awal misi',
+        xpReward: 150,
+        instructionTitle: 'Lurus menuju gerbang',
+        instructionSubtitle: '35 m di depan',
+        distanceText: '35 m',
+        durationText: '±1 mnt',
+        autoOpenHint: 'Pemindai QR terbuka otomatis saat kamu sampai di titik',
+        nearDistanceMeters: 8,
+        distanceMeters: 35,
+        estimatedMinutes: 1,
+        scanRadiusMeters: 10,
+        verificationType: 'qr_or_photo',
+        latitude: -7.607874,
+        longitude: 110.205500,
+        targetTitle: 'Plakat Selamat Datang No. 1',
+        targetSubtitle: 'Cari plakat batu di sisi kiri gerbang',
+        isLastWaypoint: false,
+        aiAnalyzingText: 'Menganalisis plakat...',
+        aiMatchedSubtitle: 'Plakat terverifikasi',
+        verifiedLocationSubtitle: 'Gerbang Utama',
+        isQrVerifiedBadge: true,
+        nextPreviewText: 'Berikutnya: WP #2',
+        nextDistanceDurationText: '150 m',
+      );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(

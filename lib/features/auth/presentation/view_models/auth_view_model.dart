@@ -204,6 +204,12 @@ class AuthNotifier extends Notifier<AuthState> {
       final auth = await ref
           .read(authRepositoryProvider)
           .login(email: email, password: password);
+      if (auth.role.trim().toLowerCase() == 'admin') {
+        throw const AuthFailure(
+          AuthFailureKind.adminPortalOnly,
+          'Akun admin hanya dapat masuk melalui portal web.',
+        );
+      }
       if (auth.requiresVerification) {
         state = state.copyWith(
           isLoading: false,
@@ -303,6 +309,12 @@ class AuthNotifier extends Notifier<AuthState> {
       auth = await ref
           .read(authRepositoryProvider)
           .verifyOtp(email: _verificationEmail(email), otp: otp);
+      if (auth.role.trim().toLowerCase() == 'admin') {
+        throw const AuthFailure(
+          AuthFailureKind.adminPortalOnly,
+          'Akun admin hanya dapat masuk melalui portal web.',
+        );
+      }
     } on AuthFailure catch (failure) {
       state = state.copyWith(
         isLoading: false,

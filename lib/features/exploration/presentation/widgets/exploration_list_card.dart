@@ -3,6 +3,7 @@ import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
@@ -444,15 +445,11 @@ class ExplorationListCard extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    ViajaChip(
+                    CategoryChip(
                       label: destination.displayCategory,
-                      backgroundColor: AppColors.brandBluePastel,
-                      textColor: AppColors.brandBlueDark,
-                      fontSize: 10,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
+                      icon: destination.categoryIcon,
+                      hexColor: destination.categoryHexColor,
+                      compact: true,
                     ),
                     ViajaChip(
                       label: '+${destination.xpReward} XP',

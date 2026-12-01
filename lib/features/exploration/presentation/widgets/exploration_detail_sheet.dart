@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
@@ -1465,9 +1466,7 @@ class _ExplorationDetailSheetState
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          destination.id == 'candi-borobudur'
-                              ? 'Mulai Rute'
-                              : 'Rute',
+                          'Mulai Rute',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -1913,13 +1912,11 @@ class _ExplorationDetailSheetState
                 fontSize: 11,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               ),
-              ViajaChip(
+              CategoryChip(
                 label: categoryLabel,
-                backgroundColor: AppColors.mapPhotoOverlay,
-                textColor: AppColors.cardWhite,
-                fontSize: 11,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                icon: destination.categoryIcon,
+                hexColor: destination.categoryHexColor,
+                compact: true,
               ),
             ],
           ),
@@ -2615,9 +2612,7 @@ class _ExplorationDetailSheetState
     final checkInLabel = destination.info?.checkInLabel;
     final routeTitle = checkInLabel != null
         ? 'Rute ke $checkInLabel'
-        : (destination.id == 'candi-borobudur'
-              ? 'Rute ke Gerbang Utama'
-              : 'Rute ke lokasi');
+        : 'Rute ke lokasi';
 
     return Container(
       padding: const EdgeInsets.all(12),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
@@ -65,7 +64,7 @@ void main() {
           .read(explorationViewModelProvider.notifier)
           .applyFilters(
             const ExplorationFilters(
-              selectedCategories: {ExplorationCategory.wisataBudaya},
+              selectedCategoryNames: {'Wisata Budaya'},
             ),
           );
 
@@ -86,7 +85,7 @@ void main() {
 
       expect(find.text('Wisata Budaya  ✕'), findsNothing);
       expect(
-        container.read(explorationViewModelProvider).filters.selectedCategories,
+        container.read(explorationViewModelProvider).filters.selectedCategoryNames,
         isEmpty,
       );
     },
@@ -679,7 +678,7 @@ void main() {
           .read(explorationViewModelProvider.notifier)
           .applyFilters(
             const ExplorationFilters(
-              selectedCategories: {ExplorationCategory.gunungAlam},
+              selectedCategoryNames: {'Gunung & Alam'},
             ),
           );
       await tester.pumpAndSettle();

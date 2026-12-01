@@ -352,7 +352,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
         ? story.items[_currentSlideIndex.clamp(0, story.items.length - 1)]
         : const FeedStoryItem(
             id: '',
-            imagePath: 'assets/images/feeds/story_background.png',
+            imagePath: '',
             caption: '',
           );
 

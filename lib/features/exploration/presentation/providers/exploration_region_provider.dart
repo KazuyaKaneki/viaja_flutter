@@ -11,13 +11,13 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
 
 /// Region shown until a live GPS fix picks the nearest one.
-const String explorationCoveredRegionId = 'magelang';
+const String explorationCoveredRegionId = ExplorationRegions.allRegionId;
 
 const RegionItem explorationDefaultRegion = RegionItem(
   id: explorationCoveredRegionId,
-  name: 'Magelang, Jawa Tengah',
-  shortName: 'Magelang',
-  missionCount: 5,
+  name: 'Semua Wilayah',
+  shortName: 'Semua',
+  missionCount: 0,
 );
 
 /// Regions built from every destination the app knows (catalog and server).
@@ -218,12 +218,6 @@ final explorationRegionOptionsProvider = Provider<List<RegionDropdownItem>>((
   if (regions.isEmpty) {
     return const [
       RegionDropdownItem.all(name: 'Semua Destinasi', count: 0),
-      RegionDropdownItem(
-        id: explorationCoveredRegionId,
-        name: 'Magelang, Jawa Tengah',
-        subtitle: 'Jawa Tengah',
-        count: 0,
-      ),
     ];
   }
   return List.unmodifiable([

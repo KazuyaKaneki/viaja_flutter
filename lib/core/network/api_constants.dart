@@ -5,7 +5,10 @@ class ApiConstants {
       'https://pbl2601ikd04.informatikapolines.id';
   static const String emulatorBaseUrl =
       'https://pbl2601ikd04.informatikapolines.id';
-  static const String definedBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const String definedBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://pbl2601ikd04.informatikapolines.id',
+  );
 
   static String resolveBaseUrl({
     String defined = definedBaseUrl,
@@ -31,9 +34,10 @@ class ApiConstants {
     bool isRelease = kReleaseMode,
   }) {
     if (!isRelease) return null;
-    final effectiveUrl = defined.trim().isNotEmpty
-        ? defined.trim()
-        : defaultBaseUrl;
+    final effectiveUrl = defined.trim();
+    if (effectiveUrl.isEmpty) {
+      return 'API_BASE_URL wajib diatur untuk build rilis.';
+    }
     final uri = Uri.tryParse(effectiveUrl);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       return 'Alamat server harus memakai https (sekarang: $effectiveUrl).';
@@ -77,6 +81,7 @@ class ApiConstants {
   static const String meFeaturedBadges = '/api/me/badges/featured';
 
   static const String categories = '/api/categories';
+  static const String facilities = '/api/facilities';
   static const String destinations = '/api/destinations';
   static const String missions = '/api/missions';
   static const String posts = '/api/posts';

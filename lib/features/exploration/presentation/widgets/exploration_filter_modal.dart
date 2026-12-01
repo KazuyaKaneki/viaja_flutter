@@ -305,9 +305,16 @@ class _ExplorationFilterModalState
                   const SizedBox(height: 10),
                   Builder(
                     builder: (context) {
+                      final categories =
+                          ref.watch(publicCategoriesProvider).asData?.value ??
+                          const [];
                       final categoryNames = ref.watch(
                         filterCategoryNamesProvider,
                       );
+                      final byName = {
+                        for (final c in categories)
+                          c.name.trim().toLowerCase(): c,
+                      };
                       return CategoryPopupSelector<String>(
                         key: const ValueKey('exploration-category-selector'),
                         multiSelect: true,
@@ -319,6 +326,11 @@ class _ExplorationFilterModalState
                             CategoryPopupOption(
                               value: categoryName,
                               label: categoryName,
+                              icon: byName[categoryName.trim().toLowerCase()]
+                                  ?.icon,
+                              hexColor:
+                                  byName[categoryName.trim().toLowerCase()]
+                                      ?.hexColor,
                             ),
                         ],
                         onChanged: (categories) => setState(() {
