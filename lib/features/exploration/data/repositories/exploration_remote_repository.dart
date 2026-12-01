@@ -57,6 +57,7 @@ class ExplorationRemoteRepository implements ExplorationRepository {
     DateTime? currentTime,
     double? centerLatitude,
     double? centerLongitude,
+    String? regionId,
   }) {
     return _fallbackRepository.queryDestinations(
       filters: filters,
@@ -71,6 +72,7 @@ class ExplorationRemoteRepository implements ExplorationRepository {
       currentTime: currentTime,
       centerLatitude: centerLatitude,
       centerLongitude: centerLongitude,
+      regionId: regionId,
     );
   }
 

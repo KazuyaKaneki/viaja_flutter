@@ -29,6 +29,7 @@ abstract class ExplorationRepository {
     DateTime? currentTime,
     double? centerLatitude,
     double? centerLongitude,
+    String? regionId,
   });
 
   ExplorationDestination? getDestinationById(

@@ -48,6 +48,20 @@ class ExplorationPickedRegionNotifier extends Notifier<String?> {
   /// Picks the region [id]; returns it, or null when no destination is in
   /// such a region.
   RegionItem? selectById(String id) {
+    if (id == ExplorationRegions.allRegionId) {
+      final totalCount = ref
+          .read(explorationRepositoryProvider)
+          .getAllDestinations()
+          .length;
+      state = ExplorationRegions.allRegionId;
+      ref.read(explorationSearchedPlaceProvider.notifier).clear();
+      return RegionItem(
+        id: ExplorationRegions.allRegionId,
+        name: 'Semua Destinasi',
+        shortName: 'Semua',
+        missionCount: totalCount,
+      );
+    }
     final region = ref
         .read(explorationRegionsProvider)
         .where((r) => r.id == id)
@@ -61,7 +75,11 @@ class ExplorationPickedRegionNotifier extends Notifier<String?> {
 
   /// Switches to the region of [destination] (e.g. opened from search).
   void selectRegionOf(ExplorationDestination destination) {
-    selectById(ExplorationRegions.regionIdOf(destination));
+    final destinations = ref
+        .read(explorationRepositoryProvider)
+        .getAllDestinations();
+    final idMap = ExplorationRegions.regionIdMap(destinations);
+    selectById(idMap[destination.id] ?? ExplorationRegions.regionIdOf(destination));
   }
 
   /// Back to the automatic region (GPS or Magelang).
@@ -115,6 +133,15 @@ final explorationSelectedRegionProvider = Provider<RegionItem>((ref) {
   }
   final regions = ref.watch(explorationRegionListProvider);
   final picked = ref.watch(explorationPickedRegionProvider);
+  if (picked == ExplorationRegions.allRegionId) {
+    final totalCount = regions.fold<int>(0, (s, r) => s + r.destinationCount);
+    return RegionItem(
+      id: ExplorationRegions.allRegionId,
+      name: 'Semua Destinasi',
+      shortName: 'Semua',
+      missionCount: totalCount,
+    );
+  }
   // Coarse (about 550 m) so GPS jitter does not recompute the region on
   // every fix; a region never needs metre precision.
   final live = ref.watch(
@@ -144,9 +171,11 @@ final isExplorationRegionCoveredProvider = Provider<bool>((ref) {
     return ref.watch(explorationSearchedPlaceCountProvider) > 0;
   }
   final selected = ref.watch(explorationSelectedRegionProvider);
-  return ref
-      .watch(explorationRegionListProvider)
-      .any((region) => region.id == selected.id);
+  final regions = ref.watch(explorationRegionListProvider);
+  if (selected.id == ExplorationRegions.allRegionId) {
+    return regions.isNotEmpty;
+  }
+  return regions.any((region) => region.id == selected.id);
 });
 
 /// A region whose center is this close to the user counts as the user's own
@@ -163,6 +192,7 @@ final explorationSearchCenterProvider = Provider<LatLng?>((ref) {
   final searched = ref.watch(explorationSearchedPlaceProvider);
   if (searched != null) return searched.latLng;
   final selected = ref.watch(explorationSelectedRegionProvider);
+  if (selected.id == ExplorationRegions.allRegionId) return null;
   final regions = ref.watch(explorationRegionListProvider);
   final region = regions.where((r) => r.id == selected.id).firstOrNull;
   if (region == null) return null;
@@ -184,8 +214,10 @@ final explorationRegionOptionsProvider = Provider<List<RegionDropdownItem>>((
   ref,
 ) {
   final regions = ref.watch(explorationRegionListProvider);
+  final totalCount = regions.fold<int>(0, (s, r) => s + r.destinationCount);
   if (regions.isEmpty) {
     return const [
+      RegionDropdownItem.all(name: 'Semua Destinasi', count: 0),
       RegionDropdownItem(
         id: explorationCoveredRegionId,
         name: 'Magelang, Jawa Tengah',
@@ -195,6 +227,7 @@ final explorationRegionOptionsProvider = Provider<List<RegionDropdownItem>>((
     ];
   }
   return List.unmodifiable([
+    RegionDropdownItem.all(name: 'Semua Destinasi', count: totalCount),
     for (final region in regions)
       RegionDropdownItem(
         id: region.id,

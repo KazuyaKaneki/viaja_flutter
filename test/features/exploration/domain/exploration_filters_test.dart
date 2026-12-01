@@ -4,11 +4,11 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_filters
 
 void main() {
   group('ExplorationFilters Tests', () {
-    test('T04: ExplorationFilters default state has 0 active filters and 10km radius', () {
+    test('T04: ExplorationFilters default state has 0 active filters and Bebas (null) radius', () {
       const filters = ExplorationFilters();
 
       expect(filters.selectedCategories, isEmpty);
-      expect(filters.maxRadiusKm, equals(10.0));
+      expect(filters.maxRadiusKm, isNull);
       expect(filters.onlyOpenNow, isFalse);
       expect(filters.minRating, equals(0.0));
       expect(filters.activeFilterCount, equals(0));

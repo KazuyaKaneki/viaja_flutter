@@ -6,7 +6,9 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/mission_repository.dart';
 import 'package:viaja_app/features/home/data/repositories/quest_remote_repository.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
@@ -53,15 +55,19 @@ class HubMisiState {
     return best;
   }
 
-  List<RegionDropdownItem> get regionOptions => List.unmodifiable([
-    for (final region in regions)
-      RegionDropdownItem(
-        id: region.id,
-        name: region.name,
-        subtitle: region.province,
-        count: region.missionCount,
-      ),
-  ]);
+  List<RegionDropdownItem> get regionOptions {
+    final totalCount = regions.fold<int>(0, (s, r) => s + r.missionCount);
+    return List.unmodifiable([
+      RegionDropdownItem.all(count: totalCount),
+      for (final region in regions)
+        RegionDropdownItem(
+          id: region.id,
+          name: region.name,
+          subtitle: region.province,
+          count: region.missionCount,
+        ),
+    ]);
+  }
 
   HubMisiState copyWith({
     int? userLevel,
@@ -171,21 +177,37 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
 
   void _applyServerQuests(List<QuestItem> fetched) {
     final position = ref.read(userLocationProvider).effectiveFix.latLng;
+    final destinations = ref
+        .read(explorationRepositoryProvider)
+        .getAllDestinations();
+    final expRegions = ExplorationRegions.build(destinations);
+    final destRegionIdMap = ExplorationRegions.regionIdMap(destinations);
     final quests = [
-      for (final quest in fetched) _withDistance(quest, position),
+      for (final quest in fetched)
+        QuestRemoteRepository.reconcileRegion(
+          _withDistance(quest, position),
+          destinations: destinations,
+          expRegions: expRegions,
+          destRegionIdMap: destRegionIdMap,
+        ),
     ];
     final regions = QuestRemoteRepository.regionsOf(quests);
     final previous = state.isServerBacked
-        ? regions.where((r) => r.id == state.selectedRegion.id).firstOrNull
+        ? (state.selectedRegion.id == RegionDropdownItem.allId
+              ? state.selectedRegion
+              : regions
+                    .where((r) => r.id == state.selectedRegion.id)
+                    .firstOrNull)
         : null;
-    final selected = previous ?? _ownRegion(quests, regions) ?? regions.first;
+    final selected =
+        previous ?? _ownRegion(quests, regions) ?? regions.first;
+    final visible = selected.id == RegionDropdownItem.allId
+        ? quests
+        : quests.where((q) => q.regionId == selected.id).toList();
     state = state.copyWith(
       regions: regions,
       selectedRegion: selected,
-      regionalQuests: sortQuests(
-        quests.where((q) => q.regionId == selected.id).toList(),
-        state.selectedSort,
-      ),
+      regionalQuests: sortQuests(visible, state.selectedSort),
       isServerBacked: true,
       serverQuests: quests,
     );
@@ -219,12 +241,26 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
 
   Future<void> selectRegion(RegionItem region) async {
     if (state.isServerBacked) {
-      final quests = state.serverQuests
-          .where((q) => q.regionId == region.id)
-          .toList();
+      final quests = region.id == RegionDropdownItem.allId
+          ? state.serverQuests
+          : state.serverQuests
+                .where((q) => q.regionId == region.id)
+                .toList();
       state = state.copyWith(
         selectedRegion: region,
         regionalQuests: sortQuests(quests, state.selectedSort),
+      );
+      return;
+    }
+    if (region.id == RegionDropdownItem.allId) {
+      final allQuests = <QuestItem>[];
+      for (final r in state.regions) {
+        allQuests.addAll(await _repository.getQuestsByRegion(r.id));
+      }
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        selectedRegion: region,
+        regionalQuests: sortQuests(allQuests, state.selectedSort),
       );
       return;
     }
@@ -235,6 +271,21 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
   }
 
   Future<void> selectRegionById(String id) async {
+    if (id == RegionDropdownItem.allId) {
+      final totalCount = state.regions.fold<int>(
+        0,
+        (s, r) => s + r.missionCount,
+      );
+      await selectRegion(
+        RegionItem(
+          id: RegionDropdownItem.allId,
+          name: 'Semua Wilayah',
+          shortName: 'Semua',
+          missionCount: totalCount,
+        ),
+      );
+      return;
+    }
     final region = state.regions.where((r) => r.id == id).firstOrNull;
     if (region == null) return;
     await selectRegion(region);

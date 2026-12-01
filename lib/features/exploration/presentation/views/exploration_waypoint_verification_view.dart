@@ -8,6 +8,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/waypoint_photo_picker_provider.dart';
 
@@ -38,6 +39,40 @@ class _ExplorationWaypointVerificationViewState
   String? _cameraPermissionError;
 
   ExplorationWaypointTask get _waypoint => widget.waypoint;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !ExplorationDebugConfig.isAvailable) return;
+      final debugState = ref.read(explorationDebugProvider);
+      if (debugState.isEnabled && debugState.autoSkipVerification) {
+        if (_waypoint.isPhotoCheck) {
+          _debugSkipPhoto();
+        } else {
+          _debugSkipCode();
+        }
+      }
+    });
+  }
+
+  void _debugSkipPhoto() {
+    if (!ExplorationDebugConfig.isAvailable || _isChecking) return;
+    final result = ref
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .debugSkipCurrentPhotoWaypoint();
+    setState(() {
+      _result = result;
+    });
+  }
+
+  void _debugSkipCode() {
+    if (!ExplorationDebugConfig.isAvailable) return;
+    ref
+        .read(explorationActiveMissionViewModelProvider.notifier)
+        .debugSkipCurrentWaypoint();
+    if (mounted) Navigator.of(context).pop();
+  }
 
   Future<void> _takePhoto() async {
     if (_cameraPermissionError != null) {
@@ -183,6 +218,9 @@ class _ExplorationWaypointVerificationViewState
 
   Widget _buildPhotoFlow() {
     final result = _result;
+    final debugEnabled =
+        ExplorationDebugConfig.isAvailable &&
+        ref.watch(explorationDebugProvider.select((s) => s.isEnabled));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -207,6 +245,16 @@ class _ExplorationWaypointVerificationViewState
             onPressed: _showManualCodeDialog,
             icon: const Icon(Icons.pin_outlined, size: 18),
             label: const Text('Pakai Kode Plakat'),
+          ),
+        ],
+        if (debugEnabled && result?.isApproved != true && !_isChecking) ...[
+          const SizedBox(height: 12),
+          _buildDebugSkipCard(
+            buttonKey: const ValueKey('debug-skip-photo-button'),
+            label: 'Skip Scan Foto AI (Debug)',
+            subtitle:
+                'Lewati verifikasi AI/kamera dan langsung loloskan waypoint ini.',
+            onPressed: _debugSkipPhoto,
           ),
         ],
         const SizedBox(height: 16),
@@ -590,6 +638,9 @@ class _ExplorationWaypointVerificationViewState
     final isVerifying = ref.watch(
       explorationActiveMissionViewModelProvider.select((s) => s.isVerifying),
     );
+    final debugEnabled =
+        ExplorationDebugConfig.isAvailable &&
+        ref.watch(explorationDebugProvider.select((s) => s.isEnabled));
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -654,6 +705,83 @@ class _ExplorationWaypointVerificationViewState
                   label: 'Masukkan Kode Plakat',
                   onPressed: _showManualCodeDialog,
                 ),
+          if (debugEnabled) ...[
+            const SizedBox(height: 12),
+            _buildDebugSkipCard(
+              buttonKey: const ValueKey('debug-skip-code-button'),
+              label: 'Skip Verifikasi Waypoint (Debug)',
+              subtitle:
+                  'Lewati input kode/GPS dan langsung selesaikan waypoint ini.',
+              onPressed: _debugSkipCode,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDebugSkipCard({
+    required Key buttonKey,
+    required String label,
+    required String subtitle,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.rewardAmberPastel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.rewardAmberBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.bug_report_rounded,
+                size: 16,
+                color: AppColors.rewardAmberDark,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Mode Debug Aktif',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.rewardAmberText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: AppColors.rewardAmberText,
+            ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: buttonKey,
+            onPressed: onPressed,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.navyDarkText,
+              backgroundColor: AppColors.cardWhite,
+              side: const BorderSide(color: AppColors.rewardAmberDark),
+            ),
+            icon: const Icon(Icons.fast_forward_rounded, size: 18),
+            label: Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ],
       ),
     );

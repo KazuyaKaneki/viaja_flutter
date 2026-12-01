@@ -2,6 +2,7 @@ import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
+import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -548,23 +549,58 @@ class SearchRepository {
 
   /// Sample builds list the whole bundled catalog. Release builds list only
   /// catalog entries the server knows, plus server-only destinations.
-  List<Destination> getDestinations() => List.unmodifiable([
-    if (SampleData.enabled)
-      ..._destinations
-    else
-      ..._destinations.where(
-        (destination) => overlay.forCatalogId(destination.id) != null,
-      ),
-    ...overlay.extras.map(_buildRemote),
-  ]);
+  List<Destination> getDestinations() {
+    final curatedIds = {for (final d in _destinations) d.id};
+    final catalogSupplements = <Destination>[
+      for (final raw in DestinationCatalog.all)
+        if (!curatedIds.contains(raw.id) &&
+            (SampleData.enabled || overlay.forCatalogId(raw.id) != null))
+          _buildFromCatalog(raw),
+    ];
+    return List.unmodifiable([
+      if (SampleData.enabled)
+        ..._destinations
+      else
+        ..._destinations.where(
+          (destination) => overlay.forCatalogId(destination.id) != null,
+        ),
+      ...catalogSupplements,
+      ...overlay.extras.map(_buildRemote),
+    ]);
+  }
+
+  Destination _buildFromCatalog(CatalogDestination raw) {
+    final catalog = overlay.apply(raw);
+    final cover = DestinationPhotoAssets.resolveCover(
+      remoteUrl: catalog.imagePath,
+      existingPath: raw.imagePath,
+      id: catalog.id,
+      name: catalog.name,
+    );
+    return _build(
+      raw.copyWith(imagePath: cover),
+      description:
+          catalog.mission?.title ??
+          'Jelajahi ${catalog.name} di ${catalog.location}.',
+      about:
+          '${catalog.name} merupakan destinasi ${catalog.category.toLowerCase()} di ${catalog.location}.',
+      tags: [catalog.category],
+      adventureCategory: catalog.category,
+      facilities: const ['Area Parkir', 'Spot Foto'],
+      fullAddress: catalog.location,
+    );
+  }
 
   Destination _buildRemote(RemoteDestination remote) {
     final latitude = remote.latitude!;
     final longitude = remote.longitude!;
     final description = remote.description ?? '';
-    final coverImage = (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty)
-        ? remote.coverImageUrl!
-        : '';
+    final coverImage = DestinationPhotoAssets.resolveCover(
+      remoteUrl: remote.coverImageUrl,
+      id: remote.catalogStyleId,
+      slug: remote.slug,
+      name: remote.name,
+    );
     return Destination(
       id: remote.catalogStyleId,
       name: remote.name,
@@ -593,7 +629,7 @@ class SearchRepository {
   }
 
   static const String remoteImagePlaceholder =
-      'assets/images/foto_gallery_1.png';
+      'assets/images/destinations/candi_borobudur.jpg';
 
   /// Bundled sample reviews in debug; release builds only show reviews the
   /// user wrote here and the server's reviews.

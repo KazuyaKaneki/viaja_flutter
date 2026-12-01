@@ -6,6 +6,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
@@ -169,20 +170,29 @@ class _ExplorationFilterModalState
     final favorites = ref.watch(explorationFavoritesProvider);
     final clock = ref.read(currentTimeProvider);
     final searchedPlace = ref.watch(explorationSearchedPlaceProvider);
+    final selectedRegion = ref.watch(explorationSelectedRegionProvider);
     final user =
         searchedPlace?.latLng ??
         ref.watch(userLocationProvider).effectiveFix.latLng;
     final center = ref.watch(explorationSearchCenterProvider);
     final checkedInIds = ref.watch(checkedInDestinationsProvider).keys.toSet();
+    final draftRadius = _draftFilters.maxRadiusKm;
     final effectiveFilters =
         searchedPlace == null ||
-            _draftFilters.maxRadiusKm >= explorationSearchedPlaceRadiusKm
+            (draftRadius != null &&
+                draftRadius >= explorationSearchedPlaceRadiusKm)
         ? _draftFilters
         : _draftFilters.copyWith(maxRadiusKm: explorationSearchedPlaceRadiusKm);
     final dailyMissions = ref.watch(dailyMissionProvider).missions;
     final DailyMission? unclaimedDailyMission = dailyMissions
         .where((m) => !m.isCompleted)
         .firstOrNull;
+    final regionId =
+        searchedPlace != null ||
+            state.searchQuery.trim().isNotEmpty ||
+            selectedRegion.id == ExplorationRegions.allRegionId
+        ? null
+        : selectedRegion.id;
 
     final dynamicCount = repository
         .queryDestinations(
@@ -198,6 +208,7 @@ class _ExplorationFilterModalState
           currentTime: clock(),
           centerLatitude: center?.latitude,
           centerLongitude: center?.longitude,
+          regionId: regionId,
         )
         .length;
 
@@ -372,29 +383,73 @@ class _ExplorationFilterModalState
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${_draftFilters.maxRadiusKm.round()} km',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandBlueDark,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_draftFilters.maxRadiusKm != null) ...[
+                            InkWell(
+                              key: const ValueKey('filter-radius-free-button'),
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () {
+                                setState(() {
+                                  _draftFilters = _draftFilters.copyWith(
+                                    maxRadiusKm: null,
+                                  );
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.pageBackground,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: AppColors.slateBorder,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Bebas',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.slateTextMuted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.brandBluePastel,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              _draftFilters.maxRadiusKm == null
+                                  ? 'Bebas'
+                                  : '${_draftFilters.maxRadiusKm!.round()} km',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.brandBlueDark,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Rekomendasi jalan santai',
+                    _draftFilters.maxRadiusKm == null
+                        ? 'Tanpa batas jarak · seluruh wilayah terpilih'
+                        : 'Rekomendasi jalan santai',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
@@ -412,7 +467,7 @@ class _ExplorationFilterModalState
                     ),
                     child: Slider(
                       key: const ValueKey('filter-radius-slider'),
-                      value: _draftFilters.maxRadiusKm,
+                      value: _draftFilters.maxRadiusKm ?? 20.0,
                       min: 1.0,
                       max: 20.0,
                       divisions: 19,

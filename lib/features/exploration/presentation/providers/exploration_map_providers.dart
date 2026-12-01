@@ -40,6 +40,7 @@ final tileLayerBuilderProvider = Provider<TileLayerBuilder>((ref) {
     key: ValueKey('exploration-tile-layer-${style.name}'),
     urlTemplate: urlTemplate,
     maxZoom: 18,
+    maxNativeZoom: style == ExplorationMapStyle.satellite ? 17 : 18,
     userAgentPackageName: 'com.vivid.viaja',
   );
 });

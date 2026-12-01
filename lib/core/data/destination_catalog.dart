@@ -139,7 +139,7 @@ class DestinationCatalog {
     openingHours: '06:30–17:00',
     ticketPrice: 'Rp 50.000',
     ticketPriceValue: 50000,
-    imagePath: '/storage/destinations/borobudur-hd.jpg',
+    imagePath: 'assets/images/destinations/candi_borobudur.jpg',
     mission: CatalogMission(
       id: 'mgl-borobudur-challenge',
       title: 'Tantangan Borobudur',
@@ -160,7 +160,7 @@ class DestinationCatalog {
     xpReward: 200,
     openingHours: '08:00–17:00',
     ticketPrice: 'Belum ada info',
-    imagePath: '/storage/destinations/borobudur.jpg',
+    imagePath: 'assets/images/destinations/candi_pawon.jpg',
   );
 
   static const CatalogDestination svargabumiBorobudur = CatalogDestination(
@@ -175,7 +175,7 @@ class DestinationCatalog {
     xpReward: 150,
     openingHours: '14:00–20:00',
     ticketPrice: 'Belum ada info',
-    imagePath: '/storage/destinations/borobudur.jpg',
+    imagePath: 'assets/images/destinations/svargabumi_borobudur.jpg',
   );
 
   static const CatalogDestination bukitDagi = CatalogDestination(
@@ -190,7 +190,7 @@ class DestinationCatalog {
     xpReward: 200,
     openingHours: '06:00–18:00',
     ticketPrice: 'Belum ada info',
-    imagePath: '/storage/missions/dieng-kuno.jpg',
+    imagePath: 'assets/images/destinations/bukit_dagi.jpg',
   );
 
   static const CatalogDestination desaWisataCandirejo = CatalogDestination(
@@ -205,7 +205,7 @@ class DestinationCatalog {
     xpReward: 200,
     openingHours: '08:00–17:00',
     ticketPrice: 'Belum ada info',
-    imagePath: '/storage/missions/rasa-magelang.jpg',
+    imagePath: 'assets/images/destinations/desa_wisata_candirejo.jpg',
   );
 
   static const CatalogDestination candiMendut = CatalogDestination(
@@ -220,7 +220,7 @@ class DestinationCatalog {
     xpReward: 200,
     openingHours: '07:00–17:00',
     ticketPrice: 'Belum ada info',
-    imagePath: '/storage/missions/tiga-candi.jpg',
+    imagePath: 'assets/images/destinations/candi_mendut.jpg',
   );
 
   static const CatalogDestination punthukSetumbu = CatalogDestination(
@@ -235,7 +235,7 @@ class DestinationCatalog {
     xpReward: 250,
     openingHours: '04:00–17:00',
     ticketPrice: 'Belum ada info',
-    imagePath: '/storage/missions/sunrise-setumbu.jpg',
+    imagePath: 'assets/images/destinations/punthuk_setumbu.jpg',
   );
 
   static const CatalogDestination bukitRhema = CatalogDestination(
@@ -250,7 +250,7 @@ class DestinationCatalog {
     xpReward: 250,
     openingHours: '06:00–17:00',
     ticketPrice: 'Belum ada info',
-    imagePath: '/storage/missions/bukit-rhema.jpg',
+    imagePath: 'assets/images/destinations/bukit_rhema.jpg',
   );
 
   static const CatalogDestination ranuKumbolo = CatalogDestination(
@@ -266,7 +266,7 @@ class DestinationCatalog {
     openingHours: 'Setiap hari, 06.00–17.00',
     ticketPrice: 'Mulai Rp 19.000',
     ticketPriceValue: 19000,
-    imagePath: '/storage/destinations/ranu-kumbolo-hd.jpg',
+    imagePath: 'assets/images/destinations/ranu_kumbolo.jpg',
     mission: CatalogMission(
       id: 'ranu-kumbolo-sunrise',
       title: 'Matahari Terbit Tanjakan Cinta',
@@ -288,7 +288,7 @@ class DestinationCatalog {
     openingHours: 'Setiap hari, 01.00–12.00',
     ticketPrice: 'Mulai Rp 5.000',
     ticketPriceValue: 5000,
-    imagePath: '/storage/destinations/kawah-ijen-hd.jpg',
+    imagePath: 'assets/images/destinations/kawah_ijen.jpg',
     mission: CatalogMission(
       id: 'ijen-blue-fire',
       title: 'Eksplorasi Api Biru Kawah Ijen',
@@ -310,7 +310,7 @@ class DestinationCatalog {
     openingHours: 'Setiap hari, 07.00–17.00',
     ticketPrice: 'Mulai Rp 25.000',
     ticketPriceValue: 25000,
-    imagePath: '/storage/destinations/pantai-pink-hd.jpg',
+    imagePath: 'assets/images/destinations/pantai_pink.jpg',
   );
 
   static const CatalogDestination cobanRondo = CatalogDestination(
@@ -326,7 +326,7 @@ class DestinationCatalog {
     openingHours: 'Setiap hari, 08.00–16.00',
     ticketPrice: 'Mulai Rp 15.000',
     ticketPriceValue: 15000,
-    imagePath: '/storage/destinations/coban-rondo-hd.jpg',
+    imagePath: 'assets/images/destinations/coban_rondo.jpg',
   );
 
   static const CatalogDestination lawangSewu = CatalogDestination(
@@ -342,7 +342,7 @@ class DestinationCatalog {
     openingHours: 'Setiap hari, 08.00–20.00',
     ticketPrice: 'Mulai Rp 10.000',
     ticketPriceValue: 10000,
-    imagePath: '/storage/destinations/lawang-sewu-hd.jpg',
+    imagePath: 'assets/images/destinations/lawang_sewu.jpg',
     mission: CatalogMission(
       id: 'lawang-sewu-pintu-seribu',
       title: 'Misteri Pintu Seribu',
@@ -363,7 +363,7 @@ class DestinationCatalog {
     xpReward: 120,
     openingHours: 'Setiap hari, 24 jam',
     ticketPrice: 'Gratis',
-    imagePath: '/storage/destinations/kota-lama.jpg',
+    imagePath: 'assets/images/destinations/kota_lama_semarang.jpg',
   );
 
   static const CatalogDestination curugLaweBenowo = CatalogDestination(
@@ -379,7 +379,7 @@ class DestinationCatalog {
     openingHours: 'Setiap hari, 07.00–16.00',
     ticketPrice: 'Mulai Rp 10.000',
     ticketPriceValue: 10000,
-    imagePath: '/storage/destinations/curug-lawe.jpg',
+    imagePath: 'assets/images/destinations/curug_lawe_benowo.jpg',
   );
 
   static const CatalogDestination candiGedongSongo = CatalogDestination(
@@ -395,7 +395,7 @@ class DestinationCatalog {
     openingHours: 'Setiap hari, 06.30–17.00',
     ticketPrice: 'Mulai Rp 15.000',
     ticketPriceValue: 15000,
-    imagePath: '/storage/destinations/gedong-songo.jpg',
+    imagePath: 'assets/images/destinations/candi_gedong_songo.jpg',
   );
 
   static const List<CatalogDestination> all = [

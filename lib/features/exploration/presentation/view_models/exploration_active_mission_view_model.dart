@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/config/sample_data.dart';
@@ -12,6 +13,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_waypoin
 import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
@@ -679,6 +681,223 @@ class ExplorationActiveMissionViewModel
   void setCurrentWaypointIndex(int index) {
     state = state.copyWith(
       currentWaypointIndex: index.clamp(0, state.waypoints.length - 1),
+    );
+  }
+
+  /// Starts a debug sandbox mission with 3 nearby synthetic waypoints around
+  /// [destination] so GPS tracking, photo skip, code skip, and completion XP /
+  /// achievements can be tested on any destination without a server mission.
+  bool startDebugSandboxMission(ExplorationDestination destination) {
+    if (!ExplorationDebugConfig.isAvailable) return false;
+    lastStartError = null;
+    const metersPerDegLat = 111320.0;
+    final cosLat = math
+        .cos(destination.latitude * math.pi / 180.0)
+        .abs()
+        .clamp(0.01, 1.0);
+    final wp1Lat = destination.latitude + (18.0 / metersPerDegLat);
+    final wp1Lng = destination.longitude;
+    final wp2Lat = destination.latitude + (18.0 / metersPerDegLat);
+    final wp2Lng =
+        destination.longitude + (36.0 / (metersPerDegLat * cosLat));
+    final wp3Lat = destination.latitude - (18.0 / metersPerDegLat);
+    final wp3Lng =
+        destination.longitude + (36.0 / (metersPerDegLat * cosLat));
+
+    final sandboxWaypoints = <ExplorationWaypointTask>[
+      ExplorationWaypointTask(
+        id: 'debug-wp-1',
+        missionId: 'debug-${destination.id}',
+        number: 1,
+        title: 'Titik GPS Pertama',
+        subtitle: destination.name,
+        listDescription: 'Uji auto check-in GPS saat memasuki radius waypoint.',
+        xpReward: 75,
+        instructionTitle: 'Menuju Titik GPS #1',
+        instructionSubtitle: 'Ketuk peta atau gunakan D-pad untuk masuk radius',
+        distanceText: '18 m',
+        durationText: '1 mnt',
+        autoOpenHint: 'Terverifikasi otomatis saat masuk radius 20 m.',
+        nearDistanceMeters: 20,
+        distanceMeters: 18,
+        scanRadiusMeters: 20,
+        verificationType: 'gps',
+        latitude: wp1Lat,
+        longitude: wp1Lng,
+        targetTitle: 'Check-in Radius GPS',
+        targetSubtitle: 'Uji perpindahan posisi & geofence waypoint',
+        aiAnalyzingText: 'Memverifikasi posisi GPS...',
+        aiMatchedSubtitle: 'Lokasi masuk radius waypoint!',
+        verifiedLocationSubtitle: destination.name,
+        isQrVerifiedBadge: false,
+        nextPreviewText: 'Berikutnya: WP #2 Verifikasi Foto AI',
+        nextDistanceDurationText: '36 m · ±1 mnt',
+      ),
+      ExplorationWaypointTask(
+        id: 'debug-wp-2',
+        missionId: 'debug-${destination.id}',
+        number: 2,
+        title: 'Spot Foto Uji',
+        subtitle: destination.name,
+        listDescription: 'Uji tombol Skip Scan Foto AI atau auto-skip.',
+        xpReward: 100,
+        instructionTitle: 'Menuju Titik Foto #2',
+        instructionSubtitle: 'Masuk radius lalu uji skip image scanning AI',
+        distanceText: '36 m',
+        durationText: '1 mnt',
+        autoOpenHint: 'Buka Foto Objek lalu ketuk Skip Scan Foto AI (Debug).',
+        nearDistanceMeters: 20,
+        distanceMeters: 36,
+        scanRadiusMeters: 20,
+        verificationType: 'photo',
+        latitude: wp2Lat,
+        longitude: wp2Lng,
+        targetTitle: 'Foto Spot Utama',
+        targetSubtitle: 'Uji layar verifikasi foto & tombol skip debug',
+        aiAnalyzingText: 'AI sedang memeriksa foto...',
+        aiMatchedSubtitle: 'Verifikasi foto selesai.',
+        verifiedLocationSubtitle: destination.name,
+        isQrVerifiedBadge: false,
+        nextPreviewText: 'Berikutnya: WP #3 Kode Plakat Terakhir',
+        nextDistanceDurationText: '36 m · ±1 mnt',
+        photoSubject: 'Spot utama ${destination.name}',
+      ),
+      ExplorationWaypointTask(
+        id: 'debug-wp-3',
+        missionId: 'debug-${destination.id}',
+        number: 3,
+        title: 'Plakat Penutup Misi',
+        subtitle: destination.name,
+        listDescription: 'Waypoint terakhir menuju layar pencapaian & XP.',
+        xpReward: 125,
+        instructionTitle: 'Menuju Plakat #3',
+        instructionSubtitle: 'Selesaikan waypoint terakhir untuk klaim lencana',
+        distanceText: '36 m',
+        durationText: '1 mnt',
+        autoOpenHint: 'Ketuk Skip Verifikasi atau Selesaikan Semua.',
+        nearDistanceMeters: 20,
+        distanceMeters: 36,
+        scanRadiusMeters: 20,
+        verificationType: 'code',
+        latitude: wp3Lat,
+        longitude: wp3Lng,
+        targetTitle: 'Kode Plakat Akhir',
+        targetSubtitle: 'Uji penyelesaian misi hingga pendapatan achievement',
+        isLastWaypoint: true,
+        aiAnalyzingText: 'Menyiapkan verifikasi...',
+        aiMatchedSubtitle: 'Kode terverifikasi.',
+        verifiedLocationSubtitle: destination.name,
+        isQrVerifiedBadge: true,
+        nextPreviewText: 'Semua waypoint selesai!',
+        nextDistanceDurationText: '',
+      ),
+    ];
+
+    state = ExplorationActiveMissionState(
+      destination: destination,
+      playMode: ExplorationMissionPlayMode.relaxed,
+      stage: ExplorationActiveMissionStage.navigating,
+      waypoints: List.unmodifiable(sandboxWaypoints),
+      currentWaypointIndex: 0,
+      completedWaypointIds: const {},
+      earnedWaypointXp: 0,
+      isPaused: false,
+      startedAt: ref.read(missionClockProvider)(),
+      hasTimer: false,
+      isFinalRewardClaimed: false,
+      isMissionCompleted: false,
+      isPracticeReplay: false,
+      serverMissionId: null,
+      missionTitle: 'Misi Uji Debug · ${destination.name}',
+    );
+    return true;
+  }
+
+  /// Skips server/photo/code verification for the current waypoint in debug
+  /// builds so the full mission flow can be tested without walking or AI calls.
+  void debugSkipCurrentWaypoint() {
+    if (!ExplorationDebugConfig.isAvailable || state.waypoints.isEmpty) return;
+    final currentWp = state.currentWaypoint;
+    final isAlreadyCompletedInRun = state.completedWaypointIds.contains(
+      currentWp.id,
+    );
+    final updatedCompleted = Set<String>.from(state.completedWaypointIds)
+      ..add(currentWp.id);
+    final newEarnedXp = isAlreadyCompletedInRun
+        ? state.earnedWaypointXp
+        : state.earnedWaypointXp +
+              (state.isPracticeReplay ? 0 : currentWp.xpReward);
+    final isAllCompleted = updatedCompleted.length >= state.waypoints.length;
+    final shouldGrantDebugBonus =
+        isAllCompleted &&
+        state.isServerBacked &&
+        !state.isPracticeReplay &&
+        state.awardedCompletionBonusXp == 0;
+
+    state = state.copyWith(
+      isVerifying: false,
+      completedWaypointIds: Set.unmodifiable(updatedCompleted),
+      earnedWaypointXp: newEarnedXp,
+      awardedCompletionBonusXp: shouldGrantDebugBonus
+          ? ExplorationActiveMissionState.demoCompletionBonusXp
+          : state.awardedCompletionBonusXp,
+      stage: ExplorationActiveMissionStage.waypointVerified,
+      isMissionCompleted: isAllCompleted || state.isMissionCompleted,
+      finishedAt: isAllCompleted
+          ? () => state.finishedAt ?? ref.read(missionClockProvider)()
+          : null,
+    );
+  }
+
+  /// Skips AI photo verification for the current waypoint and returns an
+  /// approved result for [ExplorationWaypointVerificationView].
+  WaypointPhotoResult debugSkipCurrentPhotoWaypoint() {
+    debugSkipCurrentWaypoint();
+    return const WaypointPhotoResult(
+      status: WaypointPhotoStatus.approved,
+      confidence: 1.0,
+      message:
+          '[DEBUG] Scan foto AI dilewati. Waypoint langsung terverifikasi.',
+    );
+  }
+
+  /// Completes every waypoint in the active mission so the user can jump
+  /// straight to the completion/achievement & badge screen.
+  void debugCompleteAllWaypoints() {
+    if (!ExplorationDebugConfig.isAvailable || state.waypoints.isEmpty) return;
+    final allIds = {for (final wp in state.waypoints) wp.id};
+    final shouldGrantDebugBonus =
+        state.isServerBacked &&
+        !state.isPracticeReplay &&
+        state.awardedCompletionBonusXp == 0;
+
+    state = state.copyWith(
+      isVerifying: false,
+      currentWaypointIndex: state.waypoints.length - 1,
+      completedWaypointIds: Set.unmodifiable(allIds),
+      earnedWaypointXp: state.isPracticeReplay ? 0 : state.totalPossibleXp,
+      awardedCompletionBonusXp: shouldGrantDebugBonus
+          ? ExplorationActiveMissionState.demoCompletionBonusXp
+          : state.awardedCompletionBonusXp,
+      stage: ExplorationActiveMissionStage.waypointVerified,
+      isMissionCompleted: true,
+      finishedAt: () => state.finishedAt ?? ref.read(missionClockProvider)(),
+    );
+  }
+
+  /// Resets the current run progress back to Waypoint #1 for re-testing.
+  void debugResetMissionProgress() {
+    if (!ExplorationDebugConfig.isAvailable || state.waypoints.isEmpty) return;
+    state = state.copyWith(
+      isVerifying: false,
+      currentWaypointIndex: 0,
+      completedWaypointIds: const {},
+      earnedWaypointXp: 0,
+      awardedCompletionBonusXp: 0,
+      isFinalRewardClaimed: false,
+      isMissionCompleted: false,
+      finishedAt: () => null,
+      stage: ExplorationActiveMissionStage.navigating,
     );
   }
 }

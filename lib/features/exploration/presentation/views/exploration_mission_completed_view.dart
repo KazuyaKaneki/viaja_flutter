@@ -216,11 +216,12 @@ class _ExplorationMissionCompletedViewState
                     const SizedBox(height: 16),
                     _buildActionCards(),
                   ],
+                  const SizedBox(height: 20),
+                  _buildBottomActions(),
                 ],
               ),
             ),
           ),
-          _buildBottomActions(),
         ],
       ),
     );
@@ -487,18 +488,10 @@ class _ExplorationMissionCompletedViewState
       ),
       child: Row(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: const BoxDecoration(
-              color: AppColors.missionPurplePastel,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.military_tech_rounded,
-              size: 28,
-              color: AppColors.missionPurple,
-            ),
+          MissionBadgeMedallion(
+            badge: _badge,
+            size: 48,
+            ringColor: AppColors.cardWhite,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -766,61 +759,48 @@ class _ExplorationMissionCompletedViewState
   }
 
   Widget _buildBottomActions() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowMedium,
-            blurRadius: 10,
-            offset: Offset(0, -2),
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ElevatedButton(
+            key: const ValueKey('claim-mission-reward-button'),
+            onPressed: _claimAndExit,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.brandBlue,
+              foregroundColor: AppColors.cardWhite,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: Text(
+              ref.watch(explorationActiveMissionViewModelProvider).isPracticeReplay
+                  ? 'Selesai · Kembali →'
+                  : 'Klaim Hadiah & Lihat Lencana →',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const ValueKey('back-to-home-button'),
+            onPressed: _backToHome,
+            child: Text(
+              'Kembali ke Beranda',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
           ),
         ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ElevatedButton(
-              key: const ValueKey('claim-mission-reward-button'),
-              onPressed: _claimAndExit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandBlue,
-                foregroundColor: AppColors.cardWhite,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(
-                ref.watch(explorationActiveMissionViewModelProvider).isPracticeReplay
-                    ? 'Selesai · Kembali →'
-                    : 'Klaim Hadiah & Lihat Lencana →',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              key: const ValueKey('back-to-home-button'),
-              onPressed: _backToHome,
-              child: Text(
-                'Kembali ke Beranda',
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

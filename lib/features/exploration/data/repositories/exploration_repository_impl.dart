@@ -1,4 +1,5 @@
 import 'package:viaja_app/core/config/sample_data.dart';
+import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -13,6 +14,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_sub_fil
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 
 class ExplorationRepositoryImpl implements ExplorationRepository {
@@ -97,6 +99,13 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     ExplorationDestination destination,
     RemoteDestination remote,
   ) {
+    final resolvedAsset = DestinationPhotoAssets.resolveCover(
+      remoteUrl: remote.coverImageUrl,
+      existingPath: destination.assetPath,
+      id: destination.id,
+      slug: remote.slug,
+      name: remote.name,
+    );
     return _withInfo(
       destination.copyWith(
         name: remote.name.isNotEmpty ? remote.name : destination.name,
@@ -108,15 +117,12 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         regionLabel: remote.city == null ? null : remote.locationLabel,
         rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
         reviewCount: remote.reviewCount,
-        assetPath:
-            (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty)
-            ? remote.coverImageUrl
-            : destination.assetPath,
+        assetPath: resolvedAsset.isEmpty ? destination.assetPath : resolvedAsset,
         galleryUrls: remote.galleryUrls,
-        // Sample photo counts stay only for entries the server has no photos for.
+        // Keep 1 photo count when a cover image is available.
         photosCount: remote.photoCount > 0
             ? remote.photoCount
-            : destination.photosCount,
+            : (resolvedAsset.isNotEmpty ? 1 : destination.photosCount),
       ),
       remote,
     );
@@ -128,9 +134,10 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     ExplorationDestination destination,
     RemoteDestination remote,
   ) {
+    final hasCover = destination.assetPath?.trim().isNotEmpty ?? false;
     return destination.copyWith(
       description: remote.description ?? '',
-      photosCount: remote.photoCount,
+      photosCount: remote.photoCount > 0 ? remote.photoCount : (hasCover ? 1 : 0),
       weatherText: '',
       uvIndexText: '',
       hashtags: const [],
@@ -179,6 +186,12 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
   }
 
   static ExplorationDestination _fromRemoteBase(RemoteDestination remote) {
+    final resolvedAsset = DestinationPhotoAssets.resolveCover(
+      remoteUrl: remote.coverImageUrl,
+      id: remote.catalogStyleId,
+      slug: remote.slug,
+      name: remote.name,
+    );
     return ExplorationDestination(
       id: remote.catalogStyleId,
       name: remote.name,
@@ -196,9 +209,11 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       description: remote.description ?? '',
       serverId: remote.id,
       checkInRadiusMeters: remote.checkInRadiusMeters,
-      assetPath: remote.coverImageUrl,
+      assetPath: resolvedAsset.isEmpty ? null : resolvedAsset,
       galleryUrls: remote.galleryUrls,
-      photosCount: remote.photoCount,
+      photosCount: remote.photoCount > 0
+          ? remote.photoCount
+          : (resolvedAsset.isNotEmpty ? 1 : 0),
     );
   }
 
@@ -504,14 +519,23 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     DateTime? currentTime,
     double? centerLatitude,
     double? centerLongitude,
+    String? regionId,
   }) {
-    var result = _attachComputedProperties(
+    final allAttached = _attachComputedProperties(
       _destinations,
       currentTime,
       userLatitude: userLatitude,
       userLongitude: userLongitude,
       checkedInIds: checkedInIds,
     );
+    var result = allAttached;
+
+    if (regionId != null &&
+        regionId.isNotEmpty &&
+        regionId != ExplorationRegions.allRegionId) {
+      final idMap = ExplorationRegions.regionIdMap(allAttached);
+      result = result.where((d) => idMap[d.id] == regionId).toList();
+    }
 
     final queryTerms = query
         .trim()
@@ -537,19 +561,22 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
           .toList();
     }
 
-    // Distances stay measured from the user; the radius is measured from
-    // the search center when one is given (another region).
-    result = result.where((d) {
-      final meters = centerLatitude != null && centerLongitude != null
-          ? HaversineDistanceCalculator.calculateDistanceMeters(
-              centerLatitude,
-              centerLongitude,
-              d.latitude,
-              d.longitude,
-            )
-          : (d.distanceMeters ?? 0.0);
-      return meters / 1000.0 <= filters.maxRadiusKm;
-    }).toList();
+    // Distance filtering is optional (null = Bebas across the whole selected
+    // region). When set, distances are measured from the search center.
+    final maxRadiusKm = filters.maxRadiusKm;
+    if (maxRadiusKm != null) {
+      result = result.where((d) {
+        final meters = centerLatitude != null && centerLongitude != null
+            ? HaversineDistanceCalculator.calculateDistanceMeters(
+                centerLatitude,
+                centerLongitude,
+                d.latitude,
+                d.longitude,
+              )
+            : (d.distanceMeters ?? 0.0);
+        return meters / 1000.0 <= maxRadiusKm;
+      }).toList();
+    }
 
     if (filters.onlyOpenNow) {
       result = result.where((d) => d.isOpen).toList();

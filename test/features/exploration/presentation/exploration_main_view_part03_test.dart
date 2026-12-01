@@ -19,6 +19,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_near_destinations_pill.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
+import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
 import 'exploration_test_harness.dart';
 
@@ -350,11 +351,20 @@ void main() {
       expect(find.text('Jalan kaki ±5 mnt'), findsOneWidget);
       expect(find.byType(ExplorationMissionCard), findsOneWidget);
 
-      // The compact sheet leads with a full-width banner, not a thumbnail.
+      // The compact sheet leads with a full-width, full-aspect banner, not a cropped thumbnail.
       final banner = find.byKey(const ValueKey('detail-sheet-compact-banner'));
       expect(banner, findsOneWidget);
-      expect(tester.getSize(banner).height, lessThanOrEqualTo(120));
+      expect(tester.getSize(banner).height, greaterThanOrEqualTo(160));
+      expect(tester.getSize(banner).height, lessThanOrEqualTo(205));
       expect(tester.getSize(banner).width, greaterThan(300));
+      expect(
+        find.byKey(const ValueKey('detail-sheet-share-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('detail-sheet-favorite-button')),
+        findsOneWidget,
+      );
 
       final navOpacityAfter = tester.widget<AnimatedOpacity>(
         find.byType(AnimatedOpacity).last,
@@ -493,7 +503,7 @@ void main() {
   );
 
   testWidgets(
-    'T76: Tapping Lihat detail selengkapnya link expands ExplorationDetailSheet to G5 snap, rendering full G5 header and components',
+    'T76: Tapping Lihat detail selengkapnya link opens full-screen DestinationDetailView and popping returns cleanly',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -532,47 +542,20 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('detail-sheet-expand-link')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Cagar Budaya'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('detail-sheet-share-button')),
-        findsOneWidget,
+      expect(find.byType(DestinationDetailView), findsOneWidget);
+      final detail = tester.widget<DestinationDetailView>(
+        find.byType(DestinationDetailView),
       );
-      expect(
-        find.byKey(const ValueKey('detail-sheet-favorite-button')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('detail-sheet-photos-badge')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('detail-sheet-g5-verified-badge')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('detail-sheet-large-distance-value')),
-        findsOneWidget,
-      );
-      expect(find.text('JARAK'), findsOneWidget);
-      expect(find.text('Jalan Kaki'), findsOneWidget);
-      expect(find.text('Jam Buka'), findsOneWidget);
-      expect(find.text('Tiket Masuk'), findsOneWidget);
-      expect(find.text('Rute ke Gerbang Utama'), findsOneWidget);
-      expect(find.text('Info Keselamatan & Aturan'), findsOneWidget);
-      expect(find.text('Gunakan alas kaki yang disediakan'), findsOneWidget);
+      expect(detail.destinationId, equals('candi-borobudur'));
+      expect(find.text('Candi Borobudur'), findsOneWidget);
       expect(find.text('Tentang Destinasi'), findsOneWidget);
-      expect(find.text('Baca Selengkapnya'), findsOneWidget);
-      expect(find.text('#Sejarah'), findsOneWidget);
-      expect(
-        find.text(
-          'Aktifkan GPS presisi tinggi untuk check-in dan verifikasi misi saat tiba di lokasi.',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('detail-sheet-g5-route-button')),
-        findsOneWidget,
-      );
+      expect(find.text('MISI WAYPOINT AKTIF'), findsOneWidget);
+      expect(find.text('Mulai Eksplorasi'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(DestinationDetailView), findsNothing);
+      expect(find.byType(ExplorationMainView), findsOneWidget);
     },
   );
 
