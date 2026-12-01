@@ -17,6 +17,50 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Feeds Module - Data and Behavior Tests', () {
+    testWidgets('Feed gallery category popup filters photos', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: FeedOtherUserGalleryPreview(
+              photos: [
+                FeedOtherUserPhoto(
+                  id: 'culture',
+                  title: 'Candi',
+                  location: 'Magelang',
+                  date: '2026',
+                  likesCount: 2,
+                  imagePath: 'assets/images/feeds/feed_danau_toba.png',
+                  categoryTag: 'Wisata Budaya',
+                ),
+                FeedOtherUserPhoto(
+                  id: 'nature',
+                  title: 'Gunung',
+                  location: 'Dieng',
+                  date: '2026',
+                  likesCount: 1,
+                  imagePath: 'assets/images/feeds/feed_danau_toba.png',
+                  categoryTag: 'Gunung & Alam',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Candi'), findsOneWidget);
+      expect(find.text('Gunung'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('feed-gallery-category-selector')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wisata Budaya'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Candi'), findsOneWidget);
+      expect(find.text('Gunung'), findsNothing);
+    });
+
     testWidgets('FeedReportUserView opens source selector on + Bukti tap', (
       tester,
     ) async {

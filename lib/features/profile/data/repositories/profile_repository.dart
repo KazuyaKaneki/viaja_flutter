@@ -857,6 +857,9 @@ class ProfileRepository {
   void clearServerData() {
     _hasServerProfile = false;
     _serverPhotos = null;
+    _userProfile = _sample
+        ? const UserProfile(photosCount: 20)
+        : UserProfile.blank;
   }
 
   Future<bool> updateUserProfile(UserProfile updated) async {

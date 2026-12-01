@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/widgets/category_popup_selector.dart';
+
+void main() {
+  const options = [
+    CategoryPopupOption(value: 'alam', label: 'Alam & Gunung'),
+    CategoryPopupOption(value: 'budaya', label: 'Budaya & Sejarah'),
+    CategoryPopupOption(value: 'pantai', label: 'Pantai'),
+  ];
+
+  testWidgets('single-select shows placeholder, errorText, and selects item', (
+    tester,
+  ) async {
+    List<String> selected = const [];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => CategoryPopupSelector<String>(
+              options: options,
+              selectedValues: selected,
+              allLabel: 'Pilih kategori',
+              errorText: selected.isEmpty ? 'Wajib dipilih' : null,
+              onChanged: (values) => setState(() => selected = values),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Pilih kategori'), findsOneWidget);
+    expect(find.text('Wajib dipilih'), findsOneWidget);
+
+    await tester.tap(find.text('Pilih kategori'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Budaya & Sejarah'));
+    await tester.pumpAndSettle();
+
+    expect(selected, ['budaya']);
+    expect(find.text('Budaya & Sejarah'), findsOneWidget);
+    expect(find.text('Wajib dipilih'), findsNothing);
+  });
+
+  testWidgets('multi-select picks multiple items and resets via allLabel', (
+    tester,
+  ) async {
+    List<String> selected = const [];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => CategoryPopupSelector<String>(
+              options: options,
+              selectedValues: selected,
+              allLabel: 'Semua Kategori',
+              multiSelect: true,
+              onChanged: (values) => setState(() => selected = values),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Semua Kategori'), findsOneWidget);
+
+    await tester.tap(find.text('Semua Kategori'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Alam & Gunung'));
+    await tester.tap(find.text('Pantai'));
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
+
+    expect(selected, containsAll(['alam', 'pantai']));
+    expect(find.text('2 kategori dipilih'), findsOneWidget);
+
+    await tester.tap(find.text('2 kategori dipilih'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Semua Kategori'));
+    await tester.tap(find.text('Terapkan'));
+    await tester.pumpAndSettle();
+
+    expect(selected, isEmpty);
+    expect(find.text('Semua Kategori'), findsOneWidget);
+  });
+
+  testWidgets('compact mode opens popup menu and selects option', (
+    tester,
+  ) async {
+    List<String> selected = const [];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => CategoryPopupSelector<String>(
+              options: options,
+              selectedValues: selected,
+              allLabel: 'Semua',
+              compact: true,
+              onChanged: (values) => setState(() => selected = values),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.filter_alt_outlined));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Pantai'));
+    await tester.pumpAndSettle();
+
+    expect(selected, ['pantai']);
+  });
+}

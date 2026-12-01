@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 
 class ProfileGalleryPreview extends StatelessWidget {
   final List<ProfilePhoto> photos;
@@ -45,7 +46,6 @@ class ProfileGalleryPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filterList = ['Semua Foto (${photos.length})', ...categories];
     final isAllSelected =
         selectedFilter.startsWith('Semua') || selectedFilter == 'Semua';
     final displayedPhotos = isAllSelected
@@ -145,45 +145,22 @@ class ProfileGalleryPreview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: filterList.map((filter) {
-                final isSelected = filter.startsWith('Semua')
-                    ? isAllSelected
-                    : filter == selectedFilter;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: InkWell(
-                    onTap: () => onFilterSelected(filter),
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.brandBlue
-                            : AppColors.slateDivider,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        filter,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: isSelected
-                              ? AppColors.cardWhite
-                              : AppColors.slateTextMedium,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
+          CategoryPopupSelector<String>(
+            key: const ValueKey('profile-gallery-preview-category-selector'),
+            options: [
+              CategoryPopupOption(
+                value: 'Semua',
+                label: 'Semua Foto (${photos.length})',
+              ),
+              for (final category in categories)
+                CategoryPopupOption(value: category, label: category),
+            ],
+            selectedValues: [isAllSelected ? 'Semua' : selectedFilter],
+            allLabel: 'Semua Foto (${photos.length})',
+            onChanged: (values) => onFilterSelected(
+              values.firstOrNull == 'Semua'
+                  ? 'Semua Foto (${photos.length})'
+                  : values.firstOrNull ?? 'Semua Foto (${photos.length})',
             ),
           ),
           const SizedBox(height: 14),

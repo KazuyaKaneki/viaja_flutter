@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -31,35 +32,6 @@ class _ExplorationFilterModalState
   void initState() {
     super.initState();
     _draftFilters = ref.read(explorationViewModelProvider).filters;
-  }
-
-  Color _getCategoryDotColor(ExplorationCategory category) {
-    switch (category) {
-      case ExplorationCategory.gunungAlam:
-        return AppColors.successGreen;
-      case ExplorationCategory.wisataBudaya:
-        return AppColors.rewardAmber;
-      case ExplorationCategory.kuliner:
-        return AppColors.streakOrange;
-      case ExplorationCategory.bahari:
-        return AppColors.infoCyan;
-    }
-  }
-
-  void _toggleCategory(ExplorationCategory category) {
-    final updated = Set<ExplorationCategory>.from(
-      _draftFilters.selectedCategories,
-    );
-    if (updated.contains(category)) {
-      updated.remove(category);
-    } else {
-      updated.add(category);
-    }
-    setState(() {
-      _draftFilters = _draftFilters.copyWith(
-        selectedCategories: Set.unmodifiable(updated),
-      );
-    });
   }
 
   Widget _buildCategoryChip({
@@ -331,34 +303,23 @@ class _ExplorationFilterModalState
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _buildCategoryChip(
-                        key: const ValueKey('filter-category-all'),
-                        label: 'Semua',
-                        dotColor: AppColors.slateTextMuted,
-                        isSelected: _draftFilters.selectedCategories.isEmpty,
-                        onTap: () {
-                          setState(() {
-                            _draftFilters = _draftFilters.copyWith(
-                              selectedCategories: const {},
-                            );
-                          });
-                        },
-                      ),
+                  CategoryPopupSelector<ExplorationCategory>(
+                    key: const ValueKey('exploration-category-selector'),
+                    multiSelect: true,
+                    allLabel: 'Semua',
+                    selectedValues: _draftFilters.selectedCategories.toList(),
+                    options: [
                       for (final category in ExplorationCategory.values)
-                        _buildCategoryChip(
-                          key: ValueKey('filter-category-${category.name}'),
+                        CategoryPopupOption(
+                          value: category,
                           label: category.label,
-                          dotColor: _getCategoryDotColor(category),
-                          isSelected: _draftFilters.selectedCategories.contains(
-                            category,
-                          ),
-                          onTap: () => _toggleCategory(category),
                         ),
                     ],
+                    onChanged: (categories) => setState(() {
+                      _draftFilters = _draftFilters.copyWith(
+                        selectedCategories: Set.unmodifiable(categories),
+                      );
+                    }),
                   ),
                   const SizedBox(height: 20),
                   Row(

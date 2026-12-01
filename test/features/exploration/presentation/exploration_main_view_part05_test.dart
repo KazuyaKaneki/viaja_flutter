@@ -224,8 +224,12 @@ void main() {
       expect(find.text('Terapkan Filter (8 Hasil)'), findsOneWidget);
 
       await tester.tap(
-        find.byKey(const ValueKey('filter-category-wisataBudaya')),
+        find.byKey(const ValueKey('exploration-category-selector')),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wisata Budaya').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
 
       expect(find.text('1 Aktif'), findsOneWidget);
@@ -238,8 +242,12 @@ void main() {
       expect(find.text('Terapkan Filter (8 Hasil)'), findsOneWidget);
 
       await tester.tap(
-        find.byKey(const ValueKey('filter-category-wisataBudaya')),
+        find.byKey(const ValueKey('exploration-category-selector')),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wisata Budaya').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('filter-modal-apply-button')));
@@ -836,7 +844,9 @@ void main() {
       addTearDown(container.dispose);
 
       // Position near Lawang Sewu in Semarang (2 catalog destinations within 10 km).
-      container.read(userLocationProvider.notifier).simulateAt(-6.9825, 110.4092);
+      container
+          .read(userLocationProvider.notifier)
+          .simulateAt(-6.9825, 110.4092);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -848,8 +858,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final expectedCount =
-          container.read(explorationViewModelProvider).destinations.length;
+      final expectedCount = container
+          .read(explorationViewModelProvider)
+          .destinations
+          .length;
       expect(
         find.text('Terapkan Filter ($expectedCount Hasil)'),
         findsOneWidget,

@@ -289,8 +289,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Semua Foto (2)'), findsOneWidget);
-        expect(find.text('Gunung & Alam'), findsOneWidget);
 
+        await tester.tap(
+          find.byKey(
+            const ValueKey('profile-gallery-preview-category-selector'),
+          ),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Gunung & Alam'));
         await tester.pumpAndSettle();
 
@@ -345,8 +350,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Semua Foto (2)'), findsOneWidget);
-        expect(find.text('Gunung & Alam'), findsOneWidget);
 
+        await tester.tap(
+          find.byKey(
+            const ValueKey('profile-gallery-preview-category-selector'),
+          ),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Gunung & Alam'));
         await tester.pumpAndSettle();
 

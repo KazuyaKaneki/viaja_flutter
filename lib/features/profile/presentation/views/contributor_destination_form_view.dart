@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -713,20 +714,27 @@ class _ContributorDestinationFormViewState
         const SizedBox(height: 6),
         KeyedSubtree(
           key: _categoryKey,
-          child: DropdownButtonFormField<int>(
+          child: FormField<int>(
             key: const ValueKey('destination-category-field'),
             initialValue: categories.any((c) => c.id == _categoryId)
                 ? _categoryId
                 : null,
-            isExpanded: true,
-            decoration: contributorInputDecoration('Pilih kategori'),
-            items: [
-              for (final category in categories)
-                DropdownMenuItem(value: category.id, child: Text(category.name)),
-            ],
             validator: (value) =>
                 value == null ? 'Pilih kategori destinasi.' : null,
-            onChanged: (value) => setState(() => _categoryId = value),
+            builder: (field) => CategoryPopupSelector<int>(
+              options: [
+                for (final category in categories)
+                  CategoryPopupOption(value: category.id, label: category.name),
+              ],
+              selectedValues: field.value == null ? const [] : [field.value!],
+              allLabel: 'Pilih kategori',
+              errorText: field.errorText,
+              onChanged: (values) {
+                final value = values.firstOrNull;
+                field.didChange(value);
+                setState(() => _categoryId = value);
+              },
+            ),
           ),
         ),
         const SizedBox(height: 12),

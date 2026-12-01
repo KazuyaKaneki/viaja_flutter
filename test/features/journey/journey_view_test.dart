@@ -153,10 +153,10 @@ void main() {
     expect(detail.destinationId, DestinationCatalog.candiBorobudurId);
   });
 
-  testWidgets('tapping an exploration-only check-in focuses it on the map', (
+  testWidgets('tapping a live check-in opens DestinationDetailView', (
     tester,
   ) async {
-    final container = await pumpLauncher(
+    await pumpLauncher(
       tester,
       before: (container) => container
           .read(checkedInDestinationsProvider.notifier)
@@ -166,13 +166,10 @@ void main() {
 
     await tapVisit(tester, DestinationCatalog.candiPawonId);
 
-    expect(
-      container.read(explorationFocusDestinationProvider),
-      DestinationCatalog.candiPawonId,
+    final detail = tester.widget<DestinationDetailView>(
+      find.byType(DestinationDetailView),
     );
-    expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
-    expect(find.byType(JourneyView), findsNothing);
-    expect(find.byType(DestinationDetailView), findsNothing);
+    expect(detail.destinationId, DestinationCatalog.candiPawonId);
   });
 
   testWidgets('tapping an uncatalogued visit opens the Exploration tab', (
