@@ -6,7 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -14,6 +18,7 @@ import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -47,7 +52,14 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
   Widget build(BuildContext context) {
     final destinationId = widget.destinationId;
     final viewModel = ref.read(searchViewModelProvider.notifier);
-    final destination = viewModel.destinationById(destinationId);
+    final explorationDestination = ref
+        .watch(explorationRepositoryProvider)
+        .getDestinationById(destinationId);
+    final destination =
+        viewModel.destinationById(destinationId) ??
+        (explorationDestination != null
+            ? _destinationFromExploration(explorationDestination)
+            : null);
     if (destination == null) return const _DestinationNotFoundView();
     final state = ref.watch(searchViewModelProvider);
     final reviews = viewModel.reviewsFor(destinationId);
@@ -80,7 +92,10 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
                     rating: currentRating,
                     reviewCount: viewModel.reviewCountFor(destinationId),
                   ),
-                  _MissionCard(destination: destination),
+                  _MissionCard(
+                    destination: destination,
+                    explorationDestination: explorationDestination,
+                  ),
                   if (SampleData.enabled)
                     _WeatherCard(destination: destination),
                   _AboutCard(aboutText: destination.about),
@@ -652,23 +667,173 @@ class _InfoTile extends StatelessWidget {
   }
 }
 
-class _MissionCard extends StatelessWidget {
-  final Destination destination;
+Destination _destinationFromExploration(ExplorationDestination item) {
+  final coverImage = DestinationPhotoAssets.resolveCover(
+    remoteUrl: item.assetPath,
+    id: item.id,
+    name: item.name,
+  );
+  final locationLabel =
+      (item.regionLabel != null && item.regionLabel!.trim().isNotEmpty)
+      ? item.regionLabel!.trim()
+      : item.address;
+  return Destination(
+    id: item.id,
+    name: item.name,
+    location: locationLabel,
+    description: item.description,
+    about: item.description.isNotEmpty
+        ? item.description
+        : '${item.name} merupakan destinasi ${item.category.label.toLowerCase()} di $locationLabel.',
+    rating: item.rating,
+    reviewCount: item.reviewCount,
+    distanceKm: (item.distanceMeters ?? 0) / 1000,
+    imagePath: coverImage,
+    category: item.category.label,
+    tags: [item.category.label],
+    xpReward: item.xpReward,
+    coordinates:
+        '${item.latitude.toStringAsFixed(4)}, ${item.longitude.toStringAsFixed(4)}',
+    adventureCategory: item.category.label,
+    openingHours: item.openingHours,
+    ticketPrice: item.ticketPrice,
+    facilities: const ['Area Parkir', 'Spot Foto'],
+    fullAddress: item.address,
+    missionTitle: item.mission?.title,
+    missionDescription: item.mission != null
+        ? '${item.mission!.waypointCount} waypoint · ±${item.mission!.durationMinutes} mnt'
+        : null,
+    missionXp: item.mission?.xpReward,
+    missionWaypointCount: item.mission?.waypointCount,
+    weatherCondition: item.weatherText.isNotEmpty ? item.weatherText : 'Cerah',
+    bestVisitTime: item.bestTimeText.isNotEmpty
+        ? item.bestTimeText
+        : '06:30 - 09:00 WIB',
+    uvIndex: item.uvIndexText.isNotEmpty ? item.uvIndexText : 'Rendah (2)',
+  );
+}
 
-  const _MissionCard({required this.destination});
+class _MissionCard extends ConsumerWidget {
+  final Destination destination;
+  final ExplorationDestination? explorationDestination;
+
+  const _MissionCard({
+    required this.destination,
+    this.explorationDestination,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    final title = destination.missionTitle;
-    final description = destination.missionDescription;
-    if (title == null || title.isEmpty) {
-      return const SizedBox.shrink();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final providerMission = explorationDestination != null
+        ? ref.watch(destinationMissionProvider(explorationDestination!))
+        : null;
+    final serverId = explorationDestination?.serverId;
+    final serverQuest = serverId != null
+        ? ref.watch(
+            hubMisiViewModelProvider.select(
+              (s) => s.serverQuests
+                  .where((q) => q.destinationId == serverId)
+                  .firstOrNull,
+            ),
+          )
+        : null;
+
+    final String? title;
+    final String? description;
+    final int xp;
+    final String missionId;
+
+    if (providerMission != null) {
+      title = providerMission.title;
+      description =
+          (destination.missionDescription != null &&
+              destination.missionDescription!.isNotEmpty)
+          ? destination.missionDescription
+          : '${providerMission.waypointCount} waypoint · ±${providerMission.durationMinutes} mnt';
+      xp = providerMission.xpReward > 0
+          ? providerMission.xpReward
+          : destination.xpReward;
+      missionId = providerMission.id;
+    } else if (serverQuest != null) {
+      title = serverQuest.title;
+      description = serverQuest.waypointCount > 0
+          ? '${serverQuest.waypointCount} waypoint · ±${serverQuest.durationMinutes} mnt'
+          : (serverQuest.subtitle.isNotEmpty ? serverQuest.subtitle : null);
+      xp = serverQuest.xpReward;
+      missionId = serverQuest.id;
+    } else if (explorationDestination == null &&
+        destination.missionTitle != null &&
+        destination.missionTitle!.isNotEmpty) {
+      title = destination.missionTitle;
+      description = destination.missionDescription;
+      xp = destination.missionXp ?? destination.xpReward;
+      missionId =
+          DestinationCatalog.byId(destination.id)?.mission?.id ??
+          '${destination.id}-mission';
+    } else {
+      title = null;
+      description = null;
+      xp = 0;
+      missionId = '';
     }
 
-    final xp = destination.missionXp ?? destination.xpReward;
-    final catalogMission = DestinationCatalog.byId(destination.id)?.mission;
+    if (title == null || title.isEmpty) {
+      return Container(
+        key: const ValueKey('destination-detail-no-mission-card'),
+        margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.slateBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.pageBackground,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.explore_off_outlined,
+                color: AppColors.slateTextLight,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Misi tidak tersedia',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.slateTextDark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Destinasi ini belum memiliki misi aktif. Kamu tetap bisa check-in & menjelajah lokasi.',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.slateTextLight,
+                      fontSize: 11,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final badge = MissionBadgeCatalog.forMission(
-      missionId: catalogMission?.id ?? '${destination.id}-mission',
+      missionId: missionId,
       title: title,
       xpReward: xp,
     );

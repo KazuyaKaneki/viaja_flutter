@@ -6,6 +6,8 @@ import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 
@@ -69,6 +71,14 @@ final _destinations = [
     110.4354,
     address: 'Jl. Contoh, Tembalang',
   ),
+  _destination(
+    32,
+    'Taman Selatan Semarang',
+    -7.1150,
+    110.4354,
+    city: 'Semarang',
+    province: 'Jawa Tengah',
+  ),
 ];
 
 Future<ProviderContainer> _container() async {
@@ -99,20 +109,40 @@ Future<ProviderContainer> _container() async {
 void main() {
   tearDown(SampleData.reset);
 
-  test('a region next to the user is searched from the user, so a new '
-      'server destination inside the radius is listed', () async {
+  test('a region next to the user is searched from the user, so a Semarang '
+      'destination inside the 10 km radius is listed while unlocated ones require Semua Destinasi', () async {
     final container = await _container();
     container
         .read(explorationPickedRegionProvider.notifier)
         .selectById('semarang');
+    container
+        .read(explorationViewModelProvider.notifier)
+        .applyFilters(const ExplorationFilters(maxRadiusKm: 10));
 
     expect(container.read(explorationSearchCenterProvider), isNull);
-    final names = container
+    final semarangNames = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .map((d) => d.name)
+        .toList();
+
+    expect(
+      semarangNames,
+      containsAll(['Taman Utara Satu', 'Taman Utara Dua', 'Taman Selatan Semarang']),
+    );
+    expect(semarangNames, isNot(contains('Taman Baru')));
+
+    container
+        .read(explorationPickedRegionProvider.notifier)
+        .selectById(ExplorationRegions.allRegionId);
+    final allNames = container
         .read(explorationViewModelProvider)
         .destinations
         .map((d) => d.name);
-
-    expect(names, containsAll(['Taman Utara Satu', 'Taman Utara Dua', 'Taman Baru']));
+    expect(
+      allNames,
+      containsAll(['Taman Utara Satu', 'Taman Utara Dua', 'Taman Baru', 'Taman Selatan Semarang']),
+    );
   });
 
   test('a region far from the user is still searched from its center', () async {

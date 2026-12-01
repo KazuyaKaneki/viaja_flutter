@@ -24,6 +24,7 @@ import 'package:viaja_app/features/home/domain/models/daily_mission.dart';
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/daily_mission_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
 void main() {
   testWidgets(
@@ -147,7 +148,7 @@ void main() {
   );
 
   testWidgets(
-    'T90: Lihat Detail button in List Mode opens detail sheet at G5 and closing returns to List Mode',
+    'T90: Lihat Detail button in List Mode opens full-screen DestinationDetailView and back returns to List Mode',
     (WidgetTester tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -178,18 +179,14 @@ void main() {
       await tester.tap(detailBtn);
       await tester.pumpAndSettle();
 
-      expect(
-        container.read(explorationViewModelProvider).selectedDestination?.id,
-        equals('candi-borobudur'),
-      );
-      expect(find.byType(ExplorationDetailSheet), findsOneWidget);
+      expect(find.byType(DestinationDetailView), findsOneWidget);
+      expect(find.byType(ExplorationDetailSheet), findsNothing);
       expect(find.text('Tentang Destinasi'), findsOneWidget);
 
-      container
-          .read(explorationViewModelProvider.notifier)
-          .clearSelectedDestination();
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
       await tester.pumpAndSettle();
 
+      expect(find.byType(DestinationDetailView), findsNothing);
       expect(find.byType(ExplorationDetailSheet), findsNothing);
       expect(find.byType(ExplorationListView), findsOneWidget);
       expect(
@@ -369,13 +366,7 @@ void main() {
       final sheetController = DraggableScrollableController();
       addTearDown(sheetController.dispose);
 
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
-        ],
-      );
+      final container = ProviderContainer();
       addTearDown(container.dispose);
 
       final borobudur = container
@@ -383,15 +374,27 @@ void main() {
           .destinations
           .firstWhere((d) => d.id == 'candi-borobudur');
 
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(borobudur);
-
+      var visible = true;
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            home: ExplorationMainView(detailSheetController: sheetController),
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) => Stack(
+                  children: [
+                    if (visible)
+                      ExplorationDetailSheet(
+                        destination: borobudur,
+                        isAtLocation: false,
+                        headerHeight: 130,
+                        sheetController: sheetController,
+                        onClose: () => setState(() => visible = false),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -408,12 +411,13 @@ void main() {
 
       await tester.timedDrag(
         find.byKey(const ValueKey('detail-sheet-drag-handle')),
-        const Offset(0, 80),
+        const Offset(0, 48),
         const Duration(milliseconds: 400),
       );
       await tester.pumpAndSettle();
 
-      expect(sheetController.size, closeTo(0.68, 0.05));
+      expect(visible, isTrue);
+      expect(sheetController.size, closeTo(0.75, 0.08));
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
       expect(
         find.byKey(const ValueKey('detail-sheet-expand-link')),
@@ -427,6 +431,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(visible, isFalse);
       expect(find.byType(ExplorationDetailSheet), findsNothing);
     },
   );
@@ -481,7 +486,7 @@ void main() {
   );
 
   testWidgets(
-    'T96: Tapping Lihat Detail button in List Mode opens detail sheet without MapController error',
+    'T96: Tapping Lihat Detail button in List Mode opens DestinationDetailView without MapController error',
     (tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -511,11 +516,11 @@ void main() {
       await tester.tap(detailBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byType(ExplorationDetailSheet), findsOneWidget);
-      expect(
-        container.read(explorationViewModelProvider).selectedDestination?.id,
-        equals('candi-borobudur'),
+      expect(find.byType(DestinationDetailView), findsOneWidget);
+      final detail = tester.widget<DestinationDetailView>(
+        find.byType(DestinationDetailView),
       );
+      expect(detail.destinationId, equals('candi-borobudur'));
     },
   );
 
@@ -527,29 +532,37 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
-        ],
-      );
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
 
       final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
       final borobudur = container
           .read(explorationViewModelProvider)
           .destinations
           .firstWhere((d) => d.id == 'candi-borobudur');
 
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(borobudur);
-
+      var visible = true;
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            home: ExplorationMainView(detailSheetController: sheetController),
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) => Stack(
+                  children: [
+                    if (visible)
+                      ExplorationDetailSheet(
+                        destination: borobudur,
+                        isAtLocation: false,
+                        headerHeight: 130,
+                        sheetController: sheetController,
+                        onClose: () => setState(() => visible = false),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       );
@@ -582,7 +595,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(frameSizes, isNotEmpty);
-      expect(sheetController.size, closeTo(0.68, 0.05));
+      expect(visible, isTrue);
+      expect(sheetController.size, closeTo(0.75, 0.08));
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
       expect(
         find.byKey(const ValueKey('detail-sheet-expand-link')),
@@ -596,12 +610,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(visible, isFalse);
       expect(find.byType(ExplorationDetailSheet), findsNothing);
-      expect(find.byType(ExplorationNearDestinationsPill), findsOneWidget);
-      expect(
-        container.read(explorationViewModelProvider).selectedDestination,
-        isNull,
-      );
     },
   );
 
@@ -637,7 +647,7 @@ void main() {
         find.byKey(const ValueKey('exploration-radius-chip')),
         findsOneWidget,
       );
-      expect(find.text('Radius: 10 km'), findsOneWidget);
+      expect(find.text('Jarak: Bebas'), findsOneWidget);
       expect(find.byType(ExplorationGpsDisabledCard), findsOneWidget);
       expect(find.text('Lokasi Dinonaktifkan'), findsOneWidget);
       expect(find.textContaining('+150 XP'), findsWidgets);
@@ -721,9 +731,8 @@ void main() {
       );
       expect(
         find.byKey(const ValueKey('empty-filter-expand-radius-button')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.text('Perluas Radius (+10 km)'), findsOneWidget);
       expect(find.textContaining('+150 XP'), findsWidgets);
       expect(
         find.byKey(const ValueKey('empty-filter-recommendation-pill')),

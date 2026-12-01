@@ -70,7 +70,7 @@ void main() {
       expect(state.viewMode, equals(ExplorationViewMode.map));
       expect(state.activeFilterCount, equals(0));
       expect(state.hasActiveFilters, isFalse);
-      expect(state.canExpandRadius, isTrue);
+      expect(state.canExpandRadius, isFalse);
       expect(state.isGpsEnabled, isTrue);
       expect(state.isCompactSheetOpen, isFalse);
     });
@@ -211,9 +211,9 @@ void main() {
 
       vm.resetFilters();
       state = container.read(explorationViewModelProvider);
-      expect(state.filters.maxRadiusKm, equals(10.0));
+      expect(state.filters.maxRadiusKm, isNull);
       expect(state.activeFilterCount, equals(0));
-      expect(state.canExpandRadius, isTrue);
+      expect(state.canExpandRadius, isFalse);
       expect(state.destinations.length, equals(8));
     });
 

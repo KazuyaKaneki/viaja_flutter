@@ -1,6 +1,9 @@
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/map/viaja_map_limits.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -102,6 +105,7 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
     final state = ref.watch(explorationViewModelProvider);
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
+    final debugState = ref.watch(explorationDebugProvider);
 
     // Follow the first live GPS fix once, unless the user already panned.
     ref.listen<bool>(
@@ -289,6 +293,12 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
         : null;
 
     final screenHeight = MediaQuery.of(context).size.height;
+    final debugCheckInTarget =
+        (ExplorationDebugConfig.isAvailable &&
+            debugState.isEnabled &&
+            selected != null)
+        ? CheckInTarget.of(selected, ref.watch(destinationDirectoryProvider))
+        : null;
 
     return Container(
       color: AppColors.pageBackground,
@@ -309,6 +319,14 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
                 if (hasGesture) _userMovedMap = true;
               },
               onTap: (tapPosition, point) {
+                if (ExplorationDebugConfig.isAvailable &&
+                    debugState.isEnabled &&
+                    debugState.tapToMoveEnabled) {
+                  ref
+                      .read(explorationDebugProvider.notifier)
+                      .teleportTo(point.latitude, point.longitude);
+                  return;
+                }
                 if (selectedEventId != null) {
                   ref
                       .read(explorationSelectedEventPinProvider.notifier)
@@ -329,6 +347,22 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             children: [
               tileLayerBuilder(context),
               if (polygons.isNotEmpty) PolygonLayer(polygons: polygons),
+              if (debugCheckInTarget != null)
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: LatLng(
+                        debugCheckInTarget.latitude,
+                        debugCheckInTarget.longitude,
+                      ),
+                      radius: debugCheckInTarget.radiusMeters.toDouble(),
+                      useRadiusInMeter: true,
+                      color: AppColors.brandBlue.withValues(alpha: 0.14),
+                      borderColor: AppColors.brandBlue,
+                      borderStrokeWidth: 1.5,
+                    ),
+                  ],
+                ),
               if (checkInCenter != null)
                 ExplorationCheckInRadius.circleLayer(checkInCenter),
               if (checkInCenter != null)

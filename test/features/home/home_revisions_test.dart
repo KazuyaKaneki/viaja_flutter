@@ -313,9 +313,16 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('home-reco-wilayah')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('home-region-option-dieng')));
+      await tester.tap(
+        find.byKey(const ValueKey('home-region-option-semarang')),
+      );
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('home-reco-empty')), findsOneWidget);
+      final semarangIds = visibleCardIds(tester);
+      expect(semarangIds, contains(DestinationCatalog.lawangSewuId));
+      expect(
+        semarangIds,
+        isNot(contains(DestinationCatalog.candiBorobudurId)),
+      );
     });
 
     test('nearest tab sorts by rating and xp when selected', () {

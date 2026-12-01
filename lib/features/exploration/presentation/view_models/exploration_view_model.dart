@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:latlong2/latlong.dart';
@@ -55,6 +56,11 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       (previous, next) => _refresh(),
     );
 
+    ref.listen<String>(
+      explorationSelectedRegionProvider.select((r) => r.id),
+      (previous, next) => _refresh(),
+    );
+
     ref.listen<Map<String, String>>(checkedInDestinationsProvider, (
       previous,
       next,
@@ -80,6 +86,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     const initialSortBy = ExplorationSortBy.distance;
 
     final searchedPlace = ref.read(explorationSearchedPlaceProvider);
+    final selectedRegion = ref.read(explorationSelectedRegionProvider);
     // Around a searched place, distances and order count from that place.
     final user =
         searchedPlace?.latLng ??
@@ -100,6 +107,10 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       currentTime: clock(),
       centerLatitude: center?.latitude,
       centerLongitude: center?.longitude,
+      regionId: _activeRegionId(
+        selectedRegionId: selectedRegion.id,
+        hasSearchedPlace: searchedPlace != null,
+      ),
     );
 
     return ExplorationState(
@@ -112,10 +123,21 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       filters: initialFilters,
       searchQuery: '',
       isGpsEnabled: homeState.isGpsEnabled,
-      canExpandRadius: true,
+      canExpandRadius: false,
       isCompactSheetOpen: false,
       isListSheetOpen: false,
     );
+  }
+
+  String? _activeRegionId({
+    required String selectedRegionId,
+    required bool hasSearchedPlace,
+  }) {
+    if (hasSearchedPlace ||
+        selectedRegionId == ExplorationRegions.allRegionId) {
+      return null;
+    }
+    return selectedRegionId;
   }
 
   /// A searched place looks [explorationSearchedPlaceRadiusKm] around, or
@@ -124,8 +146,9 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     ExplorationFilters filters,
     bool hasSearchedPlace,
   ) {
-    if (!hasSearchedPlace ||
-        filters.maxRadiusKm >= explorationSearchedPlaceRadiusKm) {
+    if (!hasSearchedPlace) return filters;
+    final radius = filters.maxRadiusKm;
+    if (radius != null && radius >= explorationSearchedPlaceRadiusKm) {
       return filters;
     }
     return filters.copyWith(maxRadiusKm: explorationSearchedPlaceRadiusKm);
@@ -206,7 +229,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
   }
 
   void applyFilters(ExplorationFilters filters) {
-    final canExpand = filters.maxRadiusKm < 20.0;
+    final radius = filters.maxRadiusKm;
+    final canExpand = radius != null && radius < 20.0;
     _refresh(filters: filters, canExpandRadius: canExpand);
   }
 
@@ -223,12 +247,15 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     _refresh(
       filters: const ExplorationFilters(),
       searchQuery: '',
-      canExpandRadius: true,
+      canExpandRadius: false,
     );
   }
 
   void expandRadius() {
-    final updated = state.filters.copyWith(maxRadiusKm: 20.0);
+    final current = state.filters.maxRadiusKm;
+    final updated = state.filters.copyWith(
+      maxRadiusKm: current != null && current < 20.0 ? 20.0 : null,
+    );
     _refresh(filters: updated, canExpandRadius: false);
   }
 
@@ -303,6 +330,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     final homeState = ref.read(homeViewModelProvider);
     final isGpsEnabled = homeState.isGpsEnabled;
     final searchedPlace = ref.read(explorationSearchedPlaceProvider);
+    final selectedRegion = ref.read(explorationSelectedRegionProvider);
     final user =
         searchedPlace?.latLng ??
         ref.read(userLocationProvider).effectiveFix.latLng;
@@ -323,6 +351,10 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       currentTime: clock(),
       centerLatitude: center?.latitude,
       centerLongitude: center?.longitude,
+      regionId: _activeRegionId(
+        selectedRegionId: selectedRegion.id,
+        hasSearchedPlace: searchedPlace != null,
+      ),
     );
 
     final currentSelected = selectedDestination != null

@@ -7,14 +7,14 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
     super.key,
     required this.onResetTap,
     this.onExpandRadiusTap,
-    this.currentRadiusKm = 10.0,
+    this.currentRadiusKm,
     required this.onRecommendationTap,
     this.recommendationName,
   });
 
   final VoidCallback onResetTap;
   final VoidCallback? onExpandRadiusTap;
-  final double currentRadiusKm;
+  final double? currentRadiusKm;
   final VoidCallback onRecommendationTap;
 
   /// The destination the recommendation opens; null hides the shortcut.
@@ -22,7 +22,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radiusDiff = (20.0 - currentRadiusKm).round();
+    final radiusDiff = currentRadiusKm == null
+        ? 0
+        : (20.0 - currentRadiusKm!).round();
     final canExpand = radiusDiff > 0 && onExpandRadiusTap != null;
 
     return Column(

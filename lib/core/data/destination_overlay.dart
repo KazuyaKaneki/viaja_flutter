@@ -1,4 +1,5 @@
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 
 class DestinationOverlay {
@@ -69,8 +70,15 @@ class DestinationOverlay {
         xpReward: remote.xpReward,
       );
     }
-    if (remote.coverImageUrl != null && remote.coverImageUrl!.isNotEmpty) {
-      result = result.copyWith(imagePath: remote.coverImageUrl);
+    final resolvedImage = DestinationPhotoAssets.resolveCover(
+      remoteUrl: remote.coverImageUrl,
+      existingPath: result.imagePath,
+      id: catalog.id,
+      slug: remote.slug,
+      name: remote.name,
+    );
+    if (resolvedImage.isNotEmpty) {
+      result = result.copyWith(imagePath: resolvedImage);
     }
     if (remote.hasReviewStats) {
       result = result.copyWith(

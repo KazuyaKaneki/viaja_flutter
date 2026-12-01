@@ -7,10 +7,10 @@ import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/data/repositories/home_recommendation_repository.dart';
-import 'package:viaja_app/features/home/data/repositories/mission_repository.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart';
 
@@ -88,10 +88,14 @@ class HomeRecommendationViewModel extends Notifier<HomeRecommendationState> {
       selectRegion(null);
       return;
     }
-    final regions =
+    final pool = ref.read(homeSourceDestinationsProvider).values.toList();
+    final expRegions = ExplorationRegions.build(pool).map((r) => r.toItem());
+    final futureRegions =
         ref.read(homeRecommendationRegionsProvider).value ??
         const <RegionItem>[];
-    final region = regions.where((r) => r.id == id).firstOrNull;
+    final region =
+        expRegions.where((r) => r.id == id).firstOrNull ??
+        futureRegions.where((r) => r.id == id).firstOrNull;
     if (region != null) selectRegion(region);
   }
 
@@ -156,27 +160,29 @@ final homeRecommendationViewModelProvider =
 
 final homeRecommendationRegionsProvider = FutureProvider<List<RegionItem>>((
   ref,
-) {
-  return ref.watch(missionRepositoryProvider).getRegions();
+) async {
+  final pool = homeDestinationPool(
+    ref.watch(explorationRepositoryProvider).getAllDestinations(),
+  );
+  return ExplorationRegions.build(pool).map((r) => r.toItem()).toList();
 });
 
 final homeRecommendationRegionOptionsProvider =
     Provider.family<List<RegionDropdownItem>, int>((ref, allRegionCount) {
-      final regions = ref
-          .watch(homeRecommendationRegionsProvider)
-          .maybeWhen(
-            data: (items) => items,
-            orElse: () => const <RegionItem>[],
-          );
-      final repository = ref.watch(homeRecommendationRepositoryProvider);
+      final pool = homeDestinationPool(
+        ref.watch(explorationRepositoryProvider).getAllDestinations(),
+      );
+      final expRegions = ExplorationRegions.build(pool);
+      final totalCount = pool.isNotEmpty ? pool.length : allRegionCount;
+
       return List.unmodifiable([
-        RegionDropdownItem.all(count: allRegionCount),
-        for (final region in regions)
+        RegionDropdownItem.all(count: totalCount),
+        for (final region in expRegions)
           RegionDropdownItem(
             id: region.id,
             name: region.name,
             subtitle: region.province,
-            count: repository.destinationsInRegion(region).length,
+            count: region.destinationCount,
           ),
       ]);
     });
@@ -218,6 +224,9 @@ final homeRecommendationResultsProvider =
       final place = ref.watch(homeSearchedPlaceProvider);
       final region = filters.selectedRegion;
       final source = ref.watch(homeSourceDestinationsProvider);
+      final regionIdMap = ExplorationRegions.regionIdMap(
+        source.values.toList(),
+      );
       final isCatalog = DestinationCatalog.byId;
       bool isHiddenGem(DestinationItem item) => isCatalog(item.id) != null
           ? repository.isHiddenGem(item)
@@ -240,10 +249,11 @@ final homeRecommendationResultsProvider =
             1000;
       }
 
-      bool inRegion(String location) =>
+      bool inRegion(ExplorationDestination d) =>
           place != null ||
           region == null ||
-          repository.isInRegion(location, region.id);
+          regionIdMap[d.id] == region.id ||
+          repository.isInRegion(d.regionLabel ?? d.address, region.id);
 
       // With sample data the fixed catalog list passed in is the base and
       // server-only destinations join it; otherwise only Eksplorasi's list.
@@ -252,12 +262,15 @@ final homeRecommendationResultsProvider =
                 ? query.items.map(repository.withServerRating).toList()
                 : repository.destinationsInRegion(region))
           : <DestinationItem>[];
+      final existingIds = {for (final item in base) item.id};
       final pool = [
         ...base,
         for (final d in source.values)
-          if ((place != null || !SampleData.enabled) ||
-              DestinationCatalog.byId(d.id) == null)
-            if (inRegion(d.regionLabel ?? d.address)) _itemFromExploration(d),
+          if (!existingIds.contains(d.id) &&
+              ((place != null || !SampleData.enabled) ||
+                  region != null ||
+                  DestinationCatalog.byId(d.id) == null))
+            if (inRegion(d)) _itemFromExploration(d),
       ];
 
       final filtered = pool.where((item) {

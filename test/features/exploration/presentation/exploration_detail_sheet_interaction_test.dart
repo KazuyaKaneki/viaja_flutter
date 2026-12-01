@@ -361,22 +361,40 @@ void main() {
       final copied = _mockClipboard(tester);
       final container = _createContainer();
       addTearDown(container.dispose);
-      await _pumpExploration(tester, container);
+      final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
+      final borobudur = container
+          .read(explorationViewModelProvider)
+          .destinations
+          .firstWhere((d) => d.id == DestinationCatalog.candiBorobudurId);
 
-      await _openBorobudurFromList(tester);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('detail-sheet-expand-link')),
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  ExplorationDetailSheet(
+                    destination: borobudur,
+                    isAtLocation: false,
+                    sheetController: sheetController,
+                    initialExpanded: true,
+                    onClose: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       );
-      await _mouseClick(
-        tester,
-        find.byKey(const ValueKey('detail-sheet-expand-link')),
-      );
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('detail-sheet-share-button')));
       await tester.pump();
       expect(copied, hasLength(1));
       expect(copied.single, contains('Candi Borobudur'));
-      expect(copied.single, contains('via Viaja'));
+      expect(copied.single, contains('di Viaja:'));
       expect(
         find.text('Info destinasi disalin. Tempel untuk membagikan.'),
         findsOneWidget,

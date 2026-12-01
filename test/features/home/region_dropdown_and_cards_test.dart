@@ -232,19 +232,19 @@ void main() {
           prefix: 'home-region',
           query: 'SEMA',
           visibleIds: ['semarang'],
-          hiddenIds: ['magelang', 'yogyakarta', 'dieng', 'all'],
+          hiddenIds: ['magelang', 'manggarai-barat', 'all'],
         );
         await searchAndCheck(
           tester,
           prefix: 'home-region',
           query: 'jawa tengah',
-          visibleIds: ['magelang', 'semarang', 'dieng'],
-          hiddenIds: ['yogyakarta'],
+          visibleIds: ['magelang', 'semarang', 'ungaran', 'bandungan'],
+          hiddenIds: ['manggarai-barat'],
         );
         await expectEmptyThenClear(
           tester,
           prefix: 'home-region',
-          restoredId: 'yogyakarta',
+          restoredId: 'magelang',
         );
 
         await tester.tap(

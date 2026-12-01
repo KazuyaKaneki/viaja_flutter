@@ -1,8 +1,13 @@
 import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 
 class ExplorationFilters {
+  static const double defaultSliderRadiusKm = 10.0;
+
   final Set<ExplorationCategory> selectedCategories;
-  final double maxRadiusKm;
+
+  /// Maximum search radius in km; `null` means unrestricted within the
+  /// active region (Bebas).
+  final double? maxRadiusKm;
   final bool onlyOpenNow;
   final double minRating;
 
@@ -11,7 +16,7 @@ class ExplorationFilters {
 
   const ExplorationFilters({
     this.selectedCategories = const {},
-    this.maxRadiusKm = 10.0,
+    this.maxRadiusKm,
     this.onlyOpenNow = false,
     this.minRating = 0.0,
     this.maxTicketPrice,
@@ -20,7 +25,7 @@ class ExplorationFilters {
   int get activeFilterCount {
     var count = 0;
     if (selectedCategories.isNotEmpty) count += 1;
-    if (maxRadiusKm != 10.0) count += 1;
+    if (maxRadiusKm != null) count += 1;
     if (onlyOpenNow) count += 1;
     if (minRating > 0.0) count += 1;
     if (maxTicketPrice != null) count += 1;
@@ -31,14 +36,16 @@ class ExplorationFilters {
 
   ExplorationFilters copyWith({
     Set<ExplorationCategory>? selectedCategories,
-    double? maxRadiusKm,
+    Object? maxRadiusKm = _keep,
     bool? onlyOpenNow,
     double? minRating,
     Object? maxTicketPrice = _keep,
   }) {
     return ExplorationFilters(
       selectedCategories: selectedCategories ?? this.selectedCategories,
-      maxRadiusKm: maxRadiusKm ?? this.maxRadiusKm,
+      maxRadiusKm: identical(maxRadiusKm, _keep)
+          ? this.maxRadiusKm
+          : maxRadiusKm as double?,
       onlyOpenNow: onlyOpenNow ?? this.onlyOpenNow,
       minRating: minRating ?? this.minRating,
       maxTicketPrice: identical(maxTicketPrice, _keep)

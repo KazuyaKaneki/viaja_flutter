@@ -8,6 +8,7 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
 
@@ -150,6 +151,9 @@ class _ExplorationBorobudurSchematicMapState
   Widget build(BuildContext context) {
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
     final userLocation = _currentUserLocation(ref.watch(userLocationProvider));
+    final debugState = ref.watch(explorationDebugProvider);
+    final debugEnabled =
+        ExplorationDebugConfig.isAvailable && debugState.isEnabled;
 
     final polylines = <Polyline>[];
     for (int i = 0; i < widget.waypoints.length - 1; i++) {
@@ -240,7 +244,16 @@ class _ExplorationBorobudurSchematicMapState
                       ],
                     ),
                     child: Text(
-                      wp.distanceText,
+                      (debugEnabled && userLocation != null)
+                          ? HaversineDistanceCalculator.formatDistance(
+                              HaversineDistanceCalculator.calculateDistanceMeters(
+                                userLocation.latitude,
+                                userLocation.longitude,
+                                wp.latitude,
+                                wp.longitude,
+                              ),
+                            )
+                          : wp.distanceText,
                       style: GoogleFonts.poppins(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -366,10 +379,27 @@ class _ExplorationBorobudurSchematicMapState
       );
     }
 
+    final activeWp = widget.waypoints.isEmpty
+        ? null
+        : widget.waypoints[widget.currentWaypointIndex.clamp(
+            0,
+            widget.waypoints.length - 1,
+          )];
     final activePoint = _activePointFor(
       widget.waypoints,
       widget.currentWaypointIndex,
     );
+    final inDebugActiveRadius =
+        debugEnabled &&
+        activeWp != null &&
+        userLocation != null &&
+        HaversineDistanceCalculator.calculateDistanceMeters(
+              userLocation.latitude,
+              userLocation.longitude,
+              activeWp.latitude,
+              activeWp.longitude,
+            ) <=
+            activeWp.scanRadiusMeters;
     final initialFit = _cameraFitFor(activePoint, userLocation);
     final initialCenter = activePoint ?? userLocation ?? _fallbackCenter;
 
@@ -383,7 +413,7 @@ class _ExplorationBorobudurSchematicMapState
               initialZoom: _defaultZoom,
               initialCameraFit: initialFit,
               minZoom: 11.0,
-              maxZoom: 19.0,
+              maxZoom: 18.0,
               onMapReady: () {
                 _mapReady = true;
               },
@@ -391,12 +421,47 @@ class _ExplorationBorobudurSchematicMapState
                 flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
               ),
               onTap: (tapPosition, point) {
+                if (debugEnabled && debugState.tapToMoveEnabled) {
+                  ref
+                      .read(explorationDebugProvider.notifier)
+                      .teleportTo(point.latitude, point.longitude);
+                  return;
+                }
                 widget.onMapTap?.call(tapPosition, point);
               },
             ),
             children: [
               tileLayerBuilder(context),
+              if (debugEnabled && activePoint != null && activeWp != null)
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: activePoint,
+                      radius: activeWp.scanRadiusMeters.toDouble(),
+                      useRadiusInMeter: true,
+                      color:
+                          (inDebugActiveRadius
+                                  ? AppColors.successGreen
+                                  : AppColors.missionPurple)
+                              .withValues(alpha: 0.16),
+                      borderColor: inDebugActiveRadius
+                          ? AppColors.successGreen
+                          : AppColors.missionPurple,
+                      borderStrokeWidth: 2.0,
+                    ),
+                  ],
+                ),
               PolylineLayer(polylines: polylines),
+              if (debugEnabled && activePoint != null && userLocation != null)
+                PolylineLayer(
+                  polylines: [
+                    Polyline(
+                      points: [userLocation, activePoint],
+                      color: AppColors.rewardAmberDark,
+                      strokeWidth: 2.5,
+                    ),
+                  ],
+                ),
               MarkerLayer(markers: markers),
             ],
           ),

@@ -17,12 +17,15 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
+import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_bottom_sheet.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_debug_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_empty_filter_card.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
@@ -36,6 +39,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_near_destinations_pill.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_region_empty_card.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
+import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
 class ExplorationMainView extends ConsumerStatefulWidget {
   final MapController? mapController;
@@ -254,6 +258,36 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
 
   void _handleRegionSelected(RegionItem region) {
     ref.read(explorationViewModelProvider.notifier).clearSelectedDestination();
+    if (region.id == ExplorationRegions.allRegionId) {
+      final points = [
+        for (final d in ref
+            .read(explorationRepositoryProvider)
+            .getAllDestinations())
+          LatLng(d.latitude, d.longitude),
+      ];
+      try {
+        if (points.length >= 2) {
+          _mapController.fitCamera(
+            CameraFit.coordinates(
+              coordinates: points,
+              padding: EdgeInsets.fromLTRB(
+                48,
+                (_measuredHeaderHeight ?? 170) + 32,
+                48,
+                120,
+              ),
+              maxZoom: 12.0,
+            ),
+          );
+        } else {
+          _mapController.move(
+            points.firstOrNull ?? const LatLng(-2.5, 118.0),
+            points.isEmpty ? 4.8 : ExplorationMapView.initialMapZoom,
+          );
+        }
+      } catch (_) {}
+      return;
+    }
     // The user's own region centers on them, another region on its center.
     final LatLng? regionCenter = ref.read(explorationSearchCenterProvider);
     final LatLng user = ref.read(explorationUserLocationProvider);
@@ -409,6 +443,17 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     }
   }
 
+  void _openDestinationDetailPage(
+    BuildContext context,
+    ExplorationDestination destination,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DestinationDetailView(destinationId: destination.id),
+      ),
+    );
+  }
+
   void _openListSheet(ExplorationViewModel viewModel) {
     viewModel.setListSheetOpen(true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -519,13 +564,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     child: ExplorationListView(
                       headerHeight: headerHeight,
                       onDestinationSelected: (destination) =>
-                          _handleDestinationSelected(
-                            destination: destination,
-                            viewModel: viewModel,
-                            screenHeight: screenHeight,
-                            headerHeight: headerHeight,
-                            openDetailSheet: true,
-                          ),
+                          _openDestinationDetailPage(context, destination),
                     ),
                   ),
                   if (isDetailOpen)
@@ -600,6 +639,22 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       ],
                     ),
                   ),
+                  if (ExplorationDebugConfig.isAvailable)
+                    Positioned(
+                      top: headerHeight + 54,
+                      left: 16,
+                      child: ExplorationDebugOverlay(
+                        mode: ExplorationDebugModeContext.mainMap,
+                        onMoveMap: (point) {
+                          try {
+                            _mapController.move(
+                              point,
+                              _mapController.camera.zoom,
+                            );
+                          } catch (_) {}
+                        },
+                      ),
+                    ),
                   if (isDetailOpen)
                     ExplorationDetailSheet(
                       key: ValueKey('detail-sheet-${selected.id}'),
@@ -608,6 +663,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       sheetController: activeSheetController,
                       headerHeight: headerHeight,
                       onClose: () => viewModel.clearSelectedDestination(),
+                      onExpandTap: () =>
+                          _openDestinationDetailPage(context, selected),
                     )
                   else if (!isRegionCovered)
                     Positioned(

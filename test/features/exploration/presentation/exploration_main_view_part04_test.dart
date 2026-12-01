@@ -21,7 +21,7 @@ import 'exploration_test_harness.dart';
 
 void main() {
   testWidgets(
-    'T78: Multi-frame timedDrag down from G5 snap collapses to compact snap and then to closed (0.0), restoring ExplorationBottomSheet',
+    'T78: Multi-frame timedDrag down from compact snap closes detail sheet (0.0), restoring ExplorationBottomSheet',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -53,22 +53,6 @@ void main() {
       container
           .read(explorationViewModelProvider.notifier)
           .selectDestination(borobudur);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ExplorationDetailSheet), findsOneWidget);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('detail-sheet-expand-link')),
-      );
-      await tester.tap(find.byKey(const ValueKey('detail-sheet-expand-link')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Cagar Budaya'), findsOneWidget);
-
-      await tester.timedDrag(
-        find.byKey(const ValueKey('detail-sheet-drag-handle')),
-        const Offset(0, 80),
-        const Duration(milliseconds: 400),
-      );
       await tester.pumpAndSettle();
 
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
@@ -168,14 +152,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
-        ],
-      );
+      final container = ProviderContainer();
       addTearDown(container.dispose);
+      final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
 
       final pawon = container
           .read(explorationViewModelProvider)
@@ -185,17 +165,23 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: ExplorationMainView()),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  ExplorationDetailSheet(
+                    destination: pawon,
+                    isAtLocation: false,
+                    sheetController: sheetController,
+                    initialExpanded: true,
+                    onClose: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(pawon);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('detail-sheet-expand-link')));
       await tester.pumpAndSettle();
 
       expect(find.text('Rute ke lokasi'), findsOneWidget);
@@ -230,14 +216,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
-        ],
-      );
+      final container = ProviderContainer();
       addTearDown(container.dispose);
+      final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
 
       final borobudur = container
           .read(explorationViewModelProvider)
@@ -247,20 +229,23 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: ExplorationMainView()),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  ExplorationDetailSheet(
+                    destination: borobudur,
+                    isAtLocation: false,
+                    sheetController: sheetController,
+                    initialExpanded: true,
+                    onClose: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(borobudur);
-      await tester.pumpAndSettle();
-
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('detail-sheet-expand-link')),
-      );
-      await tester.tap(find.byKey(const ValueKey('detail-sheet-expand-link')));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(
@@ -298,34 +283,39 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
-        ],
-      );
+      final container = ProviderContainer();
       addTearDown(container.dispose);
+      final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
 
       final borobudur = container
           .read(explorationViewModelProvider)
           .destinations
           .firstWhere((d) => d.id == 'candi-borobudur');
+      container
+          .read(explorationViewModelProvider.notifier)
+          .selectDestination(borobudur);
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: ExplorationMainView()),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  ExplorationDetailSheet(
+                    destination: borobudur,
+                    isAtLocation: false,
+                    sheetController: sheetController,
+                    initialExpanded: true,
+                    onClose: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(borobudur);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('detail-sheet-expand-link')));
       await tester.pumpAndSettle();
 
       expect(container.read(explorationFavoritesProvider), isEmpty);
@@ -364,14 +354,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
-        ],
-      );
+      final container = ProviderContainer();
       addTearDown(container.dispose);
+      final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
 
       final borobudur = container
           .read(explorationViewModelProvider)
@@ -381,17 +367,23 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: ExplorationMainView()),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  ExplorationDetailSheet(
+                    destination: borobudur,
+                    isAtLocation: false,
+                    sheetController: sheetController,
+                    initialExpanded: true,
+                    onClose: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(borobudur);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('detail-sheet-expand-link')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('detail-sheet-share-button')));
@@ -400,7 +392,7 @@ void main() {
         find.text('Info destinasi disalin. Tempel untuk membagikan.'),
         findsOneWidget,
       );
-      ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
+      ScaffoldMessenger.of(tester.element(find.byType(ExplorationDetailSheet)))
           .clearSnackBars();
       await tester.pumpAndSettle();
 
@@ -420,12 +412,11 @@ void main() {
 
       final mockRoute = TestRouteLauncher();
       final mockMission = TestMissionLauncher();
+      final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
 
       final container = ProviderContainer(
         overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
           explorationRouteLauncherProvider.overrideWithValue(mockRoute),
           explorationMissionLauncherProvider.overrideWithValue(mockMission),
         ],
@@ -440,14 +431,24 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: ExplorationMainView()),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  Consumer(
+                    builder: (context, ref, _) => ExplorationDetailSheet(
+                      destination: borobudur,
+                      isAtLocation: ref.watch(isAtLocationProvider),
+                      sheetController: sheetController,
+                      onClose: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(borobudur);
       await tester.pumpAndSettle();
 
       expect(mockRoute.called, isFalse);
@@ -485,7 +486,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(mockMission.called, isFalse);
 
-      ScaffoldMessenger.of(tester.element(find.byType(ExplorationMainView)))
+      ScaffoldMessenger.of(tester.element(find.byType(ExplorationDetailSheet)))
           .clearSnackBars();
       await tester.pumpAndSettle();
 

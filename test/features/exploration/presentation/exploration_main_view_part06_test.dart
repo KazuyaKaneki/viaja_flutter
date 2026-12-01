@@ -26,6 +26,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/home/domain/models/home_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
+import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
 import 'exploration_test_harness.dart';
 
@@ -466,32 +467,36 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = ProviderContainer(
-        overrides: [
-          tileLayerBuilderProvider.overrideWithValue(
-            (context) => const SizedBox.shrink(),
-          ),
-        ],
-      );
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final sheetController = DraggableScrollableController();
+      addTearDown(sheetController.dispose);
 
       final borobudur = container
           .read(explorationViewModelProvider)
           .destinations
           .firstWhere((d) => d.id == 'candi-borobudur');
 
-      container
-          .read(explorationViewModelProvider.notifier)
-          .selectDestination(borobudur);
-
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(home: ExplorationMainView()),
+          child: MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  ExplorationDetailSheet(
+                    destination: borobudur,
+                    isAtLocation: false,
+                    sheetController: sheetController,
+                    initialExpanded: true,
+                    onClose: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const ValueKey('detail-sheet-expand-link')));
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
@@ -767,7 +772,7 @@ void main() {
   );
 
   testWidgets(
-    'T115: In List Mode, closing ExplorationDetailSheet snaps directly to 0.0 and returns cleanly without rendering G4 compact preview sheet',
+    'T115: In List Mode, tapping Lihat Detail opens DestinationDetailView and popping returns cleanly without rendering ExplorationDetailSheet',
     (tester) async {
       final container = ProviderContainer(
         overrides: [
@@ -798,19 +803,13 @@ void main() {
       await tester.tap(detailBtn);
       await tester.pumpAndSettle();
 
-      expect(find.byType(ExplorationDetailSheet), findsOneWidget);
-      expect(
-        container.read(explorationViewModelProvider).selectedDestination?.id,
-        equals('candi-borobudur'),
-      );
+      expect(find.byType(DestinationDetailView), findsOneWidget);
+      expect(find.byType(ExplorationDetailSheet), findsNothing);
 
-      await tester.timedDrag(
-        find.byKey(const ValueKey('detail-sheet-drag-handle')),
-        const Offset(0, 500),
-        const Duration(milliseconds: 300),
-      );
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
       await tester.pumpAndSettle();
 
+      expect(find.byType(DestinationDetailView), findsNothing);
       expect(find.byType(ExplorationDetailSheet), findsNothing);
       expect(find.byType(ExplorationBottomSheet), findsNothing);
       expect(find.byType(ExplorationListView), findsOneWidget);

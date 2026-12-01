@@ -41,7 +41,7 @@ void main() {
                       longitude: 110.2038,
                       checkInRadiusMeters: 150,
                       description: 'Deskripsi',
-                      address: 'Semarang',
+                      address: 'Magelang, Jawa Tengah',
                       rating: 4.8,
                       reviewCount: 10,
                     ),

@@ -7,7 +7,7 @@ class ExplorationGpsStatusChip extends StatelessWidget {
     super.key,
     this.isGpsEnabled = true,
     this.isAtLocation = false,
-    this.radiusKm = 10.0,
+    this.radiusKm,
     this.accuracyMeters = 5,
     this.isEstimatedPosition = false,
     this.isDemoPosition = false,
@@ -15,7 +15,7 @@ class ExplorationGpsStatusChip extends StatelessWidget {
 
   final bool isGpsEnabled;
   final bool isAtLocation;
-  final double radiusKm;
+  final double? radiusKm;
   final double? accuracyMeters;
 
   /// True while no live GPS fix is available and distances use the last
@@ -105,7 +105,7 @@ class ExplorationGpsStatusChip extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  'Radius: ${radiusKm.round()} km',
+                  radiusKm == null ? 'Jarak: Bebas' : 'Radius: ${radiusKm!.round()} km',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

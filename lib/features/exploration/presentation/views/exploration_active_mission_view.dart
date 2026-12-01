@@ -13,10 +13,12 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/exploration/presentation/views/exploration_mission_completed_view.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_waypoint_verification_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_borobudur_schematic_map.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_debug_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_dialogs.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/waypoint_proximity_provider.dart';
 
 class ExplorationActiveMissionView extends ConsumerStatefulWidget {
@@ -30,21 +32,33 @@ class ExplorationActiveMissionView extends ConsumerStatefulWidget {
 class _ExplorationActiveMissionViewState
     extends ConsumerState<ExplorationActiveMissionView> {
   static const double _minimizedSnap = 0.16;
-  static const double _maxSheetSize = 0.92;
   static const double _minSheetBodyHeight = 240;
-  static const List<double> _sheetSnapSizes = [0.0, _minimizedSnap, 0.50, 0.72];
-  static const List<double> _dragRegionSnapSizes = [
-    ..._sheetSnapSizes,
-    _maxSheetSize,
-  ];
   static const ScrollPhysics _sheetScrollPhysics =
       AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics());
+  double _lastMapStackHeight = 640.0;
+  double _lastBottomInset = 0.0;
   Timer? _preparingRouteTimer;
   Timer? _countdownTimer;
   String? _timerText;
   bool _isTimeUpShown = false;
   bool _isMissionSheetOpen = true;
   late final DraggableScrollableController _sheetController;
+
+  double _contentSnapFor(
+    ExplorationActiveMissionState state,
+    double availableHeight,
+    double bottomInset,
+  ) {
+    if (availableHeight <= 0) return 0.68;
+    final double contentHeightDp = switch (state.stage) {
+      ExplorationActiveMissionStage.preparingRoute => 326.0,
+      ExplorationActiveMissionStage.navigating => 326.0,
+      ExplorationActiveMissionStage.nearWaypoint => 516.0,
+      ExplorationActiveMissionStage.waypointVerified =>
+        state.currentWaypoint.isLastWaypoint ? 420.0 : 508.0,
+    };
+    return ((contentHeightDp + bottomInset) / availableHeight).clamp(0.44, 0.84);
+  }
 
   @override
   void initState() {
@@ -107,17 +121,24 @@ class _ExplorationActiveMissionViewState
       explorationActiveMissionViewModelProvider.notifier,
     );
     final mission = ref.read(explorationActiveMissionViewModelProvider);
+    final debugEnabled =
+        ExplorationDebugConfig.isAvailable &&
+        ref.read(explorationDebugProvider).isEnabled;
     if (mission.waypoints.isEmpty || mission.isVerifying) return;
     if (mission.stage == ExplorationActiveMissionStage.navigating &&
         proximity.inRange) {
       notifier.arriveAtCurrentWaypoint();
       // A waypoint that only asks for presence is done on arrival.
       if (mission.currentWaypoint.isGpsOnly) {
-        notifier.verifyCurrentWaypointOnServer('CHECKIN');
+        if (debugEnabled) {
+          notifier.debugSkipCurrentWaypoint();
+        } else {
+          notifier.verifyCurrentWaypointOnServer('CHECKIN');
+        }
       }
     } else if (mission.stage == ExplorationActiveMissionStage.nearWaypoint &&
         proximity.hasWalkedAway &&
-        !DemoConfig.isDemoMenuVisible) {
+        (debugEnabled || !DemoConfig.isDemoMenuVisible)) {
       notifier.setStage(ExplorationActiveMissionStage.navigating);
     }
   }
@@ -155,14 +176,14 @@ class _ExplorationActiveMissionViewState
             _isMissionSheetOpen = true;
           });
         }
-        final targetSnap =
-            next.stage == ExplorationActiveMissionStage.waypointVerified
-            ? 0.72
-            : 0.50;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_sheetController.isAttached) {
-            _sheetController.jumpTo(targetSnap);
-          }
+          if (!mounted || !_sheetController.isAttached) return;
+          final targetSnap = _contentSnapFor(
+            next,
+            _lastMapStackHeight,
+            _lastBottomInset,
+          );
+          _sheetController.jumpTo(targetSnap);
         });
       }
     });
@@ -260,36 +281,73 @@ class _ExplorationActiveMissionViewState
         children: [
           _buildLiveProgressCard(state),
           Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ExplorationBorobudurSchematicMap(
-                    waypoints: state.waypoints,
-                    currentWaypointIndex: state.currentWaypointIndex,
-                    completedWaypointIds: state.completedWaypointIds,
-                    onArriveWaypoint: _handleArriveTap,
-                    onOpenWaypointList: _openWaypointListSheet,
-                    onMapTap: (pos, point) {
-                      if (_isMissionSheetOpen) {
-                        setState(() {
-                          _isMissionSheetOpen = false;
-                        });
-                      }
-                    },
-                  ),
-                ),
-                if (state.stage == ExplorationActiveMissionStage.preparingRoute)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: _buildPreparingRouteSheet(state),
-                  )
-                else if (_isMissionSheetOpen)
-                  Positioned.fill(child: _buildDraggableMissionSheet(state))
-                else
-                  _buildReopenSheetPill(state),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final availableHeight =
+                    constraints.maxHeight.isFinite && constraints.maxHeight > 0
+                    ? constraints.maxHeight
+                    : MediaQuery.sizeOf(context).height;
+                final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+                _lastMapStackHeight = availableHeight;
+                _lastBottomInset = bottomInset;
+                final contentSnap = _contentSnapFor(
+                  state,
+                  availableHeight,
+                  bottomInset,
+                );
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ExplorationBorobudurSchematicMap(
+                        waypoints: state.waypoints,
+                        currentWaypointIndex: state.currentWaypointIndex,
+                        completedWaypointIds: state.completedWaypointIds,
+                        onArriveWaypoint: _handleArriveTap,
+                        onOpenWaypointList: _openWaypointListSheet,
+                        onMapTap: (pos, point) {
+                          if (_isMissionSheetOpen) {
+                            setState(() {
+                              _isMissionSheetOpen = false;
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    if (state.stage == ExplorationActiveMissionStage.preparingRoute)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _buildPreparingRouteSheet(state),
+                      )
+                    else if (_isMissionSheetOpen)
+                      Positioned.fill(
+                        child: _buildDraggableMissionSheet(
+                          state,
+                          contentSnap: contentSnap,
+                        ),
+                      )
+                    else
+                      _buildReopenSheetPill(state),
+                    if (ExplorationDebugConfig.isAvailable)
+                      Positioned(
+                        top: 12,
+                        left: 12,
+                        child: ExplorationDebugOverlay(
+                          mode: ExplorationDebugModeContext.activeMission,
+                          onOpenMissionCompleted: () {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const ExplorationMissionCompletedView(),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -516,20 +574,20 @@ class _ExplorationActiveMissionViewState
     );
   }
 
-  Widget _buildDraggableMissionSheet(ExplorationActiveMissionState state) {
-    final double initialSize =
-        state.stage == ExplorationActiveMissionStage.waypointVerified
-        ? 0.72
-        : 0.50;
+  Widget _buildDraggableMissionSheet(
+    ExplorationActiveMissionState state, {
+    required double contentSnap,
+  }) {
+    final snapSizes = <double>[0.0, _minimizedSnap, contentSnap];
 
     return DraggableScrollableSheet(
       key: const ValueKey('active-mission-draggable-sheet'),
       controller: _sheetController,
-      initialChildSize: initialSize,
+      initialChildSize: contentSnap,
       minChildSize: 0.0,
-      maxChildSize: _maxSheetSize,
+      maxChildSize: contentSnap,
       snap: true,
-      snapSizes: _sheetSnapSizes,
+      snapSizes: snapSizes,
       builder: (context, scrollController) {
         return ClippedSheetSurface(
           color: AppColors.cardWhite,
@@ -569,6 +627,7 @@ class _ExplorationActiveMissionViewState
                                   ? _buildMinimizedSheetBody(
                                       state,
                                       scrollController,
+                                      contentSnap: contentSnap,
                                     )
                                   : _buildStageSheetBody(
                                       state,
@@ -587,8 +646,8 @@ class _ExplorationActiveMissionViewState
                       child: ExplorationSheetDragRegion(
                         key: const ValueKey('active-mission-sheet-drag-region'),
                         controller: _sheetController,
-                        snapSizes: _dragRegionSnapSizes,
-                        maxSize: _maxSheetSize,
+                        snapSizes: snapSizes,
+                        maxSize: contentSnap,
                         child: const SizedBox.expand(),
                       ),
                     ),
@@ -647,8 +706,9 @@ class _ExplorationActiveMissionViewState
 
   Widget _buildMinimizedSheetBody(
     ExplorationActiveMissionState state,
-    ScrollController scrollController,
-  ) {
+    ScrollController scrollController, {
+    required double contentSnap,
+  }) {
     final currentWp = state.currentWaypoint;
     final isVerified =
         state.stage == ExplorationActiveMissionStage.waypointVerified;
@@ -668,9 +728,8 @@ class _ExplorationActiveMissionViewState
             borderRadius: BorderRadius.circular(16),
             onTap: () {
               if (_sheetController.isAttached) {
-                final targetSnap = isVerified ? 0.72 : 0.50;
                 _sheetController.animateTo(
-                  targetSnap,
+                  contentSnap,
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeOut,
                 );
@@ -1798,19 +1857,23 @@ class _ExplorationActiveMissionViewState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    TextButton(
-                      key: const ValueKey('sheet-daftar-waypoint-button'),
-                      onPressed: _openWaypointListSheet,
-                      child: Text(
-                        'Daftar Waypoint',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlueDark,
+                    Flexible(
+                      child: TextButton(
+                        key: const ValueKey('sheet-daftar-waypoint-button'),
+                        onPressed: _openWaypointListSheet,
+                        child: Text(
+                          'Daftar Waypoint',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.brandBlueDark,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Container(
                       width: 4,
                       height: 4,
@@ -1819,16 +1882,20 @@ class _ExplorationActiveMissionViewState
                         shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      key: const ValueKey('sheet-jeda-misi-button'),
-                      onPressed: _handlePause,
-                      child: Text(
-                        'Jeda Misi',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.slateTextMuted,
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: TextButton(
+                        key: const ValueKey('sheet-jeda-misi-button'),
+                        onPressed: _handlePause,
+                        child: Text(
+                          'Jeda Misi',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextMuted,
+                          ),
                         ),
                       ),
                     ),
@@ -1873,103 +1940,92 @@ class _ExplorationActiveMissionViewState
     ExplorationActiveMissionState state,
     ExplorationWaypointTask currentWp,
   ) {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-            decoration: BoxDecoration(
-              color: AppColors.pageBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
-            ),
-            child: Column(
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildVerifiedMetricCard(
+            icon: Icons.bolt_rounded,
+            iconColor: AppColors.rewardAmberDark,
+            value: state.isPracticeReplay
+                ? 'Latihan'
+                : '+${currentWp.xpReward} XP',
+            valueColor: AppColors.rewardAmberDark,
+            label: state.isPracticeReplay ? 'Tanpa XP' : 'Reward waypoint',
+          ),
+          const SizedBox(width: 8),
+          _buildVerifiedMetricCard(
+            icon: Icons.flag_rounded,
+            iconColor: AppColors.brandBlueDark,
+            value: '${state.completedCount}/${state.totalWaypoints}',
+            valueColor: AppColors.brandBlueDark,
+            label: 'Waypoint',
+          ),
+          const SizedBox(width: 8),
+          _buildVerifiedMetricCard(
+            icon: Icons.stars_rounded,
+            iconColor: AppColors.slateTextDark,
+            value: '${state.earnedWaypointXp} XP',
+            valueColor: AppColors.slateTextDark,
+            label: currentWp.isLastWaypoint ? 'Total waypoint' : 'Total misi',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerifiedMetricCard({
+    required IconData icon,
+    required Color iconColor,
+    required String value,
+    required Color valueColor,
+    required String label,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: AppColors.pageBackground,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.slateBorder),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  state.isPracticeReplay
-                      ? 'Latihan'
-                      : '+${currentWp.xpReward} XP',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.rewardAmberDark,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  state.isPracticeReplay ? 'Tanpa XP' : 'Reward waypoint',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: AppColors.slateTextMuted,
+                Icon(icon, size: 15, color: iconColor),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: Text(
+                    value,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: valueColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 9.5,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-            decoration: BoxDecoration(
-              color: AppColors.pageBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  '${state.completedCount}/${state.totalWaypoints}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.brandBlueDark,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Waypoint',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-            decoration: BoxDecoration(
-              color: AppColors.pageBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  '${state.earnedWaypointXp} XP',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.slateTextDark,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  currentWp.isLastWaypoint ? 'Total waypoint' : 'Total misi',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
