@@ -1707,9 +1707,7 @@ class _ExplorationDetailSheetState
     final isFavorite = ref.watch(
       explorationFavoritesProvider.select((s) => s.contains(destination.id)),
     );
-    final categoryLabel = destination.id == 'candi-borobudur'
-        ? 'Cagar Budaya'
-        : destination.category.label;
+    final categoryLabel = destination.displayCategory;
     final mission = ref.watch(destinationMissionProvider(destination));
     final isMissionCompleted =
         ref.watch(destinationStageProvider(destination)).stage ==
@@ -1982,9 +1980,7 @@ class _ExplorationDetailSheetState
     final isFavorite = ref.watch(
       explorationFavoritesProvider.select((s) => s.contains(destination.id)),
     );
-    final categoryLabel = destination.id == 'candi-borobudur'
-        ? 'Cagar Budaya'
-        : destination.category.label;
+    final categoryLabel = destination.displayCategory;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

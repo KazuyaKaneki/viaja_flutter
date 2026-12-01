@@ -10,7 +10,6 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
-import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationHeaderWidget extends ConsumerStatefulWidget {
@@ -52,17 +51,14 @@ class _ExplorationHeaderWidgetState
     extends ConsumerState<ExplorationHeaderWidget> {
   @override
   Widget build(BuildContext context) {
-    final userProgress = ref.watch(userProgressProvider);
     final explorationState = ref.watch(explorationViewModelProvider);
     final viewModel = ref.read(explorationViewModelProvider.notifier);
     final topInset = MediaQuery.of(context).padding.top;
 
-    final xpFormatted = userProgress.compactTotalXp.replaceFirst(
-      RegExp(r'\s*XP$'),
-      '',
-    );
     final hasActiveFilters = explorationState.filters.activeFilterCount > 0;
     final selectedCategories = explorationState.filters.selectedCategories;
+    final selectedCategoryNames =
+        explorationState.filters.selectedCategoryNames;
     final selectedRegion = ref.watch(explorationSelectedRegionProvider);
 
     return Container(
@@ -82,59 +78,15 @@ class _ExplorationHeaderWidgetState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'Eksplorasi',
-                  style: GoogleFonts.poppins(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.cardWhite,
-                    letterSpacing: -0.3,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadowLight,
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.bolt_rounded,
-                      size: 16,
-                      color: AppColors.rewardAmber,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$xpFormatted Total XP',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            'Eksplorasi',
+            style: GoogleFonts.poppins(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppColors.cardWhite,
+              letterSpacing: -0.3,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 12),
           RegionDropdownSelector(
@@ -224,33 +176,57 @@ class _ExplorationHeaderWidgetState
               ),
             ],
           ),
-          if (selectedCategories.isNotEmpty) ...[
+          if (selectedCategories.isNotEmpty ||
+              selectedCategoryNames.isNotEmpty) ...[
             const SizedBox(height: 10),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: selectedCategories.map((category) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: Material(
-                             color: Colors.transparent,
-                             child: InkWell(
-                               borderRadius: BorderRadius.circular(16),
-                               onTap: () => viewModel.removeCategoryFilter(category),
-                      child: ViajaChip(
-                        label: '${category.label}  ✕',
-                        backgroundColor: AppColors.cardWhite,
-                        textColor: AppColors.brandBlue,
-                        fontSize: 11,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+                children: [
+                  for (final name in selectedCategoryNames)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () =>
+                              viewModel.removeCategoryNameFilter(name),
+                          child: ViajaChip(
+                            label: '$name  ✕',
+                            backgroundColor: AppColors.cardWhite,
+                            textColor: AppColors.brandBlue,
+                            fontSize: 11,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                          ),
                         ),
                       ),
-                             ),
-                           ),
-                  );
-                }).toList(),
+                    ),
+                  for (final category in selectedCategories)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => viewModel.removeCategoryFilter(category),
+                          child: ViajaChip(
+                            label: '${category.label}  ✕',
+                            backgroundColor: AppColors.cardWhite,
+                            textColor: AppColors.brandBlue,
+                            fontSize: 11,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],

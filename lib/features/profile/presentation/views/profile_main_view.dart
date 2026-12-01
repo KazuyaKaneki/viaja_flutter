@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -52,9 +54,16 @@ class ProfileMainView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileViewModelProvider);
+    final session = ref.watch(sessionProvider).value;
     // Every role shares this layout; contributors and admins get the
     // creator and content tools added below the gallery.
-    final isUserContributor = isContributor ?? state.userProfile.isContributor;
+    final isUserContributor =
+        isContributor ??
+        canAccessContributorMenu(
+          session: session,
+          profileIsContributor: state.userProfile.isContributor,
+          profileId: state.userProfile.id,
+        );
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
     final onLevelTap = enableInteractiveDetails

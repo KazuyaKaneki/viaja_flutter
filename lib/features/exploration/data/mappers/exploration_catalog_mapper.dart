@@ -46,6 +46,7 @@ class ExplorationCatalogMapper {
       id: catalog.id,
       name: catalog.name,
       category: categoryOf(catalog.category),
+      categoryName: catalog.id == 'candi-borobudur' ? 'Cagar Budaya' : null,
       latitude: catalog.latitude,
       longitude: catalog.longitude,
       rating: catalog.rating,

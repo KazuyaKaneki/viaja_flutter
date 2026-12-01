@@ -679,17 +679,17 @@ Destination _destinationFromExploration(ExplorationDestination item) {
     description: item.description,
     about: item.description.isNotEmpty
         ? item.description
-        : '${item.name} merupakan destinasi ${item.category.label.toLowerCase()} di $locationLabel.',
+        : '${item.name} merupakan destinasi ${item.displayCategory.toLowerCase()} di $locationLabel.',
     rating: item.rating,
     reviewCount: item.reviewCount,
     distanceKm: (item.distanceMeters ?? 0) / 1000,
     imagePath: coverImage,
-    category: item.category.label,
-    tags: [item.category.label],
+    category: item.displayCategory,
+    tags: [item.displayCategory],
     xpReward: item.xpReward,
     coordinates:
         '${item.latitude.toStringAsFixed(4)}, ${item.longitude.toStringAsFixed(4)}',
-    adventureCategory: item.category.label,
+    adventureCategory: item.displayCategory,
     openingHours: item.openingHours,
     ticketPrice: item.ticketPrice,
     facilities: const ['Area Parkir', 'Spot Foto'],

@@ -243,6 +243,14 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
     );
   }
 
+  void removeCategoryNameFilter(String categoryName) {
+    final updated = Set<String>.from(state.filters.selectedCategoryNames)
+      ..remove(categoryName);
+    applyFilters(
+      state.filters.copyWith(selectedCategoryNames: Set.unmodifiable(updated)),
+    );
+  }
+
   void resetFilters() {
     _refresh(
       filters: const ExplorationFilters(),

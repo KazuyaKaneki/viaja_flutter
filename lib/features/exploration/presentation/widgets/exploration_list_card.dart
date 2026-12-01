@@ -54,12 +54,59 @@ class ExplorationListCard extends StatelessWidget {
     );
   }
 
+  Widget _buildInfoMeta({
+    required Key valueKey,
+    required IconData icon,
+    required String text,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: AppColors.slateTextMuted),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            key: valueKey,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: AppColors.slateTextMedium,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _resolvedOpeningHours() {
+    final serverHours =
+        destination.info?.hoursText(DateTime.now())?.trim() ?? '';
+    if (serverHours.isNotEmpty) return serverHours;
+    final raw = destination.openingHours.trim();
+    if (raw == 'Belum ada info') return '';
+    return raw;
+  }
+
+  String _resolvedTicketPrice() {
+    if (destination.ticketPriceValue case final price?) {
+      return price == 0 ? 'Gratis' : formatRupiah(price);
+    }
+    final raw = destination.ticketPrice.trim();
+    if (raw.isEmpty || raw == 'Belum ada info') return '';
+    return raw;
+  }
+
   @override
   Widget build(BuildContext context) {
     final distanceText = HaversineDistanceCalculator.formatDistance(
       destination.distanceMeters ?? 0.0,
     );
     final trendingGradient = _getTrendingGradient(rank);
+    final hoursText = _resolvedOpeningHours();
+    final priceText = _resolvedTicketPrice();
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -203,39 +250,6 @@ class ExplorationListCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Positioned(
-                  bottom: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.mapPhotoOverlay,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.near_me_rounded,
-                          size: 12,
-                          color: AppColors.cardWhite,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '$distanceText dari lokasimu',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.cardWhite,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -245,9 +259,8 @@ class ExplorationListCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // The name takes all space left by the status chip
-                    // (a Spacer here used to cut it to half the row).
                     Expanded(
                       child: Row(
                         children: [
@@ -275,7 +288,35 @@ class ExplorationListCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    if (destination.hasKnownHours)
+                    Text(
+                      distanceText,
+                      key: ValueKey('list-card-distance-${destination.id}'),
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        destination.address,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (destination.hasKnownHours) ...[
+                      const SizedBox(width: 8),
                       ViajaChip(
                         label: destination.isOpen ? 'Buka' : 'Tutup',
                         backgroundColor: destination.isOpen
@@ -290,27 +331,37 @@ class ExplorationListCard extends StatelessWidget {
                           vertical: 3,
                         ),
                       ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  destination.address,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextMuted,
+                if (hoursText.isNotEmpty || priceText.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      if (hoursText.isNotEmpty)
+                        _buildInfoMeta(
+                          valueKey: ValueKey('list-card-hours-${destination.id}'),
+                          icon: Icons.schedule_rounded,
+                          text: hoursText,
+                        ),
+                      if (priceText.isNotEmpty)
+                        _buildInfoMeta(
+                          valueKey: ValueKey('list-card-price-${destination.id}'),
+                          icon: Icons.confirmation_number_outlined,
+                          text: priceText,
+                        ),
+                    ],
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                ],
                 const SizedBox(height: 10),
-                // Wraps on narrow phones once the price chip is added.
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
                     ViajaChip(
-                      label: destination.category.label,
+                      label: destination.displayCategory,
                       backgroundColor: AppColors.brandBluePastel,
                       textColor: AppColors.brandBlueDark,
                       fontSize: 10,
@@ -329,19 +380,6 @@ class ExplorationListCard extends StatelessWidget {
                         vertical: 3,
                       ),
                     ),
-                    if (destination.ticketPriceValue case final price?) ...[
-                      ViajaChip(
-                        key: ValueKey('list-card-price-${destination.id}'),
-                        label: price == 0 ? 'Gratis' : formatRupiah(price),
-                        backgroundColor: AppColors.successGreenPastel,
-                        textColor: AppColors.successGreenDark,
-                        fontSize: 10,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 14),

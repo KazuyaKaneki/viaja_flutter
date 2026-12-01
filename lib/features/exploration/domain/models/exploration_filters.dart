@@ -4,6 +4,7 @@ class ExplorationFilters {
   static const double defaultSliderRadiusKm = 10.0;
 
   final Set<ExplorationCategory> selectedCategories;
+  final Set<String> selectedCategoryNames;
 
   /// Maximum search radius in km; `null` means unrestricted within the
   /// active region (Bebas).
@@ -16,6 +17,7 @@ class ExplorationFilters {
 
   const ExplorationFilters({
     this.selectedCategories = const {},
+    this.selectedCategoryNames = const {},
     this.maxRadiusKm,
     this.onlyOpenNow = false,
     this.minRating = 0.0,
@@ -24,7 +26,9 @@ class ExplorationFilters {
 
   int get activeFilterCount {
     var count = 0;
-    if (selectedCategories.isNotEmpty) count += 1;
+    if (selectedCategories.isNotEmpty || selectedCategoryNames.isNotEmpty) {
+      count += 1;
+    }
     if (maxRadiusKm != null) count += 1;
     if (onlyOpenNow) count += 1;
     if (minRating > 0.0) count += 1;
@@ -36,6 +40,7 @@ class ExplorationFilters {
 
   ExplorationFilters copyWith({
     Set<ExplorationCategory>? selectedCategories,
+    Set<String>? selectedCategoryNames,
     Object? maxRadiusKm = _keep,
     bool? onlyOpenNow,
     double? minRating,
@@ -43,6 +48,8 @@ class ExplorationFilters {
   }) {
     return ExplorationFilters(
       selectedCategories: selectedCategories ?? this.selectedCategories,
+      selectedCategoryNames:
+          selectedCategoryNames ?? this.selectedCategoryNames,
       maxRadiusKm: identical(maxRadiusKm, _keep)
           ? this.maxRadiusKm
           : maxRadiusKm as double?,
@@ -65,12 +72,15 @@ class ExplorationFilters {
         other.minRating == minRating &&
         other.maxTicketPrice == maxTicketPrice &&
         other.selectedCategories.length == selectedCategories.length &&
-        other.selectedCategories.containsAll(selectedCategories);
+        other.selectedCategories.containsAll(selectedCategories) &&
+        other.selectedCategoryNames.length == selectedCategoryNames.length &&
+        other.selectedCategoryNames.containsAll(selectedCategoryNames);
   }
 
   @override
   int get hashCode => Object.hash(
     Object.hashAll(selectedCategories),
+    Object.hashAll(selectedCategoryNames),
     maxRadiusKm,
     onlyOpenNow,
     minRating,

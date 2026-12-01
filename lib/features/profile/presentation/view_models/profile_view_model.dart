@@ -14,6 +14,7 @@ import 'package:viaja_app/features/journey/data/repositories/journey_repository.
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/progress_badges.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_repository.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
@@ -178,8 +179,26 @@ class ProfileViewModel extends Notifier<ProfileState> {
     ref.listen<AsyncValue<UserSession>>(sessionProvider, (previous, next) {
       final session = next.value;
       if (session == null) return;
-      final wasSignedIn = previous?.value?.isLoggedIn ?? false;
-      if (wasSignedIn && !session.isLoggedIn) {
+      final prevSession = previous?.value;
+      final wasSignedIn = prevSession?.isLoggedIn ?? false;
+      final accountChanged =
+          wasSignedIn &&
+          session.isLoggedIn &&
+          ((prevSession?.userId != null &&
+                  session.userId != null &&
+                  prevSession!.userId != session.userId) ||
+              (prevSession?.accessToken != null &&
+                  session.accessToken != null &&
+                  prevSession!.accessToken != session.accessToken) ||
+              (prevSession?.userEmail != null &&
+                  session.userEmail != null &&
+                  prevSession!.userEmail != session.userEmail));
+      if ((wasSignedIn && !session.isLoggedIn) ||
+          (!wasSignedIn && session.isLoggedIn) ||
+          accountChanged) {
+        ref.invalidate(contributorViewModelProvider);
+      }
+      if ((wasSignedIn && !session.isLoggedIn) || accountChanged) {
         _repository.clearServerData();
         state = state.copyWith(
           photos: _repository.getPhotos(),
@@ -230,8 +249,10 @@ class ProfileViewModel extends Notifier<ProfileState> {
   void _applySession(UserSession? session) {
     if (session == null) return;
     _repository.applySessionIdentity(
+      userId: session.userId,
       name: session.userName,
       email: session.userEmail,
+      role: session.userRole,
     );
   }
 
@@ -312,6 +333,8 @@ class ProfileViewModel extends Notifier<ProfileState> {
   }
 
   Future<void> logout() async {
+    _repository.clearServerData();
+    ref.invalidate(contributorViewModelProvider);
     await ref.read(sessionProvider.notifier).signOut();
     ref.read(homeViewModelProvider.notifier).setNavIndex(0);
   }

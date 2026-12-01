@@ -589,10 +589,23 @@ class FeedsRemoteRepository implements FeedsRepository {
     for (final group in _extractList(
       response,
     ).whereType<Map<String, dynamic>>()) {
-      final activeItems = <FeedStoryItem>[];
-      for (final item
-          in (group['items'] as List? ?? const [])
-              .whereType<Map<String, dynamic>>()) {
+      final activeEntries =
+          <({
+            FeedStoryItem item,
+            DateTime? sortTime,
+            int? numericId,
+            int originalIndex,
+          })>[];
+      final rawItems = (group['items'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      for (var index = 0; index < rawItems.length; index++) {
+        final item = rawItems[index];
+        final rawCreatedAt =
+            item['created_at']?.toString() ?? item['createdAt']?.toString();
+        final createdAt = rawCreatedAt != null && rawCreatedAt.isNotEmpty
+            ? DateTime.tryParse(rawCreatedAt)
+            : null;
         final rawExpiresAt =
             item['expires_at']?.toString() ?? item['expiresAt']?.toString();
         final expiresAt = rawExpiresAt != null && rawExpiresAt.isNotEmpty
@@ -609,10 +622,30 @@ class FeedsRemoteRepository implements FeedsRepository {
           expiresAt: expiresAt,
         );
         if (!storyItem.isExpiredAt(now)) {
-          activeItems.add(storyItem);
+          activeEntries.add((
+            item: storyItem,
+            sortTime: createdAt ?? expiresAt,
+            numericId: int.tryParse(storyItem.id),
+            originalIndex: index,
+          ));
         }
       }
-      if (activeItems.isEmpty) continue;
+      if (activeEntries.isEmpty) continue;
+      activeEntries.sort((a, b) {
+        final aTime = a.sortTime;
+        final bTime = b.sortTime;
+        if (aTime != null && bTime != null) {
+          final timeCmp = aTime.compareTo(bTime);
+          if (timeCmp != 0) return timeCmp;
+        }
+        final aId = a.numericId;
+        final bId = b.numericId;
+        if (aId != null && bId != null && aId != bId) {
+          return aId.compareTo(bId);
+        }
+        return a.originalIndex.compareTo(b.originalIndex);
+      });
+      final activeItems = [for (final entry in activeEntries) entry.item];
       result.add(
         FeedStory(
           id: 'story-${group['user_id']}',

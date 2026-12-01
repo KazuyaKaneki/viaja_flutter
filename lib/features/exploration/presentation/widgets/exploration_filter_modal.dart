@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
-import 'package:viaja_app/features/exploration/domain/models/exploration_category.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
@@ -303,23 +303,31 @@ class _ExplorationFilterModalState
                     ],
                   ),
                   const SizedBox(height: 10),
-                  CategoryPopupSelector<ExplorationCategory>(
-                    key: const ValueKey('exploration-category-selector'),
-                    multiSelect: true,
-                    allLabel: 'Semua',
-                    selectedValues: _draftFilters.selectedCategories.toList(),
-                    options: [
-                      for (final category in ExplorationCategory.values)
-                        CategoryPopupOption(
-                          value: category,
-                          label: category.label,
-                        ),
-                    ],
-                    onChanged: (categories) => setState(() {
-                      _draftFilters = _draftFilters.copyWith(
-                        selectedCategories: Set.unmodifiable(categories),
+                  Builder(
+                    builder: (context) {
+                      final categoryNames = ref.watch(
+                        filterCategoryNamesProvider,
                       );
-                    }),
+                      return CategoryPopupSelector<String>(
+                        key: const ValueKey('exploration-category-selector'),
+                        multiSelect: true,
+                        allLabel: 'Semua',
+                        selectedValues: _draftFilters.selectedCategoryNames
+                            .toList(),
+                        options: [
+                          for (final categoryName in categoryNames)
+                            CategoryPopupOption(
+                              value: categoryName,
+                              label: categoryName,
+                            ),
+                        ],
+                        onChanged: (categories) => setState(() {
+                          _draftFilters = _draftFilters.copyWith(
+                            selectedCategoryNames: Set.unmodifiable(categories),
+                          );
+                        }),
+                      );
+                    },
                   ),
                   const SizedBox(height: 20),
                   Row(

@@ -115,11 +115,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('350 m dari lokasimu'), findsOneWidget);
+      expect(find.text('350 m'), findsOneWidget);
+      expect(find.text('350 m dari lokasimu'), findsNothing);
       expect(find.text('4,9 (1,2k)'), findsOneWidget);
       expect(find.text('Wisata Budaya'), findsWidgets);
       expect(find.text('+350 XP'), findsWidgets);
       expect(find.text('Buka'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('list-card-hours-candi-borobudur')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('list-card-price-candi-borobudur')),
+        findsOneWidget,
+      );
 
       expect(
         container
@@ -227,7 +236,7 @@ void main() {
         find.byKey(const ValueKey('exploration-category-selector')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Wisata Budaya').last);
+      await tester.tap(find.text('Budaya & Candi').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
@@ -245,7 +254,7 @@ void main() {
         find.byKey(const ValueKey('exploration-category-selector')),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Wisata Budaya').last);
+      await tester.tap(find.text('Budaya & Candi').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
@@ -258,17 +267,20 @@ void main() {
         container
             .read(explorationViewModelProvider)
             .filters
-            .selectedCategories
-            .contains(ExplorationCategory.wisataBudaya),
+            .selectedCategoryNames
+            .contains('Budaya & Candi'),
         isTrue,
       );
-      expect(find.text('Wisata Budaya  ✕'), findsOneWidget);
+      expect(find.text('Budaya & Candi  ✕'), findsOneWidget);
 
-      await tester.tap(find.text('Wisata Budaya  ✕'));
+      await tester.tap(find.text('Budaya & Candi  ✕'));
       await tester.pumpAndSettle();
 
       expect(
-        container.read(explorationViewModelProvider).filters.selectedCategories,
+        container
+            .read(explorationViewModelProvider)
+            .filters
+            .selectedCategoryNames,
         isEmpty,
       );
     },
