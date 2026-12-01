@@ -5,6 +5,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationSheetCardNear extends StatelessWidget {
@@ -12,6 +13,7 @@ class ExplorationSheetCardNear extends StatelessWidget {
   final VoidCallback onTap;
   final bool isFavorite;
   final VoidCallback? onFavoriteTap;
+  final VoidCallback? onShareTap;
 
   const ExplorationSheetCardNear({
     super.key,
@@ -19,6 +21,7 @@ class ExplorationSheetCardNear extends StatelessWidget {
     required this.onTap,
     this.isFavorite = false,
     this.onFavoriteTap,
+    this.onShareTap,
   });
 
   @override
@@ -64,16 +67,57 @@ class ExplorationSheetCardNear extends StatelessWidget {
                 borderRadius: BorderRadius.circular(
                   ExplorationSheetCardDimensions.thumbnailRadius,
                 ),
-                child: destination.assetPath != null
-                    ? Image(
-                        image: destinationImageProvider(destination.assetPath!),
-                        width: ExplorationSheetCardDimensions.thumbnailSize,
-                        height: ExplorationSheetCardDimensions.thumbnailSize,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            _buildPlaceholder(),
-                      )
-                    : _buildPlaceholder(),
+                child: SizedBox(
+                  width: ExplorationSheetCardDimensions.thumbnailSize,
+                  height: ExplorationSheetCardDimensions.thumbnailSize,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      destination.assetPath != null
+                          ? Image(
+                              image: destinationImageProvider(
+                                destination.assetPath!,
+                              ),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildPlaceholder(),
+                            )
+                          : _buildPlaceholder(),
+                      Positioned(
+                        left: 4,
+                        right: 4,
+                        bottom: 4,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: Container(
+                            key: ValueKey(
+                              'sheet-card-coords-${destination.id}',
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.mapPhotoOverlay,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                destination.coordinatesLabel,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.cardWhite,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: ExplorationSheetCardDimensions.contentGap),
@@ -139,6 +183,24 @@ class ExplorationSheetCardNear extends StatelessWidget {
                                 .chipVerticalPadding,
                           ),
                         ),
+                        const SizedBox(
+                          width: ExplorationSheetCardDimensions.chipGap,
+                        ),
+                        ViajaChip(
+                          key: ValueKey(
+                            'sheet-card-checkins-${destination.id}',
+                          ),
+                          label: destination.checkInCountLabel,
+                          backgroundColor: AppColors.statMintPastel,
+                          textColor: AppColors.statMintText,
+                          fontSize: ExplorationSheetCardDimensions.chipFontSize,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: ExplorationSheetCardDimensions
+                                .chipHorizontalPadding,
+                            vertical: ExplorationSheetCardDimensions
+                                .chipVerticalPadding,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -150,24 +212,53 @@ class ExplorationSheetCardNear extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: onFavoriteTap,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Icon(
-                      isFavorite
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      size: 20,
-                      color: isFavorite
-                          ? AppColors.socialPink
-                          : AppColors.slateTextMuted,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        key: ValueKey(
+                          'sheet-card-share-button-${destination.id}',
+                        ),
+                        onTap:
+                            onShareTap ??
+                            () => ExplorationShareText.shareDestination(
+                              context,
+                              destination,
+                            ),
+                        child: const Padding(
+                          padding: EdgeInsets.only(bottom: 4),
+                          child: Icon(
+                            Icons.share_outlined,
+                            size: 18,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onFavoriteTap,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 20,
+                            color: isFavorite
+                                ? AppColors.socialPink
+                                : AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 Text(
                   distanceText,

@@ -6,6 +6,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class ExplorationListCard extends StatelessWidget {
@@ -14,6 +15,7 @@ class ExplorationListCard extends StatelessWidget {
   final bool isFavorite;
   final VoidCallback onFavoriteToggle;
   final VoidCallback onDetailTap;
+  final VoidCallback? onShareTap;
 
   static const double photoAspectRatio = 2.2;
 
@@ -24,6 +26,7 @@ class ExplorationListCard extends StatelessWidget {
     required this.isFavorite,
     required this.onFavoriteToggle,
     required this.onDetailTap,
+    this.onShareTap,
   });
 
   LinearGradient? _getTrendingGradient(int? rank) {
@@ -153,101 +156,179 @@ class ExplorationListCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (trendingGradient != null &&
+                                rank != null &&
+                                rank! <= 3) ...[
+                              Container(
+                                key: ValueKey(
+                                  'list-card-trending-badge-${destination.id}',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: trendingGradient,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '#$rank Trending',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardWhite,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.shadowMedium,
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      size: 14,
+                                      color: AppColors.rewardAmber,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        '${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.slateTextDark,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (trendingGradient != null &&
-                              rank != null &&
-                              rank! <= 3) ...[
-                            Container(
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
                               key: ValueKey(
-                                'list-card-trending-badge-${destination.id}',
+                                'list-card-share-button-${destination.id}',
                               ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: trendingGradient,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                '#$rank Trending',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
+                              onTap:
+                                  onShareTap ??
+                                  () => ExplorationShareText.shareDestination(
+                                    context,
+                                    destination,
+                                  ),
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.mapPhotoOverlay,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.share_outlined,
+                                  size: 18,
                                   color: AppColors.cardWhite,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 6),
-                          ],
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardWhite,
-                              borderRadius: BorderRadius.circular(8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.shadowMedium,
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
+                          ),
+                          const SizedBox(width: 8),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              key: ValueKey(
+                                'list-card-favorite-button-${destination.id}',
+                              ),
+                              onTap: onFavoriteToggle,
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.mapPhotoOverlay,
+                                  shape: BoxShape.circle,
                                 ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.star_rounded,
-                                  size: 14,
-                                  color: AppColors.rewardAmber,
+                                child: Icon(
+                                  isFavorite
+                                      ? Icons.favorite_rounded
+                                      : Icons.favorite_border_rounded,
+                                  size: 18,
+                                  color: isFavorite
+                                      ? AppColors.badgeRed
+                                      : AppColors.cardWhite,
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.slateTextDark,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          key: ValueKey(
-                          'list-card-favorite-button-${destination.id}',
-                        ),
-                        onTap: onFavoriteToggle,
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: const BoxDecoration(
-                            color: AppColors.mapPhotoOverlay,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            isFavorite
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
-                            size: 18,
-                            color: isFavorite
-                                ? AppColors.badgeRed
-                                : AppColors.cardWhite,
-                          ),
-                        ),
-                        ),
-                      ),
                     ],
+                  ),
+                ),
+                Positioned(
+                  left: 12,
+                  bottom: 10,
+                  child: IgnorePointer(
+                    child: Container(
+                      key: ValueKey('list-card-coords-${destination.id}'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.mapPhotoOverlay,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 12,
+                            color: AppColors.cardWhite,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            destination.coordinatesLabel,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.cardWhite,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -334,27 +415,30 @@ class ExplorationListCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (hoursText.isNotEmpty || priceText.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      if (hoursText.isNotEmpty)
-                        _buildInfoMeta(
-                          valueKey: ValueKey('list-card-hours-${destination.id}'),
-                          icon: Icons.schedule_rounded,
-                          text: hoursText,
-                        ),
-                      if (priceText.isNotEmpty)
-                        _buildInfoMeta(
-                          valueKey: ValueKey('list-card-price-${destination.id}'),
-                          icon: Icons.confirmation_number_outlined,
-                          text: priceText,
-                        ),
-                    ],
-                  ),
-                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    if (hoursText.isNotEmpty)
+                      _buildInfoMeta(
+                        valueKey: ValueKey('list-card-hours-${destination.id}'),
+                        icon: Icons.schedule_rounded,
+                        text: hoursText,
+                      ),
+                    if (priceText.isNotEmpty)
+                      _buildInfoMeta(
+                        valueKey: ValueKey('list-card-price-${destination.id}'),
+                        icon: Icons.confirmation_number_outlined,
+                        text: priceText,
+                      ),
+                    _buildInfoMeta(
+                      valueKey: ValueKey('list-card-checkins-${destination.id}'),
+                      icon: Icons.how_to_reg_rounded,
+                      text: destination.checkInCountLabel,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,

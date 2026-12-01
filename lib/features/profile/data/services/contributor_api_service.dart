@@ -48,6 +48,11 @@ class ContributorApiService {
   Future<String?> proposeDestinationRemoval(int id) async =>
       _message(await _client.delete(ApiConstants.contributorDestination(id)));
 
+  Future<String?> updateSubmission(int id, Map<String, dynamic> body) async =>
+      _message(
+        await _client.put(ApiConstants.contributorSubmission(id), body: body),
+      );
+
   Future<void> withdrawSubmission(int id) async {
     await _client.delete(ApiConstants.contributorSubmission(id));
   }

@@ -12,7 +12,6 @@ import 'package:viaja_app/features/exploration/presentation/providers/check_in_g
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -434,18 +433,7 @@ class _ExplorationDetailSheetState
   }
 
   void _shareDestination(BuildContext context) {
-    final destination = widget.destination;
-    final shareText = ExplorationShareText.build(destination);
-    Clipboard.setData(ClipboardData(text: shareText));
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Info destinasi disalin. Tempel untuk membagikan.'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    ExplorationShareText.shareDestination(context, widget.destination);
   }
 
   void _openGallery(BuildContext context) {
@@ -1640,49 +1628,57 @@ class _ExplorationDetailSheetState
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 6),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.slateBorder),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color:
-                                  destination.hasKnownHours &&
-                                      destination.isOpen
-                                  ? AppColors.successGreen
-                                  : AppColors.slateTextMuted,
-                              shape: BoxShape.circle,
-                            ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.slateBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color:
+                                destination.hasKnownHours && destination.isOpen
+                                ? AppColors.successGreen
+                                : AppColors.slateTextMuted,
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              _openStatusText(destination),
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.slateTextDark,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _openStatusText(destination),
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
                           ),
-                        ],
-                      ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  ViajaChip(
+                    key: const ValueKey('detail-sheet-checkins'),
+                    label: destination.checkInCountLabel,
+                    backgroundColor: AppColors.statMintPastel,
+                    textColor: AppColors.statMintText,
+                    fontSize: 10,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
                   ),
                 ],
@@ -1766,7 +1762,25 @@ class _ExplorationDetailSheetState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    _buildOpenStatusRow(destination, fontSize: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _buildOpenStatusRow(destination, fontSize: 12),
+                        ViajaChip(
+                          key: const ValueKey('detail-sheet-g5-checkins'),
+                          label: destination.checkInCountLabel,
+                          backgroundColor: AppColors.statMintPastel,
+                          textColor: AppColors.statMintText,
+                          fontSize: 10.5,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -2021,9 +2035,45 @@ class _ExplorationDetailSheetState
                     isFavorite: isFavorite,
                     inset: 10,
                   ),
+                  Positioned(
+                    left: 10,
+                    bottom: 10,
+                    child: IgnorePointer(
+                      child: Container(
+                        key: const ValueKey('detail-sheet-compact-coords-badge'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.mapPhotoOverlay,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 12,
+                              color: AppColors.cardWhite,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              destination.coordinatesLabel,
+                              style: GoogleFonts.poppins(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.cardWhite,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   if (destination.photosCount > 0)
                     Positioned(
-                      left: 10,
+                      right: 10,
                       bottom: 10,
                       child: IgnorePointer(
                         child: Container(
@@ -2106,6 +2156,42 @@ class _ExplorationDetailSheetState
           Positioned(
             bottom: 12,
             left: 12,
+            child: IgnorePointer(
+              child: Container(
+                key: const ValueKey('detail-sheet-coords-badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.mapPhotoOverlay,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 12,
+                      color: AppColors.cardWhite,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      destination.coordinatesLabel,
+                      style: GoogleFonts.poppins(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 12,
+            right: 12,
             child: Material(
                      color: Colors.transparent,
                      child: InkWell(

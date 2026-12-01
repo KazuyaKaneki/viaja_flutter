@@ -18,6 +18,11 @@ import 'package:viaja_app/features/home/presentation/views/main_navigation_scaff
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
+import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/views/admin_curation_queue_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/admin_destination_review_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,41 +64,100 @@ class _MyAppState extends ConsumerState<MyApp> {
     );
   }
 
+  bool _isAdminUser(UserSession session) {
+    final profile = ref.read(profileViewModelProvider).userProfile;
+    return canAccessAdminMenu(
+      session: session,
+      profileIsAdmin: profile.isAdmin,
+      profileId: profile.id,
+    );
+  }
+
+  Future<void> _handlePushNotificationTap(Map<String, dynamic> data) async {
+    if (!mounted) return;
+    final session = ref.read(sessionProvider).value;
+    if (session == null || !session.isLoggedIn || !session.hasAccessToken) {
+      return;
+    }
+    ref.read(serverNotificationsProvider.notifier).refresh();
+    final type = (data['type'] ?? '').toString().trim().toLowerCase();
+    if (_isAdminUser(session)) {
+      if (type == 'destination_submission') {
+        final adminNotifier = ref.read(adminCurationViewModelProvider.notifier);
+        unawaited(adminNotifier.load());
+        final refId = int.tryParse(
+          (data['reference_id'] ?? data['submission_id'] ?? '').toString(),
+        );
+        if (refId != null) {
+          final submission = await adminNotifier.fetchSubmissionById(refId);
+          if (!mounted) return;
+          if (submission != null) {
+            appNavigatorKey.currentState?.push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    AdminDestinationReviewView(submission: submission),
+              ),
+            );
+            return;
+          }
+        }
+        appNavigatorKey.currentState?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AdminCurationQueueView(initialTab: 0),
+          ),
+        );
+        return;
+      }
+      if (type == 'event_submission') {
+        unawaited(ref.read(adminCurationViewModelProvider.notifier).load());
+        appNavigatorKey.currentState?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AdminCurationQueueView(initialTab: 1),
+          ),
+        );
+        return;
+      }
+      if (type == 'mission_submission') {
+        unawaited(ref.read(adminCurationViewModelProvider.notifier).load());
+        appNavigatorKey.currentState?.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const AdminCurationQueueView(initialTab: 2),
+          ),
+        );
+        return;
+      }
+    }
+    appNavigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const NotificationView()),
+    );
+  }
+
   Future<void> _setupPushNotifications() async {
     final push = PushNotificationService.instance;
     await push.initializeListeners(
       onForegroundMessage: (message) {
         if (!mounted) return;
         ref.read(serverNotificationsProvider.notifier).refresh();
+        final session = ref.read(sessionProvider).value;
+        final type = (message.data['type'] ?? '')
+            .toString()
+            .trim()
+            .toLowerCase();
+        if (session != null &&
+            session.isLoggedIn &&
+            _isAdminUser(session) &&
+            (type == 'destination_submission' ||
+                type == 'event_submission' ||
+                type == 'mission_submission')) {
+          unawaited(ref.read(adminCurationViewModelProvider.notifier).load());
+        }
         PushNotificationBanner.show(
           appMessengerKey,
           message,
-          onTap: () {
-            final session = ref.read(sessionProvider).value;
-            if (session == null ||
-                !session.isLoggedIn ||
-                !session.hasAccessToken) {
-              return;
-            }
-            appNavigatorKey.currentState?.push(
-              MaterialPageRoute<void>(
-                builder: (_) => const NotificationView(),
-              ),
-            );
-          },
+          onTap: () => unawaited(_handlePushNotificationTap(message.data)),
         );
       },
-      onNotificationTap: (_) {
-        if (!mounted) return;
-        final session = ref.read(sessionProvider).value;
-        if (session == null || !session.isLoggedIn || !session.hasAccessToken) {
-          return;
-        }
-        ref.read(serverNotificationsProvider.notifier).refresh();
-        appNavigatorKey.currentState?.push(
-          MaterialPageRoute<void>(builder: (_) => const NotificationView()),
-        );
-      },
+      onNotificationTap: (data) => unawaited(_handlePushNotificationTap(data)),
     );
 
     if (!mounted) return;

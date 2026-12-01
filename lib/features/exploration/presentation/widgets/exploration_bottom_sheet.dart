@@ -10,6 +10,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_sub_fil
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_near.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_card_popular.dart';
@@ -435,6 +436,11 @@ class _ExplorationBottomSheetState
                           onFavoriteTap: () {
                             favoritesNotifier.toggle(destination.id);
                           },
+                          onShareTap: () =>
+                              ExplorationShareText.shareDestination(
+                                context,
+                                destination,
+                              ),
                         );
                       } else {
                         return ExplorationSheetCardPopular(
@@ -448,6 +454,11 @@ class _ExplorationBottomSheetState
                           onFavoriteTap: () {
                             favoritesNotifier.toggle(destination.id);
                           },
+                          onShareTap: () =>
+                              ExplorationShareText.shareDestination(
+                                context,
+                                destination,
+                              ),
                         );
                       }
                     }, childCount: widget.destinations.length),

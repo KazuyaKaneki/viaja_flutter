@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -81,6 +82,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
         widget.sheetController ?? DraggableScrollableController();
     _sheetController.addListener(_recordListSheetSize);
     _scheduleFocusConsumption();
+    Future.microtask(() {
+      if (mounted) ref.read(destinationDirectoryProvider.notifier).refresh();
+    });
   }
 
   @override

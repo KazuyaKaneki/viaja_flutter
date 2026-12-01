@@ -39,6 +39,7 @@ class ExplorationDestination {
   final List<String> galleryUrls;
   final int? serverId;
   final int checkInRadiusMeters;
+  final int checkInCount;
 
   /// Structured hours, prices, access and safety info from the server.
   final DestinationInfo? info;
@@ -75,6 +76,7 @@ class ExplorationDestination {
     this.assetPath,
     this.serverId,
     this.checkInRadiusMeters = 100,
+    this.checkInCount = 0,
     this.info,
   });
 
@@ -112,6 +114,10 @@ class ExplorationDestination {
       ...galleryUrls.where((url) => url.trim().isNotEmpty && url != cover),
     ];
   }
+
+  /// Effective check-in count shown on cards (at least 1 when visited locally).
+  int get displayCheckInCount =>
+      isVisited && checkInCount < 1 ? 1 : checkInCount;
 
   /// Exact category label from backend/catalog, falling back to enum label.
   String get displayCategory {
@@ -151,6 +157,7 @@ class ExplorationDestination {
     String? assetPath,
     int? serverId,
     int? checkInRadiusMeters,
+    int? checkInCount,
     DestinationInfo? info,
   }) {
     return ExplorationDestination(
@@ -185,6 +192,7 @@ class ExplorationDestination {
       assetPath: assetPath ?? this.assetPath,
       serverId: serverId ?? this.serverId,
       checkInRadiusMeters: checkInRadiusMeters ?? this.checkInRadiusMeters,
+      checkInCount: checkInCount ?? this.checkInCount,
       info: info ?? this.info,
     );
   }
@@ -222,6 +230,7 @@ class ExplorationDestination {
       if (assetPath != null) 'assetPath': assetPath,
       if (serverId != null) 'serverId': serverId,
       'checkInRadiusMeters': checkInRadiusMeters,
+      'checkInCount': checkInCount,
       if (info != null) 'info': info!.toJson(),
     };
   }
@@ -277,6 +286,7 @@ class ExplorationDestination {
       serverId: (json['serverId'] as num?)?.toInt(),
       checkInRadiusMeters:
           (json['checkInRadiusMeters'] as num?)?.toInt() ?? 100,
+      checkInCount: (json['checkInCount'] as num?)?.toInt() ?? 0,
       info: json['info'] is Map<String, dynamic>
           ? DestinationInfo.fromJson(json['info'] as Map<String, dynamic>)
           : null,
@@ -304,6 +314,7 @@ class ExplorationDestination {
         other.isVisited == isVisited &&
         other.isHiddenGem == isHiddenGem &&
         other.photosCount == photosCount &&
+        other.checkInCount == checkInCount &&
         _sameList(other.galleryUrls, galleryUrls) &&
         other.address == address &&
         other.regionLabel == regionLabel &&
@@ -331,7 +342,7 @@ class ExplorationDestination {
     trendingRank,
     isVisited,
     isHiddenGem,
-    photosCount,
+    Object.hash(photosCount, checkInCount),
     Object.hashAll(galleryUrls),
     address,
     regionLabel,

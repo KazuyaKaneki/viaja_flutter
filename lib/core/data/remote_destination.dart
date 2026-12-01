@@ -29,6 +29,7 @@ class RemoteDestination {
   /// does not send them (the catalog numbers are kept then).
   final double? rating;
   final int? reviewCount;
+  final int? visitsCount;
 
   /// Opening hours, prices, access and safety info; null when the server
   /// does not send structured info.
@@ -54,6 +55,7 @@ class RemoteDestination {
     this.galleryUrls = const [],
     this.rating,
     this.reviewCount,
+    this.visitsCount,
     this.info,
   });
 
@@ -146,6 +148,10 @@ class RemoteDestination {
       galleryUrls: _readGallery(json['visual_spots']),
       rating: _readDouble(json['reviews_avg_rating']),
       reviewCount: _readInt(json['reviews_count']),
+      visitsCount:
+          _readInt(json['visited_by_users_count']) ??
+          _readInt(json['check_ins_count']) ??
+          _readInt(json['visits_count']),
       info:
           json.containsKey('opening_hours') || json.containsKey('ticket_prices')
           ? DestinationInfo.fromJson(json)

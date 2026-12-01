@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/category_visuals.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -56,6 +57,49 @@ class ExplorationUserMarker extends StatelessWidget {
   }
 }
 
+/// Category pin visual style (ring color + icon) delegating to [resolveCategoryVisual]
+/// so map pins and filter pickers always stay aligned across all 15 categories.
+class ExplorationCategoryPinStyle {
+  final Color color;
+  final IconData icon;
+
+  const ExplorationCategoryPinStyle({
+    required this.color,
+    required this.icon,
+  });
+
+  static ExplorationCategoryPinStyle resolve(
+    ExplorationDestination destination,
+  ) {
+    final fallback = switch (destination.category) {
+      ExplorationCategory.gunungAlam => const CategoryVisual(
+        color: AppColors.successGreen,
+        icon: Icons.terrain_rounded,
+      ),
+      ExplorationCategory.wisataBudaya => const CategoryVisual(
+        color: AppColors.rewardAmber,
+        icon: Icons.account_balance_rounded,
+      ),
+      ExplorationCategory.kuliner => const CategoryVisual(
+        color: AppColors.streakOrange,
+        icon: Icons.restaurant_rounded,
+      ),
+      ExplorationCategory.bahari => const CategoryVisual(
+        color: AppColors.infoCyanDark,
+        icon: Icons.waves_rounded,
+      ),
+    };
+    final visual = resolveCategoryVisual(
+      destination.displayCategory,
+      fallback: fallback,
+    );
+    return ExplorationCategoryPinStyle(
+      color: visual.color,
+      icon: visual.icon,
+    );
+  }
+}
+
 class ExplorationCategoryMarker extends StatelessWidget {
   final ExplorationDestination destination;
   final bool isSelected;
@@ -70,21 +114,9 @@ class ExplorationCategoryMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (borderColor, iconData) = switch (destination.category) {
-      ExplorationCategory.gunungAlam => (
-        AppColors.successGreen,
-        Icons.terrain_rounded,
-      ),
-      ExplorationCategory.wisataBudaya => (
-        AppColors.rewardAmber,
-        Icons.account_balance_rounded,
-      ),
-      ExplorationCategory.kuliner => (
-        AppColors.streakOrange,
-        Icons.restaurant_rounded,
-      ),
-      ExplorationCategory.bahari => (AppColors.infoCyan, Icons.water_rounded),
-    };
+    final style = ExplorationCategoryPinStyle.resolve(destination);
+    final borderColor = style.color;
+    final iconData = style.icon;
 
     final size = isSelected ? 46.0 : 38.0;
 

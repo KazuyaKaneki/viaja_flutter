@@ -196,6 +196,7 @@ class ExplorationRemoteRepository implements ExplorationRepository {
           description: remote.description ?? '',
           assetPath: remote.coverImageUrl ?? catalogDest.imagePath,
           serverId: remote.id,
+          checkInCount: remote.visitsCount ?? 0,
           distanceMeters: distanceM,
           info: remote.info,
         );

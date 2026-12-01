@@ -34,6 +34,8 @@ class _StepRow {
   bool isPhotoCheck;
   final List<String> referenceUrls;
   bool isUploading = false;
+  final GlobalKey cardKey = GlobalKey();
+  final GlobalKey mapKey = GlobalKey();
 
   _StepRow({ContributorMissionStep? step})
     : title = TextEditingController(text: step?.title ?? ''),
@@ -102,12 +104,15 @@ class ContributorAddMissionView extends ConsumerStatefulWidget {
 class _ContributorAddMissionViewState
     extends ConsumerState<ContributorAddMissionView> {
   final _formKey = GlobalKey<FormState>();
+  final _destinationKey = GlobalKey();
+  final _titleKey = GlobalKey();
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _duration = TextEditingController(text: '30');
   final List<_StepRow> _steps = [];
   int? _destinationId;
   MissionDifficulty _difficulty = MissionDifficulty.easy;
+  bool _submitted = false;
   bool _isSaving = false;
 
   bool get _isEdit => widget.mission != null;
@@ -174,6 +179,22 @@ class _ContributorAddMissionViewState
         1000;
   }
 
+  String? _stepPointError(
+    DestinationOption? destination,
+    _StepRow step,
+    int index,
+  ) {
+    if (step.point == null) {
+      return _submitted ? 'Taruh titik langkah ${index + 1} di peta.' : null;
+    }
+    final km = _stepDistanceKm(destination, step.point);
+    if (km != null && km > missionStepMaxDistanceKm) {
+      return 'Langkah ${index + 1} berjarak ${km.toStringAsFixed(1)} km dari '
+          '${destination!.name} (maks ${missionStepMaxDistanceKm.toStringAsFixed(0)} km).';
+    }
+    return null;
+  }
+
   String? _problem(DestinationOption? destination) {
     if (destination == null) return 'Pilih destinasi misi.';
     for (var i = 0; i < _steps.length; i++) {
@@ -191,11 +212,42 @@ class _ContributorAddMissionViewState
     return null;
   }
 
+  GlobalKey? _firstErrorKey(DestinationOption? destination) {
+    if (_destinationId == null || destination == null) return _destinationKey;
+    if (_title.text.trim().isEmpty) return _titleKey;
+    for (final step in _steps) {
+      if (!step.isPhotoCheck ||
+          step.title.text.trim().isEmpty ||
+          (step.isPhotoCheck && step.photoSubject.text.trim().isEmpty)) {
+        return step.cardKey;
+      }
+      final km = _stepDistanceKm(destination, step.point);
+      if (step.point == null || (km != null && km > missionStepMaxDistanceKm)) {
+        return step.mapKey;
+      }
+    }
+    return null;
+  }
+
   Future<void> _submit(DestinationOption? destination) async {
+    setState(() => _submitted = true);
     final formValid = _formKey.currentState?.validate() ?? false;
     final problem = _problem(destination);
     if (!formValid || problem != null) {
-      if (problem != null) showContributorSnack(context, problem);
+      final firstErrorKey = _firstErrorKey(destination);
+      if (firstErrorKey != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = firstErrorKey.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(
+              target,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              alignment: 0.15,
+            );
+          }
+        });
+      }
       return;
     }
     setState(() => _isSaving = true);
@@ -299,34 +351,41 @@ class _ContributorAddMissionViewState
           style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
-        DropdownButtonFormField<int>(
-          key: const ValueKey('mission-destination-field'),
-          initialValue: hasSelected ? _destinationId : null,
-          isExpanded: true,
-          decoration: contributorInputDecoration(
-            destination?.name ?? 'Pilih destinasi',
-          ),
-          items: [
-            for (final option in options)
-              DropdownMenuItem(
-                value: option.id,
-                child: Text(
-                  option.region.isEmpty
-                      ? option.name
-                      : '${option.name} · ${option.region}',
-                  overflow: TextOverflow.ellipsis,
+        KeyedSubtree(
+          key: _destinationKey,
+          child: DropdownButtonFormField<int>(
+            key: const ValueKey('mission-destination-field'),
+            initialValue: hasSelected ? _destinationId : null,
+            isExpanded: true,
+            decoration: contributorInputDecoration(
+              destination?.name ?? 'Pilih destinasi',
+            ),
+            validator: (value) => value == null ? 'Pilih destinasi misi.' : null,
+            items: [
+              for (final option in options)
+                DropdownMenuItem(
+                  value: option.id,
+                  child: Text(
+                    option.region.isEmpty
+                        ? option.name
+                        : '${option.name} · ${option.region}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-          ],
-          onChanged: (value) => setState(() => _destinationId = value),
+            ],
+            onChanged: (value) => setState(() => _destinationId = value),
+          ),
         ),
         const SizedBox(height: 12),
-        ContributorTextField(
-          fieldKey: const ValueKey('mission-title-field'),
-          controller: _title,
-          label: 'Nama misi',
-          hint: 'Contoh: Jejak Arsitektur Lawang Sewu',
-          validator: requiredField('Nama misi'),
+        KeyedSubtree(
+          key: _titleKey,
+          child: ContributorTextField(
+            fieldKey: const ValueKey('mission-title-field'),
+            controller: _title,
+            label: 'Nama misi',
+            hint: 'Contoh: Jejak Arsitektur Lawang Sewu',
+            validator: requiredField('Nama misi'),
+          ),
         ),
         ContributorTextField(
           controller: _description,
@@ -368,23 +427,25 @@ class _ContributorAddMissionViewState
   Widget _stepCard(int index, DestinationOption? destination) {
     final step = _steps[index];
     final km = _stepDistanceKm(destination, step.point);
-    final tooFar = km != null && km > missionStepMaxDistanceKm;
+    final pointError = _stepPointError(destination, step, index);
     final centre =
         (index > 0 ? _steps[index - 1].point : null) ??
         (destination != null && destination.hasCoordinates
             ? LatLng(destination.latitude!, destination.longitude!)
             : null);
-    return Container(
-      key: ValueKey('mission-step-$index'),
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.pageBackground,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return KeyedSubtree(
+      key: step.cardKey,
+      child: Container(
+        key: ValueKey('mission-step-$index'),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.pageBackground,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Row(
             children: [
               Expanded(
@@ -426,30 +487,44 @@ class _ContributorAddMissionViewState
           const SizedBox(height: 8),
           _verificationSection(step, index),
           const SizedBox(height: 8),
-          ContributorLocationPicker(
-            key: ValueKey('mission-step-picker-$index'),
-            title: 'Titik langkah ${index + 1}',
-            selected: step.point,
-            initialCenter: centre,
-            otherPoints: [
-              for (var i = 0; i < _steps.length; i++)
-                if (i != index && _steps[i].point != null) _steps[i].point!,
-            ],
-            radiusMeters: step.radius,
-            height: 200,
-            onPicked: (point) => setState(() => step.point = point),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            km == null
-                ? 'Ketuk peta di atas untuk menaruh titik.'
-                : '${km.toStringAsFixed(2)} km dari ${destination!.name}'
-                      '${tooFar ? ' — terlalu jauh' : ''}',
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: tooFar ? AppColors.badgeRed : AppColors.slateTextMuted,
+          KeyedSubtree(
+            key: step.mapKey,
+            child: ContributorLocationPicker(
+              key: ValueKey('mission-step-picker-$index'),
+              title: 'Titik langkah ${index + 1}',
+              selected: step.point,
+              initialCenter: centre,
+              otherPoints: [
+                for (var i = 0; i < _steps.length; i++)
+                  if (i != index && _steps[i].point != null) _steps[i].point!,
+              ],
+              radiusMeters: step.radius,
+              height: 200,
+              hasError: pointError != null,
+              onPicked: (point) => setState(() => step.point = point),
             ),
           ),
+          const SizedBox(height: 6),
+          if (pointError != null)
+            Text(
+              pointError,
+              key: ValueKey('mission-step-point-error-$index'),
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.badgeRed,
+              ),
+            )
+          else
+            Text(
+              km == null
+                  ? 'Ketuk peta di atas untuk menaruh titik.'
+                  : '${km.toStringAsFixed(2)} km dari ${destination!.name}',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
           Text(
             'Radius area foto: ${step.radius} m',
             style: GoogleFonts.poppins(fontSize: 12),
@@ -532,6 +607,7 @@ class _ContributorAddMissionViewState
               ),
             ),
         ],
+        ),
       ),
     );
   }
@@ -586,6 +662,19 @@ class _ContributorAddMissionViewState
                   icon: const Icon(Icons.photo_camera_outlined, size: 16),
                   label: const Text('Ganti jadi langkah foto'),
                 ),
+                if (_submitted) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Langkah ${index + 1} masih check-in GPS. Ganti menjadi '
+                    'langkah foto objek sebelum menyimpan.',
+                    key: ValueKey('mission-step-gps-error-$index'),
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.badgeRed,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

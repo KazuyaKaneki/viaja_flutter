@@ -23,6 +23,13 @@ class UserSession {
 
   bool get hasAccessToken => accessToken != null && accessToken!.isNotEmpty;
 
+  bool get isAdmin => userRole?.trim().toLowerCase() == 'admin';
+
+  bool get isContributorOrAdmin {
+    final normalized = userRole?.trim().toLowerCase();
+    return normalized == 'admin' || normalized == 'contributor';
+  }
+
   String? get handle {
     final email = userEmail;
     if (email == null || !email.contains('@')) return null;

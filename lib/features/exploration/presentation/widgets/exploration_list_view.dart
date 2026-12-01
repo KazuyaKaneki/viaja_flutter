@@ -8,6 +8,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_sub_fil
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_empty_filter_card.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_gps_disabled_card.dart';
@@ -475,6 +476,10 @@ class ExplorationListView extends ConsumerWidget {
                             .read(explorationFavoritesProvider.notifier)
                             .toggle(destinations[i].id);
                       },
+                      onShareTap: () => ExplorationShareText.shareDestination(
+                        context,
+                        destinations[i],
+                      ),
                       onDetailTap: () => onDestinationSelected(destinations[i]),
                     ),
                   ],

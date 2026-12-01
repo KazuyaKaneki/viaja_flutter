@@ -14,6 +14,7 @@ import 'package:viaja_app/features/journey/data/repositories/journey_repository.
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/progress_badges.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_repository.dart';
@@ -197,6 +198,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
           (!wasSignedIn && session.isLoggedIn) ||
           accountChanged) {
         ref.invalidate(contributorViewModelProvider);
+        ref.invalidate(adminCurationViewModelProvider);
       }
       if ((wasSignedIn && !session.isLoggedIn) || accountChanged) {
         _repository.clearServerData();
@@ -335,6 +337,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
   Future<void> logout() async {
     _repository.clearServerData();
     ref.invalidate(contributorViewModelProvider);
+    ref.invalidate(adminCurationViewModelProvider);
     await ref.read(sessionProvider.notifier).signOut();
     ref.read(homeViewModelProvider.notifier).setNavIndex(0);
   }

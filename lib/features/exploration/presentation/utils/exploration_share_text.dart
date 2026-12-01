@@ -1,8 +1,26 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 
 class ExplorationShareText {
   const ExplorationShareText._();
+
+  static void shareDestination(
+    BuildContext context,
+    ExplorationDestination destination,
+  ) {
+    Clipboard.setData(ClipboardData(text: build(destination)));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Info destinasi disalin. Tempel untuk membagikan.'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
 
   static String build(ExplorationDestination destination) {
     final location = destination.address.trim();

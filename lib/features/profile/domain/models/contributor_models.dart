@@ -10,6 +10,35 @@ bool isAdminOrContributorRole(String? role) {
   return normalized == 'admin' || normalized == 'contributor';
 }
 
+/// Returns true only for the `admin` role.
+bool isAdminRole(String? role) => role?.trim().toLowerCase() == 'admin';
+
+/// Resolves whether the current session (and fallback profile for signed-out
+/// widget tests) may view or call admin workspace features.
+bool canAccessAdminMenu({
+  required UserSession? session,
+  bool profileIsAdmin = false,
+  String? profileId,
+}) {
+  if (session != null && session.isLoggedIn) {
+    final role = session.userRole?.trim();
+    if (role != null && role.isNotEmpty) {
+      return isAdminRole(role);
+    }
+    final sessionId = session.userId?.trim();
+    final currentProfileId = profileId?.trim();
+    if (sessionId != null &&
+        sessionId.isNotEmpty &&
+        currentProfileId != null &&
+        currentProfileId.isNotEmpty &&
+        sessionId != currentProfileId) {
+      return false;
+    }
+    return profileIsAdmin;
+  }
+  return profileIsAdmin;
+}
+
 /// Resolves whether the current session (and fallback profile for signed-out
 /// widget tests) may view or call contributor workspace features.
 bool canAccessContributorMenu({
@@ -169,11 +198,21 @@ class ContributorDestinationEntry {
 
   DestinationInfo get info => DestinationInfo.fromJson(fields);
 
-  /// A live destination or a rejected proposal can be (re)submitted;
-  /// pending ones wait for the admin first.
+  /// Owned destinations, rejected proposals, and pending create/update
+  /// proposals can be edited (pending removal cannot).
   bool get canEdit =>
       status == DestinationEntryStatus.active ||
-      status == DestinationEntryStatus.rejected;
+      status == DestinationEntryStatus.rejected ||
+      status == DestinationEntryStatus.pendingCreate ||
+      status == DestinationEntryStatus.pendingChange;
+
+  /// True when editing this entry updates an existing pending submission
+  /// via `PUT /api/contributor/submissions/{submissionId}` rather than
+  /// creating a new submission.
+  bool get isEditingPendingSubmission =>
+      submissionId != null &&
+      (status == DestinationEntryStatus.pendingCreate ||
+          status == DestinationEntryStatus.pendingChange);
 }
 
 class ContributorDestinationList {
@@ -199,8 +238,8 @@ class ContributorDestinationList {
         .whereType<Map<String, dynamic>>()
         .toList();
 
-    final pendingChange = <int>{};
-    final pendingRemoval = <int>{};
+    final pendingChangeByDest = <int, Map<String, dynamic>>{};
+    final pendingRemovalByDest = <int, Map<String, dynamic>>{};
     final rejectedNotes = <int, String>{};
     final entries = <ContributorDestinationEntry>[];
 
@@ -212,11 +251,11 @@ class ContributorDestinationList {
           ? submission['payload'] as Map<String, dynamic>
           : <String, dynamic>{};
       if (status == 'pending' && action == 'update' && destinationId > 0) {
-        pendingChange.add(destinationId);
+        pendingChangeByDest.putIfAbsent(destinationId, () => submission);
       } else if (status == 'pending' &&
           action == 'delete' &&
           destinationId > 0) {
-        pendingRemoval.add(destinationId);
+        pendingRemovalByDest.putIfAbsent(destinationId, () => submission);
       } else if (status == 'rejected' &&
           action != 'create' &&
           destinationId > 0) {
@@ -248,25 +287,37 @@ class ContributorDestinationList {
 
     for (final destination in destinations) {
       final id = _int(destination['id']);
-      final status = pendingRemoval.contains(id)
+      final removalSub = pendingRemovalByDest[id];
+      final changeSub = pendingChangeByDest[id];
+      final status = removalSub != null
           ? DestinationEntryStatus.pendingRemoval
-          : (pendingChange.contains(id)
+          : (changeSub != null
                 ? DestinationEntryStatus.pendingChange
                 : DestinationEntryStatus.active);
+      final pendingPayload = changeSub?['payload'] is Map<String, dynamic>
+          ? changeSub!['payload'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final mergedFields = changeSub != null
+          ? <String, dynamic>{...destination, ...pendingPayload}
+          : destination;
+      final activeSub = removalSub ?? changeSub;
       entries.add(
         ContributorDestinationEntry(
           destinationId: id,
-          name: _text(destination['name']) ?? 'Destinasi',
-          region: _region(destination),
-          coverImageUrl: _text(destination['cover_image_url']),
+          submissionId: activeSub != null ? _int(activeSub['id']) : null,
+          name: _text(mergedFields['name']) ?? 'Destinasi',
+          region: _region(mergedFields),
+          coverImageUrl: _text(mergedFields['cover_image_url']),
           status: status,
           reviewNotes: rejectedNotes[id],
-          submittedAt: _date(destination['created_at']),
+          submittedAt:
+              _date(activeSub?['created_at']) ??
+              _date(destination['created_at']),
           reviewsCount: _int(destination['reviews_count']),
           averageRating: _double(destination['reviews_avg_rating']),
           favoritesCount: _int(destination['favorited_by_users_count']),
           visitsCount: _int(destination['visited_by_users_count']),
-          fields: destination,
+          fields: mergedFields,
         ),
       );
     }

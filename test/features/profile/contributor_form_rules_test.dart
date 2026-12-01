@@ -14,6 +14,7 @@ import 'package:viaja_app/features/profile/domain/models/contributor_models.dart
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_add_mission_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_content_management_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_photo.dart';
 
@@ -187,6 +188,47 @@ void main() {
       );
     });
 
+    testWidgets(
+      'missing mission destination and step point show red inline errors without SnackBar',
+      (tester) async {
+        await _pump(tester, const ContributorAddMissionView(), _Server());
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('mission-submit-button')),
+        );
+        await tester.tap(find.byKey(const ValueKey('mission-submit-button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pilih destinasi misi.'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('mission-step-point-error-0')),
+          findsOneWidget,
+        );
+        expect(find.text('Taruh titik langkah 1 di peta.'), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'missing event schedule and posts show red inline errors without SnackBar',
+      (tester) async {
+        await _pump(tester, const ContributorEventFormView(), _Server());
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('event-submit-button')),
+        );
+        await tester.tap(find.byKey(const ValueKey('event-submit-button')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('event-schedule-error')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('event-posts-error')), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
+
     testWidgets('the profile menu describes photo steps', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -225,6 +267,7 @@ void main() {
         find.byKey(const ValueKey('destination-cover-error')),
         findsOneWidget,
       );
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('hours must be chosen; "Belum tahu" is an explicit answer', (

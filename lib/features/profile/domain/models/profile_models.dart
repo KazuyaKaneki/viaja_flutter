@@ -49,7 +49,10 @@ class UserProfile {
   final int photosCount;
   final String activeExpeditionName;
   final double activeExpeditionKm;
+  final String role;
   final bool isContributor;
+
+  bool get isAdmin => role.trim().toLowerCase() == 'admin';
 
   const UserProfile({
     this.id = 'arkansas-pp',
@@ -73,6 +76,7 @@ class UserProfile {
     this.photosCount = 20,
     this.activeExpeditionName = 'Jawa & Bali Loop',
     this.activeExpeditionKm = 32.4,
+    this.role = 'user',
     this.isContributor = false,
   });
 
@@ -124,6 +128,7 @@ class UserProfile {
     int? photosCount,
     String? activeExpeditionName,
     double? activeExpeditionKm,
+    String? role,
     bool? isContributor,
   }) {
     return UserProfile(
@@ -148,6 +153,7 @@ class UserProfile {
       photosCount: photosCount ?? this.photosCount,
       activeExpeditionName: activeExpeditionName ?? this.activeExpeditionName,
       activeExpeditionKm: activeExpeditionKm ?? this.activeExpeditionKm,
+      role: role ?? this.role,
       isContributor: isContributor ?? this.isContributor,
     );
   }

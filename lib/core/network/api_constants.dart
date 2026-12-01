@@ -151,6 +151,23 @@ class ApiConstants {
       '/api/contributor/events/$id/participants';
   static String contributorMission(int id) => '/api/contributor/missions/$id';
 
+  static const String destinationSubmissions = '/api/destination-submissions';
+  static String destinationSubmission(int id) =>
+      '/api/destination-submissions/$id';
+  static String approveDestinationSubmission(int id) =>
+      '/api/destination-submissions/$id/approve';
+  static String rejectDestinationSubmission(int id) =>
+      '/api/destination-submissions/$id/reject';
+  static const String contributionsPending = '/api/contributions/pending';
+  static String approveContributionEvent(int id) =>
+      '/api/contributions/events/$id/approve';
+  static String rejectContributionEvent(int id) =>
+      '/api/contributions/events/$id/reject';
+  static String approveContributionMission(int id) =>
+      '/api/contributions/missions/$id/approve';
+  static String rejectContributionMission(int id) =>
+      '/api/contributions/missions/$id/reject';
+
   static const String issueReports = '/api/reports/issues';
   static const String reportPosts = '/api/reports/posts';
   static const String reportUsers = '/api/reports/users';

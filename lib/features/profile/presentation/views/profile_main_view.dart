@@ -7,8 +7,11 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/admin_panel_section.dart';
+import 'package:viaja_app/features/profile/presentation/views/admin_curation_queue_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_travel_odometer.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -44,26 +47,36 @@ import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.da
 class ProfileMainView extends ConsumerWidget {
   final bool enableInteractiveDetails;
   final bool? isContributor;
+  final bool? isAdmin;
 
   const ProfileMainView({
     super.key,
     this.enableInteractiveDetails = true,
     this.isContributor,
+    this.isAdmin,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileViewModelProvider);
     final session = ref.watch(sessionProvider).value;
-    // Every role shares this layout; contributors and admins get the
-    // creator and content tools added below the gallery.
-    final isUserContributor =
-        isContributor ??
-        canAccessContributorMenu(
+    final isUserAdmin =
+        isAdmin ??
+        canAccessAdminMenu(
           session: session,
-          profileIsContributor: state.userProfile.isContributor,
+          profileIsAdmin: state.userProfile.isAdmin,
           profileId: state.userProfile.id,
         );
+    // Every role shares this layout; admins get the curation + creator admin
+    // panel, while contributors get creator shortcuts and content management.
+    final isUserContributor =
+        isUserAdmin ||
+        (isContributor ??
+            canAccessContributorMenu(
+              session: session,
+              profileIsContributor: state.userProfile.isContributor,
+              profileId: state.userProfile.id,
+            ));
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
     final onLevelTap = enableInteractiveDetails
@@ -248,7 +261,11 @@ class ProfileMainView extends ConsumerWidget {
                   ),
                   if (isUserContributor) ...[
                     const SizedBox(height: 16),
-                    ..._contributorTools(context, ref),
+                    ..._contributorTools(
+                      context,
+                      ref,
+                      isAdmin: isUserAdmin,
+                    ),
                   ],
                   const SizedBox(height: 16),
                   const ProfileFeedSection(),
@@ -335,11 +352,43 @@ class ProfileMainView extends ConsumerWidget {
     );
   }
 
-  /// Creator shortcuts and the counts of the contributor's own content.
-  List<Widget> _contributorTools(BuildContext context, WidgetRef ref) {
+  /// Creator or Admin shortcuts and the counts of own / queued content.
+  List<Widget> _contributorTools(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isAdmin,
+  }) {
     final contributorState = ref.watch(contributorViewModelProvider);
     void open(Widget page) =>
         Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+    if (isAdmin) {
+      final adminState = ref.watch(adminCurationViewModelProvider);
+      return [
+        AdminPanelSection(
+          pendingDestinationsCount: adminState.pendingDestinationsCount,
+          pendingEventsCount: adminState.pendingEventsCount,
+          pendingMissionsCount: adminState.pendingMissionsCount,
+          onAddDestination: () => open(const ContributorDestinationFormView()),
+          onCreateEvent: () => open(const ContributorEventFormView()),
+          onCreateMission: () => open(const ContributorAddMissionView()),
+          onOpenDestinationQueue: () =>
+              open(const AdminCurationQueueView(initialTab: 0)),
+          onOpenEventQueue: () =>
+              open(const AdminCurationQueueView(initialTab: 1)),
+          onOpenMissionQueue: () =>
+              open(const AdminCurationQueueView(initialTab: 2)),
+        ),
+        const SizedBox(height: 16),
+        ContributorContentManagementSection(
+          activeDestinationsCount: contributorState.destinations.activeCount,
+          activeEventsCount: contributorState.publishedEventsCount,
+          activeMissionsCount: contributorState.publishedMissionsCount,
+          onDestinationsTap: () => open(const ContributorMyDestinationsView()),
+          onEventsTap: () => open(const ContributorMyEventsView()),
+          onMissionsTap: () => open(const ContributorMyMissionsView()),
+        ),
+      ];
+    }
     return [
       ContributorCreatorSection(
         onAddDestination: () => open(const ContributorDestinationFormView()),

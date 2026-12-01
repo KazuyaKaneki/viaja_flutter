@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viaja_app/core/data/category_names_provider.dart';
+import 'package:viaja_app/core/data/category_visuals.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 
 void main() {
@@ -139,5 +141,40 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tidak ada kategori'), findsOneWidget);
+  });
+
+  testWidgets('renders matching category icons for all 15 canonical categories', (
+    tester,
+  ) async {
+    final allOptions = [
+      for (final name in kCanonicalDestinationCategoryNames)
+        CategoryPopupOption(value: name, label: name),
+    ];
+    List<String> selected = const ['Hutan Lindung & Rimba'];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => CategoryPopupSelector<String>(
+              options: allOptions,
+              selectedValues: selected,
+              allLabel: 'Semua',
+              onChanged: (values) => setState(() => selected = values),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byIcon(Icons.forest_rounded), findsOneWidget);
+
+    await tester.tap(find.text('Hutan Lindung & Rimba'));
+    await tester.pumpAndSettle();
+
+    for (final name in kCanonicalDestinationCategoryNames) {
+      final visual = resolveCategoryVisual(name);
+      expect(find.byIcon(visual.icon), findsWidgets);
+    }
   });
 }
