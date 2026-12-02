@@ -29,6 +29,9 @@ class HomeCheckInCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final arrival = ref.watch(homeArrivalViewModelProvider);
+    if (arrival.destinationId.isEmpty) {
+      return const SizedBox.shrink();
+    }
     if (!arrival.isAtDestination) {
       return HomeNavigatingCard(
         destinationName: arrival.destinationName,

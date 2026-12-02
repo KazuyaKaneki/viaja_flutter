@@ -67,8 +67,8 @@ class UserSession {
       hasSeenOnboarding: true,
       isLoggedIn: false,
       hasCompletedPermissions: hasCompletedPermissions,
-      userName: userName,
-      userEmail: userEmail,
+      userName: null,
+      userEmail: null,
       wasExpired: expired,
     );
   }

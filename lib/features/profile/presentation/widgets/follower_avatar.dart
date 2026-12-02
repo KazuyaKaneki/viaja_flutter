@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
 class FollowerAvatar extends StatelessWidget {
@@ -34,13 +35,12 @@ class FollowerAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!user.hasAvatar) return _initialsAvatar();
     return ClipOval(
-      child: Image.asset(
-        user.avatarPath,
+      child: AppPathImage(
+        path: user.avatarPath,
         width: size,
         height: size,
         fit: BoxFit.cover,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (ctx, err, stack) => _initialsAvatar(),
+        fallback: _initialsAvatar(),
       ),
     );
   }

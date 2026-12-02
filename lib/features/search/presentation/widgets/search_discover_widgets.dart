@@ -332,24 +332,26 @@ class PopularDestinationCard extends StatelessWidget {
                             color: AppColors.rewardAmber,
                           ),
                         ),
-                        Text(
-                          ' • ',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: AppColors.slateTextLight,
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            destination.adventureCategory,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        if (destination.adventureCategory.trim().isNotEmpty) ...[
+                          Text(
+                            ' • ',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               color: AppColors.slateTextLight,
                             ),
                           ),
-                        ),
+                          Flexible(
+                            child: Text(
+                              destination.adventureCategory,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.slateTextLight,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 3),

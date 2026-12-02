@@ -9,6 +9,7 @@ import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_events_view.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/contributor_photo.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
 
 /// Same limits the server checks, so the form can say what is wrong
@@ -234,6 +235,14 @@ class _ContributorEventFormViewState
       imageQuality: 85,
     );
     if (file == null || !mounted) return;
+    final problem = validateContributorPhoto(
+      path: file.path,
+      bytes: await contributorPhotoBytes(file.path),
+    );
+    if (problem != null) {
+      if (mounted) showContributorSnack(context, problem);
+      return;
+    }
     setState(() => _isUploading = true);
     final (url, error) = await ref
         .read(contributorViewModelProvider.notifier)
@@ -735,6 +744,7 @@ class _DestinationPickerSheetState extends State<_DestinationPickerSheet> {
                         final tooFar = km != null && km > eventMaxSpreadKm;
                         return ListTile(
                           key: ValueKey('event-post-option-${option.id}'),
+                          enabled: !tooFar,
                           title: Text(
                             option.name,
                             style: GoogleFonts.poppins(fontSize: 13),
@@ -752,7 +762,9 @@ class _DestinationPickerSheetState extends State<_DestinationPickerSheet> {
                                   : AppColors.slateTextMuted,
                             ),
                           ),
-                          onTap: () => Navigator.of(context).pop(option),
+                          onTap: tooFar
+                              ? null
+                              : () => Navigator.of(context).pop(option),
                         );
                       },
                     ),

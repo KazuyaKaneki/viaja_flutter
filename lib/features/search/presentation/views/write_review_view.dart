@@ -790,7 +790,7 @@ class _ReviewSuccessDialog extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  'Continue',
+                  'Lanjutkan',
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,

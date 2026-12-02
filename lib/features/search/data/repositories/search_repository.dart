@@ -3,8 +3,6 @@ import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
-import 'package:viaja_app/core/network/api_client.dart';
-import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -12,7 +10,6 @@ import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_c
 class SearchRepository {
   final DestinationOverlay overlay;
   final LatLng origin;
-  final ApiClient? apiClient;
   final List<DestinationReview> _reviews = [];
 
   SearchRepository({
@@ -21,7 +18,6 @@ class SearchRepository {
       DestinationCatalog.simulatedUserLatitude,
       DestinationCatalog.simulatedUserLongitude,
     ),
-    this.apiClient,
   });
 
   List<Destination> getDestinations() {
@@ -121,26 +117,4 @@ class SearchRepository {
 
   int? serverIdFor(String destinationId) =>
       overlay.serverIdForLocalId(destinationId);
-
-  Future<List<Destination>> searchOnline(String query) async {
-    final client = apiClient;
-    if (client == null || query.trim().isEmpty) return const [];
-    try {
-      final response = await client.get(
-        ApiConstants.searchDestinations,
-        queryParameters: {
-          'q': query.trim(),
-          'latitude': origin.latitude,
-          'longitude': origin.longitude,
-        },
-      );
-      if (response is Map<String, dynamic> && response['data'] is List) {
-        return (response['data'] as List)
-            .whereType<Map<String, dynamic>>()
-            .map((json) => _buildRemote(RemoteDestination.fromJson(json)))
-            .toList();
-      }
-    } catch (_) {}
-    return const [];
-  }
 }

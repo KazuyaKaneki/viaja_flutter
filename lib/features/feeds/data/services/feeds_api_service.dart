@@ -216,6 +216,33 @@ class FeedsApiService {
     return _client.delete('${ApiConstants.posts}/$id');
   }
 
+  Future<dynamic> sharePost(String id) async {
+    return _client.post(ApiConstants.postShare(id));
+  }
+
+  Future<dynamic> deleteComment(String commentId) async {
+    return _client.delete(ApiConstants.commentById(commentId));
+  }
+
+  Future<dynamic> updateComment(String commentId, String comment) async {
+    return _client.put(
+      ApiConstants.commentById(commentId),
+      body: {'comment': comment},
+    );
+  }
+
+  Future<dynamic> blockUser(String userId) async {
+    return _client.post(ApiConstants.userBlock(userId));
+  }
+
+  Future<dynamic> unblockUser(String userId) async {
+    return _client.delete(ApiConstants.userBlock(userId));
+  }
+
+  Future<dynamic> getBlockedUsers() async {
+    return _client.get(ApiConstants.meBlockedUsers);
+  }
+
   /// POST /api/users/{id}/follow: toggles; returns is_following and the
   /// target's followers_count.
   Future<dynamic> toggleFollow(String userId) async {

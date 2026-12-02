@@ -32,8 +32,8 @@ final feedTravelerProfileProvider = FutureProvider.autoDispose
           .read(feedsRemoteRepositoryProvider)
           .fetchUserProfile(userId);
       final viewModel = ref.read(feedsViewModelProvider.notifier);
-      viewModel.syncFollowState(userId, profile.viewerFollows ?? false);
-      viewModel.loadAuthorPosts(userId);
+      viewModel.syncFollowState(profile.id, profile.viewerFollows ?? false);
+      viewModel.loadAuthorPosts(profile.id);
       return profile;
     });
 
@@ -69,9 +69,9 @@ class FeedOtherUserProfileView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.read(feedsViewModelProvider.notifier);
-    // Signed in, server travelers (numeric ids) load from the server; sample
-    // travelers keep the local profile.
-    if (viewModel.isOnline && FeedsViewModel.isServerUserId(userId)) {
+    // Signed in, travelers (numeric ids or @username handles) load from the
+    // server; offline sample handles keep the local profile.
+    if (viewModel.isOnline && userId.trim().isNotEmpty && userId != 'kamu') {
       return ref
           .watch(feedTravelerProfileProvider(userId))
           .when(

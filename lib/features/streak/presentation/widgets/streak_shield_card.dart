@@ -280,7 +280,9 @@ class _StreakShieldInfoSheet extends StatelessWidget {
       (
         Icons.local_fire_department_rounded,
         'Kumpulkan',
-        'Dapatkan 1 pelindung setiap 7 hari streak beruntun, maksimal ${state.shieldCapacity} tersimpan.',
+        state.data.shieldEarnEveryDays > 0
+            ? 'Dapatkan 1 pelindung setiap ${state.data.shieldEarnEveryDays} hari streak beruntun, maksimal ${state.shieldCapacity} tersimpan.'
+            : 'Kumpulkan pelindung dari pencapaian streak beruntun, maksimal ${state.shieldCapacity} tersimpan.',
       ),
       (
         Icons.shield_rounded,

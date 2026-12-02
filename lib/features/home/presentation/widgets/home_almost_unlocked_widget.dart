@@ -16,7 +16,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final badge = ref.watch(
-      profileViewModelProvider.select((state) => state.badgeById(badgeId)),
+      profileViewModelProvider.select((state) => state.almostUnlockedBadge),
     );
     if (badge == null || !badge.hasProgress) return const SizedBox.shrink();
 

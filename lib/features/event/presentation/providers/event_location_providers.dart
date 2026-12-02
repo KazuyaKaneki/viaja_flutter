@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -41,6 +42,7 @@ class EventSimulatedPositionNotifier extends Notifier<String?> {
   /// Debug demo: stands next to an event checkpoint. The demo GPS position
   /// moves too, so a server key claim sees the player at the checkpoint.
   void standAt(String? locationId) {
+    if (!kDebugMode) return;
     state = locationId;
     final location = ref.read(userLocationProvider.notifier);
     final match = ref

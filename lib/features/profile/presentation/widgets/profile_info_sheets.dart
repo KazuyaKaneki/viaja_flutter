@@ -71,7 +71,7 @@ class DestinationsSummarySheet extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '42 total spot tercatat di paspor penjelajah',
+                        '${destinations.length} total spot tercatat di paspor penjelajah',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           color: AppColors.slateTextLight,
@@ -91,402 +91,96 @@ class DestinationsSummarySheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Expanded(
-                child: ListView.separated(
-                  itemCount: destinations.length,
-                  separatorBuilder: (ctx, i) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final item = destinations[index];
-                    return Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.pageBackgroundAlt,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.slateDivider),
-                      ),
-                      child: Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: SizedBox(
-                              width: 52,
-                              height: 52,
-                              child: Image.asset(
-                                item.imagePath,
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.high,
-                                errorBuilder: (ctx, err, stack) => Container(
-                                  color: AppColors.slateDivider,
-                                  child: const Icon(
-                                    Icons.location_on,
-                                    color: AppColors.brandBlue,
-                                  ),
-                                ),
+                child: destinations.isEmpty
+                    ? Center(
+                        child: Text(
+                          'Belum ada destinasi yang tercatat.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: AppColors.slateTextLight,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: destinations.length,
+                        separatorBuilder: (ctx, i) =>
+                            const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final item = destinations[index];
+                          return Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.pageBackgroundAlt,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.slateDivider,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
                               children: [
-                                Text(
-                                  item.name,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.slateTextDark,
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: SizedBox(
+                                    width: 52,
+                                    height: 52,
+                                    child: AppPathImage(
+                                      path: item.imagePath,
+                                      fit: BoxFit.cover,
+                                      filterQuality: FilterQuality.high,
+                                      fallback: Container(
+                                        color: AppColors.slateDivider,
+                                        child: const Icon(
+                                          Icons.location_on,
+                                          color: AppColors.brandBlue,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  item.region,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    color: AppColors.slateTextMuted,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.name,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.slateTextDark,
+                                        ),
+                                      ),
+                                      Text(
+                                        item.region,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          color: AppColors.slateTextMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Dikunjungi: ${item.date}',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 10,
+                                          color: AppColors.slateTextLight,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Dikunjungi: ${item.date}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10,
-                                    color: AppColors.slateTextLight,
-                                  ),
+                                CategoryChip(
+                                  label: item.category,
+                                  compact: true,
                                 ),
                               ],
                             ),
-                          ),
-                          CategoryChip(
-                            label: item.category,
-                            compact: true,
-                          ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class ExpeditionDetailSheet extends StatelessWidget {
-  final UserProfile profile;
-
-  const ExpeditionDetailSheet({super.key, required this.profile});
-
-  static Future<void> show(BuildContext context, UserProfile profile) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => ExpeditionDetailSheet(profile: profile),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Ekspedisi Aktif',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 22,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.pageBackgroundAlt,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.slateDivider),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        profile.activeExpeditionName,
-                        style: GoogleFonts.poppins(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.statMintPastel,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '+${profile.activeExpeditionKm} km',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.statMintText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Rute penjelajahan aktif berdasarkan check-in dan misi yang kamu selesaikan.',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: AppColors.slateTextMuted,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Total Jarak Ditempuh',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.slateTextDark,
-                        ),
-                      ),
-                      Text(
-                        '${profile.distanceKm} km',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.brandBlue,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: const LinearProgressIndicator(
-                      value: 0.68,
-                      minHeight: 6,
-                      backgroundColor: AppColors.slateDivider,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.brandBlue,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandBlue,
-                  foregroundColor: AppColors.cardWhite,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Tutup',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class LevelInfoSheet extends StatelessWidget {
-  final UserProfile profile;
-
-  const LevelInfoSheet({super.key, required this.profile});
-
-  static Future<void> show(BuildContext context, UserProfile profile) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => LevelInfoSheet(profile: profile),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 48,
-              height: 5,
-              decoration: BoxDecoration(
-                color: AppColors.slateBorder,
-                borderRadius: BorderRadius.circular(100),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Info Level Penjelajah',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 22,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.brandBluePastel,
-              ),
-              child: const Icon(
-                Icons.explore,
-                size: 32,
-                color: AppColors.brandBlue,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              profile.levelTitle,
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Builder(
-              builder: (context) {
-                final xpProgress = UserProgress.fromTotalXp(profile.xp ?? 0);
-                final nextLevel = xpProgress.level + 1;
-                final ratio = xpProgress.nextLevelXp > 0
-                    ? (xpProgress.currentXp / xpProgress.nextLevelXp)
-                        .clamp(0.0, 1.0)
-                    : 0.0;
-                return Column(
-                  children: [
-                    Text(
-                      '${xpProgress.currentXp} / ${xpProgress.nextLevelXp} XP untuk mencapai Level $nextLevel',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.slateTextMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: ratio,
-                        minHeight: 8,
-                        backgroundColor: AppColors.slateDivider,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.brandBlue,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandBlue,
-                  foregroundColor: AppColors.cardWhite,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Mengerti',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -574,7 +268,7 @@ class RankInfoSheet extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Gelar kehormatan untuk penjelajah yang telah menyelesaikan lebih dari 30 misi waypoint dan mendaki 5 puncak gunung Nusantara.',
+              'Gelar kehormatan yang meningkat seiring capaian level, misi waypoint, dan check-in destinasi penjelajah di Viaja.',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
@@ -719,67 +413,93 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.brandBluePastel,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            '1.420 / 2.000 XP',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.brandBlueDark,
-                            ),
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final xp = UserProgress.fromTotalXp(
+                              profile.xp ?? 0,
+                            );
+                            final ratio = xp.nextLevelXp > 0
+                                ? (xp.currentXp / xp.nextLevelXp).clamp(
+                                    0.0,
+                                    1.0,
+                                  )
+                                : 0.0;
+                            final pct = (ratio * 100).round();
+                            final remaining = (xp.nextLevelXp - xp.currentXp)
+                                .clamp(0, xp.nextLevelXp);
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.brandBluePastel,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${xp.currentXp} / ${xp.nextLevelXp} XP',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.brandBlueDark,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'Progres Menuju Level ${xp.level + 1}',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.slateTextDark,
+                                      ),
+                                    ),
+                                    Text(
+                                      '$pct%',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.brandBlue,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: ratio,
+                                    minHeight: 8,
+                                    backgroundColor: AppColors.slateDivider,
+                                    valueColor:
+                                        const AlwaysStoppedAnimation<Color>(
+                                          AppColors.brandBlue,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Kumpulkan $remaining XP lagi untuk naik ke Level ${xp.level + 1}!',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    color: AppColors.slateTextMuted,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Progres Menuju Level ${profile.level + 1}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
-                          ),
-                        ),
-                        Text(
-                          '71%',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.brandBlue,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: const LinearProgressIndicator(
-                        value: 0.71,
-                        minHeight: 8,
-                        backgroundColor: AppColors.slateDivider,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.brandBlue,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Selesaikan 580 XP lagi untuk naik ke Level ${profile.level + 1} Master Explorer!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: AppColors.slateTextMuted,
-                      ),
                     ),
                   ],
                 ),
@@ -1202,7 +922,10 @@ class ProfileShareSheet extends StatelessWidget {
                           height: 24,
                           color: AppColors.cardWhite.withValues(alpha: 0.25),
                         ),
-                        _buildStatColumn(label: 'Lencana', value: '12'),
+                        _buildStatColumn(
+                          label: 'Foto',
+                          value: '${profile.photosCount}',
+                        ),
                       ],
                     ),
                   ),

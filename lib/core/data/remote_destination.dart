@@ -165,10 +165,31 @@ class RemoteDestination {
           _readInt(json['visited_by_users_count']) ??
           _readInt(json['check_ins_count']) ??
           _readInt(json['visits_count']),
-      info:
-          json.containsKey('opening_hours') || json.containsKey('ticket_prices')
-          ? DestinationInfo.fromJson(json)
-          : null,
+      info: _hasStructuredInfo(json) ? DestinationInfo.fromJson(json) : null,
     );
+  }
+
+  static const _infoKeys = <String>[
+    'opening_hours',
+    'hours_note',
+    'ticket_prices',
+    'ticket_price_min',
+    'access',
+    'safety_rules',
+    'emergency_contact',
+    'best_time',
+    'visit_duration_minutes',
+    'checkin_label',
+    'info_verified_at',
+    'difficulty',
+    'estimated_time',
+    'elevation',
+  ];
+
+  static bool _hasStructuredInfo(Map<String, dynamic> json) {
+    for (final key in _infoKeys) {
+      if (json[key] != null) return true;
+    }
+    return false;
   }
 }

@@ -20,7 +20,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 
-export 'package:viaja_app/features/exploration/data/repositories/exploration_remote_repository.dart';
 export 'package:viaja_app/features/exploration/data/services/exploration_api_service.dart';
 export 'package:viaja_app/features/exploration/presentation/providers/favorite_destinations_provider.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';

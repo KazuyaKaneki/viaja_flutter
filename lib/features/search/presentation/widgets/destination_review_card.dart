@@ -7,8 +7,13 @@ import 'package:viaja_app/features/search/domain/models/destination_review.dart'
 
 class DestinationReviewCard extends StatelessWidget {
   final DestinationReview review;
+  final VoidCallback? onDelete;
 
-  const DestinationReviewCard({required this.review, super.key});
+  const DestinationReviewCard({
+    required this.review,
+    this.onDelete,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +69,21 @@ class DestinationReviewCard extends StatelessWidget {
                 ),
               ),
               RatingStars(rating: review.rating),
+              if (review.isCurrentUser && onDelete != null) ...[
+                const SizedBox(width: 6),
+                InkWell(
+                  onTap: onDelete,
+                  borderRadius: BorderRadius.circular(8),
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 16,
+                      color: AppColors.badgeRed,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 11),

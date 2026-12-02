@@ -412,9 +412,7 @@ class _MainInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tagline = destination.tagline.isNotEmpty
-        ? destination.tagline
-        : 'IKON NUSANTARA';
+    final tagline = destination.tagline.trim();
     final address = destination.fullAddress.isNotEmpty
         ? destination.fullAddress
         : destination.location;
@@ -440,17 +438,19 @@ class _MainInfoCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  tagline,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    color: AppColors.brandBlue,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                  ),
-                ),
+                child: tagline.isNotEmpty
+                    ? Text(
+                        tagline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: AppColors.brandBlue,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
               const SizedBox(width: 8),
               Container(
@@ -532,7 +532,9 @@ class _MainInfoCard extends StatelessWidget {
                 child: _InfoTile(
                   icon: Icons.schedule_rounded,
                   title: 'Buka Hari Ini',
-                  value: destination.openingHours,
+                  value: destination.openingHours.trim().isNotEmpty
+                      ? destination.openingHours
+                      : 'Belum ada info',
                   valueColor: AppColors.slateTextDark,
                 ),
               ),
@@ -541,7 +543,9 @@ class _MainInfoCard extends StatelessWidget {
                 child: _InfoTile(
                   icon: Icons.confirmation_number_outlined,
                   title: 'Tiket Reguler',
-                  value: destination.ticketPrice,
+                  value: destination.ticketPrice.trim().isNotEmpty
+                      ? destination.ticketPrice
+                      : 'Belum ada info',
                   valueColor: AppColors.brandBlue,
                 ),
               ),
@@ -650,7 +654,7 @@ Destination _destinationFromExploration(ExplorationDestination item) {
     adventureCategory: item.displayCategory,
     openingHours: item.openingHours,
     ticketPrice: item.ticketPrice,
-    facilities: const ['Area Parkir', 'Spot Foto'],
+    facilities: const [],
     fullAddress: item.address,
     missionTitle: item.mission?.title,
     missionDescription: item.mission != null
@@ -658,11 +662,11 @@ Destination _destinationFromExploration(ExplorationDestination item) {
         : null,
     missionXp: item.mission?.xpReward,
     missionWaypointCount: item.mission?.waypointCount,
-    weatherCondition: item.weatherText.isNotEmpty ? item.weatherText : 'Cerah',
+    weatherCondition: item.weatherText.isNotEmpty ? item.weatherText : 'Belum ada info',
     bestVisitTime: item.bestTimeText.isNotEmpty
         ? item.bestTimeText
-        : '06:30 - 09:00 WIB',
-    uvIndex: item.uvIndexText.isNotEmpty ? item.uvIndexText : 'Rendah (2)',
+        : 'Belum ada info',
+    uvIndex: item.uvIndexText.isNotEmpty ? item.uvIndexText : 'Belum ada info',
   );
 }
 
@@ -917,6 +921,15 @@ class _AboutCardState extends State<_AboutCard> {
 
   @override
   Widget build(BuildContext context) {
+    final trimmed = widget.aboutText.trim();
+    if (trimmed.isEmpty) return const SizedBox.shrink();
+
+    final bodyStyle = GoogleFonts.poppins(
+      color: AppColors.slateTextMedium,
+      fontSize: 11,
+      height: 1.6,
+    );
+
     return Container(
       margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       padding: const EdgeInsets.all(16),
@@ -944,46 +957,59 @@ class _AboutCardState extends State<_AboutCard> {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            widget.aboutText,
-            maxLines: _isExpanded ? null : 3,
-            overflow: _isExpanded
-                ? TextOverflow.visible
-                : TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextMedium,
-              fontSize: 11,
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 6),
-          InkWell(
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
-            borderRadius: BorderRadius.circular(6),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final painter = TextPainter(
+                text: TextSpan(text: trimmed, style: bodyStyle),
+                maxLines: 3,
+                textDirection: TextDirection.ltr,
+              )..layout(maxWidth: constraints.maxWidth);
+              final hasOverflow = painter.didExceedMaxLines;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _isExpanded ? 'Tutup' : 'Baca Selengkapnya',
-                    style: GoogleFonts.poppins(
-                      color: AppColors.brandBlue,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                    trimmed,
+                    maxLines: _isExpanded ? null : 3,
+                    overflow: _isExpanded
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                    style: bodyStyle,
+                  ),
+                  if (hasOverflow) ...[
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: () => setState(() => _isExpanded = !_isExpanded),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _isExpanded ? 'Tutup' : 'Baca Selengkapnya',
+                              style: GoogleFonts.poppins(
+                                color: AppColors.brandBlue,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            Icon(
+                              _isExpanded
+                                  ? Icons.keyboard_arrow_up_rounded
+                                  : Icons.keyboard_arrow_down_rounded,
+                              color: AppColors.brandBlue,
+                              size: 15,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 3),
-                  Icon(
-                    _isExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.brandBlue,
-                    size: 15,
-                  ),
+                  ],
                 ],
-              ),
-            ),
+              );
+            },
           ),
         ],
       ),

@@ -15,7 +15,6 @@ class ContributorProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ProfileMainView(
       enableInteractiveDetails: enableInteractiveDetails,
-      isContributor: true,
     );
   }
 }

@@ -11,6 +11,23 @@ import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 class DailyMissionSection extends ConsumerWidget {
   const DailyMissionSection({super.key});
 
+  static String dailyResetLabel([DateTime? nowUtc]) {
+    final wibNow = (nowUtc ?? DateTime.now().toUtc()).add(
+      const Duration(hours: 7),
+    );
+    final nextWibMidnight = DateTime.utc(
+      wibNow.year,
+      wibNow.month,
+      wibNow.day + 1,
+    );
+    final remaining = nextWibMidnight.difference(wibNow);
+    final hours = remaining.inHours;
+    if (hours <= 0) return 'Reset < 1j lagi';
+    return 'Reset ${hours}j lagi';
+  }
+
+  static String _dailyResetLabel() => dailyResetLabel();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dailyMissionProvider);
@@ -51,7 +68,7 @@ class DailyMissionSection extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 ViajaChip(
-                  label: 'Reset 18j lagi',
+                  label: _dailyResetLabel(),
                   backgroundColor: AppColors.brandBluePastel,
                   textColor: AppColors.brandBlue,
                   fontSize: 11,
@@ -149,8 +166,8 @@ class DailyMissionSection extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           state.isAllCompleted
-                              ? 'Semua misi harian selesai · bonus +100 XP diterima'
-                              : 'Selesaikan 3 misi harian · bonus +100 XP',
+                              ? 'Semua misi harian selesai · bonus XP diterima'
+                              : 'Selesaikan ${state.totalCount} misi harian · dapatkan bonus XP',
                           style: GoogleFonts.poppins(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,

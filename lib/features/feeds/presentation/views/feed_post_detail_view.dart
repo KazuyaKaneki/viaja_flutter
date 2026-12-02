@@ -172,6 +172,26 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
                 onSave: () => ref
                     .read(feedsViewModelProvider.notifier)
                     .toggleSave(post.id),
+                onDelete: () {
+                  () async {
+                    final deleted = await ref
+                        .read(feedsViewModelProvider.notifier)
+                        .deletePost(post.id);
+                    if (!context.mounted) return;
+                    if (deleted) {
+                      Navigator.of(context).pop(true);
+                    }
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          deleted
+                              ? 'Postingan berhasil dihapus.'
+                              : 'Gagal menghapus postingan. Coba lagi.',
+                        ),
+                      ),
+                    );
+                  }();
+                },
                 onAuthorTap: () => _openAuthor(post),
               ),
             ),

@@ -230,7 +230,11 @@ class ScanQrView extends ConsumerWidget {
                     ScanQrPillButton(
                       icon: Icons.keyboard_rounded,
                       label: 'Kode Manual',
-                      onTap: () => _openManualCode(context, ref),
+                      onTap:
+                          state.status == ScanQrStatus.analyzing ||
+                              state.status == ScanQrStatus.success
+                          ? null
+                          : () => _openManualCode(context, ref),
                     ),
                   ],
                 ),

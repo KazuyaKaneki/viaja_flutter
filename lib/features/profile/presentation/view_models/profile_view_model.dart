@@ -111,6 +111,22 @@ class ProfileState {
     return null;
   }
 
+  /// Dynamically selects the closest locked badge with active progress so
+  /// home unlock cards work for any server-assigned badge IDs.
+  ProfileBadge? get almostUnlockedBadge {
+    ProfileBadge? best;
+    for (final badge in badges) {
+      if (badge.isUnlocked || !badge.hasProgress) continue;
+      if (best == null || badge.progressRatio > best.progressRatio) {
+        best = badge;
+      }
+    }
+    if (best != null) return best;
+    final legacy = badgeById(ProfileRepository.jawaTengahExplorerBadgeId);
+    if (legacy != null && legacy.hasProgress) return legacy;
+    return null;
+  }
+
   ProfileState copyWith({
     UserProfile? userProfile,
     List<ProfileBadge>? badges,
@@ -379,15 +395,19 @@ class ProfileViewModel extends Notifier<ProfileState> {
         phone: updated.phone,
         domicile: updated.domicile,
       );
-      if (avatarFile != null) {
-        remote = await _remote.uploadAvatar(filePath: avatarFile);
-      }
-      if (coverFile != null) {
-        remote = await _remote.uploadCover(filePath: coverFile);
-      }
       if (!ref.mounted) return false;
       applyRemoteProfile(remote);
       await ref.read(sessionProvider.notifier).updateUserName(remote.name);
+      if (avatarFile != null) {
+        remote = await _remote.uploadAvatar(filePath: avatarFile);
+        if (!ref.mounted) return false;
+        applyRemoteProfile(remote);
+      }
+      if (coverFile != null) {
+        remote = await _remote.uploadCover(filePath: coverFile);
+        if (!ref.mounted) return false;
+        applyRemoteProfile(remote);
+      }
       if (!ref.mounted) return false;
       state = state.copyWith(
         userProfile: _repository.getUserProfile(),
@@ -542,19 +562,49 @@ class ProfileViewModel extends Notifier<ProfileState> {
     state = state.copyWith(selectedPhotoFilter: filter);
   }
 
-  void setSelectedSort(String sort) {
-    final sortedPhotos = List<ProfilePhoto>.from(_repository.getPhotos());
+  List<ProfilePhoto> _applySort(List<ProfilePhoto> source, String sort) {
+    final sortedPhotos = List<ProfilePhoto>.from(source);
     if (sort == 'Terpopuler' || sort == 'Paling Disukai') {
       sortedPhotos.sort((a, b) => b.likesCount.compareTo(a.likesCount));
     } else if (sort == 'Terlama') {
-      sortedPhotos.sort((a, b) => a.date.compareTo(b.date));
+      return sortedPhotos.reversed.toList();
     }
+    return sortedPhotos;
+  }
+
+  void setSelectedSort(String sort) {
+    final sortedPhotos = _applySort(_repository.getPhotos(), sort);
     state = state.copyWith(selectedSort: sort, photos: sortedPhotos);
   }
 
-  void togglePhotoLike(String photoId) {
+  Future<void> togglePhotoLike(String photoId) async {
     _repository.togglePhotoLike(photoId);
-    state = state.copyWith(photos: _repository.getPhotos());
+    state = state.copyWith(
+      photos: _applySort(_repository.getPhotos(), state.selectedSort),
+    );
+    if (!_isSignedIn || int.tryParse(photoId) == null) return;
+    try {
+      final result = await _remote.togglePhotoLike(photoId);
+      if (!ref.mounted) return;
+      final photos = _repository.getPhotos().map((p) {
+        if (p.id != photoId) return p;
+        return p.copyWith(
+          isLikedByUser: result.isLiked,
+          likesCount: result.likesCount,
+        );
+      }).toList();
+      _repository.applyServerPhotos(photos);
+      state = state.copyWith(
+        photos: _applySort(_repository.getPhotos(), state.selectedSort),
+      );
+    } catch (_) {
+      if (!ref.mounted) return;
+      _repository.togglePhotoLike(photoId);
+      state = state.copyWith(
+        photos: _applySort(_repository.getPhotos(), state.selectedSort),
+        errorMessage: 'Gagal menyinkronkan suka foto',
+      );
+    }
   }
 
   void setFollowTab(FollowTab tab) {

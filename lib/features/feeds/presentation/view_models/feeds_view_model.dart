@@ -269,13 +269,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
     if (!state.followingOnly) return state.posts.where(notBlocked).toList();
     final serverFollowing = state.followingPosts;
     if (serverFollowing != null) {
-      return serverFollowing
-          .where(
-            (post) =>
-                notBlocked(post) &&
-                state.followedTravelerIds.contains(post.authorId),
-          )
-          .toList();
+      return serverFollowing.where(notBlocked).toList();
     }
     return state.posts
         .where(
@@ -319,6 +313,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
       if (previous?.value?.userId != next.value?.userId) {
         state = state.copyWith(
           viewedStoryUserIds: const {},
+          clearFollowingPosts: true,
+          followedTravelerIds: const {},
+          hasMorePosts: false,
+          hasMoreFollowingPosts: false,
+          nextPostsPage: 1,
+          nextFollowingPostsPage: 1,
           clearPostsError: true,
           clearFollowingPostsError: true,
           clearStoriesError: true,
@@ -500,8 +500,25 @@ class FeedsViewModel extends Notifier<FeedsState> {
           .map((story) => story.userId == myId ? 'kamu' : story.userId)
           .where(isServerUserId)
           .toSet();
-      final yourStory = state.stories.where(
-        (story) => story.userId == 'kamu' || story.id == 'your-story',
+      final existingOwn = state.stories
+          .where((story) => story.userId == 'kamu' || story.id == 'your-story')
+          .firstOrNull;
+      final ownServerStory = stories
+          .where((story) => story.userId == myId)
+          .firstOrNull;
+      final ownEntry = FeedStory(
+        id: existingOwn?.id ?? 'your-story',
+        userId: 'kamu',
+        name: existingOwn?.name ?? 'Ceritamu',
+        avatarPath: profile.avatarPath,
+        handle: ownServerStory?.handle.isNotEmpty == true
+            ? ownServerStory!.handle
+            : (existingOwn?.handle ?? profile.username),
+        level: ownServerStory?.level.isNotEmpty == true
+            ? ownServerStory!.level
+            : (existingOwn?.level ?? profile.levelTitle),
+        isViewed: ownServerStory?.isViewed ?? false,
+        items: ownItems,
       );
       state = state.copyWith(
         viewedStoryUserIds: {
@@ -509,16 +526,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
           ...serverViewedUserIds,
         },
         stories: [
-          for (final story in yourStory)
-            FeedStory(
-              id: story.id,
-              userId: story.userId,
-              name: story.name,
-              avatarPath: profile.avatarPath,
-              handle: story.handle,
-              level: story.level,
-              items: ownItems,
-            ),
+          ownEntry,
           ...stories.where((story) => story.userId != myId),
         ],
         clearStoriesError: true,
@@ -836,6 +844,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return const FeedPublishResult.offline();
     }
     try {
+      final previousOwnCount = state.stories
+          .where((s) => s.userId == 'kamu' || s.id == 'your-story')
+          .fold<int>(0, (sum, s) => sum + s.items.length);
       final media = await _mediaFor(imagePath);
       await _remote.createStory(
         caption: caption,
@@ -845,13 +856,20 @@ class FeedsViewModel extends Notifier<FeedsState> {
         mediaFileName: media.$3,
       );
       if (!ref.mounted) return const FeedPublishResult.online(0);
-      addStory(
-        imagePath: imagePath,
-        caption: caption,
-        location: location,
-        isVideo: isVideo,
-        videoDurationSeconds: videoDurationSeconds,
-      );
+      await refreshStories();
+      if (!ref.mounted) return const FeedPublishResult.online(0);
+      final currentOwnCount = state.stories
+          .where((s) => s.userId == 'kamu' || s.id == 'your-story')
+          .fold<int>(0, (sum, s) => sum + s.items.length);
+      if (state.storiesError != null || currentOwnCount <= previousOwnCount) {
+        addStory(
+          imagePath: imagePath,
+          caption: caption,
+          location: location,
+          isVideo: isVideo,
+          videoDurationSeconds: videoDurationSeconds,
+        );
+      }
       final xp = await ref.read(accountSyncProvider.notifier).refreshXpStats();
       return FeedPublishResult.online(xp);
     } catch (error) {
@@ -859,8 +877,11 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
   }
 
-  /// File path, or bytes for bundled sample photos (assets).
+  /// File path, or bytes for bundled sample photos (assets) or badge fallback.
   Future<(String?, List<int>?, String?)> _mediaFor(String path) async {
+    if (path == badgeImagePlaceholder) {
+      return (null, badgePlaceholderPngBytes, 'badge-post.png');
+    }
     if (path.startsWith('assets/')) {
       try {
         final data = await rootBundle.load(path);
@@ -868,6 +889,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
       } catch (_) {
         return (null, const <int>[], path.split('/').last);
       }
+    }
+    if (path.startsWith('/storage/')) {
+      return (null, badgePlaceholderPngBytes, 'badge-post.png');
     }
     return (path.isEmpty ? null : path, null, null);
   }
@@ -941,6 +965,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
     CompletedMission? completedMission,
     FeedBadgeAttachment? badge,
     int? missionId,
+    String? destinationId,
   }) async {
     if (!_isOnline) {
       addPost(
@@ -977,6 +1002,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
         location: location,
         hashtags: hashtags,
         missionId: missionId,
+        destinationId: destinationId,
         images: uploadedImages,
       );
       if (!ref.mounted) return const FeedPublishResult.online(0);
@@ -997,9 +1023,21 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
   }
 
-  /// The server requires an image; badge-only posts upload this one.
-  static const String badgeImagePlaceholder =
-      '/storage/destinations/borobudur.jpg';
+  /// Valid minimal 1x1 PNG uploaded when publishing a badge-only post without photos.
+  static const List<int> badgePlaceholderPngBytes = <int>[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+    0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+    0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+    0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+    0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+    0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+    0x42, 0x60, 0x82,
+  ];
+
+  /// Sentinel identifier resolved in-memory to [badgePlaceholderPngBytes].
+  static const String badgeImagePlaceholder = '__badge_placeholder__.png';
 
   Future<bool> deletePost(String postId) async {
     if (isServerPostId(postId)) {
@@ -1401,7 +1439,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(selectedShareTargetIds: const {});
   }
 
-  void incrementShareCount(String postId) {
+  Future<void> incrementShareCount(String postId) async {
     final updatedPosts = state.posts.map((post) {
       if (post.id == postId) {
         return post.copyWith(sharesCount: post.sharesCount + 1);
@@ -1409,6 +1447,21 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return post;
     }).toList();
     state = state.copyWith(posts: updatedPosts);
+    if (_isOnline && isServerPostId(postId)) {
+      try {
+        final serverShares = await _remote.sharePost(postId);
+        if (!ref.mounted || serverShares == null) return;
+        state = state.copyWith(
+          posts: state.posts
+              .map(
+                (post) => post.id == postId
+                    ? post.copyWith(sharesCount: serverShares)
+                    : post,
+              )
+              .toList(),
+        );
+      } catch (_) {}
+    }
   }
 
   List<FeedDestination> searchDestinations(String query) {
@@ -1483,7 +1536,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
     ];
   }
 
-  void deleteComment(String postId, String commentId) {
+  Future<void> deleteComment(String postId, String commentId) async {
+    final prevComments = state.commentsByPost;
+    final prevPosts = state.posts;
     final comments = Map<String, List<FeedComment>>.from(state.commentsByPost);
     final postComments = comments[postId];
     if (postComments != null) {
@@ -1496,6 +1551,16 @@ class FeedsViewModel extends Notifier<FeedsState> {
       return post;
     }).toList();
     state = state.copyWith(commentsByPost: comments, posts: updatedPosts);
+
+    if (_isOnline && int.tryParse(commentId.trim()) != null) {
+      try {
+        await _remote.deleteComment(commentId);
+      } catch (_) {
+        if (ref.mounted) {
+          state = state.copyWith(commentsByPost: prevComments, posts: prevPosts);
+        }
+      }
+    }
   }
 
   /// Likes and comments on the user's posts from the server list; null
@@ -1555,16 +1620,40 @@ class FeedsViewModel extends Notifier<FeedsState> {
     state = state.copyWith(notifications: updated);
   }
 
-  void blockUser(String userId) {
+  Future<void> blockUser(String userId) async {
+    final prevBlocked = state.blockedUserIds;
+    final prevFollowed = state.followedTravelerIds;
     state = state.copyWith(
       blockedUserIds: {...state.blockedUserIds, userId},
       followedTravelerIds: {...state.followedTravelerIds}..remove(userId),
     );
+    if (_isOnline && isServerUserId(userId)) {
+      try {
+        await _remote.blockUser(userId);
+      } catch (_) {
+        if (ref.mounted) {
+          state = state.copyWith(
+            blockedUserIds: prevBlocked,
+            followedTravelerIds: prevFollowed,
+          );
+        }
+      }
+    }
   }
 
-  void unblockUser(String userId) {
+  Future<void> unblockUser(String userId) async {
+    final prevBlocked = state.blockedUserIds;
     final updated = {...state.blockedUserIds}..remove(userId);
     state = state.copyWith(blockedUserIds: updated);
+    if (_isOnline && isServerUserId(userId)) {
+      try {
+        await _remote.unblockUser(userId);
+      } catch (_) {
+        if (ref.mounted) {
+          state = state.copyWith(blockedUserIds: prevBlocked);
+        }
+      }
+    }
   }
 
   void toggleBookmarkDestination(String destinationId) {

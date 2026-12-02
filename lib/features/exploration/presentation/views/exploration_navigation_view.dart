@@ -20,6 +20,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_share_text.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_pins.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_style_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
@@ -78,7 +79,6 @@ class _ExplorationNavigationViewState
     extends ConsumerState<ExplorationNavigationView> {
   bool _hasArrivedInRoute = false;
   bool _stayOnRoute = false;
-  String _selectedMapLayer = 'Peta Standar';
   late final MapController _mapController;
   late final DraggableScrollableController _sheetController;
   double? _cachedScreenHeight;
@@ -86,7 +86,6 @@ class _ExplorationNavigationViewState
   double _expandedSnap = 0.48;
   List<double> _routeSheetSnapSizes = const [0.095, 0.48];
   late List<ExplorationRoadNode> _bfsPath;
-  late final LatLng _origin;
   final RerouteTracker _rerouteTracker = RerouteTracker();
   bool _isRerouting = false;
   bool _userPannedMap = false;
@@ -100,10 +99,10 @@ class _ExplorationNavigationViewState
     _hasArrivedInRoute = ref
         .read(destinationStageProvider(widget.destination))
         .isAtLocation;
-    _origin = ref.read(explorationUserLocationProvider);
+    final origin = ref.read(explorationUserLocationProvider);
     _bfsPath = ref
         .read(explorationRoadGraphProvider)
-        .localPath(widget.destination, origin: _origin);
+        .localPath(widget.destination, origin: origin);
     _loadOsrmPath();
     // First check (arrival only): keep the initial overview of the route.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -200,17 +199,18 @@ class _ExplorationNavigationViewState
 
   Future<void> _loadOsrmPath() async {
     final graph = ref.read(explorationRoadGraphProvider);
+    final currentOrigin = ref.read(explorationUserLocationProvider);
     final osrmPath = await graph.fetchOsrmOrBfsPath(
       widget.destination,
-      origin: _origin,
+      origin: currentOrigin,
       profile: _profile,
     );
     if (mounted && osrmPath.isNotEmpty && !_hasArrivedInRoute) {
       final isFallback =
           osrmPath.length <= 2 &&
           HaversineDistanceCalculator.calculateDistanceMeters(
-                _origin.latitude,
-                _origin.longitude,
+                currentOrigin.latitude,
+                currentOrigin.longitude,
                 widget.destination.latitude,
                 widget.destination.longitude,
               ) >
@@ -304,12 +304,13 @@ class _ExplorationNavigationViewState
 
   @override
   Widget build(BuildContext context) {
-    final isAtLocation = ref
-        .watch(destinationStageProvider(widget.destination))
-        .isAtLocation;
-    if (isAtLocation && !_hasArrivedInRoute) {
-      _hasArrivedInRoute = true;
-    }
+    ref.listen(destinationStageProvider(widget.destination), (previous, next) {
+      if (next.isAtLocation && !_hasArrivedInRoute) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _onArrived();
+        });
+      }
+    });
     final tileLayerBuilder = ref.watch(tileLayerBuilderProvider);
     final userLocation = ref.watch(explorationUserLocationProvider);
     ref.listen<LatLng>(explorationUserLocationProvider, (previous, next) {
@@ -578,7 +579,7 @@ class _ExplorationNavigationViewState
                 _buildMapCircleButton(
                   key: const ValueKey('navigation-layers-button'),
                   icon: Icons.layers_outlined,
-                  onTap: _showMapLayersSheet,
+                  onTap: () => ExplorationMapStyleSheet.show(context),
                 ),
                 const SizedBox(height: 8),
                 _buildMapCircleButton(
@@ -858,7 +859,7 @@ class _ExplorationNavigationViewState
                                                 const SizedBox(width: 8),
                                                 Flexible(
                                                   child: Text(
-                                                    'Buka di Google Maps',
+                                                    'Salin Tautan Google Maps',
                                                     style: GoogleFonts.poppins(
                                                       fontSize: 14,
                                                       fontWeight:
@@ -1233,166 +1234,6 @@ class _ExplorationNavigationViewState
         content: Text('Tautan Google Maps disalin'),
         duration: Duration(seconds: 2),
       ),
-    );
-  }
-
-  void _showMapLayersSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.transparent,
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final options = [
-              (
-                title: 'Peta Standar',
-                subtitle: 'Tampilan peta umum dan jalan utama',
-                icon: Icons.map_outlined,
-              ),
-              (
-                title: 'Rute Pejalan Kaki',
-                subtitle: 'Fokus pada trotoar dan rute aman pejalan kaki',
-                icon: Icons.directions_walk_rounded,
-              ),
-              (
-                title: 'Mode Kontras Tinggi',
-                subtitle:
-                    'Visual dengan saturasi tinggi untuk navigasi luar ruangan',
-                icon: Icons.contrast_rounded,
-              ),
-            ];
-
-            return ClippedSheetSurface(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              color: AppColors.cardWhite,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.slateBorder,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Pilihan Tampilan Peta',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pilih layer visual yang sesuai dengan kebutuhan perjalanan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.slateTextMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ...options.map((opt) {
-                      final isSelected = _selectedMapLayer == opt.title;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: InkWell(
-                          key: ValueKey('map-layer-${opt.title}'),
-                          onTap: () {
-                            setState(() {
-                              _selectedMapLayer = opt.title;
-                            });
-                            Navigator.of(sheetContext).pop();
-                          },
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppColors.brandBluePastel
-                                  : AppColors.cardWhite,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected
-                                    ? AppColors.brandBlue
-                                    : AppColors.slateBorder,
-                                width: isSelected ? 1.5 : 1.0,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  opt.icon,
-                                  size: 22,
-                                  color: isSelected
-                                      ? AppColors.brandBlue
-                                      : AppColors.slateTextMuted,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        opt.title,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 14,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w600,
-                                          color: isSelected
-                                              ? AppColors.brandBlueDark
-                                              : AppColors.slateTextDark,
-                                        ),
-                                      ),
-                                      Text(
-                                        opt.subtitle,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 11,
-                                          color: isSelected
-                                              ? AppColors.brandBlueDark
-                                              : AppColors.slateTextMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (isSelected)
-                                  const Icon(
-                                    Icons.check_circle_rounded,
-                                    size: 20,
-                                    color: AppColors.brandBlue,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
   }
 

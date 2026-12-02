@@ -159,7 +159,7 @@ class BadgesListView extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Tingkat Penjelajah Ahli • Level 14',
+                        '${collection.unlocked} dari ${collection.total} Lencana Terbuka',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           color: AppColors.slateTextLight,

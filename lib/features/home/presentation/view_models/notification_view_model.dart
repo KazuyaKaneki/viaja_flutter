@@ -141,6 +141,21 @@ class NotificationViewModel extends Notifier<NotificationState> {
     );
   }
 
+  Future<bool> deleteNotification(String id) async {
+    if (_isServerList) {
+      return ref
+          .read(serverNotificationsProvider.notifier)
+          .deleteNotification(id);
+    }
+    state = state.copyWith(
+      items: [
+        for (final item in state.items)
+          if (item.id != id) item,
+      ],
+    );
+    return true;
+  }
+
   void toggleFollowBack(String actorId) {
     ref.read(profileViewModelProvider.notifier).toggleFollow(actorId);
   }

@@ -6,8 +6,6 @@ import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 
-/// XP shown before the server answers (the default destination reward).
-const int scanQrXpReward = 150;
 const int scanManualCodeMinLength = 4;
 const int scanManualCodeMaxLength = 6;
 
@@ -163,11 +161,6 @@ class RemoteScanQrRepository implements ScanQrRepository {
   @override
   Future<ScanCodeValidation> validateAsync(String rawValue) async {
     final code = rawValue.trim().toUpperCase();
-    final local = _fallback.validate(code);
-    if (local.isValid && local.kind != ScanCodeKind.destination) {
-      return local;
-    }
-
     final token = _client.authToken;
     if (token != null && token.isNotEmpty) {
       try {
@@ -205,7 +198,7 @@ class RemoteScanQrRepository implements ScanQrRepository {
     }
 
     if (SampleData.enabled) {
-      return local;
+      return _fallback.validate(code);
     }
 
     return ScanCodeValidation(

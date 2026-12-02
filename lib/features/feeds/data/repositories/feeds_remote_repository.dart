@@ -96,8 +96,12 @@ class FeedsRemoteRepository implements FeedsRepository {
       return response;
     }
     if (response is Map<String, dynamic>) {
-      if (response['data'] is List) {
-        return response['data'] as List;
+      final data = response['data'];
+      if (data is List) {
+        return data;
+      }
+      if (data is Map<String, dynamic> && data['data'] is List) {
+        return data['data'] as List;
       }
     }
     return const [];
@@ -105,11 +109,23 @@ class FeedsRemoteRepository implements FeedsRepository {
 
   bool _hasNextPage(dynamic response, int requestedPage) {
     if (response is! Map<String, dynamic>) return false;
-    final lastPage = response['last_page'];
+    final data = response['data'];
+    final meta = response['meta'];
+    final pagination = response['pagination'];
+    final lastPage = response['last_page'] ??
+        (meta is Map<String, dynamic> ? meta['last_page'] : null) ??
+        (pagination is Map<String, dynamic> ? pagination['last_page'] : null) ??
+        (data is Map<String, dynamic> ? data['last_page'] : null);
     final lastPageNumber = lastPage is num
         ? lastPage.toInt()
         : int.tryParse('$lastPage');
-    return lastPageNumber != null && requestedPage < lastPageNumber;
+    if (lastPageNumber != null) {
+      return requestedPage < lastPageNumber;
+    }
+    final nextPageUrl = response['next_page_url'] ??
+        (meta is Map<String, dynamic> ? meta['next_page_url'] : null) ??
+        (data is Map<String, dynamic> ? data['next_page_url'] : null);
+    return nextPageUrl != null && nextPageUrl.toString().trim().isNotEmpty;
   }
 
   Map<String, dynamic>? _extractMap(dynamic response) {
@@ -172,7 +188,7 @@ class FeedsRemoteRepository implements FeedsRepository {
         : null;
 
     final authorId =
-        userObj?['id']?.toString() ?? raw['user_id']?.toString() ?? 'kamu';
+        userObj?['id']?.toString() ?? raw['user_id']?.toString() ?? '';
     final author =
         userObj?['name']?.toString() ??
         raw['author']?.toString() ??
@@ -194,9 +210,7 @@ class FeedsRemoteRepository implements FeedsRepository {
     );
 
     final location =
-        raw['location']?.toString() ??
-        destinationObj?['name']?.toString() ??
-        'Indonesia';
+        raw['location']?.toString() ?? destinationObj?['name']?.toString() ?? '';
 
     final imagePath = _apiService.resolveUrl(
       raw['image_url']?.toString() ??
@@ -309,8 +323,7 @@ class FeedsRemoteRepository implements FeedsRepository {
     final timeAgo = _formatTimeAgo(
       raw['created_at']?.toString() ?? raw['time_ago']?.toString(),
     );
-    final isOwner =
-        raw['is_owner'] == true || authorId == 'kamu' || authorId == '1';
+    final isOwner = raw['is_owner'] == true || authorId == 'kamu';
 
     return FeedComment(
       id: id,
@@ -572,6 +585,7 @@ class FeedsRemoteRepository implements FeedsRepository {
     String? location,
     List<String> hashtags = const [],
     int? missionId,
+    String? destinationId,
     List<FeedPostImageUpload> images = const [],
     String? imageFilePath,
     List<int>? imageBytes,
@@ -582,6 +596,7 @@ class FeedsRemoteRepository implements FeedsRepository {
       location: location,
       hashtags: [for (final tag in hashtags) tag.replaceFirst('#', '')],
       missionId: missionId,
+      destinationId: destinationId,
       images: images,
       imageFilePath: imageFilePath,
       imageBytes: imageBytes,
@@ -853,6 +868,34 @@ class FeedsRemoteRepository implements FeedsRepository {
     await _apiService.deletePost(postId);
     _cachedPosts.removeWhere((p) => p.id == postId);
     return true;
+  }
+
+  Future<int?> sharePost(String postId) async {
+    final response = await _apiService.sharePost(postId);
+    final data = _extractMap(response);
+    final count = data?['shares_count'];
+    return count is num ? count.toInt() : int.tryParse('${count ?? ''}');
+  }
+
+  Future<bool> deleteComment(String commentId) async {
+    await _apiService.deleteComment(commentId);
+    return true;
+  }
+
+  Future<void> blockUser(String userId) async {
+    await _apiService.blockUser(userId);
+  }
+
+  Future<void> unblockUser(String userId) async {
+    await _apiService.unblockUser(userId);
+  }
+
+  Future<Set<String>> fetchBlockedUserIds() async {
+    final list = _extractList(await _apiService.getBlockedUsers());
+    return {
+      for (final item in list.whereType<Map<String, dynamic>>())
+        if ('${item['id'] ?? ''}'.isNotEmpty) '${item['id']}',
+    };
   }
 }
 

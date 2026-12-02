@@ -123,6 +123,7 @@ class _AdminDestinationReviewViewState
 
     return ContributorScaffold(
       title: 'Kurasi Destinasi',
+      requireAdmin: true,
       bottomBar: AdminReviewBottomBar(
         isBusy: _isBusy,
         onReject: _handleReject,

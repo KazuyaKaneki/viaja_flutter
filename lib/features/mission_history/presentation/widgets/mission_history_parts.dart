@@ -372,7 +372,7 @@ class MissionStampWall extends StatelessWidget {
               color: Colors.transparent,
               shape: const CircleBorder(),
               child: InkWell(
-                key: ValueKey('mission-stamp-${mission.missionId}'),
+                key: ValueKey('mission-stamp-${mission.id}'),
                 customBorder: const CircleBorder(),
                 onTap: () => onOpen(mission),
                 child: MissionPassportStamp(
@@ -600,7 +600,7 @@ class MissionHistoryEntry extends StatelessWidget {
                 color: AppColors.cardWhite,
                 borderRadius: BorderRadius.circular(18),
                 child: InkWell(
-                  key: ValueKey('mission-history-entry-${mission.missionId}'),
+                  key: ValueKey('mission-history-entry-${mission.id}'),
                   onTap: onTap,
                   borderRadius: BorderRadius.circular(18),
                   child: Ink(

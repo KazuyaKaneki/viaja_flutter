@@ -206,7 +206,9 @@ class StreakTargetCard extends StatelessWidget {
 
   Widget _buildBanner() {
     final next = state.nextMilestone;
-    final message = state.daysToTarget <= 0
+    final message = next == null
+        ? 'Belum ada target streak aktif.'
+        : state.daysToTarget <= 0
         ? 'Semua target streak sudah tercapai!'
         : next.rewardType == StreakMilestoneRewardType.xp
         ? '${state.daysToTarget} hari lagi untuk hadiah ${next.reward}'

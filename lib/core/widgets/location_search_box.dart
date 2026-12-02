@@ -39,7 +39,7 @@ class LocationSearchBox extends ConsumerStatefulWidget {
     this.localSearch,
     this.onLocalSelected,
     this.near,
-    this.hint = 'Cari tempat, mis. Tembalang',
+    this.hint = 'Cari lokasi atau tempat',
     this.autofocus = false,
     this.debounce = const Duration(milliseconds: 400),
     this.maxResultsHeight = 320,

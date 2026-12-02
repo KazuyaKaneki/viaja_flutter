@@ -19,6 +19,8 @@ class _StepRow {
   final TextEditingController targetTitle;
   final TextEditingController targetHint;
   final TextEditingController xp;
+  final String _plaqueCode;
+  final bool _isPhotoCheck;
   LatLng? point;
   int radius;
   final GlobalKey cardKey = GlobalKey();
@@ -31,6 +33,8 @@ class _StepRow {
       targetTitle = TextEditingController(text: step?.targetTitle ?? ''),
       targetHint = TextEditingController(text: step?.targetHint ?? ''),
       xp = TextEditingController(text: '${step?.xpReward ?? 100}'),
+      _plaqueCode = step?.plaqueCode ?? '',
+      _isPhotoCheck = step?.isPhotoCheck ?? false,
       point = step == null ? null : LatLng(step.latitude, step.longitude),
       radius = step?.radiusMeters ?? 50;
 
@@ -56,9 +60,9 @@ class _StepRow {
     radiusMeters: radius,
     targetTitle: targetTitle.text,
     targetHint: targetHint.text,
-    plaqueCode: '',
+    plaqueCode: _plaqueCode,
     xpReward: int.tryParse(xp.text.trim()) ?? 100,
-    isPhotoCheck: false,
+    isPhotoCheck: _isPhotoCheck,
   );
 }
 
@@ -326,7 +330,9 @@ class _ContributorAddMissionViewState
         KeyedSubtree(
           key: _destinationKey,
           child: DropdownButtonFormField<int>(
-            key: const ValueKey('mission-destination-field'),
+            key: ValueKey(
+              'mission-destination-field-${options.length}-${hasSelected ? _destinationId : 'none'}',
+            ),
             initialValue: hasSelected ? _destinationId : null,
             isExpanded: true,
             decoration: contributorInputDecoration(

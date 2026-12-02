@@ -159,7 +159,9 @@ class _LeaguePodiumItem extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        key: ValueKey('league-podium-'),
+        key: ValueKey(
+          'league-podium-${standing.rank}-${participant.isCurrentUser ? 'me' : participant.id}',
+        ),
         borderRadius: BorderRadius.circular(style.avatarSize / 2),
         onTap: onTap,
         child: Column(

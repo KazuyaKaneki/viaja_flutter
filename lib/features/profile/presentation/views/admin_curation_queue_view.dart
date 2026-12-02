@@ -74,6 +74,7 @@ class _AdminCurationQueueViewState
 
     return ContributorScaffold(
       title: 'Antrean Kurasi',
+      requireAdmin: true,
       body: body,
     );
   }

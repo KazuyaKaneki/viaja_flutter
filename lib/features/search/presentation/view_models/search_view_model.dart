@@ -350,6 +350,33 @@ class SearchViewModel extends Notifier<SearchState> {
     await loadReviews(draft.destinationId);
     return null;
   }
+
+  Future<bool> deleteMyReview(String destinationId, {String? reviewId}) async {
+    final serverId = _repository.serverIdFor(destinationId);
+    if (serverId == null) {
+      final updated = state.reviews
+          .where(
+            (r) =>
+                !(r.destinationId == destinationId &&
+                    r.isCurrentUser &&
+                    (reviewId == null || r.id == reviewId)),
+          )
+          .toList();
+      state = state.copyWith(reviews: updated);
+      return true;
+    }
+
+    try {
+      await ref
+          .read(destinationReviewRemoteRepositoryProvider)
+          .deleteReview(serverDestinationId: serverId, reviewId: reviewId);
+      if (!ref.mounted) return true;
+      await loadReviews(destinationId);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 final searchViewModelProvider = NotifierProvider<SearchViewModel, SearchState>(

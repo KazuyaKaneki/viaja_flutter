@@ -362,6 +362,23 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                                   post: post,
                                 ),
                                 onSave: () => viewModel.toggleSaved(post.id),
+                                onDelete: () {
+                                  () async {
+                                    final deleted = await viewModel.deletePost(
+                                      post.id,
+                                    );
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          deleted
+                                              ? 'Postingan berhasil dihapus.'
+                                              : 'Gagal menghapus postingan. Coba lagi.',
+                                        ),
+                                      ),
+                                    );
+                                  }();
+                                },
                                 onAuthorTap: () =>
                                     _openUserProfile(context, post.authorId),
                               ),

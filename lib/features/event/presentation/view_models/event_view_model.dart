@@ -88,7 +88,19 @@ class EventState {
     return serverJoined ? EventJoinStatus.joined : EventJoinStatus.canJoin;
   }
 
+  static const EventLocation _emptyLocation = EventLocation(
+    id: '',
+    name: '',
+    region: '',
+    hint: '',
+    photoAsset: '',
+    status: EventKeyStatus.locked,
+    orderIndex: 0,
+    totalLocations: 0,
+  );
+
   EventLocation get selectedLocation {
+    if (locations.isEmpty) return _emptyLocation;
     return locations.firstWhere(
       (loc) => loc.id == selectedLocationId,
       orElse: () => locations.first,
@@ -489,6 +501,18 @@ class EventViewModel extends Notifier<EventState> {
     if (!state.isServerBacked) return validateCode(locationId, code);
     if (state.isValidating) return _busy;
     if (state.joinStatus == EventJoinStatus.canJoin) return _mustJoin;
+    if (state.joinStatus == EventJoinStatus.notStarted) {
+      return EventValidationResult(
+        status: EventValidationStatus.eventEnded,
+        message: 'Event belum dimulai (${state.untilStartFormatted}).',
+      );
+    }
+    if (state.joinStatus == EventJoinStatus.ended) {
+      return const EventValidationResult(
+        status: EventValidationStatus.eventEnded,
+        message: 'Periode event telah berakhir.',
+      );
+    }
     state = state.copyWith(isValidating: true);
 
     EventValidationResult result;
@@ -515,8 +539,16 @@ class EventViewModel extends Notifier<EventState> {
         result = EventServerMapper.validation(json);
       }
     } on ApiException catch (error) {
+      final lower = error.message.toLowerCase();
+      final status = lower.contains('sudah') || lower.contains('klaim') || lower.contains('already')
+          ? EventValidationStatus.alreadyClaimed
+          : lower.contains('berakhir') || lower.contains('belum dimulai') || lower.contains('selesai')
+          ? EventValidationStatus.eventEnded
+          : lower.contains('radius') || lower.contains('jarak') || lower.contains('lokasi')
+          ? EventValidationStatus.outOfRange
+          : EventValidationStatus.invalidCode;
       result = EventValidationResult(
-        status: EventValidationStatus.invalidCode,
+        status: status,
         message: error.message,
       );
     } catch (_) {

@@ -849,7 +849,8 @@ class _CommentRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (comment.authorId == 'kamu' ||
+                    if (comment.isOwner ||
+                        comment.authorId == 'kamu' ||
                         comment.author == 'Kamu') ...[
                       const SizedBox(width: 4),
                       Material(

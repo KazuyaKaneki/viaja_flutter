@@ -63,6 +63,7 @@ class ApiConstants {
   static const String meAvatar = '/api/me/avatar';
   static const String meCover = '/api/me/cover';
   static const String mePhotos = '/api/me/photos';
+  static String photoLike(String photoId) => '/api/photos/$photoId/like';
   static const String gamificationProgress = '/api/gamification/progress';
   static const String gamificationCheckIn = '/api/gamification/check-in';
   static const String gamificationValidateQr = '/api/gamification/validate-qr';
@@ -101,6 +102,14 @@ class ApiConstants {
   static const String likedPosts = '/api/me/liked-posts';
   static const String savedPosts = '/api/me/saved-posts';
   static const String favoriteDestinations = '/api/me/favorite-destinations';
+  static const String meBlockedUsers = '/api/me/blocked-users';
+  static const String meReports = '/api/me/reports';
+  static String userBlock(String id) => '/api/users/$id/block';
+  static String postShare(String id) => '/api/posts/$id/share';
+  static String commentById(String id) => '/api/comments/$id';
+  static String meNotification(String id) => '/api/me/notifications/$id';
+  static String destinationReviewById(String destinationId, String reviewId) =>
+      '/api/destinations/$destinationId/reviews/$reviewId';
 
   static const String searchUsers = '/api/search/users';
   static const String searchDestinations = '/api/search/destinations';

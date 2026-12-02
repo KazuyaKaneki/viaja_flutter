@@ -21,8 +21,8 @@ class ViajaMapLimits {
   static final CameraConstraint cameraConstraint =
       CameraConstraint.containCenter(bounds: indonesia);
 
-  /// Default start when the user is outside Indonesia: the simulated
-  /// position near Borobudur.
+  /// Default start when GPS is unavailable or outside Indonesia: central
+  /// Indonesia coordinates.
   static const LatLng defaultCenter = LatLng(
     DestinationCatalog.simulatedUserLatitude,
     DestinationCatalog.simulatedUserLongitude,

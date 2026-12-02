@@ -187,6 +187,18 @@ class DestinationReviewRemoteRepository {
     );
   }
 
+  /// Deletes the signed-in user's review (or specific [reviewId]) on server.
+  Future<void> deleteReview({
+    required int serverDestinationId,
+    String? reviewId,
+  }) async {
+    final hasReviewId = reviewId != null && int.tryParse(reviewId) != null;
+    final path = hasReviewId
+        ? ApiConstants.destinationReviewById('$serverDestinationId', reviewId)
+        : ApiConstants.destinationReviews('$serverDestinationId');
+    await _client.delete(path);
+  }
+
   String _resolveUrl(String url) => resolveServerUrl(url, _client.baseUrl);
 
   static Future<http.MultipartFile> _photoFile(String photo) async {

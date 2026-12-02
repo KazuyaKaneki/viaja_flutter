@@ -49,8 +49,12 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
     final total = state.totalDestinations;
     final sorted = List<EventLeaderboardEntry>.of(state.leaderboard)
       ..sort((a, b) => a.rank.compareTo(b.rank));
-    final podium = sorted.where((e) => e.rank <= 3).toList();
-    final rest = _filtered(sorted, filter);
+    final podium = sorted.where((e) => e.rank > 0 && e.rank <= 3).toList();
+    final podiumNames = podium.map((e) => '${e.rank}:${e.name}').toSet();
+    final rest = _filtered(
+      sorted,
+      filter,
+    ).where((e) => !podiumNames.contains('${e.rank}:${e.name}')).toList();
     final me = state.currentUserEntry;
     final isCompleted = state.activeBabak.status == EventStatus.completed;
     final finishedCount = sorted.where((e) => e.hasCompletedAll).length;

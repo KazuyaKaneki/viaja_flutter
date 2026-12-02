@@ -103,7 +103,8 @@ class _EventJoinDialogState extends ConsumerState<EventJoinDialog> {
                 _InfoRow(
                   icon: Icons.place_rounded,
                   label: 'Jumlah pos',
-                  value: '${state.locations.length} pos',
+                  value:
+                      '${state.locations.isNotEmpty ? state.locations.length : state.totalDestinations} pos',
                 ),
                 _InfoRow(
                   icon: Icons.card_giftcard_rounded,
@@ -329,6 +330,6 @@ Future<bool> ensureEventJoined(BuildContext context) async {
       EventJoinStatus.canJoin) {
     return true;
   }
-  await EventJoinDialog.show(context);
-  return false;
+  final joined = await EventJoinDialog.show(context);
+  return joined == true;
 }

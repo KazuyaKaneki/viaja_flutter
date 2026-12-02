@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -199,6 +200,7 @@ class UserLocationNotifier extends Notifier<UserLocationState> {
 
   /// Debug-only demo position (menu "tiba di destinasi").
   void simulateAt(double latitude, double longitude) {
+    if (!kDebugMode) return;
     state = state.copyWith(
       demoFix: () => LocationFix(
         latitude: latitude,

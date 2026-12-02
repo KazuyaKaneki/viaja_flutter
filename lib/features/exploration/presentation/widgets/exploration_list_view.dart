@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/location/location_service.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
@@ -112,6 +114,21 @@ class ExplorationListView extends ConsumerWidget {
                   ? FontWeight.w700
                   : FontWeight.w500,
               color: currentSort == ExplorationSortBy.xp
+                  ? AppColors.brandBlue
+                  : AppColors.slateTextDark,
+            ),
+          ),
+        ),
+        PopupMenuItem(
+          value: ExplorationSortBy.cheapest,
+          child: Text(
+            'Termurah',
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: currentSort == ExplorationSortBy.cheapest
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+              color: currentSort == ExplorationSortBy.cheapest
                   ? AppColors.brandBlue
                   : AppColors.slateTextDark,
             ),
@@ -404,18 +421,8 @@ class ExplorationListView extends ConsumerWidget {
                       totalDestinationsCount: destinations.length,
                       onEnableGpsTap: viewModel.enableGps,
                       onSettingsTap: () {
-                        final messenger = ScaffoldMessenger.maybeOf(context);
-                        if (messenger != null) {
-                          messenger.hideCurrentSnackBar();
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Buka pengaturan perangkat untuk mengaktifkan izin lokasi.',
-                              ),
-                              duration: Duration(seconds: 1),
-                            ),
-                          );
-                        }
+                        final access = ref.read(userLocationProvider).access;
+                        ref.read(locationServiceProvider).openSettings(access);
                       },
                       onRecommendationTap: () =>
                           viewModel.selectRecommendation(),

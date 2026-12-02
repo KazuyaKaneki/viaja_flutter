@@ -73,6 +73,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   late String _missionDestinationName;
   late int _missionXp;
   int? _selectedMissionServerId;
+  String? _selectedDestinationId;
   late final List<String> _photos;
   late List<String> _suggestedHashtags;
   final Set<String> _selectedHashtags = {};
@@ -567,6 +568,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
     setState(() {
       _userEditedLocation = true;
+      _selectedDestinationId = item['id']?.toString();
       _destinationName = name;
       _selectedLocation = loc;
       _selectedSpot = spot;
@@ -578,6 +580,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final trimmed = customLocation.trim();
     setState(() {
       _userEditedLocation = true;
+      _selectedDestinationId = null;
       _selectedLocation = trimmed;
       _selectedSpot = '';
       _destinationName = _extractDestinationName(trimmed);
@@ -588,6 +591,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   void _onGeoPlaceSelected(GeoPlace place) {
     setState(() {
       _userEditedLocation = true;
+      _selectedDestinationId = null;
       _selectedLocation = place.fullName;
       _selectedSpot = '';
       _destinationName = place.name;
@@ -1114,6 +1118,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           missionId: _hasSelectedMission && _isMissionBonusEnabled
               ? (_selectedMissionServerId ?? widget.missionServerId)
               : null,
+          destinationId: _selectedDestinationId,
         );
     if (!mounted) return;
     setState(() => _isPublishing = false);

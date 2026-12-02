@@ -35,6 +35,16 @@ class _ContributorDestinationDetailViewState
     return widget.initialEntry;
   }
 
+  static double? _parseDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse('${value ?? ''}'.trim());
+  }
+
+  static int? _parseInt(dynamic value) {
+    if (value is num) return value.toInt();
+    return int.tryParse('${value ?? ''}'.trim());
+  }
+
   String _categoryLabel(
     ContributorDestinationEntry entry,
     List<DestinationCategory> categories,
@@ -44,7 +54,7 @@ class _ContributorDestinationDetailViewState
       final text = raw['name'].toString().trim();
       if (text.isNotEmpty) return text;
     }
-    final catId = (entry.fields['category_id'] as num?)?.toInt();
+    final catId = _parseInt(entry.fields['category_id']);
     if (catId != null) {
       for (final c in categories) {
         if (c.id == catId) return c.name;
@@ -117,17 +127,15 @@ class _ContributorDestinationDetailViewState
             ? 1
             : 0) +
         galleryUrls.length;
-    final lat = (entry.fields['latitude'] as num?)?.toDouble();
-    final lng = (entry.fields['longitude'] as num?)?.toDouble();
-    final checkInLat =
-        (entry.fields['checkin_latitude'] as num?)?.toDouble() ?? lat;
-    final checkInLng =
-        (entry.fields['checkin_longitude'] as num?)?.toDouble() ?? lng;
-    final radiusM = (entry.fields['checkin_radius_m'] as num?)?.toInt() ?? 100;
+    final lat = _parseDouble(entry.fields['latitude']);
+    final lng = _parseDouble(entry.fields['longitude']);
+    final checkInLat = _parseDouble(entry.fields['checkin_latitude']) ?? lat;
+    final checkInLng = _parseDouble(entry.fields['checkin_longitude']) ?? lng;
+    final radiusM = _parseInt(entry.fields['checkin_radius_m']) ?? 100;
     final checkInLabel = entry.fields['checkin_label']?.toString().trim();
     final description = entry.fields['description']?.toString().trim();
     final categoryName = _categoryLabel(entry, state.categories);
-    final xpReward = (entry.fields['xp_reward'] as num?)?.toInt() ?? 150;
+    final xpReward = _parseInt(entry.fields['xp_reward']) ?? 150;
 
     return ContributorScaffold(
       title: 'Detail Pengajuan',
