@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/location/location_fix.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -66,7 +67,13 @@ class _Server {
 }
 
 Future<void> _pump(WidgetTester tester, Widget view, _Server server) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({
+    'session_has_seen_onboarding': true,
+    'session_is_logged_in': true,
+    'session_access_token': 'tok-contrib',
+    'session_user_id': '1',
+    'session_user_role': 'contributor',
+  });
   tester.view.physicalSize = const Size(1080, 20000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -84,6 +91,7 @@ Future<void> _pump(WidgetTester tester, Widget view, _Server server) async {
     ],
   );
   addTearDown(container.dispose);
+  await container.read(sessionProvider.future);
   await container.read(contributorViewModelProvider.notifier).load();
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -94,12 +102,16 @@ Future<void> _pump(WidgetTester tester, Widget view, _Server server) async {
   await tester.pumpAndSettle();
 }
 
-ContributorDestinationEntry _proposal(Map<String, dynamic> fields) =>
+ContributorDestinationEntry _proposal(
+  Map<String, dynamic> fields, {
+  DestinationEntryStatus status = DestinationEntryStatus.rejected,
+  int? submissionId = 6,
+}) =>
     ContributorDestinationEntry(
-      submissionId: 6,
+      submissionId: submissionId,
       name: 'Taman Tembalang',
       region: '',
-      status: DestinationEntryStatus.rejected,
+      status: status,
       fields: {
         'name': 'Taman Tembalang',
         'category_id': 7,
@@ -266,7 +278,11 @@ void main() {
       await _pump(
         tester,
         ContributorDestinationFormView(
-          entry: _proposal({'cover_image_url': _cover}),
+          entry: _proposal(
+            {'cover_image_url': _cover},
+            status: DestinationEntryStatus.pendingCreate,
+            submissionId: null,
+          ),
         ),
         server,
       );
@@ -290,7 +306,11 @@ void main() {
       await _pump(
         tester,
         ContributorDestinationFormView(
-          entry: _proposal({'cover_image_url': _cover}),
+          entry: _proposal(
+            {'cover_image_url': _cover},
+            status: DestinationEntryStatus.pendingCreate,
+            submissionId: null,
+          ),
         ),
         server,
       );

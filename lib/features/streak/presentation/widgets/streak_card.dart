@@ -4,11 +4,15 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class StreakCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Color borderColor;
+  final Clip clipBehavior;
 
   const StreakCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.borderColor = AppColors.slateBorder,
+    this.clipBehavior = Clip.none,
   });
 
   @override
@@ -16,13 +20,14 @@ class StreakCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding,
+      clipBehavior: clipBehavior,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: borderColor),
         boxShadow: [
           BoxShadow(
-            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.06),
+            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.05),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),

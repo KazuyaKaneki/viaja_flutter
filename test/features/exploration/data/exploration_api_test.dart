@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_remote_repository.dart';
 import 'package:viaja_app/features/exploration/data/services/exploration_api_service.dart';
 
 class MockHttpClient extends http.BaseClient {
@@ -247,53 +246,4 @@ void main() {
     );
   });
 
-  group('ExplorationRemoteRepository Tests', () {
-    test('ExplorationRemoteRepository delegates remote calls and fallback queries correctly', () async {
-      final mockClient = MockHttpClient((request) async {
-        final responseBody = jsonEncode({
-          'success': true,
-          'message': 'OK',
-          'data': {
-            'step_id': 101,
-            'completed': true,
-            'accumulated_xp': 500,
-            'xp_earned': 100,
-            'is_mission_completed': true,
-            'badge_unlocked': 'Penakluk Borobudur',
-          },
-        });
-
-        return http.Response(
-          responseBody,
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      });
-
-      final apiClient = ApiClient(client: mockClient);
-      final apiService = ExplorationApiService(apiClient);
-      final repository = ExplorationRemoteRepository(apiService: apiService);
-
-      final verifyResult = await repository.verifyWaypoint(
-        'mgl-borobudur-challenge',
-        userId: 1,
-        stepId: 101,
-        qrHash: 'test_hash',
-        latitude: -7.607874,
-        longitude: 110.205500,
-      );
-
-      expect(verifyResult.isCompleted, isTrue);
-      expect(verifyResult.isMissionCompleted, isTrue);
-      expect(verifyResult.badgeUnlocked, equals('Penakluk Borobudur'));
-
-      final destinations = repository.getAllDestinations();
-      expect(destinations, isEmpty);
-
-      final waypoints = repository.getMissionWaypoints(
-        'mgl-borobudur-challenge',
-      );
-      expect(waypoints, isEmpty);
-    });
-  });
 }

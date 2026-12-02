@@ -452,6 +452,125 @@ class AppColors {
     colors: [journeyMintMid, successGreenDark],
   );
 
+  static const Color coastalPageBg = Color(0xFFF4F9FF);
+  static const Color coastalSkyDeep = Color(0xFF0277BD);
+  static const Color coastalSkyMid = Color(0xFF38BDF8);
+  static const Color coastalSkyLight = Color(0xFFE0F2FE);
+  static const Color coastalSkySoft = Color(0xFFF0F9FF);
+  static const Color coastalSkyBorder = Color(0xFFBAE6FD);
+  static const Color coastalSkyStrongBorder = Color(0xFF7DD3FC);
+  static const Color coastalNavy = Color(0xFF0C4A6E);
+  static const Color coastalTeal = Color(0xFF0D9488);
+  static const Color coastalTealMid = Color(0xFF14B8A6);
+  static const Color coastalTealPastel = Color(0xFFCCFBF1);
+  static const Color coastalTealText = Color(0xFF115E59);
+  static const Color coastalCoral = Color(0xFFE14A2B);
+  static const Color coastalCoralDark = Color(0xFFC23B22);
+  static const Color coastalCoralPastel = Color(0xFFFFE4DF);
+  static const Color sunriseCream = Color(0xFFFFFBEB);
+  static const Color sunrisePeachSoft = Color(0xFFFFF3E6);
+  static const Color sunriseAmberDeep = Color(0xFF78350F);
+  static const Color sunriseSafeGreen = Color(0xFF047857);
+
+  static const LinearGradient coastalSkyHeaderGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [coastalSkyDeep, coastalSkyMid, coastalSkyLight, coastalPageBg],
+    stops: [0.0, 0.42, 0.78, 1.0],
+  );
+
+  static const LinearGradient coastalMilestoneGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [rewardAmber, coastalTealMid, streakPrimaryBlue],
+    stops: [0.0, 0.5, 1.0],
+  );
+
+  static const LinearGradient coastalBarGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [streakPrimaryBlue, coastalSkyMid],
+  );
+
+  static const LinearGradient hubJourneyBarGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [streakPrimaryBlue, coastalTealMid],
+  );
+
+  static const LinearGradient sunriseOrbGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [streakOrangeDark, rewardAmber],
+  );
+
+  static const Color authStepInactiveBg = Color(0xFF0267A4);
+  static const Color authCoralDot = Color(0xFFFF6A4A);
+
+  static const Color briefingAmberPillBg = Color(0xFFFFFBE6);
+  static const Color briefingAmberText = Color(0xFF92400E);
+  static const Color briefingHeroTagBg = Color(0xDD0277BD);
+
+  static const LinearGradient briefingHeroScrimGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xDD0277BD), Color(0x550277BD), Color(0xEB025D94)],
+    stops: [0.0, 0.45, 1.0],
+  );
+
+  static const Color homeHeaderBadgeRed = Color(0xFFDC2626);
+  static const Color homeFavRose = Color(0xFFE11D48);
+  static const Color homeFavRoseBorder = Color(0xFFFECDD3);
+  static const Color heroSpotlightBlueDeep = Color(0xFF024B7A);
+  static const Color heroSpotlightMintText = Color(0xFFD1FAE5);
+
+  static const LinearGradient homeHeaderH6Gradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [coastalSkyDeep, brandBlue],
+  );
+
+  static const LinearGradient recoPosterR2Scrim = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x4D0F172A), Color(0x1A0F172A), Color(0xF0024E7C)],
+    stops: [0.0, 0.42, 1.0],
+  );
+
+  static const LinearGradient heroSpotlightBlueScrim = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x660F172A), Color(0x4D025D94), Color(0xF2024B7A)],
+    stops: [0.0, 0.35, 1.0],
+  );
+
+  static const LinearGradient heroSpotlightGreenScrim = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x660F172A), Color(0x55047857), Color(0xF2064E3B)],
+    stops: [0.0, 0.35, 1.0],
+  );
+
+  static const LinearGradient heroSpotlightDoneScrim = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xB3065F46), Color(0xF0064E3B)],
+    stops: [0.0, 1.0],
+  );
+
+  static const LinearGradient authSkyGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      coastalSkyDeep,
+      coastalSkyDeep,
+      coastalSkyMid,
+      coastalSkyLight,
+      coastalPageBg,
+    ],
+    stops: [0.0, 0.24, 0.52, 0.78, 1.0],
+  );
+
   static const Color eventGlassFill = Color(0x29FFFFFF);
   static const Color eventGlassBorder = Color(0x3DFFFFFF);
   static const Color eventTrackEmptyDark = Color(0x26FFFFFF);

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/core/widgets/dashed_border_container.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_state.dart';
@@ -530,7 +532,7 @@ class HubWeeklyStatCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -538,33 +540,54 @@ class HubWeeklyStatCards extends StatelessWidget {
             Expanded(
               child: _HubHeroStatCard(
                 key: const ValueKey('hub-journey-card'),
-                icon: Icons.hiking_rounded,
-                title: 'Jarak tempuh',
+                iconWidget: const Icon(
+                  Icons.hiking_rounded,
+                  size: 16,
+                  color: AppColors.streakPrimaryBlue,
+                ),
+                title: 'Jarak Tempuh',
+                titleColor: AppColors.coastalNavy,
                 value: journey.totalKmLabel,
+                valueColor: AppColors.coastalNavy,
                 caption: journey.weeklyGainLabel,
-                gradient: const [AppColors.statMintPastel, AppColors.cardWhite],
-                border: AppColors.successGreenPastel,
-                accent: AppColors.statMintIcon,
-                textColor: AppColors.statMintText,
+                captionColor: AppColors.coastalTealText,
+                gradientColors: const [
+                  AppColors.coastalSkyLight,
+                  AppColors.coastalSkySoft,
+                  AppColors.cardWhite,
+                ],
+                gradientStops: const [0.0, 0.45, 1.0],
+                borderColor: AppColors.coastalSkyStrongBorder,
+                shadowColor: AppColors.streakPrimaryBlue,
+                chevronColor: AppColors.streakPrimaryBlue,
                 onTap: onJourneyTap,
                 visual: _WeeklyBars(days: journey.weekDays),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: _HubHeroStatCard(
                 key: const ValueKey('hub-streak-card'),
-                icon: Icons.local_fire_department_rounded,
+                iconWidget: SvgPicture.asset(
+                  'assets/svg/streak_flame_v1_campfire.svg',
+                  width: 20,
+                  height: 20,
+                ),
                 title: 'Streak',
+                titleColor: AppColors.statPeachText,
                 value: '${streak.currentStreak} hari',
+                valueColor: AppColors.slateTextDark,
                 caption: 'Rekor ${streak.recordStreak} hari',
-                gradient: const [
-                  AppColors.statPeachPastel,
+                captionColor: AppColors.statPeachText,
+                gradientColors: const [
+                  AppColors.sunriseCream,
+                  AppColors.streakOrangePastel,
                   AppColors.cardWhite,
                 ],
-                border: AppColors.streakOrangePastel,
-                accent: AppColors.statPeachIcon,
-                textColor: AppColors.statPeachText,
+                gradientStops: const [0.0, 0.4, 1.0],
+                borderColor: AppColors.streakFlameLight,
+                shadowColor: AppColors.streakOrangeDark,
+                chevronColor: AppColors.streakOrangeDark,
                 onTap: onStreakTap,
                 visual: _StreakWeekDots(
                   days: streak.weekDays,
@@ -580,101 +603,135 @@ class HubWeeklyStatCards extends StatelessWidget {
 }
 
 class _HubHeroStatCard extends StatelessWidget {
-  final IconData icon;
+  final Widget iconWidget;
   final String title;
+  final Color titleColor;
   final String value;
+  final Color valueColor;
   final String caption;
-  final List<Color> gradient;
-  final Color border;
-  final Color accent;
-  final Color textColor;
+  final Color captionColor;
+  final List<Color> gradientColors;
+  final List<double> gradientStops;
+  final Color borderColor;
+  final Color shadowColor;
+  final Color chevronColor;
   final VoidCallback onTap;
   final Widget visual;
 
   const _HubHeroStatCard({
     super.key,
-    required this.icon,
+    required this.iconWidget,
     required this.title,
+    required this.titleColor,
     required this.value,
+    required this.valueColor,
     required this.caption,
-    required this.gradient,
-    required this.border,
-    required this.accent,
-    required this.textColor,
+    required this.captionColor,
+    required this.gradientColors,
+    required this.gradientStops,
+    required this.borderColor,
+    required this.shadowColor,
+    required this.chevronColor,
     required this.onTap,
     required this.visual,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Ink(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: border),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: gradient,
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: shadowColor.withValues(alpha: 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
-                      borderRadius: BorderRadius.circular(9),
+        ],
+      ),
+      child: Material(
+        color: AppColors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: borderColor, width: 1.5),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: gradientColors,
+                stops: gradientStops,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: AppColors.cardWhite,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: iconWidget,
                     ),
-                    child: Icon(icon, size: 16, color: accent),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: titleColor,
+                        ),
                       ),
                     ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, size: 18, color: accent),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 20,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.slateTextDark,
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: chevronColor,
+                    ),
+                  ],
                 ),
-              ),
-              Text(
-                caption,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(fontSize: 10.5, color: textColor),
-              ),
-              const Spacer(),
-              const SizedBox(height: 10),
-              visual,
-            ],
+                const SizedBox(height: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    style: GoogleFonts.poppins(
+                      fontSize: 21,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: valueColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: captionColor,
+                  ),
+                ),
+                const Spacer(),
+                const SizedBox(height: 8),
+                visual,
+              ],
+            ),
           ),
         ),
       ),
@@ -693,39 +750,67 @@ class _WeeklyBars extends StatelessWidget {
     final todayFlags = [for (final day in days) day.isToday];
     final labels = [for (final day in days) day.label];
     final max = values.isEmpty ? 0.0 : values.reduce((a, b) => a > b ? a : b);
+    final hasTodayGain = [
+      for (var i = 0; i < values.length; i++)
+        if (todayFlags[i] && values[i] > 0) true,
+    ].isNotEmpty;
+
     return Semantics(
       label: 'Jarak 7 hari terakhir',
-      child: SizedBox(
-        height: 44,
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.fromLTRB(2, 6, 2, 5),
+        decoration: BoxDecoration(
+          color: AppColors.coastalSkySoft,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             for (var i = 0; i < values.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
+              if (i > 0) const SizedBox(width: 2),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Container(
-                      height: max <= 0
-                          ? 3
-                          : (values[i] / max * 28).clamp(3, 28).toDouble(),
+                      width: 12,
+                      height: values[i] <= 0 || max <= 0
+                          ? 5.0
+                          : (5.0 + (24.0 - 5.0) * (values[i] / max)).clamp(
+                              5.0,
+                              24.0,
+                            ),
                       decoration: BoxDecoration(
-                        color: todayFlags[i]
-                            ? AppColors.successGreen
-                            : AppColors.successGreen.withValues(alpha: 0.35),
+                        gradient:
+                            values[i] > 0 &&
+                                (todayFlags[i] ||
+                                    (!hasTodayGain && values[i] == max))
+                            ? AppColors.hubJourneyBarGradient
+                            : null,
+                        color:
+                            values[i] > 0 &&
+                                (todayFlags[i] ||
+                                    (!hasTodayGain && values[i] == max))
+                            ? null
+                            : values[i] > 0
+                            ? AppColors.coastalSkyMid
+                            : AppColors.coastalSkyBorder,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       labels[i].isEmpty ? '' : labels[i].substring(0, 1),
+                      maxLines: 1,
                       style: GoogleFonts.poppins(
-                        fontSize: 9,
+                        fontSize: 9.5,
                         fontWeight: todayFlags[i]
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: AppColors.statMintText,
+                        color: todayFlags[i]
+                            ? AppColors.coastalNavy
+                            : AppColors.streakBodyText,
                       ),
                     ),
                   ],
@@ -749,27 +834,38 @@ class _StreakWeekDots extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: 'Streak minggu ini',
-      child: SizedBox(
-        height: 44,
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.fromLTRB(2, 6, 2, 5),
+        decoration: BoxDecoration(
+          color: AppColors.streakOrangePastel,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             for (var i = 0; i < days.length; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
+              if (i > 0) const SizedBox(width: 2),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    _StreakDot(status: days[i].status),
+                    SizedBox(
+                      height: 18,
+                      child: Center(child: _StreakDot(status: days[i].status)),
+                    ),
                     const SizedBox(height: 3),
                     Text(
                       days[i].label.substring(0, 1),
+                      maxLines: 1,
                       style: GoogleFonts.poppins(
-                        fontSize: 9,
+                        fontSize: 9.5,
                         fontWeight: days[i].date == today
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: AppColors.statPeachText,
+                        color: days[i].date == today
+                            ? AppColors.statPeachText
+                            : AppColors.sunriseAmberDeep,
                       ),
                     ),
                   ],
@@ -792,45 +888,54 @@ class _StreakDot extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (status) {
       case StreakWeekDayStatus.done:
-        return const Icon(
-          Icons.local_fire_department_rounded,
-          size: 18,
-          color: AppColors.streakOrange,
+        return Container(
+          width: 18,
+          height: 18,
+          decoration: const BoxDecoration(
+            gradient: AppColors.sunriseOrbGradient,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 11,
+            color: AppColors.white,
+          ),
         );
       case StreakWeekDayStatus.today:
         return Container(
           width: 18,
           height: 18,
           decoration: BoxDecoration(
+            color: AppColors.white,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.streakOrange, width: 2),
+            border: Border.all(color: AppColors.streakOrangeDark, width: 2),
           ),
           child: const Center(
             child: CircleAvatar(
               radius: 3,
-              backgroundColor: AppColors.streakOrange,
+              backgroundColor: AppColors.streakOrangeDark,
             ),
           ),
         );
       case StreakWeekDayStatus.missed:
         return Container(
-          width: 14,
-          height: 14,
-          margin: const EdgeInsets.all(2),
+          width: 13,
+          height: 13,
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.slateBorder,
+            color: AppColors.streakPeachBorder,
           ),
         );
       case StreakWeekDayStatus.future:
-        return Container(
-          width: 14,
-          height: 14,
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.slateBorder, width: 1.5),
-          ),
+        return const DashedBorderContainer(
+          isCircle: true,
+          width: 13,
+          height: 13,
+          backgroundColor: AppColors.white,
+          color: AppColors.streakFlameLight,
+          strokeWidth: 1.5,
+          dashLength: 2.5,
+          dashGap: 2,
         );
     }
   }

@@ -544,7 +544,7 @@ void main() {
           (q) =>
               q['search'] == 'bromo' &&
               q['page'] == '1' &&
-              q['per_page'] == '15',
+              q['per_page'] == '10',
         ),
         isTrue,
       );

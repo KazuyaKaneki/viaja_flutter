@@ -36,26 +36,6 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
 
   static const Distance _distance = Distance();
 
-  /// Catalog destinations sorted by distance from [user].
-  static List<(CatalogDestination, double)> nearestCatalog(
-    LatLng user, {
-    DestinationOverlay overlay = const DestinationOverlay.empty(),
-    int count = 1,
-  }) {
-    final ranked = [
-      for (final destination in DestinationCatalog.all.map(overlay.apply))
-        (
-          destination,
-          _distance.as(
-            LengthUnit.Meter,
-            user,
-            LatLng(destination.latitude, destination.longitude),
-          ),
-        ),
-    ]..sort((a, b) => a.$2.compareTo(b.$2));
-    return ranked.take(count).toList();
-  }
-
   /// [destinations] sorted by distance (metres) from [user].
   static List<(ExplorationDestination, double)> rank(
     LatLng user,
@@ -113,6 +93,7 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       distanceLabel: formatDistance(meters),
       travelLabel: travelLabelFor(meters),
       openUntilLabel: destination.info?.hoursText(DateTime.now()) ?? '',
+      categoryLabel: destination.categoryName,
       isAtDestination: false,
     );
   }
@@ -125,6 +106,7 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
     final ranked = rank(user, destinations);
     if (ranked.isEmpty) return null;
     final (destination, meters) = ranked.first;
+    final categoryName = destination.categoryName?.trim() ?? '';
     return HomeArrival(
       destinationId: destination.id,
       destinationName: destination.name,
@@ -135,6 +117,9 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       openUntilLabel: destination.openingHours.contains('–')
           ? 'Buka sampai ${destination.openingHours.split('–').last}'
           : destination.openingHours,
+      categoryLabel: categoryName.isNotEmpty
+          ? categoryName
+          : destination.category.trim(),
       isAtDestination: false,
     );
   }
@@ -147,6 +132,7 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       photoAsset: destination.imagePath,
       xpReward: destination.xpReward,
       openUntilLabel: _openUntil(destination),
+      categoryLabel: destination.category,
     );
   }
 }

@@ -542,9 +542,10 @@ void main() {
               'data': {
                 'id': 101,
                 'user_id': 1,
+                'is_owner': true,
                 'comment': 'Terima kasih teman-teman!',
                 'created_at': DateTime.now().toIso8601String(),
-                'user': {'name': 'Kamu', 'level': 'Lvl 14'},
+                'user': {'name': 'Kamu', 'level': 'Lvl 1'},
               },
             }),
             201,
@@ -657,11 +658,8 @@ void main() {
       final service = FeedsApiService(apiClient);
       final repository = FeedsRemoteRepository(service);
 
-      expect(repository.getUsers(), hasLength(1)); // Signed-in user's own row.
-      expect(
-        repository.getStories(),
-        hasLength(1),
-      ); // Empty "Your Story" affordance.
+      expect(repository.getUsers(), isEmpty);
+      expect(repository.getStories(), isEmpty);
       expect(repository.getSearchHistory(), isEmpty);
       expect(repository.getPopularHashtags(), isEmpty);
       expect(repository.getRecommendedTravelers(), isEmpty);

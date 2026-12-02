@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/daily_mission_reward_dialog.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/home/domain/models/daily_mission.dart';
 import 'package:viaja_app/features/home/presentation/view_models/daily_mission_view_model.dart';
+import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 
 class DailyMissionSection extends ConsumerWidget {
@@ -328,8 +330,25 @@ class DailyMissionSection extends ConsumerWidget {
     WidgetRef ref,
     DailyMission item,
   ) async {
+    final previousProgress = ref.read(userProgressProvider);
     final result = await ref.read(dailyMissionProvider.notifier).claim(item.id);
-    if (!context.mounted || result.message.isEmpty) return;
+    if (!context.mounted) return;
+    if (result.isSuccess && (result.xpAwarded > 0 || result.bonusXp > 0)) {
+      final currentProgress = ref.read(userProgressProvider);
+      final missionState = ref.read(dailyMissionProvider);
+      await DailyMissionRewardDialog.show(
+        context,
+        missionTitle: item.title,
+        xpAwarded: result.xpAwarded,
+        bonusXp: result.bonusXp,
+        completedCount: missionState.completedCount,
+        totalCount: missionState.totalCount,
+        previousProgress: previousProgress,
+        currentProgress: currentProgress,
+      );
+      return;
+    }
+    if (result.message.isEmpty) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(result.message)));

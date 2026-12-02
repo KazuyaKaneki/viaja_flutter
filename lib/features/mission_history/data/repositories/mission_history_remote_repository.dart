@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
@@ -8,7 +7,6 @@ import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
-import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 
 /// Maps GET /api/me/mission-history. Destinations that match the local
@@ -64,7 +62,6 @@ class MissionHistoryServerMapper {
     final localId = serverDestinationId > 0
         ? overlay.localIdForServerId(serverDestinationId)
         : null;
-    final catalog = localId != null ? DestinationCatalog.byId(localId) : null;
 
     final category = destination['category'] is Map<String, dynamic>
         ? _text((destination['category'] as Map<String, dynamic>)['name'])
@@ -86,14 +83,10 @@ class MissionHistoryServerMapper {
       destinationId:
           localId ??
           (serverDestinationId > 0 ? 'srv-$serverDestinationId' : ''),
-      destinationName: catalog?.name ?? _text(destination['name']),
-      regionLabel: catalog?.location ?? region,
-      category: catalog != null
-          ? EmptyMissionHistoryRepository.categoryOf(catalog.category)
-          : categoryForServer(category),
-      imagePath:
-          catalog?.imagePath ??
-          (cover.isNotEmpty ? resolveUrl(cover) : imagePlaceholder),
+      destinationName: _text(destination['name']),
+      regionLabel: region,
+      category: categoryForServer(category),
+      imagePath: cover.isNotEmpty ? resolveUrl(cover) : imagePlaceholder,
       completedAt: completedAt,
       duration: Duration(seconds: _int(json['duration_seconds'])),
       distanceKm: _double(json['distance_km']),

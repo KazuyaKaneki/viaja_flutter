@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
@@ -67,12 +64,23 @@ ProviderContainer _container(List<QuestItem> quests, int level) {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  tearDown(SampleData.reset);
 
   group('level lock in the destination', () {
-    final ExplorationDestination destination = const ExplorationRepositoryImpl()
-        .getDestinationById(DestinationCatalog.candiBorobudurId)!
-        .copyWith(serverId: 16);
+    final ExplorationDestination destination = const ExplorationDestination(
+      id: 'srv-16',
+      serverId: 16,
+      name: 'Candi Borobudur',
+      latitude: -7.6079,
+      longitude: 110.2038,
+      rating: 4.9,
+      reviewCount: 100,
+      xpReward: 150,
+      isOpen: true,
+      openingHours: '06:00 - 17:00',
+      ticketPrice: 'Gratis',
+      address: 'Magelang, Jawa Tengah',
+      description: '',
+    );
 
     test('a quest above the user level locks the mission', () {
       final container = _container([_quest(requiredLevel: 5)], 2);
@@ -105,7 +113,6 @@ void main() {
   testWidgets('release Hub hides the sample "Tantangan Borobudur" card', (
     tester,
   ) async {
-    SampleData.enabled = false;
     tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

@@ -509,6 +509,7 @@ class _ExplorationNavigationViewState
           ),
           if (_isStraightLineFallback && !_hasArrivedInRoute)
             Positioned(
+              key: const ValueKey('navigation-osrm-fallback-slot'),
               left: 16,
               top: 120,
               child: Container(
@@ -563,6 +564,7 @@ class _ExplorationNavigationViewState
               ),
             ),
           Positioned(
+            key: const ValueKey('navigation-map-controls-slot'),
             right: 16,
             top: 120,
             child: Column(
@@ -599,12 +601,14 @@ class _ExplorationNavigationViewState
             ),
           ),
           Positioned(
+            key: const ValueKey('navigation-osm-attribution-slot'),
             bottom: _hasArrivedInRoute && _stayOnRoute ? 90 : 120,
             right: 8,
             child: const ExplorationOsmAttribution(),
           ),
           if (!_hasArrivedInRoute)
             Positioned.fill(
+              key: const ValueKey('navigation-route-sheet-slot'),
               child: DraggableScrollableSheet(
                 key: const ValueKey('navigation-route-sheet'),
                 controller: _sheetController,

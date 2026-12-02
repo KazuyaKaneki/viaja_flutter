@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/views/admin_destination_review_view.dart';
@@ -220,9 +221,21 @@ void main() {
         },
       );
 
+      SharedPreferences.setMockInitialValues({
+        'session_has_seen_onboarding': true,
+        'session_is_logged_in': true,
+        'session_access_token': 'tok-admin',
+        'session_user_id': '1',
+        'session_user_role': 'admin',
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+
       Future<void> pumpReviewOnStack() async {
         await tester.pumpWidget(
-          ProviderScope(
+          UncontrolledProviderScope(
+            container: container,
             child: MaterialApp(
               home: Builder(
                 builder: (context) => Scaffold(

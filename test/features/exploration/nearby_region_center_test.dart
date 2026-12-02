@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -83,7 +82,6 @@ final _destinations = [
 
 Future<ProviderContainer> _container() async {
   SharedPreferences.setMockInitialValues({});
-  SampleData.enabled = false;
   final container = ProviderContainer(
     overrides: [
       locationServiceProvider.overrideWithValue(
@@ -107,7 +105,6 @@ Future<ProviderContainer> _container() async {
 }
 
 void main() {
-  tearDown(SampleData.reset);
 
   test('a region next to the user is searched from the user, so a Semarang '
       'destination inside the 10 km radius is listed while unlocated ones require Semua Destinasi', () async {
@@ -147,7 +144,6 @@ void main() {
 
   test('a region far from the user is still searched from its center', () async {
     SharedPreferences.setMockInitialValues({});
-    SampleData.enabled = false;
     final container = ProviderContainer(
       overrides: [
         locationServiceProvider.overrideWithValue(

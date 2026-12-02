@@ -15,78 +15,59 @@ class StreakBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.cardWhite,
-        border: const Border(top: BorderSide(color: AppColors.slateBorder)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.slateTextDark.withValues(alpha: 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        border: Border(top: BorderSide(color: AppColors.slateBorder)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
+              SizedBox(
                 width: double.infinity,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.streakPrimaryBlue.withValues(
-                        alpha: 0.25,
-                      ),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+                height: 50,
                 child: ElevatedButton.icon(
                   key: const ValueKey('streak-complete-mission-button'),
                   onPressed: onCompleteMission,
-                  icon: const Icon(Icons.flag_rounded, size: 20),
+                  icon: const Icon(Icons.flag_outlined, size: 18),
                   label: Text(
                     'Selesaikan Misi Harian',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.streakPrimaryBlue,
+                    backgroundColor: AppColors.coastalSkyDeep,
                     foregroundColor: AppColors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              InkWell(
-                key: const ValueKey('streak-find-destination-button'),
-                onTap: onFindDestination,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    'Cari destinasi terdekat',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.streakPrimaryBlue,
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: InkWell(
+                  key: const ValueKey('streak-find-destination-button'),
+                  onTap: onFindDestination,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Center(
+                    child: Text(
+                      'Cari destinasi terdekat',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.coastalSkyDeep,
+                      ),
                     ),
                   ),
                 ),

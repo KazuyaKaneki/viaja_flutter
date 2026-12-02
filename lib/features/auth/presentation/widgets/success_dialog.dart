@@ -2,36 +2,49 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
 
 class SuccessDialog extends StatelessWidget {
   final String title;
   final String message;
   final String buttonText;
+  final String sealLabel;
+  final String? readinessText;
+  final bool showArrow;
   final VoidCallback onContinue;
 
   const SuccessDialog({
     super.key,
-    this.title = 'Berhasil',
+    this.title = 'Login Berhasil!',
     required this.message,
-    this.buttonText = 'Lanjutkan',
+    this.buttonText = 'Mulai Menjelajah',
+    this.sealLabel = 'PASPOR TERVERIFIKASI',
+    this.readinessText = 'GPS & Misi Nusantara Siap Digunakan',
+    this.showArrow = true,
     required this.onContinue,
   });
 
   static Future<void> show({
     required BuildContext context,
-    String title = 'Berhasil',
+    String title = 'Login Berhasil!',
     required String message,
-    String buttonText = 'Lanjutkan',
+    String buttonText = 'Mulai Menjelajah',
+    String sealLabel = 'PASPOR TERVERIFIKASI',
+    String? readinessText = 'GPS & Misi Nusantara Siap Digunakan',
+    bool showArrow = true,
     required VoidCallback onContinue,
   }) {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: AppColors.black.withValues(alpha: 0.5),
+      barrierColor: AppColors.slateTextDark.withValues(alpha: 0.45),
       builder: (ctx) => SuccessDialog(
         title: title,
         message: message,
         buttonText: buttonText,
+        sealLabel: sealLabel,
+        readinessText: readinessText,
+        showArrow: showArrow,
         onContinue: () {
           Navigator.of(ctx).pop();
           onContinue();
@@ -46,81 +59,150 @@ class SuccessDialog extends StatelessWidget {
       backgroundColor: AppColors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Container(
-        width: 348,
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        decoration: BoxDecoration(
-          color: AppColors.cardWhite,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.1),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-            Container(
-              width: 60,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.slateTextDark.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(100),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 342),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: AppColors.coastalSkyBorder),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.slateTextDark.withValues(alpha: 0.22),
+                blurRadius: 40,
+                offset: const Offset(0, 18),
               ),
-            ),
-            const SizedBox(height: 24),
-            const StatusDialogLogo(),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: GoogleFonts.poppins(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textGray,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-                color: AppColors.textGray,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                onPressed: onContinue,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.buttonBlue,
-                  foregroundColor: AppColors.cardWhite,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(32),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(27),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [AppColors.coastalSkyLight, AppColors.cardWhite],
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 68,
+                          height: 68,
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: AppColors.cardWhite,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.slateTextDark.withValues(
+                                  alpha: 0.14,
+                                ),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: const FittedBox(
+                            fit: BoxFit.contain,
+                            child: StatusDialogLogo(),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.statMintPastel,
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: AppColors.journeyMintLight,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 15,
+                                color: AppColors.statMintText,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  sealLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.statMintText,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                child: Text(
-                  buttonText,
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.cardWhite,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+                    child: Column(
+                      children: [
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            color: AppColors.streakBodyText,
+                            height: 1.45,
+                          ),
+                        ),
+                        if (readinessText != null) ...[
+                          const SizedBox(height: 14),
+                          AuthInfoCallout(
+                            text: readinessText!,
+                            borderRadius: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        AuthPrimaryButton(
+                          label: buttonText,
+                          trailingIcon: showArrow
+                              ? Icons.arrow_forward_rounded
+                              : null,
+                          height: 50,
+                          borderRadius: 15,
+                          onPressed: onContinue,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
       ),
     );
   }

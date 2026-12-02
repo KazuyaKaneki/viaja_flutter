@@ -6,6 +6,7 @@ class HomeArrival {
   final String distanceLabel;
   final String travelLabel;
   final String openUntilLabel;
+  final String categoryLabel;
   final bool isAtDestination;
   final bool isCheckedIn;
 
@@ -17,6 +18,7 @@ class HomeArrival {
     this.distanceLabel = '',
     this.travelLabel = '',
     this.openUntilLabel = '',
+    this.categoryLabel = '',
     this.isAtDestination = false,
     this.isCheckedIn = false,
   });
@@ -29,6 +31,7 @@ class HomeArrival {
       distanceLabel = '',
       travelLabel = '',
       openUntilLabel = '',
+      categoryLabel = '',
       isAtDestination = false,
       isCheckedIn = false;
 
@@ -42,6 +45,7 @@ class HomeArrival {
     String? distanceLabel,
     String? travelLabel,
     String? openUntilLabel,
+    String? categoryLabel,
     bool? isAtDestination,
     bool? isCheckedIn,
   }) {
@@ -53,6 +57,7 @@ class HomeArrival {
       distanceLabel: distanceLabel ?? this.distanceLabel,
       travelLabel: travelLabel ?? this.travelLabel,
       openUntilLabel: openUntilLabel ?? this.openUntilLabel,
+      categoryLabel: categoryLabel ?? this.categoryLabel,
       isAtDestination: isAtDestination ?? this.isAtDestination,
       isCheckedIn: isCheckedIn ?? this.isCheckedIn,
     );

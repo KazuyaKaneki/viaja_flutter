@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
@@ -15,7 +13,6 @@ import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart'
 
 import 'package:viaja_app/features/home/domain/models/home_recommendation_card.dart';
 import 'package:viaja_app/features/home/domain/models/region_item.dart';
-import 'package:viaja_app/features/home/presentation/providers/home_clock_provider.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 
 enum HomeRecommendationTab { nearest, popular }
@@ -221,18 +218,12 @@ final homeRecommendationResultsProvider =
       final regionIdMap = ExplorationRegions.regionIdMap(
         source.values.toList(),
       );
-      final isCatalog = DestinationCatalog.byId;
-      bool isHiddenGem(DestinationItem item) => isCatalog(item.id) != null
-          ? repository.isHiddenGem(item)
-          : source[item.id]?.isHiddenGem ?? false;
-      int reviewCount(String id) => isCatalog(id) != null
-          ? repository.reviewCountOf(id)
-          : source[id]?.reviewCount ?? 0;
+      bool isHiddenGem(DestinationItem item) =>
+          source[item.id]?.isHiddenGem ?? false;
+      int reviewCount(String id) => source[id]?.reviewCount ?? 0;
       double km(String id) {
         final d = source[id];
-        if (d == null) {
-          return place != null ? double.infinity : repository.distanceKmOf(id);
-        }
+        if (d == null) return double.infinity;
         if (place != null) return kmFromPlace(place, d.latitude, d.longitude);
         return HaversineDistanceCalculator.calculateDistanceMeters(
               repository.origin.latitude,
@@ -249,22 +240,9 @@ final homeRecommendationResultsProvider =
           regionIdMap[d.id] == region.id ||
           repository.isInRegion(d.regionLabel ?? d.address, region.id);
 
-      // With sample data the fixed catalog list passed in is the base and
-      // server-only destinations join it; otherwise only Eksplorasi's list.
-      final base = place == null && SampleData.enabled
-          ? (region == null
-                ? query.items.map(repository.withServerRating).toList()
-                : repository.destinationsInRegion(region))
-          : <DestinationItem>[];
-      final existingIds = {for (final item in base) item.id};
       final pool = [
-        ...base,
         for (final d in source.values)
-          if (!existingIds.contains(d.id) &&
-              ((place != null || !SampleData.enabled) ||
-                  region != null ||
-                  DestinationCatalog.byId(d.id) == null))
-            if (inRegion(d)) _itemFromExploration(d),
+          if (inRegion(d)) _itemFromExploration(d),
       ];
 
       final filtered = pool.where((item) {
@@ -314,21 +292,15 @@ final homeRecommendationCardsProvider =
           (s) => s.tab == HomeRecommendationTab.popular,
         ),
       );
-      final repository = ref.watch(homeRecommendationRepositoryProvider);
       final visitedNames = ref.watch(homeVisitedDestinationNamesProvider);
-      final now = ref.watch(homeClockProvider)();
       final source = ref.watch(homeSourceDestinationsProvider);
 
       return List.unmodifiable([
         for (var index = 0; index < results.length; index++)
           HomeRecommendationCard(
             item: results[index],
-            isOpen:
-                repository.isOpenAt(results[index].id, now) ??
-                source[results[index].id]?.isOpen,
-            isHiddenGem: DestinationCatalog.byId(results[index].id) != null
-                ? repository.isHiddenGem(results[index])
-                : source[results[index].id]?.isHiddenGem ?? false,
+            isOpen: source[results[index].id]?.isOpen,
+            isHiddenGem: source[results[index].id]?.isHiddenGem ?? false,
             isVisited: visitedNames.contains(
               results[index].title.toLowerCase(),
             ),

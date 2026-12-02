@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -87,7 +86,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
-  tearDown(SampleData.reset);
 
   testWidgets(
     'A1 Medallion: ExplorationMissionCard uses Cap Paspor pin by default and gold star when linkedBadge != null',
@@ -608,14 +606,27 @@ void main() {
         xpReward: 200,
       );
 
+      SharedPreferences.setMockInitialValues({
+        'session_has_seen_onboarding': true,
+        'session_is_logged_in': true,
+        'session_access_token': 'tok-admin',
+        'session_user_id': '1',
+        'session_user_role': 'admin',
+      });
+      final container = ProviderContainer(
+        overrides: [
+          adminCurationApiServiceProvider.overrideWithValue(spyApi),
+          badgeRemoteRepositoryProvider.overrideWithValue(
+            _FakeBadgeRemoteRepository(),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            adminCurationApiServiceProvider.overrideWithValue(spyApi),
-            badgeRemoteRepositoryProvider.overrideWithValue(
-              _FakeBadgeRemoteRepository(),
-            ),
-          ],
+        UncontrolledProviderScope(
+          container: container,
           child: const MaterialApp(
             home: AdminContributionReviewView(mission: pendingMission),
           ),

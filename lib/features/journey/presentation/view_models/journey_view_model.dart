@@ -1,6 +1,5 @@
 import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_repository.dart';
@@ -123,29 +122,6 @@ class JourneyViewModel extends Notifier<JourneyState> {
   }) {
     final visits = <JourneyVisit>[];
     final seenIds = <String>{};
-
-    for (final entry in liveCheckIns.entries) {
-      final catalog = DestinationCatalog.byId(entry.key);
-      if (catalog == null) continue;
-      seenIds.add(catalog.id);
-      visits.add(
-        JourneyVisit(
-          key: catalog.id,
-          name: catalog.name,
-          location: catalog.location,
-          dateLabel: 'Hari ini · ${entry.value}',
-          category: catalog.category,
-          imagePath: catalog.imagePath,
-          destinationId: catalog.id,
-          distanceFromUserKm: _distance(
-            data,
-            catalog.latitude,
-            catalog.longitude,
-          ),
-          target: _targetFor(catalog.id),
-        ),
-      );
-    }
 
     for (final item in visited) {
       final place = repository.placeFor(item.name);

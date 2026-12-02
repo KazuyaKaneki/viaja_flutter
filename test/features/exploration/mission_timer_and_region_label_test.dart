@@ -8,7 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
@@ -18,9 +19,28 @@ import '../../helpers/fake_auth_repository.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  final borobudur = const ExplorationRepositoryImpl()
-      .getAllDestinations()
-      .first;
+  const borobudur = ExplorationDestination(
+    id: 'candi-borobudur',
+    name: 'Candi Borobudur',
+    latitude: -7.6079,
+    longitude: 110.2038,
+    rating: 4.9,
+    reviewCount: 100,
+    xpReward: 150,
+    isOpen: true,
+    openingHours: '06.00 - 17.00',
+    ticketPrice: 'Rp 50.000',
+    address: 'Magelang, Jawa Tengah',
+    description: 'Candi Buddha terbesar di dunia.',
+    mission: ExplorationMission(
+      id: 'm-borobudur',
+      title: 'Tantangan Borobudur',
+      xpReward: 150,
+      waypointCount: 3,
+      durationMinutes: 45,
+      difficulty: 'Mudah',
+    ),
+  );
 
   group('region label', () {
     test('server city and province name the region', () {
@@ -159,16 +179,13 @@ void main() {
       expect(mission.title, borobudur.mission!.title);
     });
 
-    test('signed out, the card keeps the catalog mission', () async {
+    test('signed out, the card has no server mission', () async {
       final c = container();
       await c.read(sessionProvider.future);
       final destination = borobudur.copyWith(serverId: 2);
 
       expect(await c.read(serverMissionRunProvider(2).future), isNull);
-      expect(
-        c.read(destinationMissionProvider(destination)),
-        borobudur.mission,
-      );
+      expect(c.read(destinationMissionProvider(destination)), isNull);
     });
   });
 }

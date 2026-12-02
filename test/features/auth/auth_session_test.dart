@@ -298,7 +298,7 @@ void main() {
         expect(field.controller!.text, isEmpty);
       }
       expect(find.text('OR'), findsNothing);
-      expect(find.text('Belum punya akun? '), findsOneWidget);
+      expect(find.text('Belum punya paspor Viaja?'), findsOneWidget);
 
       await tester.pumpWidget(
         const ProviderScope(child: MaterialApp(home: RegisterView())),
@@ -309,8 +309,8 @@ void main() {
       )) {
         expect(field.controller!.text, isEmpty);
       }
-      final prompt = tester.getCenter(find.text('Sudah punya akun? '));
-      final link = tester.getCenter(find.text('Masuk'));
+      final prompt = tester.getCenter(find.text('Sudah punya akun?'));
+      final link = tester.getCenter(find.text('Masuk').last);
       expect((prompt.dy - link.dy).abs(), lessThan(2));
     });
 
@@ -374,6 +374,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({
         'session_has_seen_onboarding': true,
+        'session_has_completed_permissions': true,
         'session_is_logged_in': true,
         'session_access_token': 'token-budi',
         'session_user_name': 'Budi Santoso',

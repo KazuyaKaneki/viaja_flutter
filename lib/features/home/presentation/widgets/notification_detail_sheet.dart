@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
@@ -333,19 +332,16 @@ class _DestinationSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = item.destinationId == null
-        ? null
-        : DestinationCatalog.byId(item.destinationId!);
-    final name = catalog?.name ?? item.placeName ?? item.title;
-    final location = catalog?.location ?? item.placeLocation;
-    final xp = catalog?.xpReward ?? item.xpReward;
+    final name = item.placeName ?? item.title;
+    final location = item.placeLocation;
+    final xp = item.xpReward;
 
     return _SummaryCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _SummaryImage(
-            imagePath: catalog?.imagePath ?? item.thumbnailPath,
+            imagePath: item.thumbnailPath,
             fallbackIcon: Icons.landscape_rounded,
           ),
           const SizedBox(height: 12),
@@ -364,13 +360,6 @@ class _DestinationSummary extends StatelessWidget {
                 _InfoPill(
                   icon: Icons.stars_rounded,
                   label: '+$xp XP',
-                  color: AppColors.rewardAmberText,
-                  background: AppColors.rewardAmberPastel,
-                ),
-              if (catalog != null)
-                _InfoPill(
-                  icon: Icons.star_rounded,
-                  label: catalog.rating.toStringAsFixed(1),
                   color: AppColors.rewardAmberText,
                   background: AppColors.rewardAmberPastel,
                 ),
@@ -616,11 +605,6 @@ class _MissionSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = item.destinationId == null
-        ? null
-        : DestinationCatalog.byId(item.destinationId!);
-    final mission = catalog?.mission;
-
     return _SummaryCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -629,15 +613,13 @@ class _MissionSummary extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: _missionThumbnail(
-                  catalog?.imagePath ?? item.thumbnailPath,
-                ),
+                child: _missionThumbnail(item.thumbnailPath),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _PlaceTitle(
-                  name: catalog?.name ?? item.placeName ?? item.title,
-                  location: catalog?.location ?? item.placeLocation,
+                  name: item.placeName ?? item.title,
+                  location: item.placeLocation,
                 ),
               ),
             ],
@@ -662,37 +644,6 @@ class _MissionSummary extends StatelessWidget {
               ),
             ],
           ),
-          if (mission != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.pageBackground,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.flag_rounded,
-                    size: 18,
-                    color: AppColors.missionPurple,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${mission.title} · ${mission.waypointCount} waypoint',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.navyDarkText,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
           const SizedBox(height: 10),
           _MessageBody(item: item),
         ],

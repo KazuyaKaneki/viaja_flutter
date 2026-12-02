@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -89,7 +88,7 @@ void main() {
 
   test('DestinationOverlay.localIdForServerId', () {
     final overlay = DestinationOverlay.build([_pawonServer, _prambananServer]);
-    expect(overlay.localIdForServerId(16), DestinationCatalog.candiPawonId);
+    expect(overlay.localIdForServerId(16), 'srv-16');
     expect(overlay.localIdForServerId(3), 'srv-3');
     expect(overlay.localIdForServerId(999), isNull);
   });
@@ -111,11 +110,11 @@ void main() {
       );
 
       expect(container.read(checkedInDestinationsProvider), {
-        DestinationCatalog.candiPawonId: '13:42',
+        'srv-16': '13:42',
         'srv-3': '08:05',
       });
       expect(container.read(checkInXpAwardedProvider), {
-        DestinationCatalog.candiPawonId: 200,
+        'srv-16': 200,
         'srv-3': 0,
       });
     });
@@ -133,10 +132,10 @@ void main() {
           .read(sessionProvider.notifier)
           .signIn(FakeAuthRepository.resultFor('user@viaja.com'));
       final notifier = container.read(checkedInDestinationsProvider.notifier);
-      notifier.checkIn(DestinationCatalog.candiPawonId, time: '13:42');
+      notifier.checkIn('srv-16', time: '13:42');
       container
           .read(checkInXpAwardedProvider.notifier)
-          .record(DestinationCatalog.candiPawonId, 200);
+          .record('srv-16', 200);
 
       await container.read(sessionProvider.notifier).signOut();
 
@@ -210,10 +209,10 @@ void main() {
     }
 
     expect(container.read(checkedInDestinationsProvider), {
-      DestinationCatalog.candiPawonId: '13:42',
+      'srv-16': '13:42',
     });
     expect(
-      container.read(checkInXpAwardedProvider)[DestinationCatalog.candiPawonId],
+      container.read(checkInXpAwardedProvider)['srv-16'],
       200,
     );
   });

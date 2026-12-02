@@ -16,71 +16,62 @@ class JourneyAppBar extends StatelessWidget {
         statusBarColor: AppColors.transparent,
       ),
       child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.streakPrimaryBlue,
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(24),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.streakPrimaryBlue.withValues(alpha: 0.15),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        color: AppColors.coastalSkyDeep,
         child: SafeArea(
           bottom: false,
-          child: SizedBox(
-            height: 62,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  _JourneyAppBarButton(
-                    key: const ValueKey('journey-back-button'),
-                    icon: Icons.chevron_left_rounded,
-                    iconSize: 26,
-                    tooltip: 'Kembali',
-                    onTap: onBack,
-                  ),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Jarak Tempuh',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.white,
-                            height: 1.3,
-                          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: Row(
+              children: [
+                _JourneyAppBarButton(
+                  key: const ValueKey('journey-back-button'),
+                  icon: Icons.chevron_left_rounded,
+                  iconSize: 24,
+                  tooltip: 'Kembali',
+                  onTap: onBack,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Jarak Tempuh',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.white,
+                          height: 1.25,
                         ),
-                        Text(
-                          'Jejak perjalananmu',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: AppColors.white.withValues(alpha: 0.8),
-                            height: 1.3,
-                          ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Jejak perjalananmu',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.white.withValues(alpha: 0.92),
+                          height: 1.25,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  _JourneyAppBarButton(
-                    key: const ValueKey('journey-share-button'),
-                    icon: Icons.share_rounded,
-                    iconSize: 20,
-                    tooltip: 'Bagikan',
-                    onTap: onShare,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                _JourneyAppBarButton(
+                  key: const ValueKey('journey-share-button'),
+                  icon: Icons.share_rounded,
+                  iconSize: 20,
+                  tooltip: 'Bagikan',
+                  onTap: onShare,
+                ),
+              ],
             ),
           ),
         ),
@@ -109,18 +100,14 @@ class _JourneyAppBarButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(
-              icon,
-              color: AppColors.streakPrimaryBlue,
-              size: iconSize,
-            ),
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: AppColors.coastalSkyDeep, size: iconSize),
           ),
         ),
       ),

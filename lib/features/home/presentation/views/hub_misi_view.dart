@@ -33,7 +33,6 @@ import 'package:viaja_app/features/mission_history/presentation/view_models/miss
 import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/views/streak_view.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 
 class HubMisiView extends ConsumerWidget {
   final bool showBackButton;
@@ -179,7 +178,7 @@ class HubMisiView extends ConsumerWidget {
         return;
       }
       ref.read(explorationFocusDestinationProvider.notifier).focus(localId);
-    } else if (!SampleData.enabled) {
+    } else {
       _showMissionNotReadySnackBar(context);
       return;
     }

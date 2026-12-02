@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
@@ -85,16 +84,18 @@ void main() {
   });
 
   group('DestinationOverlay.build', () {
-    test('matches catalog entries by exact and prefix names', () {
+    test('keeps all geocoded server destinations as extras', () {
       final overlay = DestinationOverlay.build([
         _pawonServer,
         _pinkServer,
         _prambananServer,
       ]);
 
-      expect(overlay.serverIdFor(DestinationCatalog.candiPawonId), 16);
-      expect(overlay.serverIdFor(DestinationCatalog.pantaiPinkId), 29);
-      expect(overlay.extras.map((d) => d.name), ['Candi Prambanan']);
+      expect(overlay.extras.map((d) => d.name), [
+        'Candi Pawon',
+        'Pantai Pink',
+        'Candi Prambanan',
+      ]);
     });
 
     test('ignores server rows without coordinates', () {
@@ -102,15 +103,6 @@ void main() {
         const RemoteDestination(id: 99, name: 'Candi Pawon'),
       ]);
       expect(overlay.isEmpty, isTrue);
-    });
-
-    test('apply replaces coordinates and xp of matched catalog entries', () {
-      final overlay = DestinationOverlay.build([_pawonServer]);
-      final applied = overlay.apply(DestinationCatalog.candiPawon);
-      expect(applied.latitude, -7.606128);
-      expect(applied.longitude, 110.219560);
-      expect(applied.xpReward, 200);
-      expect(applied.imagePath, DestinationCatalog.candiPawon.imagePath);
     });
   });
 
@@ -121,26 +113,20 @@ void main() {
       final repository = ExplorationRepositoryImpl(overlay: overlay);
       final all = repository.getAllDestinations();
 
-      final pawon = all.firstWhere(
-        (d) => d.id == DestinationCatalog.candiPawonId,
-      );
+      final pawon = all.firstWhere((d) => d.id == 'srv-16');
       expect(pawon.latitude, -7.606128);
       expect(pawon.serverId, 16);
       expect(pawon.checkInRadiusMeters, 100);
 
       final prambanan = all.firstWhere((d) => d.id == 'srv-3');
       expect(prambanan.name, 'Candi Prambanan');
-      expect(prambanan.category, 'Wisata Budaya');
+      expect(prambanan.category, 'Budaya & Candi');
       expect(prambanan.serverId, 3);
     });
 
-    test('exploration without overlay keeps catalog coordinates', () {
+    test('exploration without overlay is empty', () {
       const repository = ExplorationRepositoryImpl();
-      final pawon = repository.getDestinationById(
-        DestinationCatalog.candiPawonId,
-      )!;
-      expect(pawon.latitude, DestinationCatalog.candiPawon.latitude);
-      expect(pawon.serverId, isNull);
+      expect(repository.getAllDestinations(), isEmpty);
     });
 
     test('search lists server-only destinations', () {
@@ -167,10 +153,8 @@ void main() {
 
       expect(ok, isTrue);
       expect(
-        container
-            .read(destinationDirectoryProvider)
-            .serverIdFor(DestinationCatalog.candiPawonId),
-        16,
+        container.read(destinationDirectoryProvider).extras.map((d) => d.id),
+        [16],
       );
     });
 

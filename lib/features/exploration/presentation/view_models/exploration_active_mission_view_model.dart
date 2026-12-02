@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -340,11 +339,7 @@ class ExplorationActiveMissionViewModel
     final missionId = state.serverMissionId;
     final stepId = MissionServerMapper.stepIdOf(currentWp);
     if (missionId == null || stepId == null) {
-      if (!SampleData.enabled) {
-        return notOnServerMessage;
-      }
-      markCurrentWaypointVerified();
-      return null;
+      return notOnServerMessage;
     }
 
     state = state.copyWith(isVerifying: true);
@@ -393,11 +388,7 @@ class ExplorationActiveMissionViewModel
         ? null
         : MissionServerMapper.stepIdOf(state.currentWaypoint);
     if (missionId == null || stepId == null) {
-      if (!SampleData.enabled || state.waypoints.isEmpty) {
-        return notOnServerMessage;
-      }
-      markCurrentWaypointVerified();
-      return null;
+      return notOnServerMessage;
     }
     if (state.isVerifying) return 'Verifikasi sedang berjalan.';
     state = state.copyWith(isVerifying: true);
@@ -443,10 +434,6 @@ class ExplorationActiveMissionViewModel
     final missionId = state.serverMissionId;
     final stepId = MissionServerMapper.stepIdOf(currentWp);
     if (missionId == null || stepId == null) {
-      if (SampleData.enabled && state.destination?.serverId == null) {
-        markCurrentWaypointVerified();
-        return null;
-      }
       return notOnServerMessage;
     }
     if (state.isVerifying) return 'Verifikasi sedang berjalan.';
@@ -563,14 +550,7 @@ class ExplorationActiveMissionViewModel
         ? null
         : MissionServerMapper.stepIdOf(state.currentWaypoint);
     if (missionId == null || stepId == null) {
-      if (!SampleData.enabled || state.waypoints.isEmpty) {
-        return WaypointPhotoResult.error(notOnServerMessage);
-      }
-      markCurrentWaypointVerified();
-      return const WaypointPhotoResult(
-        status: WaypointPhotoStatus.approved,
-        message: 'Foto diterima (misi demo tanpa server).',
-      );
+      return WaypointPhotoResult.error(notOnServerMessage);
     }
     if (state.isVerifying) {
       return WaypointPhotoResult.error('Verifikasi sedang berjalan.');
@@ -621,10 +601,9 @@ class ExplorationActiveMissionViewModel
     }
   }
 
-  /// Whether a finished mission can be played again. The server refuses
-  /// verification once a mission is complete. This keeps the legacy local
-  /// replay entry point limited to sample builds.
-  static bool get canReplay => SampleData.enabled;
+  /// Whether a finished mission can be played again directly without
+  /// practice replay mode. The server refuses verification once complete.
+  static bool get canReplay => false;
 
   /// Completed server missions can be replayed locally as practice without
   /// changing the completed server progress or awarding XP again.

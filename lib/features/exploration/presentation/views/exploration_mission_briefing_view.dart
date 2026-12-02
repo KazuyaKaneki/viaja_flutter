@@ -1,18 +1,19 @@
-import 'package:viaja_app/core/widgets/destination_image.dart';
-import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
-import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
-import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
-import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_card.dart';
 
 /// The "what you will do" lines of a briefing, built from the mission's own
 /// waypoints: how many stops, and how each is verified.
@@ -69,208 +70,250 @@ class _ExplorationMissionBriefingViewState
                   .watch(explorationRepositoryProvider)
                   .getMissionWaypoints(mission.id));
 
-    return Scaffold(
-      backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.brandBlue,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          key: const ValueKey('mission-briefing-back-button'),
-          icon: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: AppColors.cardWhite.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.chevron_left_rounded,
-              color: AppColors.cardWhite,
-              size: 22,
-            ),
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Briefing Misi',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.cardWhite,
-              ),
-            ),
-            Text(
-              missionTitle,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.brandBluePastel,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: AppColors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeroCard(mission),
-                  const SizedBox(height: 14),
-                  _buildModeSelectionCard(),
-                  const SizedBox(height: 14),
-                  _buildActionStepsCard(
-                    briefingSteps(
-                      widget.destination.name,
+      child: Scaffold(
+        backgroundColor: AppColors.coastalPageBg,
+        body: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildScenicHero(mission, missionTitle),
+                    _buildDossierBody(
                       waypoints,
                       bonusXp: run?.completionBonusXp ?? 0,
                     ),
-                  ),
-                  if (widget.destination.safetyRules.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _buildSafetyRulesCard(widget.destination.safetyRules),
                   ],
-                  const SizedBox(height: 14),
-                  _buildReadinessPillsRow(needsCamera: false),
-                  const SizedBox(height: 16),
-                ],
+                ),
               ),
             ),
-          ),
-          _buildStickyBottomBar(),
-        ],
+            _buildStickyBottomBar(),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildHeroCard(ExplorationMission? mission) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 8,
-            offset: Offset(0, 2),
+  Widget _buildScenicHero(ExplorationMission? mission, String missionTitle) {
+    final assetPath = widget.destination.assetPath;
+    final difficulty = _difficulty();
+    final metaText = [
+      '${mission?.waypointCount ?? 0} Waypoint',
+      ExplorationMissionCard.formatDuration(mission?.durationMinutes ?? 0),
+      if (difficulty != null) 'Tingkat $difficulty',
+    ].join('  ·  ');
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: assetPath != null && assetPath.isNotEmpty
+              ? Image(
+                  image: destinationImageProvider(assetPath),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => _buildHeroPlaceholder(),
+                )
+              : _buildHeroPlaceholder(),
+        ),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: AppColors.briefingHeroScrimGradient),
           ),
-        ],
-      ),
+        ),
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.slateTextDark.withValues(
+                              alpha: 0.12,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          key: const ValueKey('mission-briefing-back-button'),
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => Navigator.of(context).pop(),
+                          child: const SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Icon(
+                              Icons.chevron_left_rounded,
+                              color: AppColors.coastalSkyDeep,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.briefingAmberPillBg,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: AppColors.rewardAmberBorder),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.slateTextDark.withValues(
+                              alpha: 0.1,
+                            ),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.explore_outlined,
+                            size: 14,
+                            color: AppColors.briefingAmberText,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '+${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.briefingAmberText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.briefingHeroTagBg,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: AppColors.white.withValues(alpha: 0.33),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.flag_outlined,
+                        size: 12,
+                        color: AppColors.white,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          'MISI WAYPOINT · BRIEFING',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.white,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  missionTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.white,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  metaText,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.coastalSkyLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 24,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppColors.coastalPageBg,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDossierBody(
+    List<ExplorationWaypointTask> waypoints, {
+    int bonusXp = 0,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-            child: Stack(
-              children: [
-                Container(
-                  height: 140,
-                  width: double.infinity,
-                  color: AppColors.slateBorder,
-                  child: widget.destination.assetPath != null
-                      ? Image(
-                          image: destinationImageProvider(
-                            widget.destination.assetPath!,
-                          ),
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _buildHeroPlaceholder(),
-                        )
-                      : _buildHeroPlaceholder(),
-                ),
-                Positioned(
-                  left: 10,
-                  top: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.mapPhotoOverlay,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Misi Waypoint',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.cardWhite,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 10,
-                  top: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.rewardAmberPastel,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '+${ExplorationMissionCard.formatXp(mission?.xpReward ?? 0)} XP',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.rewardAmberDark,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          _buildUnifiedReadinessBanner(),
+          const SizedBox(height: 14),
+          _buildModeSelectionCard(),
+          const SizedBox(height: 14),
+          _buildActionStepsCard(
+            briefingSteps(
+              widget.destination.name,
+              waypoints,
+              bonusXp: bonusXp,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildMetricChip(
-                    icon: Icons.flag_rounded,
-                    label: '${mission?.waypointCount ?? 0} waypoint',
-                    bgColor: AppColors.brandBluePastel,
-                    textColor: AppColors.brandBlueDark,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildMetricChip(
-                    icon: Icons.timer_outlined,
-                    label: ExplorationMissionCard.formatDuration(
-                      mission?.durationMinutes ?? 0,
-                    ),
-                    bgColor: AppColors.pageBackground,
-                    textColor: AppColors.slateTextDark,
-                  ),
-                ),
-                if (_difficulty() case final difficulty?) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildMetricChip(
-                      icon: Icons.show_chart_rounded,
-                      label: difficulty,
-                      bgColor: AppColors.difficultyMediumPastel,
-                      textColor: AppColors.difficultyMediumText,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+          if (widget.destination.safetyRules.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _buildSafetyRulesCard(widget.destination.safetyRules),
+          ],
         ],
       ),
     );
@@ -283,42 +326,114 @@ class _ExplorationMissionBriefingViewState
   }
 
   Widget _buildHeroPlaceholder() {
-    return const Center(
-      child: Icon(
-        Icons.image_outlined,
-        size: 40,
-        color: AppColors.slateTextMuted,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.coastalSkyDeep, AppColors.coastalSkyMid],
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          Icons.terrain_rounded,
+          size: 52,
+          color: AppColors.white.withValues(alpha: 0.25),
+        ),
       ),
     );
   }
 
-  Widget _buildMetricChip({
-    required IconData icon,
-    required String label,
-    required Color bgColor,
-    required Color textColor,
-  }) {
+  Widget _buildUnifiedReadinessBanner() {
+    final checkedIn = ref
+        .watch(checkedInDestinationsProvider)
+        .containsKey(widget.destination.id);
+    final gpsReady = ref.watch(userLocationProvider).hasAccurateFix;
+    final allReady = checkedIn && gpsReady;
+
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(10),
+        color: allReady ? AppColors.statMintPastel : AppColors.briefingAmberPillBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: allReady
+              ? AppColors.journeyMintLight
+              : AppColors.rewardAmberBorder,
+        ),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(icon, size: 14, color: textColor),
-          const SizedBox(width: 4),
           Flexible(
-            child: Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: textColor,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  checkedIn
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.schedule_rounded,
+                  size: 16,
+                  color: checkedIn
+                      ? AppColors.statMintText
+                      : AppColors.briefingAmberText,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    checkedIn ? 'Check-in Lokasi' : 'Belum check-in',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: checkedIn
+                          ? AppColors.statMintText
+                          : AppColors.briefingAmberText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            width: 4,
+            height: 4,
+            decoration: BoxDecoration(
+              color: allReady ? AppColors.successGreen : AppColors.rewardAmber,
+              shape: BoxShape.circle,
+            ),
+          ),
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  gpsReady
+                      ? Icons.location_on_outlined
+                      : Icons.gps_off_rounded,
+                  size: 16,
+                  color: gpsReady
+                      ? AppColors.statMintText
+                      : AppColors.briefingAmberText,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    gpsReady ? 'GPS Akurat' : 'GPS belum akurat',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: gpsReady
+                          ? AppColors.statMintText
+                          : AppColors.briefingAmberText,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -327,117 +442,145 @@ class _ExplorationMissionBriefingViewState
   }
 
   Widget _buildModeSelectionCard() {
+    final isRelaxed = _selectedMode == ExplorationMissionPlayMode.relaxed;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.coastalSkyBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.coastalSkyDeep.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Mode Bermain',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+          Container(
+            height: 44,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.coastalSkyLight,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildModeSegmentTab(
+                    mode: ExplorationMissionPlayMode.relaxed,
+                    icon: Icons.explore_outlined,
+                    label: 'Santai',
+                    keyStr: 'mission-mode-relaxed',
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: _buildModeSegmentTab(
+                    mode: ExplorationMissionPlayMode.challenge,
+                    icon: Icons.timer_outlined,
+                    label: 'Tantangan',
+                    keyStr: 'mission-mode-challenge',
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _buildPlayModeOption(
-                  mode: ExplorationMissionPlayMode.relaxed,
-                  title: 'Santai',
-                  subtitle: 'Tanpa timer',
-                  keyStr: 'mission-mode-relaxed',
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.coastalSkySoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(
+                  isRelaxed
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.timer_outlined,
+                  size: 18,
+                  color: AppColors.coastalSkyDeep,
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildPlayModeOption(
-                  mode: ExplorationMissionPlayMode.challenge,
-                  title: 'Tantangan',
-                  subtitle: 'Timer 02:00:00 · uji kecepatan',
-                  keyStr: 'mission-mode-challenge',
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isRelaxed
+                            ? 'Mode Santai · Tanpa batas waktu'
+                            : 'Mode Tantangan · Timer 02:00:00',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.coastalNavy,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        isRelaxed
+                            ? 'Nikmati setiap titik waypoint dengan ritmemu sendiri.'
+                            : 'Uji kecepatanmu menyelesaikan seluruh titik waypoint sebelum waktu habis.',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                          height: 1.35,
+                          color: AppColors.streakBodyText,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPlayModeOption({
+  Widget _buildModeSegmentTab({
     required ExplorationMissionPlayMode mode,
-    required String title,
-    required String subtitle,
+    required IconData icon,
+    required String label,
     required String keyStr,
   }) {
     final isSelected = _selectedMode == mode;
+    final fg = isSelected ? AppColors.white : AppColors.coastalNavy;
+
     return Material(
-      color: Colors.transparent,
+      color: isSelected ? AppColors.coastalSkyDeep : AppColors.transparent,
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         key: ValueKey(keyStr),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         onTap: () {
           setState(() {
             _selectedMode = mode;
           });
         },
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.brandBluePastel : AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
-              width: isSelected ? 1.5 : 1.0,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      title,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected
-                            ? AppColors.brandBlueDark
-                            : AppColors.slateTextDark,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
                   ),
-                  if (isSelected) ...[
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.check_circle_rounded,
-                      size: 16,
-                      color: AppColors.brandBlue,
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: isSelected
-                      ? AppColors.brandBlueDark
-                      : AppColors.slateTextMuted,
                 ),
               ),
             ],
@@ -449,11 +592,18 @@ class _ExplorationMissionBriefingViewState
 
   Widget _buildActionStepsCard(List<String> steps) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.slateBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.slateTextDark.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,8 +618,11 @@ class _ExplorationMissionBriefingViewState
           ),
           const SizedBox(height: 12),
           for (var i = 0; i < steps.length; i++) ...[
-            if (i > 0) const SizedBox(height: 10),
-            _buildNumberedStep(number: '${i + 1}', text: steps[i]),
+            if (i > 0) const SizedBox(height: 12),
+            _buildNumberedStep(
+              number: (i + 1).toString().padLeft(2, '0'),
+              text: steps[i],
+            ),
           ],
         ],
       ),
@@ -478,14 +631,15 @@ class _ExplorationMissionBriefingViewState
 
   Widget _buildNumberedStep({required String number, required String text}) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 22,
-          height: 22,
-          decoration: const BoxDecoration(
-            color: AppColors.brandBluePastel,
-            shape: BoxShape.circle,
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: AppColors.coastalSkyLight,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.coastalSkyBorder),
           ),
           child: Center(
             child: Text(
@@ -493,7 +647,7 @@ class _ExplorationMissionBriefingViewState
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.brandBlue,
+                color: AppColors.coastalSkyDeep,
               ),
             ),
           ),
@@ -505,6 +659,7 @@ class _ExplorationMissionBriefingViewState
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w500,
+              height: 1.4,
               color: AppColors.slateTextDark,
             ),
           ),
@@ -515,10 +670,10 @@ class _ExplorationMissionBriefingViewState
 
   Widget _buildSafetyRulesCard(List<String> rules) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: AppColors.rewardAmberPastel,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.briefingAmberPillBg,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.rewardAmberBorder),
       ),
       child: Column(
@@ -529,7 +684,7 @@ class _ExplorationMissionBriefingViewState
               const Icon(
                 Icons.shield_outlined,
                 size: 18,
-                color: AppColors.rewardAmberDark,
+                color: AppColors.briefingAmberText,
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -538,7 +693,7 @@ class _ExplorationMissionBriefingViewState
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.rewardAmberDark,
+                    color: AppColors.briefingAmberText,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -562,7 +717,7 @@ class _ExplorationMissionBriefingViewState
         const Icon(
           Icons.check_rounded,
           size: 14,
-          color: AppColors.rewardAmberDark,
+          color: AppColors.briefingAmberText,
         ),
         const SizedBox(width: 6),
         Expanded(
@@ -576,64 +731,6 @@ class _ExplorationMissionBriefingViewState
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildReadinessPillsRow({required bool needsCamera}) {
-    final checkedIn = ref
-        .watch(checkedInDestinationsProvider)
-        .containsKey(widget.destination.id);
-    final gpsReady = ref.watch(userLocationProvider).hasAccurateFix;
-    return Row(
-      children: [
-        Expanded(
-          child: _buildReadinessPill(
-            checkedIn ? '✓ Check-in' : 'Belum check-in',
-            ready: checkedIn,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildReadinessPill(
-            gpsReady ? '✓ GPS akurat' : 'GPS belum akurat',
-            ready: gpsReady,
-          ),
-        ),
-        if (needsCamera) ...[
-          const SizedBox(width: 8),
-          Expanded(child: _buildReadinessPill('Kamera dipakai', ready: true)),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildReadinessPill(String label, {required bool ready}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-      decoration: BoxDecoration(
-        color: ready
-            ? AppColors.successGreenPastel
-            : AppColors.rewardAmberPastel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: ready ? AppColors.successGreen : AppColors.rewardAmberBorder,
-          width: 1.2,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: ready
-                ? AppColors.successGreenDark
-                : AppColors.rewardAmberDark,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
     );
   }
 
@@ -675,10 +772,17 @@ class _ExplorationMissionBriefingViewState
         : 'Jelajahi dengan santai tanpa batas waktu';
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      decoration: const BoxDecoration(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        border: Border(top: BorderSide(color: AppColors.slateBorder)),
+        border: const Border(top: BorderSide(color: AppColors.slateBorder)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.slateTextDark.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -687,7 +791,7 @@ class _ExplorationMissionBriefingViewState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              height: 48,
+              height: 50,
               child: ElevatedButton(
                 key: const ValueKey('mission-briefing-start-button'),
                 onPressed: () async {
@@ -745,18 +849,18 @@ class _ExplorationMissionBriefingViewState
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandBlue,
+                  backgroundColor: AppColors.coastalSkyDeep,
                   foregroundColor: AppColors.cardWhite,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(15),
                   ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(
-                      Icons.flag_rounded,
+                      Icons.flag_outlined,
                       size: 18,
                       color: AppColors.cardWhite,
                     ),
@@ -765,8 +869,8 @@ class _ExplorationMissionBriefingViewState
                       child: Text(
                         buttonLabel,
                         style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -776,7 +880,7 @@ class _ExplorationMissionBriefingViewState
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               subtext,
               key: const ValueKey('mission-briefing-subtext'),
@@ -784,7 +888,7 @@ class _ExplorationMissionBriefingViewState
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextMuted,
+                color: AppColors.streakBodyText,
               ),
             ),
           ],

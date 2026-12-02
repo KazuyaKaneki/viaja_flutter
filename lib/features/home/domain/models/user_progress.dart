@@ -2,7 +2,7 @@ import 'package:viaja_app/core/utils/level_formula.dart';
 
 const int initialUserLevel = 1;
 const int initialCurrentXp = 0;
-const int initialNextLevelXp = 100;
+const int initialNextLevelXp = 1000;
 const int initialTotalXp = 0;
 const int initialWeeklyXp = 0;
 const int weeklyTierTargetXp = 1200;

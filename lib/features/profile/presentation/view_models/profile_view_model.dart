@@ -1,4 +1,3 @@
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/profile/data/repositories/account_remote_repository.dart';
@@ -492,32 +491,11 @@ class ProfileViewModel extends Notifier<ProfileState> {
     if (_isSignedIn) {
       return _changePasswordOnServer(currentPassword, newPassword);
     }
-    if (!SampleData.enabled) {
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: 'Masuk dulu untuk mengubah kata sandi.',
-      );
-      return false;
-    }
-    try {
-      final success = await _repository.changePassword(
-        currentPassword,
-        newPassword,
-      );
-      if (success) {
-        state = state.copyWith(isLoading: false, isSuccess: true);
-        return true;
-      } else {
-        state = state.copyWith(
-          isLoading: false,
-          errorMessage: 'Kata sandi saat ini salah atau sandi baru tidak valid',
-        );
-        return false;
-      }
-    } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
-      return false;
-    }
+    state = state.copyWith(
+      isLoading: false,
+      errorMessage: 'Masuk dulu untuk mengubah kata sandi.',
+    );
+    return false;
   }
 
   Future<bool> _changePasswordOnServer(

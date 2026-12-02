@@ -251,7 +251,7 @@ void main() {
   });
 
   group('HubMisiViewModel', () {
-    test('signed out shows the sample quests', () async {
+    test('signed out shows empty quests when not server backed', () async {
       final container = ProviderContainer(
         overrides: _overrides(_server(), _atRawaPening()),
       );
@@ -262,13 +262,8 @@ void main() {
 
       final state = container.read(hubMisiViewModelProvider);
       expect(state.isServerBacked, isFalse);
-      expect(state.regions.map((r) => r.id), [
-        'magelang',
-        'semarang',
-        'yogyakarta',
-        'dieng',
-      ]);
-      expect(state.selectedRegion.id, 'magelang');
+      expect(state.regions, isEmpty);
+      expect(state.regionalQuests, isEmpty);
       expect(state.ongoingQuest, isNull);
     });
 
@@ -312,7 +307,7 @@ void main() {
       },
     );
 
-    test('a server error falls back to the sample quests', () async {
+    test('a server error falls back to empty non-server state', () async {
       final container = ProviderContainer(
         overrides: _overrides(_server(questsFail: true), _atRawaPening()),
       );
@@ -324,7 +319,8 @@ void main() {
 
       final state = container.read(hubMisiViewModelProvider);
       expect(state.isServerBacked, isFalse);
-      expect(state.selectedRegion.id, 'magelang');
+      expect(state.regions, isEmpty);
+      expect(state.regionalQuests, isEmpty);
     });
 
     test('user level follows the real progress', () async {

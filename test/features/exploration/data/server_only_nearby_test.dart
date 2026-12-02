@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
@@ -46,23 +45,17 @@ List<String> _nearby(ExplorationRepositoryImpl repository) {
 }
 
 void main() {
-  tearDown(SampleData.reset);
+  test(
+    'a server destination without a catalog match is listed nearby',
+    () {
+      final overlay = DestinationOverlay.build(const [
+        _lawangSewu,
+        _newServerDestination,
+      ]);
 
-  for (final sampleEnabled in [false, true]) {
-    test(
-      'a server destination without a catalog match is listed nearby '
-      '(sample data ${sampleEnabled ? 'on' : 'off'})',
-      () {
-        SampleData.enabled = sampleEnabled;
-        final overlay = DestinationOverlay.build(const [
-          _lawangSewu,
-          _newServerDestination,
-        ]);
+      final names = _nearby(ExplorationRepositoryImpl(overlay: overlay));
 
-        final names = _nearby(ExplorationRepositoryImpl(overlay: overlay));
-
-        expect(names, contains('[QA] Taman Tembalang'));
-      },
-    );
-  }
+      expect(names, contains('[QA] Taman Tembalang'));
+    },
+  );
 }

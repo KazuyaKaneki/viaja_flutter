@@ -17,6 +17,16 @@ class AppSearchBar extends StatefulWidget {
   final Color? backgroundColor;
   final bool showShadow;
   final Color? hintColor;
+  final double height;
+  final double borderRadius;
+  final Color? borderColor;
+  final Color? searchIconColor;
+  final Color? filterBackgroundColor;
+  final Color? filterIconColor;
+  final double? filterButtonSize;
+  final double filterBorderRadius;
+  final double filterIconSize;
+  final EdgeInsetsGeometry? padding;
 
   const AppSearchBar({
     super.key,
@@ -34,6 +44,16 @@ class AppSearchBar extends StatefulWidget {
     this.backgroundColor,
     this.showShadow = true,
     this.hintColor,
+    this.height = 46,
+    this.borderRadius = 22,
+    this.borderColor,
+    this.searchIconColor,
+    this.filterBackgroundColor,
+    this.filterIconColor,
+    this.filterButtonSize,
+    this.filterBorderRadius = 10,
+    this.filterIconSize = 16,
+    this.padding,
   });
 
   @override
@@ -73,13 +93,19 @@ class _AppSearchBarState extends State<AppSearchBar> {
     final effectiveText = widget.controller?.text ?? widget.query ?? '';
     final hasText = effectiveText.isNotEmpty;
     final effectiveHintColor = widget.hintColor ?? AppColors.slateTextLight;
+    final effectiveSearchIconColor =
+        widget.searchIconColor ?? effectiveHintColor;
+    final radius = BorderRadius.circular(widget.borderRadius);
 
     return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: widget.height,
+      padding: widget.padding ?? const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: widget.backgroundColor ?? AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: radius,
+        border: widget.borderColor != null
+            ? Border.all(color: widget.borderColor!)
+            : null,
         boxShadow: widget.showShadow
             ? [
                 BoxShadow(
@@ -98,14 +124,14 @@ class _AppSearchBarState extends State<AppSearchBar> {
                 color: AppColors.transparent,
                 child: InkWell(
                   onTap: widget.onTap,
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: radius,
                   child: SizedBox(
-                    height: 46,
+                    height: widget.height,
                     child: Row(
                       children: [
                         Icon(
                           Icons.search_rounded,
-                          color: effectiveHintColor,
+                          color: effectiveSearchIconColor,
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -131,7 +157,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
           else ...[
             Icon(
               Icons.search_rounded,
-              color: effectiveHintColor,
+              color: effectiveSearchIconColor,
               size: 20,
             ),
             const SizedBox(width: 10),
@@ -182,21 +208,23 @@ class _AppSearchBarState extends State<AppSearchBar> {
           if (widget.showFilter) ...[
             const SizedBox(width: 6),
             Material(
-              color: AppColors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              color: widget.filterBackgroundColor ?? AppColors.skyBlueBadge,
+              borderRadius: BorderRadius.circular(widget.filterBorderRadius),
               child: InkWell(
                 onTap: widget.onFilterTap,
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: AppColors.skyBlueBadge,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.tune_rounded,
-                    color: AppColors.brandBlue,
-                    size: 16,
+                borderRadius: BorderRadius.circular(widget.filterBorderRadius),
+                child: SizedBox(
+                  width: widget.filterButtonSize,
+                  height: widget.filterButtonSize,
+                  child: Padding(
+                    padding: widget.filterButtonSize == null
+                        ? const EdgeInsets.all(6)
+                        : EdgeInsets.zero,
+                    child: Icon(
+                      Icons.tune_rounded,
+                      color: widget.filterIconColor ?? AppColors.brandBlue,
+                      size: widget.filterIconSize,
+                    ),
                   ),
                 ),
               ),

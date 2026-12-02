@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/exploration/data/mappers/mission_server_mapper.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
@@ -38,9 +37,7 @@ ServerMissionRun _run(List<String> verifications) => MissionServerMapper.run({
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    SampleData.enabled = false;
   });
-  tearDown(SampleData.reset);
 
   test('briefingSteps counts waypoints per verification type', () {
     final run = _run(['code', 'code', 'photo', 'gps']);
@@ -63,7 +60,6 @@ void main() {
   testWidgets('briefing shows the server mission, not Borobudur text', (
     tester,
   ) async {
-    SampleData.enabled = true;
     const destination = ExplorationDestination(
       id: 'srv-16',
       serverId: 16,

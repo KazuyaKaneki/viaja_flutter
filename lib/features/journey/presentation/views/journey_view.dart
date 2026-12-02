@@ -5,9 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/journey/domain/models/journey_models.dart';
 import 'package:viaja_app/features/journey/presentation/view_models/journey_view_model.dart';
-import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/journey/presentation/widgets/journey_app_bar.dart';
 import 'package:viaja_app/features/journey/presentation/widgets/journey_bottom_bar.dart';
 import 'package:viaja_app/features/journey/presentation/widgets/journey_hero_card.dart';
@@ -27,7 +27,7 @@ class JourneyView extends ConsumerWidget {
     final state = ref.watch(journeyViewModelProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.streakPageBackground,
+      backgroundColor: AppColors.coastalPageBg,
       body: Column(
         children: [
           JourneyAppBar(
@@ -40,24 +40,36 @@ class JourneyView extends ConsumerWidget {
                 await ref.read(serverJourneyProvider.notifier).refresh();
               },
               child: ListView(
-              key: const ValueKey('journey-scroll'),
+                key: const ValueKey('journey-scroll'),
                 physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              children: [
-                JourneyHeroCard(state: state),
-                const SizedBox(height: 14),
-                JourneyStatGrid(state: state),
-                const SizedBox(height: 14),
-                JourneyWeeklyChartCard(state: state),
-                const SizedBox(height: 14),
-                JourneyVisitedListCard(
-                  state: state,
-                  onVisitTap: (visit) => _openVisit(context, ref, visit),
-                ),
-                const SizedBox(height: 14),
-                JourneyMilestoneCard(state: state),
-              ],
-            ),
+                padding: EdgeInsets.zero,
+                children: [
+                  Container(
+                    decoration: const BoxDecoration(
+                      gradient: AppColors.coastalSkyHeaderGradient,
+                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                    child: JourneyHeroCard(state: state),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+                    child: Column(
+                      children: [
+                        JourneyStatGrid(state: state),
+                        const SizedBox(height: 16),
+                        JourneyMilestoneCard(state: state),
+                        const SizedBox(height: 16),
+                        JourneyWeeklyChartCard(state: state),
+                        const SizedBox(height: 16),
+                        JourneyVisitedListCard(
+                          state: state,
+                          onVisitTap: (visit) => _openVisit(context, ref, visit),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
