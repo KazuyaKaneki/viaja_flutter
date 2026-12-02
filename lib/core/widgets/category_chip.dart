@@ -56,10 +56,14 @@ class CategoryChip extends StatelessWidget {
       }
     }
 
-    final color = CategoryVisuals.colorFromHex(resolvedHex);
+    final fallbackVisual = resolveCategoryVisual(trimmed);
+    final color = CategoryVisuals.colorFromHex(
+      resolvedHex,
+      fallback: fallbackVisual.color,
+    );
     final iconData = CategoryVisuals.iconFor(
       resolvedIcon,
-      fallback: Icons.sell_rounded,
+      fallback: fallbackVisual.icon,
     );
 
     final horizontalPad = compact ? 8.0 : 10.0;

@@ -87,6 +87,33 @@ class ExplorationApiService {
     return const <String, dynamic>{};
   }
 
+  /// POST /api/missions/{id}/steps/verify confirming GPS arrival inside the
+  /// waypoint geofence radius. Awards waypoint XP (and completion/badge XP
+  /// on the final waypoint). Throws [ApiException] when refused.
+  Future<Map<String, dynamic>> confirmWaypointArrival(
+    int missionId, {
+    required int stepId,
+    required double latitude,
+    required double longitude,
+    bool isMocked = false,
+  }) async {
+    final response = await _client.post(
+      ApiConstants.missionVerifyStep('$missionId'),
+      body: {
+        'step_id': stepId,
+        'code': 'GPS_ARRIVAL',
+        'user_latitude': latitude,
+        'user_longitude': longitude,
+        'is_mocked': isMocked,
+      },
+    );
+    if (response is Map<String, dynamic> &&
+        response['data'] is Map<String, dynamic>) {
+      return response['data'] as Map<String, dynamic>;
+    }
+    return const <String, dynamic>{};
+  }
+
   /// POST /api/missions/{id}/steps/verify with the plaque text; the server
   /// hashes it, checks the position and gives the waypoint (and completion)
   /// XP. Throws [ApiException] with the server message when refused.

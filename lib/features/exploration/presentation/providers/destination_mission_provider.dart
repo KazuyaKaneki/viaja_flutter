@@ -74,6 +74,7 @@ final destinationMissionProvider = Provider.autoDispose
           waypointCount: run.waypoints.length,
           durationMinutes: run.durationMinutes,
           difficulty: '',
+          linkedBadge: run.linkedBadge,
         );
       }
       final hasLocalWaypoints = ref
@@ -90,6 +91,7 @@ final destinationMissionProvider = Provider.autoDispose
             ? run.durationMinutes
             : mission.durationMinutes,
         xpReward: run.totalXp,
+        linkedBadge: () => run.linkedBadge,
       );
     });
 

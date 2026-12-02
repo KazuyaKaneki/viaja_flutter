@@ -19,7 +19,7 @@ class CategoryPopupOption<T> {
   });
 }
 
-/// Shared popup selector with clickable category chips (matching web UI).
+/// Shared popup selector with clickable category chips and icons.
 class CategoryPopupSelector<T> extends StatelessWidget {
   final List<CategoryPopupOption<T>> options;
   final List<T> selectedValues;
@@ -51,6 +51,17 @@ class CategoryPopupSelector<T> extends StatelessWidget {
     ];
   }
 
+  CategoryVisual _visualForOption(CategoryPopupOption<T> option) {
+    final fallback = resolveCategoryVisual(option.label);
+    return CategoryVisual(
+      color: CategoryVisuals.colorFromHex(
+        option.hexColor,
+        fallback: fallback.color,
+      ),
+      icon: CategoryVisuals.iconFor(option.icon, fallback: fallback.icon),
+    );
+  }
+
   Future<void> _openPopup(BuildContext context) async {
     final result = await showDialog<List<T>>(
       context: context,
@@ -70,6 +81,9 @@ class CategoryPopupSelector<T> extends StatelessWidget {
     final selectedOptions = _selectedOptions;
 
     if (compact) {
+      final activeVisual = selectedOptions.isEmpty
+          ? null
+          : _visualForOption(selectedOptions.first);
       return Tooltip(
         message: selectedOptions.isEmpty
             ? emptyLabel
@@ -81,20 +95,20 @@ class CategoryPopupSelector<T> extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: activeVisual == null
+                  ? AppColors.cardWhite
+                  : activeVisual.color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: selectedValues.isEmpty
+                color: activeVisual == null
                     ? AppColors.slateDivider
-                    : AppColors.brandBlue,
+                    : activeVisual.color.withValues(alpha: 0.45),
               ),
             ),
             child: Icon(
-              Icons.filter_alt_outlined,
+              activeVisual?.icon ?? Icons.filter_alt_outlined,
               size: 18,
-              color: selectedValues.isEmpty
-                  ? AppColors.slateTextDark
-                  : AppColors.brandBlue,
+              color: activeVisual?.color ?? AppColors.slateTextDark,
             ),
           ),
         ),
@@ -123,7 +137,7 @@ class CategoryPopupSelector<T> extends StatelessWidget {
               child: selectedOptions.isEmpty
                   ? Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.sell_outlined,
                           size: 16,
                           color: AppColors.slateTextMuted,
@@ -465,10 +479,14 @@ class _PopupCategoryChip<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = CategoryVisuals.colorFromHex(option.hexColor);
+    final fallbackVisual = resolveCategoryVisual(option.label);
+    final color = CategoryVisuals.colorFromHex(
+      option.hexColor,
+      fallback: fallbackVisual.color,
+    );
     final iconData = CategoryVisuals.iconFor(
       option.icon,
-      fallback: Icons.sell_rounded,
+      fallback: fallbackVisual.icon,
     );
 
     return Material(

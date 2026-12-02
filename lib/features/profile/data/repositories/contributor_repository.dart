@@ -52,6 +52,11 @@ class ContributorRepository {
   Future<String?> proposeDestinationRemoval(int destinationId) =>
       _api.proposeDestinationRemoval(destinationId);
 
+  Future<String?> updateSubmission(
+    int submissionId,
+    Map<String, dynamic> fields,
+  ) => _api.updateSubmission(submissionId, fields);
+
   Future<void> withdrawSubmission(int submissionId) =>
       _api.withdrawSubmission(submissionId);
 

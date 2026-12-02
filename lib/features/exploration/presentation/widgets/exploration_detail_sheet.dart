@@ -13,7 +13,6 @@ import 'package:viaja_app/features/exploration/presentation/providers/check_in_g
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -50,6 +49,12 @@ class ExplorationDetailSheet extends ConsumerStatefulWidget {
   final VoidCallback? onRouteTap;
   final VoidCallback? onStartMissionTap;
   final VoidCallback? onExpandTap;
+  final void Function(
+    ExplorationDestination destination,
+    String checkInTime,
+    int xpAwarded,
+  )?
+  onCheckInSuccess;
 
   const ExplorationDetailSheet({
     super.key,
@@ -62,6 +67,7 @@ class ExplorationDetailSheet extends ConsumerStatefulWidget {
     this.onRouteTap,
     this.onStartMissionTap,
     this.onExpandTap,
+    this.onCheckInSuccess,
   });
 
   static double computeCompactSnap({
@@ -164,6 +170,14 @@ class _ExplorationDetailSheetState
           key: const ValueKey('checkin-error-snackbar'),
           content: Text(outcome.error ?? 'Check-in gagal.'),
         ),
+      );
+      return;
+    }
+    if (widget.onCheckInSuccess != null) {
+      widget.onCheckInSuccess!(
+        destination,
+        result.wibTimeLabel,
+        result.xpAwarded,
       );
       return;
     }
@@ -435,18 +449,7 @@ class _ExplorationDetailSheetState
   }
 
   void _shareDestination(BuildContext context) {
-    final destination = widget.destination;
-    final shareText = ExplorationShareText.build(destination);
-    Clipboard.setData(ClipboardData(text: shareText));
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Info destinasi disalin. Tempel untuk membagikan.'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    ExplorationShareText.shareDestination(context, widget.destination);
   }
 
   void _openGallery(BuildContext context) {
@@ -506,6 +509,15 @@ class _ExplorationDetailSheetState
     DestinationStageInfo info, {
     required bool activeHere,
   }) async {
+    if (!info.isAtLocation) {
+      _showMissionLockedToast(
+        context,
+        message: info.stage == DestinationStage.missionDone
+            ? 'Ulangi misi hanya bisa di lokasi (tanpa XP).'
+            : 'Tiba di lokasi destinasi untuk memulai atau melanjutkan misi.',
+      );
+      return;
+    }
     final activeState = ref.read(explorationActiveMissionViewModelProvider);
     final isPausedPracticeHere =
         activeState.isPracticeReplay &&
@@ -562,6 +574,11 @@ class _ExplorationDetailSheetState
   }
 
   void _handleStartMissionTap(BuildContext context) {
+    final stageInfo = ref.read(destinationStageProvider(widget.destination));
+    if (widget.onStartMissionTap == null && !stageInfo.isAtLocation) {
+      _showMissionLockedToast(context);
+      return;
+    }
     // The shown mission: the catalog one, or the server mission of a
     // destination that only exists on the server.
     final mission = ref.read(destinationMissionProvider(widget.destination));
@@ -1495,62 +1512,52 @@ class _ExplorationDetailSheetState
                 const SizedBox(width: 10),
                 Expanded(
                   child: Material(
-                           color: Colors.transparent,
-                           child: InkWell(
-                             borderRadius: BorderRadius.circular(12),
-                             key: const ValueKey('detail-sheet-start-mission-button'),
-                    onTap: (isMissionCompleted || isResuming)
-                        ? () => _openFinishedOrRunning(
-                            context,
-                            destination,
-                            stageInfo,
-                            activeHere: activeHere,
-                          )
-                        : () => _showMissionLockedToast(context),
-                    child: Container(
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: (isMissionCompleted || isResuming)
-                            ? AppColors.brandBlue
-                            : AppColors.slateBorder,
-                        borderRadius: BorderRadius.circular(12),
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      key: const ValueKey('detail-sheet-start-mission-button'),
+                      onTap: () => _showMissionLockedToast(
+                        context,
+                        message: isResuming
+                            ? 'Tiba di lokasi destinasi untuk melanjutkan misi.'
+                            : null,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            isMissionCompleted
-                                ? Icons.refresh_rounded
-                                : (isResuming
-                                      ? Icons.play_arrow_rounded
-                                      : Icons.lock_rounded),
-                            size: 15,
-                            color: (isMissionCompleted || isResuming)
-                                ? AppColors.cardWhite
-                                : AppColors.slateTextMuted,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            isMissionCompleted
-                                ? (ExplorationActiveMissionViewModel.canPracticeReplay
-                                      ? 'Ulangi Misi'
-                                      : 'Misi Tuntas')
-                                : (isResuming
-                                      ? 'Buka Misi Aktif'
-                                      : 'Mulai Misi'),
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: (isMissionCompleted || isResuming)
-                                  ? AppColors.cardWhite
-                                  : AppColors.slateTextMuted,
+                      child: Container(
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppColors.slateBorder,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.lock_rounded,
+                              size: 15,
+                              color: AppColors.slateTextMuted,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                isMissionCompleted
+                                    ? 'Misi Tuntas'
+                                    : (isResuming
+                                          ? 'Lanjutkan Misi'
+                                          : 'Mulai Misi'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.slateTextMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                           ),
-                         ),
+                  ),
                 ),
               ],
             ],
@@ -1639,49 +1646,57 @@ class _ExplorationDetailSheetState
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 6),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.slateBorder),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color:
-                                  destination.hasKnownHours &&
-                                      destination.isOpen
-                                  ? AppColors.successGreen
-                                  : AppColors.slateTextMuted,
-                              shape: BoxShape.circle,
-                            ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.slateBorder),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color:
+                                destination.hasKnownHours && destination.isOpen
+                                ? AppColors.successGreen
+                                : AppColors.slateTextMuted,
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              _openStatusText(destination),
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.slateTextDark,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _openStatusText(destination),
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
                           ),
-                        ],
-                      ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  ViajaChip(
+                    key: const ValueKey('detail-sheet-checkins'),
+                    label: destination.checkInCountLabel,
+                    backgroundColor: AppColors.statMintPastel,
+                    textColor: AppColors.statMintText,
+                    fontSize: 10,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
                   ),
                 ],
@@ -1765,7 +1780,25 @@ class _ExplorationDetailSheetState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    _buildOpenStatusRow(destination, fontSize: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _buildOpenStatusRow(destination, fontSize: 12),
+                        ViajaChip(
+                          key: const ValueKey('detail-sheet-g5-checkins'),
+                          label: destination.checkInCountLabel,
+                          backgroundColor: AppColors.statMintPastel,
+                          textColor: AppColors.statMintText,
+                          fontSize: 10.5,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -2018,9 +2051,45 @@ class _ExplorationDetailSheetState
                     isFavorite: isFavorite,
                     inset: 10,
                   ),
+                  Positioned(
+                    left: 10,
+                    bottom: 10,
+                    child: IgnorePointer(
+                      child: Container(
+                        key: const ValueKey('detail-sheet-compact-coords-badge'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.mapPhotoOverlay,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 12,
+                              color: AppColors.cardWhite,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              destination.coordinatesLabel,
+                              style: GoogleFonts.poppins(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.cardWhite,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   if (destination.photosCount > 0)
                     Positioned(
-                      left: 10,
+                      right: 10,
                       bottom: 10,
                       child: IgnorePointer(
                         child: Container(
@@ -2103,6 +2172,42 @@ class _ExplorationDetailSheetState
           Positioned(
             bottom: 12,
             left: 12,
+            child: IgnorePointer(
+              child: Container(
+                key: const ValueKey('detail-sheet-coords-badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.mapPhotoOverlay,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      size: 12,
+                      color: AppColors.cardWhite,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      destination.coordinatesLabel,
+                      style: GoogleFonts.poppins(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 12,
+            right: 12,
             child: Material(
                      color: Colors.transparent,
                      child: InkWell(
@@ -2896,7 +3001,8 @@ class _ExplorationDetailSheetState
         ? 'Lanjutkan Misi (${activeMissionState.completedCount}/${activeMissionState.totalWaypoints} Waypoint)'
         : 'Lanjutkan Misi';
     final isMissionUnlocked =
-        (isAtThisDestination && isCheckedIn) || isMissionCompleted;
+        isAtThisDestination &&
+        (isCheckedIn || isResuming || isMissionCompleted);
     final distanceText = HaversineDistanceCalculator.formatDistance(
       destination.distanceMeters ?? 0.0,
     );

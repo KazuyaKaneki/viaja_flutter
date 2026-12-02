@@ -225,9 +225,16 @@ void main() {
               200,
             );
           }
+          if (request.url.path.endsWith('/api/destinations')) {
+            return http.Response(
+              jsonEncode({'data': [], 'last_page': 1}),
+              200,
+            );
+          }
           if (request.url.path.endsWith('/api/contributor/events') ||
               request.url.path.endsWith('/api/contributor/missions') ||
-              request.url.path.endsWith('/api/contributor/destinations/options')) {
+              request.url.path.endsWith('/api/contributor/destinations/options') ||
+              request.url.path.endsWith('/api/facilities')) {
             return http.Response(jsonEncode({'data': []}), 200);
           }
           return http.Response(jsonEncode({'data': {}}), 200);

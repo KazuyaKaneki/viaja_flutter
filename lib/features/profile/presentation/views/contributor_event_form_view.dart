@@ -78,6 +78,9 @@ class ContributorEventFormView extends ConsumerStatefulWidget {
 class _ContributorEventFormViewState
     extends ConsumerState<ContributorEventFormView> {
   final _formKey = GlobalKey<FormState>();
+  final _titleKey = GlobalKey();
+  final _scheduleKey = GlobalKey();
+  final _postsKey = GlobalKey();
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _prizeName = TextEditingController();
@@ -86,6 +89,7 @@ class _ContributorEventFormViewState
   DateTime? _start;
   DateTime? _end;
   String? _prizeImageUrl;
+  bool _submitted = false;
   bool _isUploading = false;
   bool _isSaving = false;
 
@@ -243,10 +247,31 @@ class _ContributorEventFormViewState
   }
 
   Future<void> _submit() async {
+    setState(() => _submitted = true);
     final formValid = _formKey.currentState?.validate() ?? false;
-    final problem = _scheduleProblem() ?? _postsProblem();
-    if (!formValid || problem != null) {
-      if (problem != null) showContributorSnack(context, problem);
+    final scheduleProblem = _scheduleProblem();
+    final postsProblem = _postsProblem();
+    if (!formValid || scheduleProblem != null || postsProblem != null) {
+      final GlobalKey? firstErrorKey = _title.text.trim().isEmpty
+          ? _titleKey
+          : scheduleProblem != null
+          ? _scheduleKey
+          : postsProblem != null
+          ? _postsKey
+          : null;
+      if (firstErrorKey != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final target = firstErrorKey.currentContext;
+          if (target != null) {
+            Scrollable.ensureVisible(
+              target,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              alignment: 0.15,
+            );
+          }
+        });
+      }
       return;
     }
     setState(() => _isSaving = true);
@@ -319,12 +344,15 @@ class _ContributorEventFormViewState
       title: 'Informasi Event',
       icon: Icons.flag_rounded,
       children: [
-        ContributorTextField(
-          fieldKey: const ValueKey('event-title-field'),
-          controller: _title,
-          label: 'Nama event',
-          hint: 'Contoh: Berburu Kode Kota Lama',
-          validator: requiredField('Nama event'),
+        KeyedSubtree(
+          key: _titleKey,
+          child: ContributorTextField(
+            fieldKey: const ValueKey('event-title-field'),
+            controller: _title,
+            label: 'Nama event',
+            hint: 'Contoh: Berburu Kode Kota Lama',
+            validator: requiredField('Nama event'),
+          ),
         ),
         ContributorTextField(
           controller: _description,
@@ -339,7 +367,9 @@ class _ContributorEventFormViewState
   Widget _scheduleSection() {
     final start = _start;
     final end = _end;
-    final problem = (start != null && end != null) ? _scheduleProblem() : null;
+    final problem = (_submitted || (start != null && end != null))
+        ? _scheduleProblem()
+        : null;
     String? durationText;
     if (start != null && end != null && end.isAfter(start)) {
       final duration = end.difference(start);
@@ -347,90 +377,111 @@ class _ContributorEventFormViewState
           ? '${duration.inDays} hari ${duration.inHours % 24} jam'
           : '${duration.inHours} jam ${duration.inMinutes % 60} menit';
     }
-    return ContributorSectionCard(
-      title: 'Jadwal',
-      icon: Icons.event_rounded,
-      subtitle:
-          'Hanya satu event yang berjalan di satu waktu. Admin menolak jadwal '
-          'yang bertabrakan. Maks $eventMaxDurationDays hari.',
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const ValueKey('event-start-button'),
-                onPressed: () => _pickTime(isStart: true),
-                icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                label: Text(
-                  start == null ? 'Mulai' : contributorDateText(start),
-                  overflow: TextOverflow.ellipsis,
+    return KeyedSubtree(
+      key: _scheduleKey,
+      child: ContributorSectionCard(
+        title: 'Jadwal',
+        icon: Icons.event_rounded,
+        subtitle:
+            'Hanya satu event yang berjalan di satu waktu. Admin menolak jadwal '
+            'yang bertabrakan. Maks $eventMaxDurationDays hari.',
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('event-start-button'),
+                  onPressed: () => _pickTime(isStart: true),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                  label: Text(
+                    start == null ? 'Mulai' : contributorDateText(start),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const ValueKey('event-end-button'),
-                onPressed: () => _pickTime(isStart: false),
-                icon: const Icon(Icons.stop_rounded, size: 16),
-                label: Text(
-                  end == null ? 'Selesai' : contributorDateText(end),
-                  overflow: TextOverflow.ellipsis,
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('event-end-button'),
+                  onPressed: () => _pickTime(isStart: false),
+                  icon: const Icon(Icons.stop_rounded, size: 16),
+                  label: Text(
+                    end == null ? 'Selesai' : contributorDateText(end),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+              ),
+            ],
+          ),
+          if (durationText != null || problem != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              problem ??
+                  'Durasi $durationText. Peserta punya waktu ini untuk '
+                      'mendatangi semua pos.',
+              key: problem != null ? const ValueKey('event-schedule-error') : null,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: problem != null
+                    ? AppColors.badgeRed
+                    : AppColors.slateTextMedium,
               ),
             ),
           ],
-        ),
-        if (durationText != null || problem != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            problem ??
-                'Durasi $durationText. Peserta punya waktu ini untuk '
-                    'mendatangi semua pos.',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: problem != null
-                  ? AppColors.badgeRed
-                  : AppColors.slateTextMedium,
-            ),
-          ),
         ],
-      ],
+      ),
     );
   }
 
   Widget _postsSection() {
     final spread = eventSpreadKm(_postPoints);
     final tooFar = spread > eventMaxSpreadKm;
-    return ContributorSectionCard(
-      title: 'Pos Kode (${_posts.length}/$eventMaxPosts)',
-      icon: Icons.key_rounded,
-      subtitle:
-          'Setiap pos ada di destinasi yang sudah terdaftar. Pasang plakat '
-          'kode di lokasi; peserta menebusnya dengan GPS dalam radius check-in.',
-      children: [
-        if (_posts.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              'Sebaran pos ${spread.toStringAsFixed(1)} km dari titik tengah '
-              '(maks $eventMaxSpreadKm km).',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: tooFar ? AppColors.badgeRed : AppColors.successGreenDark,
+    final postsProblem = (_submitted || tooFar) ? _postsProblem() : null;
+    return KeyedSubtree(
+      key: _postsKey,
+      child: ContributorSectionCard(
+        title: 'Pos Kode (${_posts.length}/$eventMaxPosts)',
+        icon: Icons.key_rounded,
+        subtitle:
+            'Setiap pos ada di destinasi yang sudah terdaftar. Pasang plakat '
+            'kode di lokasi; peserta menebusnya dengan GPS dalam radius check-in.',
+        children: [
+          if (_posts.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'Sebaran pos ${spread.toStringAsFixed(1)} km dari titik tengah '
+                '(maks $eventMaxSpreadKm km).',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: tooFar ? AppColors.badgeRed : AppColors.successGreenDark,
+                ),
               ),
             ),
-          ),
-        for (var i = 0; i < _posts.length; i++) _postCard(i),
-        if (_posts.length < eventMaxPosts)
-          OutlinedButton.icon(
-            key: const ValueKey('event-add-post'),
-            onPressed: _addPost,
-            icon: const Icon(Icons.add_location_alt_outlined, size: 16),
-            label: const Text('Tambah pos dari destinasi'),
-          ),
-      ],
+          for (var i = 0; i < _posts.length; i++) _postCard(i),
+          if (_posts.length < eventMaxPosts)
+            OutlinedButton.icon(
+              key: const ValueKey('event-add-post'),
+              onPressed: _addPost,
+              icon: const Icon(Icons.add_location_alt_outlined, size: 16),
+              label: const Text('Tambah pos dari destinasi'),
+            ),
+          if (postsProblem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                postsProblem,
+                key: const ValueKey('event-posts-error'),
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.badgeRed,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

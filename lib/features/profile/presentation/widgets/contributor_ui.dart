@@ -526,6 +526,7 @@ class ContributorLocationPicker extends ConsumerStatefulWidget {
   final ValueChanged<LatLng> onPicked;
   final double height;
   final String title;
+  final bool hasError;
 
   /// Room for a place-search field in the full-screen picker.
   final Widget? searchBar;
@@ -539,6 +540,7 @@ class ContributorLocationPicker extends ConsumerStatefulWidget {
     required this.onPicked,
     this.height = 220,
     this.title = 'Pilih titik',
+    this.hasError = false,
     this.searchBar,
   });
 
@@ -593,11 +595,18 @@ class _ContributorLocationPickerState
     final tileLayer = ref.watch(tileLayerBuilderProvider);
     final selected = widget.selected;
     final target = _target;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        height: widget.height,
-        child: Stack(
+    return Container(
+      foregroundDecoration: widget.hasError
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.badgeRed, width: 1.5),
+            )
+          : null,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          height: widget.height,
+          child: Stack(
           children: [
             // Keyed by the centre so the preview follows a new point or a
             // late GPS fix; it takes no gestures, so the page keeps scrolling.
@@ -717,6 +726,7 @@ class _ContributorLocationPickerState
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 
 /// A server mission with the user's progress, as the active mission needs it.
@@ -15,6 +16,7 @@ class ServerMissionRun {
   final Set<String> completedWaypointIds;
   final int currentWaypointIndex;
   final int accumulatedXp;
+  final MissionLinkedBadge? linkedBadge;
 
   const ServerMissionRun({
     required this.missionId,
@@ -28,6 +30,7 @@ class ServerMissionRun {
     required this.completedWaypointIds,
     required this.currentWaypointIndex,
     required this.accumulatedXp,
+    this.linkedBadge,
   });
 
   /// All the XP the mission can give: every waypoint plus the bonus.
@@ -71,16 +74,16 @@ class MissionServerMapper {
     for (var i = 0; i < steps.length; i++) {
       final step = steps[i];
       final next = i + 1 < steps.length ? steps[i + 1] : null;
-      final radius = _int(step['radius_meters']);
+      final radius = _int(step['radius_meters']) > 0
+          ? _int(step['radius_meters'])
+          : 50;
       final title = _text(step['title'], 'Waypoint ${i + 1}');
       final place = _text(step['location_description'], title);
-      final target = _text(step['target_title'], 'Plakat waypoint');
-      final verification = _text(step['verification'], 'code');
-      final isPhoto = verification == 'photo';
-      final photoSubject = _text(step['photo_subject'], title);
-      final hint = isPhoto
-          ? 'Foto objek ini dengan jelas: $photoSubject'
-          : _text(step['target_hint'], 'Cari plakat resmi Viaja di titik ini.');
+      final target = _text(step['target_title'], title);
+      final hint = _text(
+        step['target_hint'],
+        'Masuk area radius $radius m lalu ketuk Konfirmasi Tiba di Waypoint.',
+      );
       waypoints.add(
         ExplorationWaypointTask(
           id: waypointId(step['id']),
@@ -95,33 +98,26 @@ class MissionServerMapper {
           distanceText: '',
           durationText: '',
           autoOpenHint:
-              'Verifikasi terbuka saat kamu berada dalam radius $radius m.',
+              'Masuk area radius $radius m lalu konfirmasi kedatanganmu.',
           nearDistanceMeters: radius,
           scanRadiusMeters: radius,
-          verificationType: verification,
+          verificationType: 'gps',
           latitude: _double(step['latitude']),
           longitude: _double(step['longitude']),
           targetTitle: target,
           targetSubtitle: hint,
           isLastWaypoint: next == null,
-          aiAnalyzingText: isPhoto
-              ? 'AI sedang memeriksa foto...'
-              : 'Menyiapkan verifikasi plakat...',
-          aiMatchedSubtitle: isPhoto
-              ? 'Foto diperiksa AI di server.'
-              : 'Masukkan kode pada plakat untuk diverifikasi server.',
+          aiAnalyzingText: 'Mengonfirmasi lokasi GPS...',
+          aiMatchedSubtitle: 'Lokasi masuk area radius waypoint.',
           verifiedLocationSubtitle: place,
-          isQrVerifiedBadge: true,
+          isQrVerifiedBadge: false,
           nextPreviewText: next == null
-              ? 'Waypoint terakhir misi ini'
+              ? 'Semua titik selesai!'
               : _text(next['title'], 'Waypoint berikutnya'),
           nextDistanceDurationText: '',
-          photoSubject: isPhoto ? photoSubject : '',
-          photoReferenceUrls: [
-            for (final url in step['photo_reference_urls'] as List? ?? const [])
-              if (url is String && url.isNotEmpty) url,
-          ],
-          hasPlaqueCode: step['has_plaque_code'] != false,
+          photoSubject: '',
+          photoReferenceUrls: const [],
+          hasPlaqueCode: false,
         ),
       );
     }
@@ -131,6 +127,7 @@ class MissionServerMapper {
         if (step['status'] == 'completed') waypointId(step['id']),
     };
     final currentIndex = steps.indexWhere((s) => s['status'] == 'current');
+    final badgeJson = mission['badge'];
 
     return ServerMissionRun(
       missionId: missionId,
@@ -146,6 +143,9 @@ class MissionServerMapper {
           ? (waypoints.isEmpty ? 0 : waypoints.length - 1)
           : currentIndex,
       accumulatedXp: _int(progress['accumulated_xp']),
+      linkedBadge: badgeJson is Map<String, dynamic>
+          ? MissionLinkedBadge.fromJson(badgeJson)
+          : null,
     );
   }
 }

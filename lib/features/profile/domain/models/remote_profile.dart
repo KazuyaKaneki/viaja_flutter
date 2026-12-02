@@ -13,7 +13,10 @@ class RemoteProfile {
   final int destinationsCount;
   final int followersCount;
   final int followingCount;
+  final String? role;
   final bool isContributor;
+
+  bool get isAdmin => role?.trim().toLowerCase() == 'admin';
 
   /// Total travel distance from check-ins (km); null when not sent.
   final double? distanceKm;
@@ -43,6 +46,7 @@ class RemoteProfile {
     required this.destinationsCount,
     required this.followersCount,
     required this.followingCount,
+    this.role,
     required this.isContributor,
     this.distanceKm,
     this.avatarPath,
@@ -67,6 +71,7 @@ class RemoteProfile {
       destinationsCount: destinationsCount,
       followersCount: followersCount,
       followingCount: followingCount,
+      role: role,
       isContributor: isContributor,
       distanceKm: distanceKm,
       avatarPath: avatarPath ?? this.avatarPath,
@@ -114,7 +119,9 @@ class RemoteProfile {
       destinationsCount: readInt('destinations_count'),
       followersCount: readInt('followers_count'),
       followingCount: readInt('following_count'),
-      isContributor: data['is_contributor'] == true,
+      role: readText('role'),
+      isContributor: data['is_contributor'] == true ||
+          readText('role')?.toLowerCase() == 'admin',
       distanceKm: distance is num
           ? distance.toDouble()
           : (distance is String ? double.tryParse(distance) : null),

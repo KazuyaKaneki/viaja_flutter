@@ -65,4 +65,18 @@ extension ExplorationDestinationPresentation on ExplorationDestination {
     }
     return reviewCount.toString();
   }
+
+  String get coordinatesLabel =>
+      '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}';
+
+  String get checkInCountLabel {
+    final count = displayCheckInCount;
+    if (count >= 1000) {
+      final formatted = (count / 1000)
+          .toStringAsFixed(1)
+          .replaceAll('.', ',');
+      return '${formatted}k check-in';
+    }
+    return '$count check-in';
+  }
 }

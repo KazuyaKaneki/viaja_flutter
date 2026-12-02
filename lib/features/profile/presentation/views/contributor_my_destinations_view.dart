@@ -5,6 +5,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_destination_detail_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
 
@@ -35,6 +36,14 @@ class _ContributorMyDestinationsViewState
       case _DestinationFilter.rejected:
         return entry.status == DestinationEntryStatus.rejected;
     }
+  }
+
+  void _openDetail(ContributorDestinationEntry entry) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContributorDestinationDetailView(initialEntry: entry),
+      ),
+    );
   }
 
   void _openForm({ContributorDestinationEntry? entry}) {
@@ -144,12 +153,13 @@ class _ContributorMyDestinationsViewState
               for (final entry in entries) ...[
                 _DestinationCard(
                   entry: entry,
+                  onTap: () => _openDetail(entry),
                   onEdit: entry.canEdit ? () => _openForm(entry: entry) : null,
                   onRemove: entry.status == DestinationEntryStatus.active
                       ? () => _proposeRemoval(entry)
                       : null,
                   onWithdraw:
-                      entry.status == DestinationEntryStatus.pendingCreate
+                      entry.status.isPending && entry.submissionId != null
                       ? () => _withdraw(entry)
                       : null,
                 ),
@@ -180,12 +190,14 @@ class _ContributorMyDestinationsViewState
 
 class _DestinationCard extends StatelessWidget {
   final ContributorDestinationEntry entry;
+  final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onRemove;
   final VoidCallback? onWithdraw;
 
   const _DestinationCard({
     required this.entry,
+    this.onTap,
     this.onEdit,
     this.onRemove,
     this.onWithdraw,
@@ -195,15 +207,20 @@ class _DestinationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cover = entry.coverImageUrl;
     final rating = entry.averageRating;
-    return Container(
+    return Material(
       key: ValueKey('contributor-destination-${entry.key}'),
-      decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+      color: AppColors.cardWhite,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.slateBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
@@ -297,52 +314,62 @@ class _DestinationCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   ContributorReviewNote(note: entry.reviewNotes!),
                 ],
-                if (onEdit != null || onRemove != null || onWithdraw != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (onEdit != null)
-                          OutlinedButton.icon(
-                            key: ValueKey('destination-edit-${entry.key}'),
-                            onPressed: onEdit,
-                            icon: const Icon(Icons.edit_rounded, size: 16),
-                            label: Text(
-                              entry.status == DestinationEntryStatus.rejected
-                                  ? 'Perbaiki & Kirim Ulang'
-                                  : 'Ajukan Perubahan',
-                            ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (onTap != null)
+                        OutlinedButton.icon(
+                          key: ValueKey('destination-detail-${entry.key}'),
+                          onPressed: onTap,
+                          icon: const Icon(Icons.visibility_outlined, size: 16),
+                          label: const Text('Lihat Detail'),
+                        ),
+                      if (onEdit != null)
+                        OutlinedButton.icon(
+                          key: ValueKey('destination-edit-${entry.key}'),
+                          onPressed: onEdit,
+                          icon: const Icon(Icons.edit_rounded, size: 16),
+                          label: Text(
+                            entry.status == DestinationEntryStatus.rejected
+                                ? 'Perbaiki & Kirim Ulang'
+                                : (entry.isEditingPendingSubmission
+                                      ? 'Edit Pengajuan'
+                                      : 'Ajukan Perubahan'),
                           ),
-                        if (onWithdraw != null)
-                          OutlinedButton.icon(
-                            key: ValueKey('destination-withdraw-${entry.key}'),
-                            onPressed: onWithdraw,
-                            icon: const Icon(Icons.undo_rounded, size: 16),
-                            label: const Text('Tarik Pengajuan'),
+                        ),
+                      if (onWithdraw != null)
+                        OutlinedButton.icon(
+                          key: ValueKey('destination-withdraw-${entry.key}'),
+                          onPressed: onWithdraw,
+                          icon: const Icon(Icons.undo_rounded, size: 16),
+                          label: const Text('Tarik Pengajuan'),
+                        ),
+                      if (onRemove != null)
+                        TextButton.icon(
+                          key: ValueKey('destination-remove-${entry.key}'),
+                          onPressed: onRemove,
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 16,
+                            color: AppColors.badgeRed,
                           ),
-                        if (onRemove != null)
-                          TextButton.icon(
-                            key: ValueKey('destination-remove-${entry.key}'),
-                            onPressed: onRemove,
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              size: 16,
-                              color: AppColors.badgeRed,
-                            ),
-                            label: const Text(
-                              'Ajukan Hapus',
-                              style: TextStyle(color: AppColors.badgeRed),
-                            ),
+                          label: const Text(
+                            'Ajukan Hapus',
+                            style: TextStyle(color: AppColors.badgeRed),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }

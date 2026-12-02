@@ -255,43 +255,129 @@ class BadgesListView extends ConsumerWidget {
             const SizedBox(height: 20),
             for (final config in _categories)
               if (state.selectedBadgeCategory == BadgeCategory.all ||
-                  state.selectedBadgeCategory == config.category)
-                isExplorer
-                    ? BadgeTrailSection(
-                        key: ValueKey('badge-trail-${config.category.name}'),
-                        title: config.sectionTitle,
-                        icon: config.icon,
-                        statusTag: _statusTag(
-                          state.listedBadgeStats(config.category),
+                  state.selectedBadgeCategory == config.category) ...[
+                if (config.category == BadgeCategory.mission &&
+                    filterBadgesByStatus(
+                      state.badgesInCategory(config.category),
+                      state.selectedBadgeStatusFilter,
+                    ).isEmpty)
+                  _buildMissionPassportEmptyCard(openHistory)
+                else
+                  isExplorer
+                      ? BadgeTrailSection(
+                          key: ValueKey('badge-trail-${config.category.name}'),
+                          title: config.sectionTitle,
+                          icon: config.icon,
+                          statusTag: _statusTag(
+                            state.listedBadgeStats(config.category),
+                          ),
+                          badges: filterBadgesByStatus(
+                            state.badgesInCategory(config.category),
+                            state.selectedBadgeStatusFilter,
+                          ),
+                          onBadgeTap: (badge) =>
+                              BadgeDetailSheet.show(context, badge),
+                          linkLabel: config.category == BadgeCategory.mission
+                              ? 'Riwayat Misi →'
+                              : null,
+                          onLink: openHistory,
+                        )
+                      : _buildCategorySection(
+                          context,
+                          title: config.sectionTitle,
+                          icon: config.icon,
+                          statusTag: _statusTag(
+                            state.listedBadgeStats(config.category),
+                          ),
+                          statusFilter: state.selectedBadgeStatusFilter,
+                          badges: state.badgesInCategory(config.category),
+                          onLink: config.category == BadgeCategory.mission
+                              ? openHistory
+                              : null,
                         ),
-                        badges: filterBadgesByStatus(
-                          state.badgesInCategory(config.category),
-                          state.selectedBadgeStatusFilter,
-                        ),
-                        onBadgeTap: (badge) =>
-                            BadgeDetailSheet.show(context, badge),
-                        linkLabel: config.category == BadgeCategory.mission
-                            ? 'Riwayat Misi →'
-                            : null,
-                        onLink: openHistory,
-                      )
-                    : _buildCategorySection(
-                        context,
-                        title: config.sectionTitle,
-                        icon: config.icon,
-                        statusTag: _statusTag(
-                          state.listedBadgeStats(config.category),
-                        ),
-                        statusFilter: state.selectedBadgeStatusFilter,
-                        badges: state.badgesInCategory(config.category),
-                        onLink: config.category == BadgeCategory.mission
-                            ? openHistory
-                            : null,
-                      ),
+              ],
             const SizedBox(height: 40),
           ],
         ),
       ),
+      ),
+    );
+  }
+
+  Widget _buildMissionPassportEmptyCard(VoidCallback openHistory) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Container(
+        key: const ValueKey('mission-badge-empty-passport-card'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.brandBluePastel),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.brandBluePastel,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.flag_rounded,
+                    size: 18,
+                    color: AppColors.brandBlue,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Lencana Misi',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Misi standar mencetak Cap Paspor di Riwayat Misi; Lencana Misi resmi yang ditautkan oleh Admin akan muncul di sini.',
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: AppColors.slateTextMuted,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: openHistory,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.brandBlue,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                ),
+                child: const Text(
+                  'Lihat Riwayat Misi →',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

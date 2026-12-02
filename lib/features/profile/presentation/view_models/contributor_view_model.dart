@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -161,7 +162,10 @@ class ContributorViewModel extends Notifier<ContributorState> {
         fields,
         destinationId: destinationId,
       );
-      await _reloadDestinations();
+      await Future.wait([
+        _reloadDestinations(),
+        ref.read(destinationDirectoryProvider.notifier).refresh(),
+      ]);
       return null;
     } catch (error) {
       return messageOf(error);
@@ -171,6 +175,22 @@ class ContributorViewModel extends Notifier<ContributorState> {
   Future<String?> proposeDestinationRemoval(int destinationId) async {
     try {
       await _repository.proposeDestinationRemoval(destinationId);
+      await Future.wait([
+        _reloadDestinations(),
+        ref.read(destinationDirectoryProvider.notifier).refresh(),
+      ]);
+      return null;
+    } catch (error) {
+      return messageOf(error);
+    }
+  }
+
+  Future<String?> updateSubmission(
+    int submissionId,
+    Map<String, dynamic> fields,
+  ) async {
+    try {
+      await _repository.updateSubmission(submissionId, fields);
       await _reloadDestinations();
       return null;
     } catch (error) {

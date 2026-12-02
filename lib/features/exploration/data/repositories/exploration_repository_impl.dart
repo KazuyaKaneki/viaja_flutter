@@ -111,6 +111,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         xpReward: remote.xpReward,
         serverId: remote.id,
         checkInRadiusMeters: remote.checkInRadiusMeters,
+        checkInCount: remote.visitsCount ?? destination.checkInCount,
         regionLabel: remote.city == null ? null : remote.locationLabel,
         rating: remote.hasReviewStats ? (remote.rating ?? 0) : null,
         reviewCount: remote.reviewCount,
@@ -193,6 +194,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       description: remote.description ?? '',
       serverId: remote.id,
       checkInRadiusMeters: remote.checkInRadiusMeters,
+      checkInCount: remote.visitsCount ?? 0,
       assetPath: resolvedAsset.isEmpty ? null : resolvedAsset,
       galleryUrls: remote.galleryUrls,
       photosCount: remote.photoCount > 0

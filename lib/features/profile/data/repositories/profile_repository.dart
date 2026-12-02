@@ -78,6 +78,7 @@ class ProfileRepository {
       username: (!_hasServerProfile && handle != null && handle.isNotEmpty)
           ? handle
           : null,
+      role: hasExplicitRole ? normalizedRole : null,
       isContributor: hasExplicitRole ? roleIsContributor : null,
     );
   }
@@ -100,7 +101,8 @@ class ProfileRepository {
       destinationsCount: remote.destinationsCount,
       followersCount: remote.followersCount,
       followingCount: remote.followingCount,
-      isContributor: remote.isContributor,
+      role: nonEmpty(remote.role)?.toLowerCase(),
+      isContributor: remote.isContributor || remote.isAdmin,
       distanceKm: remote.distanceKm,
       photosCount: remote.photosCount ?? _serverPhotos?.length,
     );

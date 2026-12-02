@@ -59,6 +59,28 @@ class ExplorationUserMarker extends StatelessWidget {
   }
 }
 
+/// Category pin visual style (ring color + icon) delegating to [resolveCategoryVisual]
+/// so map pins and filter pickers always stay aligned across all 15 categories.
+class ExplorationCategoryPinStyle {
+  final Color color;
+  final IconData icon;
+
+  const ExplorationCategoryPinStyle({
+    required this.color,
+    required this.icon,
+  });
+
+  static ExplorationCategoryPinStyle resolve(
+    ExplorationDestination destination,
+  ) {
+    final visual = resolveCategoryVisual(destination.displayCategory);
+    return ExplorationCategoryPinStyle(
+      color: visual.color,
+      icon: visual.icon,
+    );
+  }
+}
+
 class ExplorationCategoryMarker extends ConsumerWidget {
   final ExplorationDestination destination;
   final bool isSelected;
@@ -91,8 +113,15 @@ class ExplorationCategoryMarker extends ConsumerWidget {
         }
       }
     }
-    final borderColor = CategoryVisuals.colorFromHex(hexColor);
-    final iconData = CategoryVisuals.iconFor(iconName);
+    final fallbackStyle = ExplorationCategoryPinStyle.resolve(destination);
+    final borderColor = CategoryVisuals.colorFromHex(
+      hexColor,
+      fallback: fallbackStyle.color,
+    );
+    final iconData = CategoryVisuals.iconFor(
+      iconName,
+      fallback: fallbackStyle.icon,
+    );
 
     final size = isSelected ? 46.0 : 38.0;
 

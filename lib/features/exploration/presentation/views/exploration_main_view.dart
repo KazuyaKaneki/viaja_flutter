@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -18,6 +19,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -25,6 +27,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_bottom_sheet.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_check_in_success_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_debug_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_detail_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_empty_filter_card.dart';
@@ -71,6 +74,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
   double? _measuredHeaderHeight;
   double? _lastScreenHeight;
   bool _isFocusConsumptionScheduled = false;
+  ({
+    ExplorationDestination destination,
+    String checkInTime,
+    int xpAwarded,
+  })?
+  _pendingCheckInSuccess;
 
   @override
   void initState() {
@@ -81,6 +90,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
         widget.sheetController ?? DraggableScrollableController();
     _sheetController.addListener(_recordListSheetSize);
     _scheduleFocusConsumption();
+    Future.microtask(() {
+      if (mounted) ref.read(destinationDirectoryProvider.notifier).refresh();
+    });
   }
 
   @override
@@ -443,6 +455,40 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     }
   }
 
+  void _handleStartMissionFromCheckIn(ExplorationDestination dest) {
+    setState(() => _pendingCheckInSuccess = null);
+    final mission = ref.read(destinationMissionProvider(dest));
+    if (mission == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Destinasi ini belum memiliki misi aktif.'),
+          ),
+        );
+      return;
+    }
+    final lockedLevel = ref.read(missionLevelLockProvider(dest));
+    if (lockedLevel != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Misi ini terbuka di Level $lockedLevel. Selesaikan misi lain untuk naik level.',
+            ),
+          ),
+        );
+      return;
+    }
+    final resolvedDest = dest.mission == null
+        ? dest.copyWith(mission: mission)
+        : dest;
+    ref
+        .read(explorationMissionLauncherProvider)
+        .startMission(context, resolvedDest, mission);
+  }
+
   void _openDestinationDetailPage(
     BuildContext context,
     ExplorationDestination destination,
@@ -476,6 +522,10 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final isDemoPosition = userLocation.isDemo || isAtLocation;
     final selected = state.selectedDestination;
 
+    if (selected == null && _pendingCheckInSuccess != null) {
+      _pendingCheckInSuccess = null;
+    }
+
     final isDetailOpen = state.isCompactSheetOpen && selected != null;
     final isRegionCovered = ref.watch(isExplorationRegionCoveredProvider);
     final selectedRegion = ref.watch(explorationSelectedRegionProvider);
@@ -505,10 +555,16 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _updateHeaderHeight());
 
     return PopScope(
-      canPop: !isDetailOpen && selected == null && !state.isListSheetOpen,
+      canPop:
+          !isDetailOpen &&
+          selected == null &&
+          !state.isListSheetOpen &&
+          _pendingCheckInSuccess == null,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          if (isDetailOpen || selected != null) {
+          if (_pendingCheckInSuccess != null) {
+            setState(() => _pendingCheckInSuccess = null);
+          } else if (isDetailOpen || selected != null) {
             viewModel.clearSelectedDestination();
           } else if (state.isListSheetOpen) {
             viewModel.setListSheetOpen(false);
@@ -558,6 +614,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                 state.subFilters.isEmpty;
 
             return Stack(
+              fit: StackFit.expand,
               children: [
                 if (isListMode) ...[
                   Positioned.fill(
@@ -567,7 +624,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           _openDestinationDetailPage(context, destination),
                     ),
                   ),
-                  if (isDetailOpen)
+                  if (isDetailOpen && _pendingCheckInSuccess == null)
                     ExplorationDetailSheet(
                       key: ValueKey('detail-sheet-${selected.id}'),
                       destination: selected,
@@ -576,6 +633,13 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       headerHeight: headerHeight,
                       initialExpanded: true,
                       onClose: () => viewModel.clearSelectedDestination(),
+                      onCheckInSuccess: (dest, time, xp) => setState(() {
+                        _pendingCheckInSuccess = (
+                          destination: dest,
+                          checkInTime: time,
+                          xpAwarded: xp,
+                        );
+                      }),
                     ),
                 ] else ...[
                   Positioned.fill(
@@ -655,7 +719,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                         },
                       ),
                     ),
-                  if (isDetailOpen)
+                  if (isDetailOpen && _pendingCheckInSuccess == null)
                     ExplorationDetailSheet(
                       key: ValueKey('detail-sheet-${selected.id}'),
                       destination: selected,
@@ -665,7 +729,16 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       onClose: () => viewModel.clearSelectedDestination(),
                       onExpandTap: () =>
                           _openDestinationDetailPage(context, selected),
+                      onCheckInSuccess: (dest, time, xp) => setState(() {
+                        _pendingCheckInSuccess = (
+                          destination: dest,
+                          checkInTime: time,
+                          xpAwarded: xp,
+                        );
+                      }),
                     )
+                  else if (isDetailOpen && _pendingCheckInSuccess != null)
+                    const SizedBox.shrink()
                   else if (!isRegionCovered)
                     Positioned(
                       top: headerHeight + 50,
@@ -880,6 +953,37 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     onClearSearchedPlace: _handleClearSearchedPlace,
                   ),
                 ),
+                if (_pendingCheckInSuccess != null) ...[
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: () =>
+                          setState(() => _pendingCheckInSuccess = null),
+                      child: ColoredBox(
+                        color: Colors.black.withValues(alpha: 0.45),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: screenHeight > 0 ? screenHeight * 0.88 : 560,
+                      ),
+                      child: ExplorationCheckInSuccessSheet(
+                        destination: _pendingCheckInSuccess!.destination,
+                        checkInTime: _pendingCheckInSuccess!.checkInTime,
+                        xpAwarded: _pendingCheckInSuccess!.xpAwarded,
+                        onStartMission: () => _handleStartMissionFromCheckIn(
+                          _pendingCheckInSuccess!.destination,
+                        ),
+                        onLater: () =>
+                            setState(() => _pendingCheckInSuccess = null),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             );
           },

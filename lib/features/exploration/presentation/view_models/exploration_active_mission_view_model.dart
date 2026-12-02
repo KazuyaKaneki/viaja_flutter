@@ -11,11 +11,15 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_destina
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_result.dart';
+import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
+import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
+import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 
 class ExplorationActiveMissionState {
@@ -46,12 +50,14 @@ class ExplorationActiveMissionState {
 
   /// Completion bonus the server gave in this run (0 if given before).
   final int awardedCompletionBonusXp;
+  final int awardedBadgeXp;
+  final ProfileBadge? unlockedBadge;
   final bool isVerifying;
 
   const ExplorationActiveMissionState({
     this.destination,
     this.playMode = ExplorationMissionPlayMode.relaxed,
-    this.stage = ExplorationActiveMissionStage.preparingRoute,
+    this.stage = ExplorationActiveMissionStage.navigating,
     this.waypoints = const [],
     this.currentWaypointIndex = 0,
     this.completedWaypointIds = const {},
@@ -66,6 +72,8 @@ class ExplorationActiveMissionState {
     this.serverMissionId,
     this.missionTitle,
     this.awardedCompletionBonusXp = 0,
+    this.awardedBadgeXp = 0,
+    this.unlockedBadge,
     this.isVerifying = false,
   });
 
@@ -115,7 +123,10 @@ class ExplorationActiveMissionState {
 
   static const int demoCompletionBonusXp = 200;
   int get totalMissionXp =>
-      earnedWaypointXp + completionBonusXp + challengeBonusXp;
+      earnedWaypointXp +
+      completionBonusXp +
+      (isPracticeReplay ? 0 : awardedBadgeXp) +
+      challengeBonusXp;
 
   ExplorationActiveMissionState copyWith({
     ExplorationDestination? destination,
@@ -134,6 +145,8 @@ class ExplorationActiveMissionState {
     int? Function()? serverMissionId,
     String? missionTitle,
     int? awardedCompletionBonusXp,
+    int? awardedBadgeXp,
+    ProfileBadge? Function()? unlockedBadge,
     bool? isVerifying,
   }) {
     return ExplorationActiveMissionState(
@@ -157,6 +170,9 @@ class ExplorationActiveMissionState {
       missionTitle: missionTitle ?? this.missionTitle,
       awardedCompletionBonusXp:
           awardedCompletionBonusXp ?? this.awardedCompletionBonusXp,
+      awardedBadgeXp: awardedBadgeXp ?? this.awardedBadgeXp,
+      unlockedBadge:
+          unlockedBadge != null ? unlockedBadge() : this.unlockedBadge,
       isVerifying: isVerifying ?? this.isVerifying,
     );
   }
@@ -271,7 +287,7 @@ class ExplorationActiveMissionViewModel
     state = ExplorationActiveMissionState(
       destination: destination,
       playMode: playMode,
-      stage: ExplorationActiveMissionStage.preparingRoute,
+      stage: ExplorationActiveMissionStage.navigating,
       waypoints: waypoints,
       currentWaypointIndex: run?.currentWaypointIndex ?? 0,
       completedWaypointIds: run == null
@@ -287,6 +303,78 @@ class ExplorationActiveMissionViewModel
       missionTitle: run?.title,
     );
     return true;
+  }
+
+  /// Confirms arrival at the active waypoint using non-mocked GPS within the
+  /// waypoint's radius. Applies to both live missions and Practice replay.
+  /// Returns an error message, or null when confirmed.
+  Future<String?> confirmCurrentWaypointArrival() async {
+    if (state.waypoints.isEmpty) return notOnServerMessage;
+    if (state.isVerifying) return 'Verifikasi sedang berjalan.';
+    final currentWp = state.currentWaypoint;
+
+    if (state.isPracticeReplay) {
+      final loc = ref.read(userLocationProvider);
+      final fix = loc.demoFix ?? loc.fix;
+      if (fix == null || !loc.hasAccurateFix) {
+        final issue = loc.checkInIssue(DateTime.now());
+        return (issue ?? CheckInLocationIssue.waitingForFix).message;
+      }
+      final distance = HaversineDistanceCalculator.calculateDistanceMeters(
+        fix.latitude,
+        fix.longitude,
+        currentWp.latitude,
+        currentWp.longitude,
+      );
+      if (distance > currentWp.scanRadiusMeters) {
+        return 'Kamu masih berjarak ${distance.round()} m (maksimal ${currentWp.scanRadiusMeters} m).';
+      }
+      markCurrentWaypointVerified();
+      return null;
+    }
+
+    final missionId = state.serverMissionId;
+    final stepId = MissionServerMapper.stepIdOf(currentWp);
+    if (missionId == null || stepId == null) {
+      if (!SampleData.enabled) {
+        return notOnServerMessage;
+      }
+      markCurrentWaypointVerified();
+      return null;
+    }
+
+    state = state.copyWith(isVerifying: true);
+    try {
+      final location = ref.read(userLocationProvider.notifier);
+      final fix = await location.refreshFix();
+      if (!ref.mounted) return null;
+      final issue = ref.read(userLocationProvider).checkInIssue(DateTime.now());
+      if (issue != null || fix == null) {
+        state = state.copyWith(isVerifying: false);
+        return (issue ?? CheckInLocationIssue.waitingForFix).message;
+      }
+      final json = await ref
+          .read(explorationApiServiceProvider)
+          .confirmWaypointArrival(
+            missionId,
+            stepId: stepId,
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+            isMocked: fix.isMocked,
+          );
+      if (!ref.mounted) return null;
+      _applyVerified(json);
+      await _afterServerVerified(
+        missionCompleted: state.isMissionCompleted,
+      );
+      return null;
+    } on ApiException catch (error) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return error.message;
+    } catch (_) {
+      if (ref.mounted) state = state.copyWith(isVerifying: false);
+      return networkErrorMessage;
+    }
   }
 
   /// Verifies the current waypoint's plaque [code] on the server with the
@@ -396,16 +484,19 @@ class ExplorationActiveMissionViewModel
   }
 
   /// After the server verified a waypoint: reload the Hub quests and the
-  /// destination's missions, then XP, history and profile, so every screen
-  /// shows the new progress.
-  Future<void> _afterServerVerified() async {
+  /// destination's missions, then XP, badges, history and profile.
+  Future<void> _afterServerVerified({bool missionCompleted = false}) async {
     final serverId = state.destination?.serverId;
     if (serverId != null) ref.invalidate(serverMissionRunsProvider(serverId));
     unawaited(ref.read(hubMisiViewModelProvider.notifier).refresh());
+    if (missionCompleted) {
+      unawaited(ref.read(serverBadgesProvider.notifier).refresh());
+      unawaited(ref.read(serverMissionHistoryProvider.notifier).refresh());
+    }
     await ref.read(accountSyncProvider.notifier).refreshXpStats();
   }
 
-  /// Applies a server "waypoint verified" payload (code or photo).
+  /// Applies a server "waypoint verified" payload.
   void _applyVerified(Map<String, dynamic> json) {
     final rewards = json['rewards'] is Map<String, dynamic>
         ? json['rewards'] as Map<String, dynamic>
@@ -413,9 +504,22 @@ class ExplorationActiveMissionViewModel
     final progress = json['progress'] is Map<String, dynamic>
         ? json['progress'] as Map<String, dynamic>
         : const <String, dynamic>{};
+    final rawUnlockedBadge = json['unlocked_badge'];
+    final ProfileBadge? parsedUnlockedBadge =
+        rawUnlockedBadge is Map<String, dynamic>
+        ? BadgeRemoteRepository.parse({
+            ...rawUnlockedBadge,
+            'is_unlocked': true,
+            'is_new': true,
+            'progress_current': 1,
+            'progress_target': 1,
+          })
+        : null;
     int asInt(Object? value) => value is num ? value.toInt() : 0;
     final updated = Set<String>.from(state.completedWaypointIds)
       ..add(state.currentWaypoint.id);
+    final missionComplete =
+        progress['mission_complete'] == true || state.isMissionCompleted;
     state = state.copyWith(
       isVerifying: false,
       completedWaypointIds: Set.unmodifiable(updated),
@@ -423,10 +527,14 @@ class ExplorationActiveMissionViewModel
       awardedCompletionBonusXp:
           state.awardedCompletionBonusXp +
           asInt(rewards['completion_bonus_xp']),
+      awardedBadgeXp:
+          state.awardedBadgeXp + asInt(rewards['badge_xp_awarded']),
+      unlockedBadge: parsedUnlockedBadge != null
+          ? () => parsedUnlockedBadge
+          : null,
       stage: ExplorationActiveMissionStage.waypointVerified,
-      isMissionCompleted:
-          progress['mission_complete'] == true || state.isMissionCompleted,
-      finishedAt: progress['mission_complete'] == true
+      isMissionCompleted: missionComplete,
+      finishedAt: missionComplete
           ? () => state.finishedAt ?? ref.read(missionClockProvider)()
           : null,
     );
@@ -548,7 +656,7 @@ class ExplorationActiveMissionViewModel
     state = ExplorationActiveMissionState(
       destination: destination,
       playMode: playMode,
-      stage: ExplorationActiveMissionStage.preparingRoute,
+      stage: ExplorationActiveMissionStage.navigating,
       waypoints: List.unmodifiable(replayWaypoints),
       currentWaypointIndex: 0,
       completedWaypointIds: const {},
@@ -578,7 +686,7 @@ class ExplorationActiveMissionViewModel
     state = ExplorationActiveMissionState(
       destination: destination,
       playMode: playMode,
-      stage: ExplorationActiveMissionStage.preparingRoute,
+      stage: ExplorationActiveMissionStage.navigating,
       waypoints: waypoints,
       currentWaypointIndex: 0,
       completedWaypointIds: const {},
@@ -746,45 +854,44 @@ class ExplorationActiveMissionViewModel
         nearDistanceMeters: 20,
         distanceMeters: 36,
         scanRadiusMeters: 20,
-        verificationType: 'photo',
+        verificationType: 'gps',
         latitude: wp2Lat,
         longitude: wp2Lng,
-        targetTitle: 'Foto Spot Utama',
-        targetSubtitle: 'Uji layar verifikasi foto & tombol skip debug',
-        aiAnalyzingText: 'AI sedang memeriksa foto...',
-        aiMatchedSubtitle: 'Verifikasi foto selesai.',
+        targetTitle: 'Konfirmasi Waypoint #2',
+        targetSubtitle: 'Masuk area radius lalu ketuk Konfirmasi Tiba',
+        aiAnalyzingText: 'Mengonfirmasi GPS...',
+        aiMatchedSubtitle: 'Lokasi terkonfirmasi.',
         verifiedLocationSubtitle: destination.name,
         isQrVerifiedBadge: false,
-        nextPreviewText: 'Berikutnya: WP #3 Kode Plakat Terakhir',
+        nextPreviewText: 'Berikutnya: WP #3 Titik Terakhir',
         nextDistanceDurationText: '36 m · ±1 mnt',
-        photoSubject: 'Spot utama ${destination.name}',
       ),
       ExplorationWaypointTask(
         id: 'debug-wp-3',
         missionId: 'debug-${destination.id}',
         number: 3,
-        title: 'Plakat Penutup Misi',
+        title: 'Titik Penutup Misi',
         subtitle: destination.name,
-        listDescription: 'Waypoint terakhir menuju layar pencapaian & XP.',
+        listDescription: 'Waypoint terakhir menuju layar pencapaian & Cap Paspor.',
         xpReward: 125,
-        instructionTitle: 'Menuju Plakat #3',
-        instructionSubtitle: 'Selesaikan waypoint terakhir untuk klaim lencana',
+        instructionTitle: 'Menuju Titik #3',
+        instructionSubtitle: 'Selesaikan waypoint terakhir untuk mencetak Cap Paspor',
         distanceText: '36 m',
         durationText: '1 mnt',
-        autoOpenHint: 'Ketuk Skip Verifikasi atau Selesaikan Semua.',
+        autoOpenHint: 'Masuk area radius lalu ketuk Konfirmasi Tiba di Waypoint.',
         nearDistanceMeters: 20,
         distanceMeters: 36,
         scanRadiusMeters: 20,
-        verificationType: 'code',
+        verificationType: 'gps',
         latitude: wp3Lat,
         longitude: wp3Lng,
-        targetTitle: 'Kode Plakat Akhir',
-        targetSubtitle: 'Uji penyelesaian misi hingga pendapatan achievement',
+        targetTitle: 'Titik Penutup Misi',
+        targetSubtitle: 'Konfirmasi kedatangan GPS pada titik terakhir',
         isLastWaypoint: true,
-        aiAnalyzingText: 'Menyiapkan verifikasi...',
-        aiMatchedSubtitle: 'Kode terverifikasi.',
+        aiAnalyzingText: 'Mengonfirmasi GPS...',
+        aiMatchedSubtitle: 'Lokasi terkonfirmasi.',
         verifiedLocationSubtitle: destination.name,
-        isQrVerifiedBadge: true,
+        isQrVerifiedBadge: false,
         nextPreviewText: 'Semua waypoint selesai!',
         nextDistanceDurationText: '',
       ),

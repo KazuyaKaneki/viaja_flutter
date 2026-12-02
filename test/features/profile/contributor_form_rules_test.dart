@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/location/location_fix.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -14,6 +15,7 @@ import 'package:viaja_app/features/profile/domain/models/contributor_models.dart
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_add_mission_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_destination_form_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_content_management_section.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_photo.dart';
 
@@ -21,10 +23,10 @@ import '../../helpers/fake_location_service.dart';
 
 const _cover = 'assets/images/avatar_default.png';
 const _gallery = [
-  'assets/images/avatar_magelang.png',
-  'assets/images/avatar_rakhuy_explorer.png',
   'assets/images/avatar_default.png',
-  'assets/images/avatar_magelang.png',
+  'assets/images/avatar_default.png',
+  'assets/images/avatar_default.png',
+  'assets/images/avatar_default.png',
 ];
 
 class _Server {
@@ -44,7 +46,7 @@ class _Server {
       });
     }
     if (path == '/api/destinations') {
-      return json({'data': {'data': []}});
+      return json({'data': [], 'last_page': 1});
     }
     if (path == '/api/categories') {
       return json({
@@ -64,6 +66,7 @@ class _Server {
 }
 
 Future<void> _pump(WidgetTester tester, Widget view, _Server server) async {
+  SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(1080, 20000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -127,65 +130,93 @@ ContributorMission _mission(List<ContributorMissionStep> steps) =>
     );
 
 void main() {
-  group('mission steps are photo only', () {
-    testWidgets('a new mission offers no GPS check-in', (tester) async {
+  group('mission steps are GPS arrival confirmation only', () {
+    testWidgets('a new mission uses GPS confirmation with no photo or plaque fields', (
+      tester,
+    ) async {
       await _pump(tester, const ContributorAddMissionView(), _Server());
 
-      expect(find.text('Check-in GPS'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('mission-step-verification-0')),
-        findsNothing,
-      );
+      expect(find.text('Verifikasi tiba GPS'), findsOneWidget);
+      expect(find.textContaining('konfirmasi tiba di setiap titik'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('mission-step-photo-subject-0')),
-        findsOneWidget,
+        findsNothing,
       );
-      expect(find.textContaining('memotret objek'), findsOneWidget);
-      expect(find.textContaining('check-in dengan GPS'), findsNothing);
+      expect(find.textContaining('Kode plakat'), findsNothing);
+      expect(find.textContaining('Kode cadangan'), findsNothing);
     });
 
-    testWidgets('an older GPS step must be turned into a photo step '
-        'before saving', (tester) async {
-      await _pump(
-        tester,
-        ContributorAddMissionView(
-          mission: _mission(const [
-            ContributorMissionStep(
-              title: 'Gerbang',
-              latitude: -6.9841,
-              longitude: 110.4109,
-            ),
-          ]),
-        ),
-        _Server(),
-      );
+    testWidgets(
+      'editing a legacy photo step opens cleanly as GPS arrival without convert prompt',
+      (tester) async {
+        await _pump(
+          tester,
+          ContributorAddMissionView(
+            mission: _mission(const [
+              ContributorMissionStep(
+                title: 'Gerbang',
+                latitude: -6.9841,
+                longitude: 110.4109,
+                isPhotoCheck: true,
+                photoSubject: 'Gapura',
+              ),
+            ]),
+          ),
+          _Server(),
+        );
 
-      expect(
-        find.byKey(const ValueKey('mission-step-gps-notice-0')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('mission-step-photo-subject-0')),
-        findsNothing,
-      );
+        expect(
+          find.byKey(const ValueKey('mission-step-gps-notice-0')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('mission-step-photo-subject-0')),
+          findsNothing,
+        );
+        expect(find.text('Verifikasi tiba GPS'), findsOneWidget);
+      },
+    );
 
-      await tester.tap(find.byKey(const ValueKey('mission-submit-button')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('masih check-in GPS'), findsWidgets);
+    testWidgets(
+      'missing mission destination and step point show red inline errors without SnackBar',
+      (tester) async {
+        await _pump(tester, const ContributorAddMissionView(), _Server());
 
-      await tester.tap(
-        find.byKey(const ValueKey('mission-step-convert-photo-0')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('mission-step-gps-notice-0')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('mission-step-photo-subject-0')),
-        findsOneWidget,
-      );
-    });
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('mission-submit-button')),
+        );
+        await tester.tap(find.byKey(const ValueKey('mission-submit-button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Pilih destinasi misi.'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('mission-step-point-error-0')),
+          findsOneWidget,
+        );
+        expect(find.text('Taruh titik langkah 1 di peta.'), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'missing event schedule and posts show red inline errors without SnackBar',
+      (tester) async {
+        await _pump(tester, const ContributorEventFormView(), _Server());
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('event-submit-button')),
+        );
+        await tester.tap(find.byKey(const ValueKey('event-submit-button')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('event-schedule-error')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('event-posts-error')), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+      },
+    );
 
     testWidgets('the profile menu describes photo steps', (tester) async {
       await tester.pumpWidget(
@@ -225,6 +256,7 @@ void main() {
         find.byKey(const ValueKey('destination-cover-error')),
         findsOneWidget,
       );
+      expect(find.byType(SnackBar), findsNothing);
     });
 
     testWidgets('hours must be chosen; "Belum tahu" is an explicit answer', (

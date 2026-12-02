@@ -7,8 +7,10 @@ import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_photo.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
 
@@ -179,6 +181,9 @@ class _ContributorDestinationFormViewState
 
   bool get _isEdit => widget.entry?.destinationId != null;
 
+  bool get _isEditingPending =>
+      widget.entry?.isEditingPendingSubmission ?? false;
+
   @override
   void initState() {
     super.initState();
@@ -259,7 +264,7 @@ class _ContributorDestinationFormViewState
       }
       _accessNote.text = access.note ?? '';
     }
-    if (!_isEdit && info.schedule == null) {
+    if (!_isEdit && !_isEditingPending && info.schedule == null) {
       _everyDay = _DayHours(mode: _DayMode.unset);
       for (var i = 0; i < 7; i++) {
         _days[i] = _DayHours(mode: _DayMode.unset);
@@ -522,19 +527,6 @@ class _ContributorDestinationFormViewState
     final centerMissing = _center == null;
     final hoursErr = _hoursError();
 
-    String? snackProblem;
-    if (coverMissing) {
-      snackProblem = 'Unggah foto sampul destinasi.';
-    } else if (_name.text.trim().isEmpty) {
-      snackProblem = 'Isi nama destinasi.';
-    } else if (_categoryIds.isEmpty) {
-      snackProblem = 'Pilih kategori destinasi.';
-    } else if (centerMissing) {
-      snackProblem = 'Taruh titik destinasi di peta.';
-    } else if (hoursErr != null) {
-      snackProblem = 'Periksa bagian Jam Buka di formulir.';
-    }
-
     if (!formValid ||
         coverMissing ||
         _categoryIds.isEmpty ||
@@ -545,9 +537,6 @@ class _ContributorDestinationFormViewState
         _centerMissing = centerMissing;
         _hoursErrorText = hoursErr;
       });
-      if (snackProblem != null) {
-        showContributorSnack(context, snackProblem);
-      }
       final GlobalKey? firstErrorKey = coverMissing
           ? _coverKey
           : _name.text.trim().isEmpty
@@ -580,23 +569,38 @@ class _ContributorDestinationFormViewState
       _hoursErrorText = null;
       _isSaving = true;
     });
-    final error = await ref
-        .read(contributorViewModelProvider.notifier)
-        .proposeDestination(
-          _fields(),
-          destinationId: widget.entry?.destinationId,
-        );
+    final notifier = ref.read(contributorViewModelProvider.notifier);
+    final error = _isEditingPending
+        ? await notifier.updateSubmission(
+            widget.entry!.submissionId!,
+            _fields(),
+          )
+        : await notifier.proposeDestination(
+            _fields(),
+            destinationId: widget.entry?.destinationId,
+          );
     if (!mounted) return;
     setState(() => _isSaving = false);
     if (error != null) {
       showContributorSnack(context, error);
       return;
     }
+    final isAdmin = canAccessAdminMenu(
+      session: ref.read(sessionProvider).value,
+      profileIsAdmin: ref.read(profileViewModelProvider).userProfile.isAdmin,
+      profileId: ref.read(profileViewModelProvider).userProfile.id,
+    );
     showContributorSnack(
       context,
-      _isEdit
-          ? 'Perubahan dikirim. Admin meninjaunya sebelum tampil.'
-          : 'Destinasi diajukan. Admin meninjaunya sebelum tampil.',
+      _isEditingPending
+          ? 'Pengajuan diperbarui. Admin akan meninjau versi terbaru.'
+          : (isAdmin
+                ? (_isEdit
+                      ? 'Perubahan destinasi disimpan dan diperbarui di peta.'
+                      : 'Destinasi diterbitkan dan langsung tampil di peta.')
+                : (_isEdit
+                      ? 'Perubahan dikirim. Admin meninjaunya sebelum tampil.'
+                      : 'Destinasi diajukan. Admin meninjaunya sebelum tampil.')),
     );
     Navigator.of(context).pop();
   }
@@ -606,15 +610,32 @@ class _ContributorDestinationFormViewState
     final categories = ref.watch(
       contributorViewModelProvider.select((s) => s.categories),
     );
+    final isAdmin = canAccessAdminMenu(
+      session: ref.watch(sessionProvider).value,
+      profileIsAdmin: ref.watch(
+        profileViewModelProvider.select((s) => s.userProfile.isAdmin),
+      ),
+      profileId: ref.watch(
+        profileViewModelProvider.select((s) => s.userProfile.id),
+      ),
+    );
     final availableFacilities = ref.watch(
       contributorViewModelProvider.select((s) => s.facilities),
     );
     return ContributorScaffold(
-      title: _isEdit ? 'Ajukan Perubahan' : 'Ajukan Destinasi',
+      title: _isEditingPending
+          ? 'Edit Pengajuan'
+          : (_isEdit
+                ? (isAdmin ? 'Edit Destinasi' : 'Ajukan Perubahan')
+                : (isAdmin ? 'Tambah Destinasi' : 'Ajukan Destinasi')),
       bottomBar: ContributorBottomBar(
         child: ContributorPrimaryButton(
           key: const ValueKey('destination-submit-button'),
-          label: 'Kirim untuk Ditinjau',
+          label: _isEditingPending
+              ? 'Simpan Perubahan Pengajuan'
+              : (isAdmin
+                    ? (_isEdit ? 'Simpan Perubahan' : 'Terbitkan Destinasi')
+                    : 'Kirim untuk Ditinjau'),
           icon: Icons.send_rounded,
           isBusy: _isSaving,
           onPressed: _submit,
@@ -714,7 +735,7 @@ class _ContributorDestinationFormViewState
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Foto sampul wajib diunggah.',
+              'Unggah foto sampul destinasi.',
               key: const ValueKey('destination-cover-error'),
               style: GoogleFonts.poppins(
                 fontSize: 11,
@@ -912,6 +933,7 @@ class _ContributorDestinationFormViewState
             key: const ValueKey('destination-center-picker'),
             title: 'Titik destinasi',
             selected: _center,
+            hasError: _centerMissing,
             onPicked: (point) => setState(() {
               _center = point;
               _centerMissing = false;

@@ -10,9 +10,9 @@ class ProfileBackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.cardWhite,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         onTap: onPressed ?? () => Navigator.of(context).maybePop(),
         child: const SizedBox(
           width: 38,
