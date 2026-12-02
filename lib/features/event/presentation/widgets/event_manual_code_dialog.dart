@@ -43,6 +43,9 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
     super.dispose();
   }
 
+  static const int minCodeLength = 5;
+  static const int maxCodeLength = 12;
+
   Future<void> _handlePaste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
@@ -50,8 +53,8 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
       final sanitized = text
           .replaceAll(RegExp(r'[^a-zA-Z0-9]'), '')
           .toUpperCase();
-      final truncated = sanitized.length > 6
-          ? sanitized.substring(0, 6)
+      final truncated = sanitized.length > maxCodeLength
+          ? sanitized.substring(0, maxCodeLength)
           : sanitized;
       if (truncated.isNotEmpty) {
         setState(() {
@@ -66,7 +69,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
 
   void _handleSubmit() {
     final code = _controller.text.trim().toUpperCase();
-    if (code.length == 6) {
+    if (code.length >= minCodeLength && code.length <= maxCodeLength) {
       Navigator.of(context).pop(code);
     }
   }
@@ -74,7 +77,8 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
   @override
   Widget build(BuildContext context) {
     final code = _controller.text;
-    final isComplete = code.length == 6;
+    final isComplete =
+        code.length >= minCodeLength && code.length <= maxCodeLength;
 
     return Dialog(
       backgroundColor: AppColors.transparent,
@@ -152,7 +156,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Masukkan 6 digit kode fisik dari stiker pos lokasi jika kamera terhalang kabut.',
+                      'Masukkan kode fisik ($minCodeLength–$maxCodeLength karakter) dari stiker pos lokasi jika kamera terhalang kabut.',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         color: AppColors.slateTextLight,
@@ -166,7 +170,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                       children: [
                         Flexible(
                           child: Text(
-                            'Kode 6 Digit',
+                            'Kode Pos Event',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -177,7 +181,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                           ),
                         ),
                         Text(
-                          '${code.length}/6 Terisi',
+                          '${code.length} karakter ($minCodeLength–$maxCodeLength)',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -187,97 +191,50 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => _focusNode.requestFocus(),
-                        child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final cellSize = ((constraints.maxWidth - 30) / 6)
-                              .clamp(32.0, 44.0);
-
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: List.generate(6, (index) {
-                              final hasChar = index < code.length;
-                              final isCurrent = index == code.length;
-
-                              return Container(
-                                width: cellSize,
-                                height: cellSize,
-                                decoration: BoxDecoration(
-                                  color: hasChar
-                                      ? AppColors.cardWhite.withValues(
-                                          alpha: 0.15,
-                                        )
-                                      : (isCurrent
-                                            ? AppColors.cardWhite.withValues(
-                                                alpha: 0.08,
-                                              )
-                                            : AppColors.cardWhite.withValues(
-                                                alpha: 0.04,
-                                              )),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: hasChar || isCurrent
-                                        ? AppColors.infoCyan
-                                        : AppColors.cardWhite.withValues(
-                                            alpha: 0.15,
-                                          ),
-                                    width: isCurrent ? 2 : 1.2,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: hasChar
-                                    ? FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          code[index],
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.cardWhite,
-                                          ),
-                                        ),
-                                      )
-                                    : Container(
-                                        width: 6,
-                                        height: 6,
-                                        decoration: BoxDecoration(
-                                          color: isCurrent
-                                              ? AppColors.infoCyan
-                                              : AppColors.slateTextMuted,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                              );
-                            }),
-                          );
-                        },
+                    TextField(
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      autofocus: true,
+                      maxLength: maxCodeLength,
+                      textAlign: TextAlign.center,
+                      textCapitalization: TextCapitalization.characters,
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 3,
+                        color: AppColors.cardWhite,
                       ),
-                    ),
-                  ),
-                    Opacity(
-                      opacity: 0.0,
-                      child: SizedBox(
-                        height: 0,
-                        width: 0,
-                        child: TextField(
-                          controller: _controller,
-                          focusNode: _focusNode,
-                          autofocus: true,
-                          maxLength: 6,
-                          textCapitalization: TextCapitalization.characters,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[a-zA-Z0-9]'),
-                            ),
-                          ],
-                          onChanged: (_) => setState(() {}),
-                          onSubmitted: (_) => _handleSubmit(),
+                      decoration: InputDecoration(
+                        counterText: '',
+                        filled: true,
+                        fillColor: AppColors.cardWhite.withValues(alpha: 0.08),
+                        hintText: 'Masukkan kode pos',
+                        hintStyle: GoogleFonts.poppins(
+                          fontSize: 13,
+                          letterSpacing: 0,
+                          color: AppColors.slateTextMuted,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.cardWhite.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(
+                            color: AppColors.infoCyan,
+                            width: 1.5,
+                          ),
                         ),
                       ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z0-9]'),
+                        ),
+                      ],
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _handleSubmit(),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -285,7 +242,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
                       children: [
                         Flexible(
                           child: Text(
-                            'Contoh: PULANG',
+                            'Contoh: KODE01',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               color: AppColors.slateTextMuted,

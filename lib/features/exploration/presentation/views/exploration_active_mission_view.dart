@@ -18,6 +18,7 @@ import 'package:viaja_app/features/exploration/presentation/views/exploration_mi
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_map.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_debug_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_mission_dialogs.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_style_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_waypoint_list_sheet.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
@@ -160,8 +161,40 @@ class _ExplorationActiveMissionViewState
     });
 
     final state = ref.watch(explorationActiveMissionViewModelProvider);
-    final destinationName =
-        state.destination?.name.replaceFirst('Candi ', '') ?? 'Destinasi';
+    if (state.waypoints.isEmpty) {
+      return Scaffold(
+        backgroundColor: AppColors.pageBackground,
+        appBar: AppBar(
+          backgroundColor: AppColors.brandBlue,
+          foregroundColor: AppColors.cardWhite,
+          title: const Text('Misi Eksplorasi'),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Belum ada waypoint aktif pada misi ini.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('Kembali'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final destinationName = state.destination?.name ?? 'Destinasi';
     final missionTitle = state.missionTitle ?? 'Misi $destinationName';
     final modeLabel = state.isPracticeReplay
         ? 'Mode Latihan · tanpa XP'
@@ -281,6 +314,8 @@ class _ExplorationActiveMissionViewState
                         completedWaypointIds: state.completedWaypointIds,
                         onArriveWaypoint: _handleArriveTap,
                         onOpenWaypointList: _openWaypointListSheet,
+                        onLayersTap: () =>
+                            ExplorationMapStyleSheet.show(context),
                         onMapTap: (pos, point) {
                           if (_isMissionSheetOpen) {
                             setState(() {
@@ -401,7 +436,7 @@ class _ExplorationActiveMissionViewState
                   child: InkWell(
                     key: const ValueKey('active-mission-timer-trigger'),
                     borderRadius: BorderRadius.circular(12),
-                    onTap: _handleTimeUp,
+                    onTap: DemoConfig.isDemoMenuVisible ? _handleTimeUp : null,
                     child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -1741,7 +1776,17 @@ class _ExplorationActiveMissionViewState
           currentWaypointIndex: state.currentWaypointIndex,
           completedWaypointIds: state.completedWaypointIds,
           placeName: state.destination?.name,
-          onNavigateToActive: () {},
+          onNavigateToActive: () {
+            if (!mounted) return;
+            setState(() => _isMissionSheetOpen = true);
+            if (_sheetController.isAttached) {
+              _sheetController.animateTo(
+                0.45,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+              );
+            }
+          },
         );
       },
     );

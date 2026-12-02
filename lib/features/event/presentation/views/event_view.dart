@@ -47,13 +47,31 @@ void openEventView(BuildContext context) {
     EventJoinDialog.show(context);
     return;
   }
-  // Announced events have nothing to open yet.
-  if (eventState.joinStatus == EventJoinStatus.notStarted) return;
-  // A finished event the user joined: "Lihat Hasil" goes to its leaderboard.
+  // Announced events have not started yet: notify the user.
+  if (eventState.joinStatus == EventJoinStatus.notStarted) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Event belum dimulai (${eventState.untilStartFormatted}).',
+        ),
+      ),
+    );
+    return;
+  }
+  // Finished event: if completed & bonus not claimed, go to prize view to claim;
+  // otherwise open leaderboard when server-backed.
   if (eventState.joinStatus == EventJoinStatus.ended &&
       eventState.isServerBacked) {
+    final canClaimBonus =
+        eventState.serverJoined && !eventState.activeBabak.bonusClaimed;
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => eventLeaderboardPage(context)),
+      MaterialPageRoute<void>(
+        builder: (_) => canClaimBonus
+            ? const EventPrizeView()
+            : eventLeaderboardPage(context),
+      ),
     );
     return;
   }

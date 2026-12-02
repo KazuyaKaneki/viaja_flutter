@@ -90,7 +90,8 @@ class JourneyState {
     return null;
   }
 
-  int get targetKm => (nextMilestone ?? milestones.last).km;
+  int get targetKm =>
+      nextMilestone?.km ?? (milestones.isNotEmpty ? milestones.last.km : 0);
 
   double get kmToTarget {
     final next = nextMilestone;
@@ -98,10 +99,15 @@ class JourneyState {
     return next.km - totalDistanceKm;
   }
 
-  String get milestoneProgressLabel =>
-      '${JourneyFormatters.wholeKm(totalDistanceKm)} / ${JourneyFormatters.wholeKm(targetKm.toDouble())} km';
+  String get milestoneProgressLabel {
+    if (milestones.isEmpty) {
+      return '${JourneyFormatters.wholeKm(totalDistanceKm)} km';
+    }
+    return '${JourneyFormatters.wholeKm(totalDistanceKm)} / ${JourneyFormatters.wholeKm(targetKm.toDouble())} km';
+  }
 
   String get milestoneBannerLabel {
+    if (milestones.isEmpty) return 'Belum ada target jarak aktif';
     final next = nextMilestone;
     if (next == null) return 'Semua target jarak sudah tercapai!';
     return '${JourneyFormatters.wholeKm(kmToTarget.ceilToDouble())} km lagi untuk ${next.reward}';

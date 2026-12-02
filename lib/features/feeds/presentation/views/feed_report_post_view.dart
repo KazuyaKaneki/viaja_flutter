@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
@@ -47,14 +50,31 @@ class _FeedReportPostViewState extends ConsumerState<FeedReportPostView> {
     setState(() => _isSubmitting = true);
 
     try {
-      await ref.read(apiClientProvider).post(
-        ApiConstants.reportPosts,
-        body: <String, dynamic>{
-          'post_id': widget.post.id,
-          'reason': selectedReason,
-          if (details.isNotEmpty) 'details': details,
-        },
-      );
+      final api = ref.read(apiClientProvider);
+      if (!kIsWeb && _attachedEvidence.isNotEmpty) {
+        final file = await http.MultipartFile.fromPath(
+          'evidence',
+          _attachedEvidence.first,
+        );
+        await api.postMultipart(
+          ApiConstants.reportPosts,
+          fields: <String, String>{
+            'post_id': widget.post.id,
+            'reason': selectedReason,
+            if (details.isNotEmpty) 'details': details,
+          },
+          files: [file],
+        );
+      } else {
+        await api.post(
+          ApiConstants.reportPosts,
+          body: <String, dynamic>{
+            'post_id': widget.post.id,
+            'reason': selectedReason,
+            if (details.isNotEmpty) 'details': details,
+          },
+        );
+      }
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       FeedDialogs.showSuccess(
@@ -199,12 +219,12 @@ class _FeedReportPostViewState extends ConsumerState<FeedReportPostView> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              widget.post.imagePath,
+            child: AppPathImage(
+              path: widget.post.imagePath,
               width: 52,
               height: 52,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
+              fallback: Container(
                 width: 52,
                 height: 52,
                 color: AppColors.slateDivider,
@@ -496,7 +516,7 @@ class _FeedReportPostViewState extends ConsumerState<FeedReportPostView> {
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
-        onPressed: _submitReport,
+        onPressed: _isSubmitting ? null : _submitReport,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.brandBlue,
           foregroundColor: AppColors.cardWhite,

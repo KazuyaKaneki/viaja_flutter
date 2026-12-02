@@ -49,6 +49,7 @@ class _DestinationReviewsViewState
       if (fromServer) {
         return reviews.isEmpty ? 0.0 : matching / reviews.length;
       }
+      if (total <= 0) return 0.0;
       return (matching +
               (star == destination.rating.round()
                   ? total - reviews.length
@@ -97,8 +98,30 @@ class _DestinationReviewsViewState
                 itemCount: reviews.length,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 10),
-                itemBuilder: (context, index) =>
-                    DestinationReviewCard(review: reviews[index]),
+                itemBuilder: (context, index) {
+                  final review = reviews[index];
+                  return DestinationReviewCard(
+                    review: review,
+                    onDelete: review.isCurrentUser
+                        ? () async {
+                            final ok = await viewModel.deleteMyReview(
+                              destinationId,
+                              reviewId: review.id,
+                            );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'Ulasan berhasil dihapus.'
+                                      : 'Gagal menghapus ulasan.',
+                                ),
+                              ),
+                            );
+                          }
+                        : null,
+                  );
+                },
               ),
             ),
           ],

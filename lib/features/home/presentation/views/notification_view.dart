@@ -57,6 +57,17 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
             NotificationHeader(
               onBack: () => Navigator.of(context).maybePop(),
               onMarkAllRead: () {
+                if (state.unreadCount == 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Semua notifikasi sudah dibaca.',
+                        style: GoogleFonts.poppins(fontSize: 12),
+                      ),
+                    ),
+                  );
+                  return;
+                }
                 viewModel.markAllAsRead();
                 FeedDialogs.showSuccess(
                   context: context,

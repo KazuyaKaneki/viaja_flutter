@@ -3,6 +3,8 @@ import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 
 const String contributorForbiddenMessage =
     'Hanya kontributor atau admin yang dapat mengakses fitur ini.';
+const String adminForbiddenMessage =
+    'Hanya admin yang dapat mengakses halaman kurasi ini.';
 
 /// Returns true only for `admin` and `contributor` roles.
 bool isAdminOrContributorRole(String? role) {

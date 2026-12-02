@@ -35,8 +35,7 @@ class ServerEventSnapshot {
 
 /// Maps the Laravel event endpoints to the app's event models.
 class EventServerMapper {
-  static const String defaultPhoto =
-      '/storage/destinations/ranu-kumbolo-hd.jpg';
+  static const String defaultPhoto = '';
 
   static const List<String> _months = [
     '',

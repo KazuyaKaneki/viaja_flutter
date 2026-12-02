@@ -275,6 +275,9 @@ class NotificationRemoteRepository {
 
   Future<void> markAllRead() =>
       _client.post(ApiConstants.meNotificationsReadAll);
+
+  Future<void> deleteNotification(String id) =>
+      _client.delete(ApiConstants.meNotification(id));
 }
 
 final notificationRemoteRepositoryProvider =
@@ -323,6 +326,23 @@ class ServerNotificationsNotifier extends Notifier<ServerNotificationFeed?> {
       for (final item in feed.items) item.markedRead(),
     ]);
     _ignoreErrors(ref.read(notificationRemoteRepositoryProvider).markAllRead());
+  }
+
+  Future<bool> deleteNotification(String id) async {
+    final feed = state;
+    if (feed == null || !feed.contains(id)) return false;
+    final previous = feed;
+    state = ServerNotificationFeed([
+      for (final item in feed.items)
+        if (item.id != id) item,
+    ]);
+    try {
+      await ref.read(notificationRemoteRepositoryProvider).deleteNotification(id);
+      return true;
+    } catch (_) {
+      if (ref.mounted) state = previous;
+      return false;
+    }
   }
 
   static void _ignoreErrors(Future<void> request) {

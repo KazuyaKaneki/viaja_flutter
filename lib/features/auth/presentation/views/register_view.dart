@@ -26,6 +26,30 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
 
+  void _showTermsDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          'Syarat & Kebijakan Privasi',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            'Dengan mendaftar di Viaja, Anda menyetujui untuk menjaga kejujuran check-in lokasi, tidak mengunggah konten melanggar hukum atau ujaran kebencian, serta mengizinkan penggunaan data lokasi & aktivitas perjalanan untuk fitur misi, statistik eksplorasi, dan notifikasi aplikasi.',
+            style: GoogleFonts.poppins(fontSize: 13, height: 1.5),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -160,9 +184,12 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                         errorText: authState.errorFor(
                           AuthField.registerPassword,
                         ),
-                        onChanged: (_) => authNotifier.clearFieldError(
-                          AuthField.registerPassword,
-                        ),
+                        onChanged: (val) {
+                          authNotifier.clearFieldError(
+                            AuthField.registerPassword,
+                          );
+                          authNotifier.updatePasswordStrength(val);
+                        },
                         prefixIcon: const Icon(
                           Icons.lock_outline,
                           size: 20,
@@ -179,6 +206,33 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                           onPressed: authNotifier.togglePasswordVisibility,
                         ),
                       ),
+                      if (_passwordController.text.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Kekuatan Sandi',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: AppColors.black.withValues(alpha: 0.55),
+                              ),
+                            ),
+                            Text(
+                              authState.passwordStrength,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: authState.passwordStrength == 'Kuat'
+                                    ? AppColors.successGreen
+                                    : (authState.passwordStrength == 'Sedang'
+                                          ? AppColors.streakOrange
+                                          : AppColors.badgeRed),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       CustomTextField(
                         label: 'Konfirmasi Kata Sandi',
@@ -232,20 +286,34 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(4),
-                                onTap: authNotifier.toggleAgreeTerms,
-                                child: Text(
-                                  'Saya menyetujui Syarat Layanan dan Kebijakan Privasi.',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.normal,
-                                    color: AppColors.black.withValues(alpha: 0.6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                GestureDetector(
+                                  onTap: authNotifier.toggleAgreeTerms,
+                                  child: Text(
+                                    'Saya menyetujui Syarat Layanan dan Kebijakan Privasi.',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.normal,
+                                      color: AppColors.black.withValues(
+                                        alpha: 0.6,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
+                                GestureDetector(
+                                  onTap: () => _showTermsDialog(context),
+                                  child: Text(
+                                    'Baca Syarat & Kebijakan Privasi',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primaryBlue,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -256,6 +324,33 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             termsError,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.badgeRed,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (authState.errorMessage != null &&
+                          authState.errorMessage!.isNotEmpty &&
+                          authState.fieldErrors.isEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.badgeRed.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.badgeRed.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Text(
+                            authState.errorMessage!,
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,

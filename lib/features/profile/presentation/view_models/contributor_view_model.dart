@@ -69,9 +69,9 @@ class ContributorViewModel extends Notifier<ContributorState> {
       ref.read(contributorRepositoryProvider);
 
   bool _isAllowedSession(UserSession? session) {
-    if (session == null || !session.isLoggedIn) return true;
+    if (session == null || !session.isLoggedIn) return false;
     final role = session.userRole?.trim();
-    if (role == null || role.isEmpty) return true;
+    if (role == null || role.isEmpty) return false;
     return isAdminOrContributorRole(role);
   }
 

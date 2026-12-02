@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
@@ -10,7 +12,7 @@ import 'package:viaja_app/core/widgets/category_chip.dart';
 class PhotoDetailSheet extends StatelessWidget {
   final ProfilePhoto photo;
   final VoidCallback? onLikeToggle;
-  final VoidCallback? onDelete;
+  final FutureOr<bool> Function()? onDelete;
 
   const PhotoDetailSheet({
     super.key,
@@ -38,7 +40,7 @@ class PhotoDetailSheet extends StatelessWidget {
     BuildContext context, {
     required ProfilePhoto photo,
     VoidCallback? onLikeToggle,
-    VoidCallback? onDelete,
+    FutureOr<bool> Function()? onDelete,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -139,12 +141,19 @@ class PhotoDetailSheet extends StatelessWidget {
                               ),
                             );
                             if (confirm == true && context.mounted) {
-                              onDelete!();
-                              Navigator.of(context).pop();
+                              final deleted = await Future<bool>.value(
+                                onDelete!(),
+                              );
+                              if (!context.mounted) return;
+                              if (deleted) {
+                                Navigator.of(context).pop();
+                              }
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    'Foto "${photo.title}" berhasil dihapus.',
+                                    deleted
+                                        ? 'Foto "${photo.title}" berhasil dihapus.'
+                                        : 'Gagal menghapus foto "${photo.title}". Coba lagi.',
                                   ),
                                   duration: const Duration(seconds: 2),
                                 ),

@@ -830,7 +830,7 @@ class _ExplorationWaypointVerificationViewState
                       decoration: InputDecoration(
                         hintText: isServerBacked
                             ? 'Kode pada plakat'
-                            : 'BORO-0${_waypoint.number}',
+                            : 'WP-0${_waypoint.number}',
                         errorText: errorMessage,
                         border: const OutlineInputBorder(),
                       ),

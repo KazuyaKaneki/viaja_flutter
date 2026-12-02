@@ -213,6 +213,20 @@ class AccountRemoteRepository {
     await _client.delete(ApiConstants.mePhoto(photoId));
   }
 
+  /// POST /api/photos/{id}/like.
+  Future<({bool isLiked, int likesCount})> togglePhotoLike(String photoId) async {
+    final response = await _client.post(ApiConstants.photoLike(photoId));
+    final data = response is Map<String, dynamic> ? response['data'] : null;
+    if (data is Map<String, dynamic>) {
+      final likes = data['likes_count'];
+      return (
+        isLiked: data['is_liked'] == true,
+        likesCount: likes is num ? likes.toInt() : int.tryParse('$likes') ?? 0,
+      );
+    }
+    throw const FormatException('Respons like foto tidak dikenali');
+  }
+
   /// DELETE /api/me with `{password}` to permanently delete the account.
   Future<void> deleteAccount({required String password}) async {
     await _client.delete(ApiConstants.meAccount, body: {'password': password});

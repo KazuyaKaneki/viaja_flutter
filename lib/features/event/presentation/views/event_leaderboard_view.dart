@@ -16,12 +16,14 @@ class EventLeaderboardView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(eventViewModelProvider);
     final leaderboard = state.leaderboard;
-    final topThree = leaderboard.length >= 3
-        ? leaderboard.sublist(0, 3)
-        : leaderboard;
-    final restEntries = leaderboard.length > 3
-        ? leaderboard.sublist(3)
-        : const [];
+    final topThree = leaderboard
+        .where((e) => e.rank > 0 && e.rank <= 3)
+        .take(3)
+        .toList();
+    final podiumKeys = topThree.map((e) => '${e.rank}:${e.name}').toSet();
+    final restEntries = leaderboard
+        .where((e) => !podiumKeys.contains('${e.rank}:${e.name}'))
+        .toList();
     final currentUser = state.currentUserEntry;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -38,6 +40,7 @@ class EventLeaderboardView extends ConsumerWidget {
               child: _buildLandscapeHeader(
                 context,
                 state.activeBabak.totalParticipants,
+                roundTitle: state.activeBabak.roundTitle,
               ),
             ),
             Positioned.fill(
@@ -177,16 +180,15 @@ class EventLeaderboardView extends ConsumerWidget {
     );
   }
 
-  Widget _buildLandscapeHeader(BuildContext context, int totalParticipants) {
+  Widget _buildLandscapeHeader(
+    BuildContext context,
+    int totalParticipants, {
+    String roundTitle = '',
+  }) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
-          '/storage/destinations/kawah-ijen.jpg',
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) =>
-              Container(color: AppColors.eventCardDark),
-        ),
+        Container(color: AppColors.eventCardDark),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -226,7 +228,9 @@ class EventLeaderboardView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'JEJAK NUSANTARA · BABAK 01',
+                  roundTitle.isNotEmpty
+                      ? roundTitle
+                      : 'KLASEMEN EVENT',
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,

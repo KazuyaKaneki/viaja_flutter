@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
@@ -156,11 +157,9 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                       const SizedBox(width: 8),
                       InkWell(
                         onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Tautan reset sandi dikirim ke email Anda.',
-                              ),
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ForgotPasswordView(),
                             ),
                           );
                         },
@@ -343,6 +342,22 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                                 );
                                 return;
                               }
+                              if (newPw.length < 8) {
+                                ProfileDialogs.showError(
+                                  context: context,
+                                  message:
+                                      'Kata sandi baru minimal 8 karakter.',
+                                );
+                                return;
+                              }
+                              if (newPw != confirmPw) {
+                                ProfileDialogs.showError(
+                                  context: context,
+                                  message:
+                                      'Konfirmasi kata sandi baru tidak cocok.',
+                                );
+                                return;
+                              }
 
                               final success = await ref
                                   .read(profileViewModelProvider.notifier)
@@ -356,7 +371,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                               if (success) {
                                 await ProfileDialogs.showSuccess(
                                   context: context,
-                                  message: 'Sandi Berhasil Di update',
+                                  message: 'Kata sandi berhasil diperbarui',
                                   onContinue: () {
                                     Navigator.of(context).pop();
                                   },

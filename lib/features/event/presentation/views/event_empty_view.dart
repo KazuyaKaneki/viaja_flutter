@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 
 /// Shown when there is no running event (release builds have no demo event).
-class EventEmptyView extends StatelessWidget {
+class EventEmptyView extends ConsumerWidget {
   const EventEmptyView({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isLoading = ref.watch(
+      eventViewModelProvider.select((state) => state.isLoading),
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Event')),
       body: SafeArea(
@@ -40,6 +45,22 @@ class EventEmptyView extends StatelessWidget {
                     fontSize: 13,
                     color: AppColors.textMuted,
                   ),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton.icon(
+                  onPressed: isLoading
+                      ? null
+                      : () => ref
+                            .read(eventViewModelProvider.notifier)
+                            .refreshFromServer(),
+                  icon: isLoading
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(isLoading ? 'Memuat...' : 'Muat Ulang'),
                 ),
               ],
             ),

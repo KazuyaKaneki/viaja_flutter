@@ -134,7 +134,7 @@ class GeolocatorLocationService implements LocationService {
     try {
       if (access == LocationAccess.serviceDisabled) {
         await Geolocator.openLocationSettings();
-      } else if (access == LocationAccess.deniedForever) {
+      } else {
         await Geolocator.openAppSettings();
       }
     } catch (_) {

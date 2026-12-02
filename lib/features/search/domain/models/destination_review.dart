@@ -21,7 +21,7 @@ class DestinationReview {
     required this.message,
     this.photos = const [],
     this.isCurrentUser = false,
-    this.authorLevel = 'Level 12 Wayfarer',
+    this.authorLevel = '',
   });
 }
 

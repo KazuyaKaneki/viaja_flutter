@@ -1,4 +1,5 @@
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
+import 'package:viaja_app/features/league/domain/models/league_participant.dart';
 import 'package:viaja_app/features/league/domain/models/league_standing.dart';
 import 'package:viaja_app/features/league/domain/models/league_tier.dart';
 import 'package:viaja_app/features/league/domain/utils/league_week_calculator.dart';
@@ -26,9 +27,16 @@ class LeagueState {
 
   int get totalParticipants => standings.length;
 
-  LeagueTier get currentTier => tiers.firstWhere((tier) => tier.isCurrent);
-
-  int get currentTierNumber => tiers.indexOf(currentTier) + 1;
+  LeagueTier get currentTier => tiers.firstWhere(
+    (tier) => tier.isCurrent,
+    orElse: () => tiers.isNotEmpty
+        ? tiers.first
+        : const LeagueTier(
+            kind: LeagueTierKind.bronze,
+            name: 'Perunggu',
+            status: LeagueTierStatus.current,
+          ),
+  );
 
   LeagueTier? get nextTier {
     final index = tiers.indexOf(currentTier);
@@ -42,8 +50,22 @@ class LeagueState {
     return tiers[index - 1];
   }
 
-  LeagueStanding get currentUserStanding =>
-      standings.firstWhere((standing) => standing.isCurrentUser);
+  LeagueStanding get currentUserStanding => standings.firstWhere(
+    (standing) => standing.isCurrentUser,
+    orElse: () => standings.isNotEmpty
+        ? standings.first
+        : const LeagueStanding(
+            rank: 0,
+            participant: LeagueParticipant(
+              id: '',
+              name: '',
+              level: 1,
+              weeklyXp: 0,
+              title: '',
+              isCurrentUser: true,
+            ),
+          ),
+  );
 
   int get currentRank => currentUserStanding.rank;
 
@@ -67,11 +89,6 @@ class LeagueState {
       (promotionTargetXp - userWeeklyXp).clamp(0, promotionTargetXp);
 
   bool get isPromotionTargetReached => userWeeklyXp >= promotionTargetXp;
-
-  double get promotionProgressRatio {
-    if (promotionTargetXp <= 0) return 0;
-    return (userWeeklyXp / promotionTargetXp).clamp(0.0, 1.0);
-  }
 
   LeagueStanding? standingAt(int rank) {
     for (final standing in standings) {

@@ -16,6 +16,7 @@ import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
+import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -216,7 +217,9 @@ class _MyAppState extends ConsumerState<MyApp> {
 
     final Widget initialScreen;
     if (session != null && session.isLoggedIn && session.hasAccessToken) {
-      initialScreen = const MainNavigationScaffold();
+      initialScreen = session.hasCompletedPermissions
+          ? const MainNavigationScaffold()
+          : const LocationPermissionView();
     } else if (session != null && session.hasSeenOnboarding) {
       initialScreen = const WelcomeView();
     } else {

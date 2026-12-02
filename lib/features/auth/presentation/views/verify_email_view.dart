@@ -262,38 +262,64 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                                 ],
                               ),
                               child: Center(
-                                child: TextField(
-                                  controller: _controllers[index],
-                                  focusNode: _focusNodes[index],
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.center,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                  ],
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.black,
-                                  ),
-                                  decoration: const InputDecoration(
-                                    counterText: '',
-                                    border: InputBorder.none,
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                  onChanged: (val) {
-                                    ref
-                                        .read(authViewModelProvider.notifier)
-                                        .clearFieldError(AuthField.verifyOtp);
-                                    if (val.length > 1) {
-                                      _distributeOtp(index, val);
-                                      return;
-                                    }
-                                    if (val.isNotEmpty && index < 5) {
-                                      _focusNodes[index + 1].requestFocus();
-                                    } else if (val.isEmpty && index > 0) {
+                                child: Focus(
+                                  skipTraversal: true,
+                                  onKeyEvent: (_, event) {
+                                    if (event is KeyDownEvent &&
+                                        event.logicalKey ==
+                                            LogicalKeyboardKey.backspace &&
+                                        _controllers[index].text.isEmpty &&
+                                        index > 0) {
+                                      _controllers[index - 1].clear();
                                       _focusNodes[index - 1].requestFocus();
+                                      return KeyEventResult.handled;
                                     }
+                                    return KeyEventResult.ignored;
                                   },
+                                  child: TextField(
+                                    controller: _controllers[index],
+                                    focusNode: _focusNodes[index],
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.black,
+                                    ),
+                                    decoration: const InputDecoration(
+                                      counterText: '',
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                    onChanged: (val) {
+                                      ref
+                                          .read(authViewModelProvider.notifier)
+                                          .clearFieldError(AuthField.verifyOtp);
+                                      if (val.length > 1) {
+                                        if (index == 5) {
+                                          final last = val.substring(
+                                            val.length - 1,
+                                          );
+                                          _controllers[index].text = last;
+                                          _controllers[index].selection =
+                                              const TextSelection.collapsed(
+                                                offset: 1,
+                                              );
+                                          return;
+                                        }
+                                        _distributeOtp(index, val);
+                                        return;
+                                      }
+                                      if (val.isNotEmpty && index < 5) {
+                                        _focusNodes[index + 1].requestFocus();
+                                      } else if (val.isEmpty && index > 0) {
+                                        _focusNodes[index - 1].requestFocus();
+                                      }
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
@@ -372,7 +398,7 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                         color: Colors.transparent,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(6),
-                          onTap: _handleResend,
+                          onTap: authState.isLoading ? null : _handleResend,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             child: Text(

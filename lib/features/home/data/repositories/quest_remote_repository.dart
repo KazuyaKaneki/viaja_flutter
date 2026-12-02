@@ -62,9 +62,7 @@ class QuestRemoteRepository {
     final resolvedAsset =
         imagePath != null && imagePath.startsWith('assets/')
         ? imagePath
-        : (DestinationPhotoAssets.fallbackFor(name: subtitle) ??
-              DestinationPhotoAssets.fallbackFor(name: title) ??
-              fallbackImage);
+        : fallbackImage;
     final maxProgress = _readInt(json['max_progress']);
     return QuestItem(
       id: '${json['id']}',
@@ -96,11 +94,8 @@ class QuestRemoteRepository {
     );
   }
 
-  static const List<(List<String> keywords, List<String> regionIds, String city, String fullName)> _regionHints = [];
-
   /// Reconciles a quest's region against canonical Exploration destinations
-  /// and known location keywords so typos (e.g. "semarnag") merge into the
-  /// canonical city and only unlocated quests fall under "Lainnya".
+  /// so typos merge into the canonical city and unlocated quests fall under "Lainnya".
   static QuestItem reconcileRegion(
     QuestItem quest, {
     required List<ExplorationDestination> destinations,
@@ -141,30 +136,6 @@ class QuestRemoteRepository {
         );
       }
       return quest;
-    }
-
-    final haystack =
-        '${quest.regionName ?? ''} ${quest.city ?? ''} ${quest.title} ${quest.subtitle}'
-            .toLowerCase();
-    for (final (keywords, candidateIds, fallbackCity, fallbackName)
-        in _regionHints) {
-      if (keywords.any(haystack.contains)) {
-        for (final id in candidateIds) {
-          final matched = findRegion(id);
-          if (matched != null) {
-            return quest.copyWith(
-              regionId: matched.id,
-              regionName: matched.name,
-              city: matched.city,
-            );
-          }
-        }
-        return quest.copyWith(
-          regionId: candidateIds.first,
-          regionName: fallbackName,
-          city: fallbackCity,
-        );
-      }
     }
     return quest;
   }

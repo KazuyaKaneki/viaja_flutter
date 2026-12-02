@@ -236,6 +236,7 @@ class _AdminContributionReviewViewState
 
     return ContributorScaffold(
       title: isEvent ? 'Kurasi Event' : 'Kurasi Misi',
+      requireAdmin: true,
       bottomBar: AdminReviewBottomBar(
         isBusy: _isBusy,
         onReject: _reject,

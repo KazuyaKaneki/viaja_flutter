@@ -222,16 +222,25 @@ class AuthNotifier extends Notifier<AuthState> {
       state = state.copyWith(isLoading: false);
       return AuthOutcome.signedIn;
     } on AuthFailure catch (failure) {
-      final field =
-          failure.kind == AuthFailureKind.invalidCredentials ||
-              failure.kind == AuthFailureKind.banned
-          ? AuthField.loginPassword
-          : AuthField.loginEmail;
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: failure.message,
-        fieldErrors: {field: failure.message},
-      );
+      if (failure.kind == AuthFailureKind.network ||
+          failure.kind == AuthFailureKind.server) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.message,
+          fieldErrors: const {},
+        );
+      } else {
+        final field =
+            failure.kind == AuthFailureKind.invalidCredentials ||
+                failure.kind == AuthFailureKind.banned
+            ? AuthField.loginPassword
+            : AuthField.loginEmail;
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.message,
+          fieldErrors: {field: failure.message},
+        );
+      }
       return AuthOutcome.failed;
     }
   }
@@ -282,17 +291,20 @@ class AuthNotifier extends Notifier<AuthState> {
       );
       return AuthOutcome.needsVerification;
     } on AuthFailure catch (failure) {
-      final field = switch (failure.kind) {
-        AuthFailureKind.emailTaken => AuthField.registerEmail,
-        AuthFailureKind.network ||
-        AuthFailureKind.server => AuthField.registerName,
-        _ => AuthField.registerEmail,
-      };
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: failure.message,
-        fieldErrors: {field: failure.message},
-      );
+      if (failure.kind == AuthFailureKind.network ||
+          failure.kind == AuthFailureKind.server) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.message,
+          fieldErrors: const {},
+        );
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: failure.message,
+          fieldErrors: {AuthField.registerEmail: failure.message},
+        );
+      }
       return AuthOutcome.failed;
     }
   }
@@ -434,13 +446,21 @@ class AuthNotifier extends Notifier<AuthState> {
     required String purpose,
     required AuthField errorField,
   }) async {
+    if (state.isLoading) return false;
+    state = state.copyWith(
+      isLoading: true,
+      errorMessage: null,
+      fieldErrors: const {},
+    );
     try {
       await ref
           .read(authRepositoryProvider)
           .resendOtp(email: email, purpose: purpose);
+      state = state.copyWith(isLoading: false);
       return true;
     } on AuthFailure catch (failure) {
       state = state.copyWith(
+        isLoading: false,
         errorMessage: failure.message,
         fieldErrors: {errorField: failure.message},
       );

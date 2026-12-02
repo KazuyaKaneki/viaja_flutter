@@ -6,6 +6,7 @@ import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
+import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/onboarding_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 
@@ -35,7 +36,9 @@ class _SplashViewState extends ConsumerState<SplashView> {
     if (_hasRouted) return;
     Widget? destination;
     if (session.isLoggedIn && session.hasAccessToken) {
-      destination = const MainNavigationScaffold();
+      destination = session.hasCompletedPermissions
+          ? const MainNavigationScaffold()
+          : const LocationPermissionView();
     } else if (session.hasSeenOnboarding) {
       destination = const WelcomeView();
     }

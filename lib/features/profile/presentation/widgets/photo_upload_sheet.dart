@@ -161,7 +161,9 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _isUploading
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 20,
@@ -272,18 +274,22 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                           }
                           if (widget.onPhotoUploaded != null &&
                               _slotImagePaths.isNotEmpty) {
-                            final latestPath = _slotImagePaths.first;
-                            widget.onPhotoUploaded!(
-                              ProfilePhoto(
-                                id: 'uploaded-${DateTime.now().millisecondsSinceEpoch}',
-                                title: _getPhotoTitle(latestPath),
-                                location: _getPhotoLocation(latestPath),
-                                date: 'Hari Ini',
-                                likesCount: 1,
-                                imagePath: latestPath,
-                                caption: 'Dokumentasi momen baru di destinasi impian bersama Viaja.',
-                              ),
-                            );
+                            final now = DateTime.now().millisecondsSinceEpoch;
+                            for (var i = 0; i < _slotImagePaths.length; i++) {
+                              final path = _slotImagePaths[i];
+                              widget.onPhotoUploaded!(
+                                ProfilePhoto(
+                                  id: 'uploaded-$now-$i',
+                                  title: _getPhotoTitle(path),
+                                  location: _getPhotoLocation(path),
+                                  date: 'Hari Ini',
+                                  likesCount: 1,
+                                  imagePath: path,
+                                  caption:
+                                      'Dokumentasi momen baru di destinasi impian bersama Viaja.',
+                                ),
+                              );
+                            }
                           }
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -301,20 +307,29 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.check_circle, size: 16),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Unggah Foto',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                  child: _isUploading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: AppColors.cardWhite,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.check_circle, size: 16),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Unggah Foto',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -322,7 +337,9 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 width: double.infinity,
                 height: 38,
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: _isUploading
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: Text(
                     'Batal',
                     style: GoogleFonts.poppins(

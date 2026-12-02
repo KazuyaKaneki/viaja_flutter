@@ -428,7 +428,7 @@ class EventApiService {
       final eMonth = months[endDate.month];
       return '${startDate.day} $sMonth - ${endDate.day} $eMonth ${endDate.year}';
     }
-    return '14 Okt - 20 Okt 2026';
+    return '';
   }
 }
 

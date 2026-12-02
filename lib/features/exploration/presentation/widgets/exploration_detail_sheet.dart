@@ -2987,10 +2987,12 @@ class _ExplorationDetailSheetState
   ) {
     final mission = ref.watch(destinationMissionProvider(destination));
     final stageInfo = ref.watch(destinationStageProvider(destination));
-    final bool isAtThisDestination = mission != null && stageInfo.isAtLocation;
+    final bool isAtLocation = stageInfo.isAtLocation;
+    final bool isAtThisDestination = mission != null && isAtLocation;
     final isCheckedIn = ref.watch(
       isDestinationCheckedInProvider(destination.id),
     );
+    final bool canCheckInNow = isAtLocation && !isCheckedIn;
     final activeMissionState = ref.watch(
       explorationActiveMissionViewModelProvider,
     );
@@ -3069,6 +3071,65 @@ class _ExplorationDetailSheetState
                          ),
                        ),
               ),
+              if (canCheckInNow) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      key: const ValueKey(
+                        'detail-sheet-expanded-checkin-button',
+                      ),
+                      onTap: _isSubmittingCheckIn
+                          ? null
+                          : () => _submitCheckIn(context, destination),
+                      child: Container(
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.successGreen,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isSubmittingCheckIn)
+                              const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.cardWhite,
+                                ),
+                              )
+                            else
+                              const Icon(
+                                Icons.where_to_vote_rounded,
+                                size: 16,
+                                color: AppColors.cardWhite,
+                              ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _isSubmittingCheckIn
+                                    ? 'Check-in...'
+                                    : 'Check-in',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.cardWhite,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               if (mission != null) ...[
                 const SizedBox(width: 10),
                 Expanded(

@@ -30,7 +30,7 @@ class EventPrizeView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeader(context),
+                _buildHeader(context, roundTitle: state.activeBabak.roundTitle),
                 const SizedBox(height: 16),
                 _buildGrandPrizeCard(state.activeBabak.grandPrize),
                 const SizedBox(height: 12),
@@ -47,7 +47,7 @@ class EventPrizeView extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, {String roundTitle = ''}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -69,7 +69,9 @@ class EventPrizeView extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'JEJAK NUSANTARA · BABAK 01',
+                roundTitle.isNotEmpty
+                    ? roundTitle
+                    : 'EVENT PENJELAJAH',
                 style: GoogleFonts.poppins(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -212,13 +214,13 @@ class EventPrizeView extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Icon(
-                  Icons.checkroom_rounded,
+                  Icons.emoji_events_rounded,
                   color: AppColors.infoCyan,
                   size: 38,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'REAL MADRID',
+                  'GRAND PRIZE',
                   style: GoogleFonts.poppins(
                     fontSize: 8.5,
                     fontWeight: FontWeight.w700,
@@ -662,10 +664,19 @@ class EventPrizeView extends ConsumerWidget {
               _buildMenuItem(
                 icon: Icons.location_on_outlined,
                 title: 'Tempat & Lokasi Event',
-                subtitle: '3 Titik Pos Jalur Jawa Timur',
+                subtitle: '${state.totalDestinations} Titik Pos Event',
                 hasChevron: true,
                 onTap: () {
-                  Navigator.of(context).pop();
+                  final nav = Navigator.of(context);
+                  if (nav.canPop()) {
+                    nav.pop();
+                  } else {
+                    nav.pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const EventView(),
+                      ),
+                    );
+                  }
                 },
               ),
               Divider(
@@ -676,7 +687,9 @@ class EventPrizeView extends ConsumerWidget {
               _buildMenuItem(
                 icon: Icons.calendar_today_outlined,
                 title: 'Periode Event',
-                subtitle: '10 - 24 Okt 2026',
+                subtitle: state.activeBabak.periodText.isNotEmpty
+                    ? state.activeBabak.periodText
+                    : '-',
                 hasChevron: true,
                 onTap: () {
                   _showPeriodScheduleDialog(context, state.activeBabak);
@@ -807,7 +820,9 @@ class EventPrizeView extends ConsumerWidget {
                   border: Border.all(color: AppColors.eventCardBorder),
                 ),
                 child: Text(
-                  'Jadwal Babak 01: 10 - 24 Okt 2026',
+                  babak.periodText.isNotEmpty
+                      ? 'Jadwal: ${babak.periodText}'
+                      : 'Jadwal event aktif',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

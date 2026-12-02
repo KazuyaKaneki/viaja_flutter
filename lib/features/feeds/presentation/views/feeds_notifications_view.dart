@@ -6,6 +6,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
+import 'package:viaja_app/features/feeds/presentation/views/feed_post_detail_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
@@ -44,6 +45,22 @@ class FeedsNotificationsView extends ConsumerWidget {
             _NotificationHeader(
               onBack: () => Navigator.of(context).maybePop(),
               onMarkAllRead: () {
+                final unreadCount = ref
+                    .read(feedsViewModelProvider)
+                    .notifications
+                    .where((n) => n.isUnread)
+                    .length;
+                if (unreadCount == 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Semua notifikasi sudah dibaca.',
+                        style: GoogleFonts.poppins(fontSize: 12),
+                      ),
+                    ),
+                  );
+                  return;
+                }
                 ref
                     .read(feedsViewModelProvider.notifier)
                     .markAllNotificationsAsRead();
@@ -114,6 +131,23 @@ class FeedsNotificationsView extends ConsumerWidget {
     final feedsState = ref.read(feedsViewModelProvider);
     final posts = feedsState.posts;
 
+    if (item.postId != null && item.postId!.isNotEmpty) {
+      final exactPost = posts.cast<FeedPost?>().firstWhere(
+        (p) => p!.id == item.postId,
+        orElse: () => null,
+      );
+      if (exactPost != null) {
+        _showPostDetailModal(context, exactPost);
+        return;
+      }
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FeedPostDetailView(postId: item.postId!),
+        ),
+      );
+      return;
+    }
+
     FeedPost? matchingPost;
     if (item.destination != null && item.destination!.isNotEmpty) {
       final destLower = item.destination!.toLowerCase();
@@ -160,8 +194,6 @@ class FeedsNotificationsView extends ConsumerWidget {
           ),
         );
       }
-    } else if (posts.isNotEmpty) {
-      _showPostDetailModal(context, posts.first);
     }
   }
 
@@ -215,6 +247,26 @@ class FeedsNotificationsView extends ConsumerWidget {
                         post: currentPost,
                       ),
                       onSave: () => viewModel.toggleSaved(currentPost.id),
+                      onDelete: () {
+                        () async {
+                          final deleted = await viewModel.deletePost(
+                            currentPost.id,
+                          );
+                          if (!context.mounted) return;
+                          if (deleted) {
+                            Navigator.of(context).pop();
+                          }
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                deleted
+                                    ? 'Postingan berhasil dihapus.'
+                                    : 'Gagal menghapus postingan. Coba lagi.',
+                              ),
+                            ),
+                          );
+                        }();
+                      },
                       onAuthorTap: () {
                         Navigator.of(context).pop();
                         if (currentPost.authorId == 'kamu') {

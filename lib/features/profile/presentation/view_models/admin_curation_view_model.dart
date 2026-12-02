@@ -5,6 +5,7 @@ import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/profile/data/services/admin_curation_api_service.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
+import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 
 /// State manager for the Admin curation queue on mobile.
@@ -41,6 +42,11 @@ class AdminCurationViewModel extends Notifier<AdminCurationState> {
   }
 
   Future<void> load() async {
+    final session = ref.read(sessionProvider).value;
+    if (!canAccessAdminMenu(session: session)) {
+      state = const AdminCurationState(errorMessage: adminForbiddenMessage);
+      return;
+    }
     if (state.isLoading) return;
     state = state.copyWith(isLoading: true, clearError: true);
     try {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,8 +32,26 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
 
+  int _resendCountdown = 0;
+  Timer? _resendTimer;
+
+  void _startResendTimer() {
+    _resendTimer?.cancel();
+    setState(() => _resendCountdown = 59);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+      } else if (_resendCountdown > 0) {
+        setState(() => _resendCountdown--);
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _resendTimer?.cancel();
     _emailController.dispose();
     for (final c in _otpControllers) {
       c.dispose();
@@ -44,14 +64,17 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     super.dispose();
   }
 
-  void _handleStep1Submit() {
+  Future<void> _handleStep1Submit() async {
     FocusScope.of(context).unfocus();
     for (final c in _otpControllers) {
       c.clear();
     }
-    ref
+    final sent = await ref
         .read(authViewModelProvider.notifier)
         .requestPasswordReset(_emailController.text);
+    if (sent && mounted) {
+      _startResendTimer();
+    }
   }
 
   void _handleStep2Submit() {
@@ -65,6 +88,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
         .read(authViewModelProvider.notifier)
         .resendResetOtp();
     if (!sent || !mounted) return;
+    _startResendTimer();
     for (final c in _otpControllers) {
       c.clear();
     }
@@ -211,43 +235,67 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
                     ],
                   ),
                   child: Center(
-                    child: TextField(
-                      controller: _otpControllers[index],
-                      focusNode: _otpFocusNodes[index],
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      style: GoogleFonts.poppins(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.black,
-                      ),
-                      decoration: const InputDecoration(
-                        counterText: '',
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      onChanged: (val) {
-                        authNotifier.clearFieldError(AuthField.resetOtp);
-                        if (val.length > 1) {
-                          var target = index;
-                          for (final digit in val.split('')) {
-                            if (target >= otpLength) break;
-                            _otpControllers[target].text = digit;
-                            target++;
-                          }
-                          _otpFocusNodes[target >= otpLength
-                                  ? otpLength - 1
-                                  : target]
-                              .requestFocus();
-                          return;
-                        }
-                        if (val.isNotEmpty && index < otpLength - 1) {
-                          _otpFocusNodes[index + 1].requestFocus();
-                        } else if (val.isEmpty && index > 0) {
+                    child: Focus(
+                      skipTraversal: true,
+                      onKeyEvent: (_, event) {
+                        if (event is KeyDownEvent &&
+                            event.logicalKey == LogicalKeyboardKey.backspace &&
+                            _otpControllers[index].text.isEmpty &&
+                            index > 0) {
+                          _otpControllers[index - 1].clear();
                           _otpFocusNodes[index - 1].requestFocus();
+                          return KeyEventResult.handled;
                         }
+                        return KeyEventResult.ignored;
                       },
+                      child: TextField(
+                        controller: _otpControllers[index],
+                        focusNode: _otpFocusNodes[index],
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        style: GoogleFonts.poppins(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.black,
+                        ),
+                        decoration: const InputDecoration(
+                          counterText: '',
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        onChanged: (val) {
+                          authNotifier.clearFieldError(AuthField.resetOtp);
+                          if (val.length > 1) {
+                            if (index == otpLength - 1) {
+                              _otpControllers[index].text = val.substring(
+                                val.length - 1,
+                              );
+                              _otpControllers[index].selection =
+                                  const TextSelection.collapsed(offset: 1);
+                              return;
+                            }
+                            var target = index;
+                            for (final digit in val.split('')) {
+                              if (target >= otpLength) break;
+                              _otpControllers[target].text = digit;
+                              target++;
+                            }
+                            _otpFocusNodes[target >= otpLength
+                                    ? otpLength - 1
+                                    : target]
+                                .requestFocus();
+                            return;
+                          }
+                          if (val.isNotEmpty && index < otpLength - 1) {
+                            _otpFocusNodes[index + 1].requestFocus();
+                          } else if (val.isEmpty && index > 0) {
+                            _otpFocusNodes[index - 1].requestFocus();
+                          }
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -274,24 +322,34 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
           isLoading: authState.isLoading,
         ),
         const SizedBox(height: 20),
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(6),
-            onTap: authState.isLoading ? null : _handleResendResetOtp,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Text(
-                'Kirim Ulang Kode',
+        if (_resendCountdown > 0)
+          Text(
+            'Kirim ulang kode dalam 00:${_resendCountdown.toString().padLeft(2, '0')}',
             style: GoogleFonts.poppins(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryBlue,
+              fontWeight: FontWeight.normal,
+              color: AppColors.textMuted,
             ),
+          )
+        else
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: authState.isLoading ? null : _handleResendResetOtp,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  'Kirim Ulang Kode',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryBlue,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
         _buildDividerAndBackToLogin(),
       ],
     );

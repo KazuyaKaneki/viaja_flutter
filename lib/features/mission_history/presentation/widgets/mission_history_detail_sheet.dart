@@ -94,6 +94,7 @@ class MissionHistoryDetailSheet extends StatelessWidget {
                 ),
               ),
             ),
+            if (mission.destinationId.isNotEmpty)
             Container(
               padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottom),
               decoration: const BoxDecoration(

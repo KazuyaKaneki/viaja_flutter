@@ -106,7 +106,9 @@ class ExplorationDebugNotifier extends Notifier<ExplorationDebugState> {
   }
 
   LatLng teleportTo(double latitude, double longitude) {
-    ref.read(userLocationProvider.notifier).simulateAt(latitude, longitude);
+    if (kDebugMode) {
+      ref.read(userLocationProvider.notifier).simulateAt(latitude, longitude);
+    }
     return LatLng(latitude, longitude);
   }
 

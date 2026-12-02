@@ -1,6 +1,7 @@
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
+import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -371,15 +372,6 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
         });
       }
     }
-  }
-
-  void _showSnackBarMessage(BuildContext context, String message) {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text(message), duration: const Duration(seconds: 1)),
-    );
   }
 
   void _centerPinInVisibleMapArea({
@@ -791,10 +783,13 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                                       'destinasi terdekat')
                                 : state.destinations.first.name,
                             onEnableGpsTap: viewModel.enableGps,
-                            onSettingsTap: () => _showSnackBarMessage(
-                              context,
-                              'Buka pengaturan perangkat untuk mengaktifkan izin lokasi.',
-                            ),
+                            onSettingsTap: () {
+                              final access =
+                                  ref.read(userLocationProvider).access;
+                              ref
+                                  .read(locationServiceProvider)
+                                  .openSettings(access);
+                            },
                             onRecommendationTap: () {
                               // Another region: open its first destination.
                               if (state.destinations.isNotEmpty &&

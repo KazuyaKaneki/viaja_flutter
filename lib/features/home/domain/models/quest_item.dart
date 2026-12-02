@@ -51,7 +51,7 @@ class QuestItem {
     required this.waypointCount,
     required this.difficulty,
     this.requiredLevel,
-    this.regionId = 'magelang',
+    this.regionId = '',
     this.distanceKm = 0.0,
     this.imageUrl,
     this.destinationId,

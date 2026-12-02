@@ -89,7 +89,7 @@ class MissionHistoryServerMapper {
       destinationName: catalog?.name ?? _text(destination['name']),
       regionLabel: catalog?.location ?? region,
       category: catalog != null
-          ? MockMissionHistoryRepository.categoryOf(catalog.category)
+          ? EmptyMissionHistoryRepository.categoryOf(catalog.category)
           : categoryForServer(category),
       imagePath:
           catalog?.imagePath ??

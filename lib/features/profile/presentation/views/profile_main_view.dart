@@ -108,7 +108,7 @@ class ProfileMainView extends ConsumerWidget {
             badge: '${state.userProfile.distanceKm.toStringAsFixed(1)} km',
             badgeColor: AppColors.infoCyanDark,
             description:
-                'Total ${state.userProfile.distanceKm.toStringAsFixed(1)} km tercatat secara otomatis melalui sinkronisasi GPS dan verifikasi titik check-in di 24 rute ekspedisi.',
+                'Total ${state.userProfile.distanceKm.toStringAsFixed(1)} km tercatat secara otomatis melalui sinkronisasi GPS dan verifikasi titik check-in.',
           )
         : null;
 
@@ -188,7 +188,7 @@ class ProfileMainView extends ConsumerWidget {
                                 badge: state.userProfile.activeExpeditionName,
                                 badgeColor: AppColors.statMintIcon,
                                 description:
-                                    'Ekspedisi "${state.userProfile.activeExpeditionName}" sedang berjalan dengan progres +${state.userProfile.activeExpeditionKm} km. Selesaikan 2 check-in vulkanik lagi untuk klaim lencana ekspedisi.',
+                                    'Ekspedisi "${state.userProfile.activeExpeditionName}" sedang berjalan dengan progres +${state.userProfile.activeExpeditionKm} km. Selesaikan misi destinasi untuk klaim lencana ekspedisi.',
                               );
                             }
                           : null,
@@ -253,9 +253,7 @@ class ProfileMainView extends ConsumerWidget {
                         onLikeToggle: () {
                           viewModel.togglePhotoLike(photo.id);
                         },
-                        onDelete: () {
-                          viewModel.deletePhoto(photo.id);
-                        },
+                        onDelete: () => viewModel.deletePhoto(photo.id),
                       );
                     },
                   ),

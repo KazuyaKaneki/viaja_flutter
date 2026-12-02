@@ -366,6 +366,26 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                         post: currentPost,
                       ),
                       onSave: () => viewModel.toggleSaved(currentPost.id),
+                      onDelete: () {
+                        () async {
+                          final deleted = await viewModel.deletePost(
+                            currentPost.id,
+                          );
+                          if (!context.mounted) return;
+                          if (deleted) {
+                            Navigator.of(context).pop();
+                          }
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                deleted
+                                    ? 'Postingan berhasil dihapus.'
+                                    : 'Gagal menghapus postingan. Coba lagi.',
+                              ),
+                            ),
+                          );
+                        }();
+                      },
                     ),
                   ],
                 ),

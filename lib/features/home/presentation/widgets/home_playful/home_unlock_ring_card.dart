@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/home/presentation/widgets/home_almost_unlocked_widget.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
@@ -14,9 +13,7 @@ class HomeUnlockRingCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final badge = ref.watch(
-      profileViewModelProvider.select(
-        (state) => state.badgeById(HomeAlmostUnlockedWidget.badgeId),
-      ),
+      profileViewModelProvider.select((state) => state.almostUnlockedBadge),
     );
     if (badge == null || !badge.hasProgress) return const SizedBox.shrink();
     final remaining = badge.remainingProgress;

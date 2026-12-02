@@ -80,7 +80,10 @@ class ApiClient {
   }
 
   bool _isLoginPath(String path) =>
-      path == ApiConstants.authLogin || path.endsWith('/auth/login');
+      path == ApiConstants.authLogin ||
+      path.endsWith('/auth/login') ||
+      path == ApiConstants.authLogout ||
+      path.endsWith('/auth/logout');
 
   bool _isProfilePath(String path) =>
       path == ApiConstants.meProfile || path.endsWith('/me/profile');
@@ -233,15 +236,27 @@ class ApiClient {
           'per_page': perPage,
         },
       );
-      if (response is! Map<String, dynamic> || response['data'] is! List) {
+      if (response is! Map<String, dynamic>) {
+        throw const FormatException('Respons paginasi server tidak dikenali');
+      }
+      final rawData = response['data'];
+      final Map<String, dynamic> pageMap = rawData is Map<String, dynamic>
+          ? rawData
+          : response;
+      final listData = pageMap['data'];
+      if (listData is! List) {
         throw const FormatException('Respons paginasi server tidak dikenali');
       }
 
       items.addAll(
-        (response['data'] as List).whereType<Map<String, dynamic>>(),
+        listData.whereType<Map<String, dynamic>>(),
       );
 
-      final rawLastPage = response['last_page'];
+      final meta = response['meta'];
+      final rawLastPage =
+          pageMap['last_page'] ??
+          (meta is Map<String, dynamic> ? meta['last_page'] : null) ??
+          response['last_page'];
       final lastPage = rawLastPage is num
           ? rawLastPage.toInt()
           : int.tryParse(rawLastPage?.toString() ?? '');

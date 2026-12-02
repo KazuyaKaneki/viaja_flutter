@@ -131,7 +131,7 @@ class ScanQrDialogs {
     required String? Function(String code) validate,
     String title = 'Masukkan Kode Manual',
     String? description,
-    String hint = 'Misal: POS150',
+    String hint = 'Masukkan kode plakat',
     String submitLabel = 'Validasi & Check-in',
     int maxLength = scanManualCodeMaxLength,
   }) {

@@ -88,7 +88,6 @@ class PushNotificationService {
           );
 
       _onMessageSub = FirebaseMessaging.onMessage.listen((message) {
-        _showForegroundBanner(message);
         onForegroundMessage(message);
       });
 
@@ -347,52 +346,5 @@ class PushNotificationService {
       default:
         return AppColors.brandBlue;
     }
-  }
-
-  Future<void> _showForegroundBanner(RemoteMessage message) async {
-    final title =
-        message.notification?.title ??
-        message.data['title']?.toString() ??
-        'Viaja';
-    final body =
-        message.notification?.body ?? message.data['message']?.toString() ?? '';
-    if (title.trim().isEmpty && body.trim().isEmpty) return;
-
-    final accentColor = accentColorForType(message.data['type']?.toString());
-    final styleInfo = body.trim().isNotEmpty
-        ? BigTextStyleInformation(
-            body,
-            contentTitle: title,
-            summaryText: 'Viaja',
-          )
-        : null;
-
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        androidChannelId,
-        androidChannelName,
-        channelDescription: androidChannelDescription,
-        importance: Importance.high,
-        priority: Priority.high,
-        icon: 'ic_stat_viaja',
-        color: accentColor,
-        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
-        styleInformation: styleInfo,
-      ),
-      iOS: const DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      ),
-    );
-
-    final id = message.messageId?.hashCode ?? DateTime.now().millisecond;
-    await _localNotifications.show(
-      id: id,
-      title: title,
-      body: body,
-      notificationDetails: details,
-      payload: jsonEncode(message.data),
-    );
   }
 }

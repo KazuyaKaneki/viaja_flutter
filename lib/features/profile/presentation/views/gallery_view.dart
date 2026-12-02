@@ -440,9 +440,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                               displayedPhotos[index].id,
                             );
                           },
-                          onDelete: () {
-                            viewModel.deletePhoto(displayedPhotos[index].id);
-                          },
+                          onDelete: () => viewModel.deletePhoto(
+                            displayedPhotos[index].id,
+                          ),
                         );
                       },
                       onLikeTap: () {
@@ -470,9 +470,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                               displayedPhotos[index].id,
                             );
                           },
-                          onDelete: () {
-                            viewModel.deletePhoto(displayedPhotos[index].id);
-                          },
+                          onDelete: () => viewModel.deletePhoto(
+                            displayedPhotos[index].id,
+                          ),
                         );
                       },
                       onLikeTap: () {

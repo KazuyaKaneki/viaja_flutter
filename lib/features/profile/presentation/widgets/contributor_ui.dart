@@ -20,6 +20,7 @@ class ContributorScaffold extends ConsumerWidget {
   final Widget body;
   final Widget? bottomBar;
   final Widget? floatingActionButton;
+  final bool requireAdmin;
 
   const ContributorScaffold({
     super.key,
@@ -27,25 +28,33 @@ class ContributorScaffold extends ConsumerWidget {
     required this.body,
     this.bottomBar,
     this.floatingActionButton,
+    this.requireAdmin = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider).value;
     final profile = ref.watch(profileViewModelProvider).userProfile;
-    final isBlocked =
-        session != null &&
-        session.isLoggedIn &&
-        !canAccessContributorMenu(
-          session: session,
-          profileIsContributor: profile.isContributor,
-          profileId: profile.id,
-        );
+    final isBlocked = requireAdmin
+        ? !canAccessAdminMenu(
+            session: session,
+            profileIsAdmin: profile.isAdmin,
+            profileId: profile.id,
+          )
+        : session != null &&
+            session.isLoggedIn &&
+            !canAccessContributorMenu(
+              session: session,
+              profileIsContributor: profile.isContributor,
+              profileId: profile.id,
+            );
     final effectiveBody = isBlocked
-        ? const ContributorMessageView(
+        ? ContributorMessageView(
             icon: Icons.lock_outline_rounded,
             title: 'Akses Ditolak',
-            message: contributorForbiddenMessage,
+            message: requireAdmin
+                ? adminForbiddenMessage
+                : contributorForbiddenMessage,
           )
         : body;
     return Scaffold(

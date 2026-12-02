@@ -9,6 +9,8 @@ class GeoSearchHistoryNotifier extends Notifier<List<GeoPlace>> {
   static const String storageKey = 'geo_search_history';
   static const int maxEntries = 10;
 
+  int _generation = 0;
+
   @override
   List<GeoPlace> build() {
     _load();
@@ -16,8 +18,10 @@ class GeoSearchHistoryNotifier extends Notifier<List<GeoPlace>> {
   }
 
   Future<void> _load() async {
+    final gen = _generation;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!ref.mounted || gen != _generation) return;
       final raw = prefs.getString(storageKey);
       if (raw == null) return;
       final decoded = jsonDecode(raw);
@@ -27,6 +31,7 @@ class GeoSearchHistoryNotifier extends Notifier<List<GeoPlace>> {
           .whereType<GeoPlace>()
           .take(maxEntries)
           .toList();
+      if (!ref.mounted || gen != _generation) return;
       // A place added while loading wins over the stored copy of itself.
       state = [
         ...state,
@@ -50,6 +55,7 @@ class GeoSearchHistoryNotifier extends Notifier<List<GeoPlace>> {
   /// Puts [place] first; an older entry for the same place moves up and the
   /// list never grows past [maxEntries].
   Future<void> add(GeoPlace place) async {
+    _generation++;
     state = [
       place,
       ...state.where((p) => p != place),
@@ -58,11 +64,13 @@ class GeoSearchHistoryNotifier extends Notifier<List<GeoPlace>> {
   }
 
   Future<void> clear() async {
+    _generation++;
     state = const [];
     await _save();
   }
 
   Future<void> remove(GeoPlace place) async {
+    _generation++;
     state = state.where((p) => p != place).toList();
     await _save();
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
@@ -15,8 +16,15 @@ class ProfileFeedSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feedsState = ref.watch(feedsViewModelProvider);
+    final sessionUserId = ref.watch(sessionProvider).value?.userId;
     final myPosts = feedsState.posts
-        .where((p) => p.authorId == 'kamu')
+        .where(
+          (p) =>
+              p.authorId == 'kamu' ||
+              (sessionUserId != null &&
+                  sessionUserId.isNotEmpty &&
+                  p.authorId == sessionUserId),
+        )
         .toList();
     final likedCount = feedsState.likedPostIds.length;
     final savedCount = feedsState.savedPostIds.length;

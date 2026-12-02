@@ -64,7 +64,7 @@ class EventScanView extends ConsumerWidget {
       title: 'Kode Rahasia Event',
       description:
           'Ketik $eventCodeLengthLabel karakter kode rahasia pada plakat event jika QR sulit terbaca.',
-      hint: 'Misal: BORO03',
+      hint: 'Misal: EVENT01',
       submitLabel: 'Validasi Kode',
       maxLength: eventCodeMaxLength,
     );

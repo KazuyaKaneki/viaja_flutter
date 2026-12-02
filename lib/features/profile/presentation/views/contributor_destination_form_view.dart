@@ -179,10 +179,25 @@ class _ContributorDestinationFormViewState
   bool _isUploading = false;
   bool _isSaving = false;
 
+  static double? _parseDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse('${value ?? ''}'.trim());
+  }
+
+  static int? _parseInt(dynamic value) {
+    if (value is num) return value.toInt();
+    return int.tryParse('${value ?? ''}'.trim());
+  }
+
+  static const double _maxCheckInDistanceMeters = 5000;
+
   bool get _isEdit => widget.entry?.destinationId != null;
 
   bool get _isEditingPending =>
       widget.entry?.isEditingPendingSubmission ?? false;
+
+  bool get _isRejectedResubmit =>
+      widget.entry?.status == DestinationEntryStatus.rejected;
 
   @override
   void initState() {
@@ -222,13 +237,13 @@ class _ContributorDestinationFormViewState
         );
       }
     }
-    final lat = (fields['latitude'] as num?)?.toDouble();
-    final lng = (fields['longitude'] as num?)?.toDouble();
+    final lat = _parseDouble(fields['latitude']);
+    final lng = _parseDouble(fields['longitude']);
     if (lat != null && lng != null) _center = LatLng(lat, lng);
-    final cLat = (fields['checkin_latitude'] as num?)?.toDouble();
-    final cLng = (fields['checkin_longitude'] as num?)?.toDouble();
+    final cLat = _parseDouble(fields['checkin_latitude']);
+    final cLng = _parseDouble(fields['checkin_longitude']);
     if (cLat != null && cLng != null) _checkIn = LatLng(cLat, cLng);
-    _checkInRadius = (fields['checkin_radius_m'] as num?)?.toInt() ?? 100;
+    _checkInRadius = _parseInt(fields['checkin_radius_m']) ?? 100;
     _checkInLabel.text = fields['checkin_label']?.toString() ?? '';
 
     final info = DestinationInfo.fromJson(fields);
@@ -264,7 +279,10 @@ class _ContributorDestinationFormViewState
       }
       _accessNote.text = access.note ?? '';
     }
-    if (!_isEdit && !_isEditingPending && info.schedule == null) {
+    if (!_isEdit &&
+        !_isEditingPending &&
+        !_isRejectedResubmit &&
+        info.schedule == null) {
       _everyDay = _DayHours(mode: _DayMode.unset);
       for (var i = 0; i < 7; i++) {
         _days[i] = _DayHours(mode: _DayMode.unset);
@@ -563,6 +581,22 @@ class _ContributorDestinationFormViewState
       }
       return;
     }
+    final center = _center;
+    final checkIn = _checkIn;
+    if (center != null && checkIn != null) {
+      final distanceMeters = const Distance().as(
+        LengthUnit.Meter,
+        center,
+        checkIn,
+      );
+      if (distanceMeters > _maxCheckInDistanceMeters) {
+        showContributorSnack(
+          context,
+          'Titik check-in maksimal berjarak 5 km dari titik destinasi.',
+        );
+        return;
+      }
+    }
     setState(() {
       _coverMissing = false;
       _centerMissing = false;
@@ -768,7 +802,7 @@ class _ContributorDestinationFormViewState
         KeyedSubtree(
           key: _categoryKey,
           child: FormField<List<int>>(
-            key: const ValueKey('destination-category-field'),
+            key: ValueKey('destination-category-field-${categories.length}'),
             initialValue: [
               for (final category in categories)
                 if (_categoryIds.contains(category.id)) category.id,

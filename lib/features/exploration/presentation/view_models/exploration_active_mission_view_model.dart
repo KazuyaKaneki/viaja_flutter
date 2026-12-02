@@ -82,6 +82,10 @@ class ExplorationActiveMissionState {
   ExplorationWaypointTask get currentWaypoint =>
       waypoints[currentWaypointIndex.clamp(0, waypoints.length - 1)];
 
+  ExplorationWaypointTask? get currentWaypointOrNull => waypoints.isEmpty
+      ? null
+      : waypoints[currentWaypointIndex.clamp(0, waypoints.length - 1)];
+
   bool get isMissionActive => destination != null && !isPaused;
   bool get isSessionPaused => isPaused;
 
@@ -418,7 +422,7 @@ class ExplorationActiveMissionViewModel
           );
       if (!ref.mounted) return null;
       _applyVerified(json);
-      await _afterServerVerified();
+      await _afterServerVerified(missionCompleted: state.isMissionCompleted);
       return null;
     } on ApiException catch (error) {
       if (ref.mounted) state = state.copyWith(isVerifying: false);
@@ -598,7 +602,7 @@ class ExplorationActiveMissionViewModel
       final result = WaypointPhotoResult.fromServer(json);
       if (result.isApproved) {
         _applyVerified(json);
-        await _afterServerVerified();
+        await _afterServerVerified(missionCompleted: state.isMissionCompleted);
       } else {
         state = state.copyWith(isVerifying: false);
       }
@@ -772,7 +776,11 @@ class ExplorationActiveMissionViewModel
   }
 
   void cancelMission() {
+    final serverId = state.destination?.serverId;
     state = const ExplorationActiveMissionState();
+    if (serverId != null) {
+      ref.invalidate(serverMissionRunsProvider(serverId));
+    }
   }
 
   void continueWithoutTimer() {

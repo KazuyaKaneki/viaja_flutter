@@ -56,12 +56,15 @@ class StreakState {
   String get shareText =>
       'Aku sudah menjaga streak $currentStreak hari di Viaja! 🔥';
 
-  StreakMilestone get nextMilestone => milestones.firstWhere(
-    (m) => m.day > currentStreak,
-    orElse: () => milestones.last,
-  );
+  StreakMilestone? get nextMilestone {
+    if (milestones.isEmpty) return null;
+    return milestones.firstWhere(
+      (m) => m.day > currentStreak,
+      orElse: () => milestones.last,
+    );
+  }
 
-  int get targetDays => nextMilestone.day;
+  int get targetDays => nextMilestone?.day ?? 0;
 
   int get daysToTarget =>
       (targetDays - currentStreak).clamp(0, targetDays).toInt();
@@ -128,7 +131,7 @@ class StreakState {
 
   StreakMilestoneStatus milestoneStatus(StreakMilestone milestone) {
     if (currentStreak >= milestone.day) return StreakMilestoneStatus.reached;
-    if (milestone.day == nextMilestone.day) {
+    if (milestone.day == nextMilestone?.day) {
       return StreakMilestoneStatus.current;
     }
     return StreakMilestoneStatus.locked;

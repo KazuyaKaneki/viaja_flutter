@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_post_detail_view.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
@@ -83,13 +85,14 @@ class AppDeepLinkHandler {
       return;
     }
 
-    _openTarget(target, ref: ref, navigatorKey: navigatorKey);
+    _openTarget(target, uri: uri, ref: ref, navigatorKey: navigatorKey);
   }
 
   void flushPending({
     required WidgetRef ref,
     required GlobalKey<NavigatorState> navigatorKey,
   }) {
+    if (!ref.context.mounted) return;
     final uri = _pendingUri;
     if (uri == null) return;
     final session = ref.read(sessionProvider).value;
@@ -99,17 +102,26 @@ class AppDeepLinkHandler {
     _pendingUri = null;
     final target = parseUri(uri);
     if (target != null) {
-      _openTarget(target, ref: ref, navigatorKey: navigatorKey);
+      _openTarget(target, uri: uri, ref: ref, navigatorKey: navigatorKey);
     }
   }
 
   void _openTarget(
     ShareDeepLinkTarget target, {
+    Uri? uri,
     required WidgetRef ref,
     required GlobalKey<NavigatorState> navigatorKey,
   }) {
     final navigator = navigatorKey.currentState;
-    if (navigator == null) return;
+    if (navigator == null) {
+      if (uri != null) {
+        _pendingUri = uri;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          flushPending(ref: ref, navigatorKey: navigatorKey);
+        });
+      }
+      return;
+    }
 
     switch (target.type) {
       case 'feeds':
@@ -120,9 +132,17 @@ class AppDeepLinkHandler {
         );
       case 'u':
         final sessionUserId = ref.read(sessionProvider).value?.userId;
+        final ownUsername = ref
+            .read(profileViewModelProvider)
+            .userProfile
+            .username
+            .trim()
+            .toLowerCase();
+        final normalizedTarget = target.id.replaceFirst(RegExp(r'^@+'), '').toLowerCase();
         final isSelf =
             target.id == 'kamu' ||
-            (sessionUserId != null && target.id == sessionUserId);
+            (sessionUserId != null && target.id == sessionUserId) ||
+            (ownUsername.isNotEmpty && normalizedTarget == ownUsername);
         navigator.push(
           MaterialPageRoute<void>(
             builder: (_) => isSelf
@@ -137,6 +157,7 @@ class AppDeepLinkHandler {
           ),
         );
       case 'events':
+        ref.read(eventViewModelProvider.notifier).refreshFromServer();
         final context = navigatorKey.currentContext;
         if (context != null) {
           openEventView(context);

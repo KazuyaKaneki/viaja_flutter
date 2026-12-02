@@ -186,6 +186,33 @@ class _LoginViewState extends ConsumerState<LoginView> {
                           ),
                         ),
                       ),
+                      if (authState.errorMessage != null &&
+                          authState.errorMessage!.isNotEmpty &&
+                          authState.fieldErrors.isEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.badgeRed.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.badgeRed.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Text(
+                            authState.errorMessage!,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.badgeRed,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       Container(
                         width: double.infinity,
