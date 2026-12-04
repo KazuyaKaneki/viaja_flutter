@@ -7,9 +7,7 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/event/data/repositories/event_remote_repository.dart';
 import 'package:viaja_app/features/event/data/repositories/event_repository.dart';
 import 'package:viaja_app/features/event/data/services/event_api_service.dart';
-import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
-import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
 
 class MockHttpClient extends http.BaseClient {
@@ -443,7 +441,7 @@ void main() {
   });
 
   group('EventRemoteRepository', () {
-    test('initializes with fallback and provides synchronous data', () {
+    test('initializes empty until active event data is fetched', () {
       final mockClient = MockHttpClient((request) async {
         return http.Response('{}', 200);
       });
@@ -451,11 +449,10 @@ void main() {
       final service = EventApiService(apiClient);
       final repo = EventRemoteRepository(service);
 
-      expect(repo.getActiveEvent().title, isNotEmpty);
-      expect(repo.getLocations().length, equals(3));
-      expect(repo.getLeaderboard(), isNotEmpty);
-      expect(repo.getCurrentUserEntry().name, equals('Kamu'));
-      expect(repo.getLocationById('kawah_ijen'), isNotNull);
+      expect(repo.getActiveEvent().title, isEmpty);
+      expect(repo.getLocations(), isEmpty);
+      expect(repo.getLeaderboard(), isEmpty);
+      expect(repo.getLocationById('kawah_ijen'), isNull);
     });
 
     test(
@@ -559,7 +556,7 @@ void main() {
     });
 
     test(
-      'submitCode marks checkpoint claimed and updates current user in cache',
+      'submitCode updates current user keys count on success',
       () async {
         final mockClient = MockHttpClient((request) async {
           return http.Response(
@@ -590,72 +587,10 @@ void main() {
 
         expect(result.status, equals(EventValidationStatus.success));
         expect(repo.getCurrentUserEntry().keysCount, equals(initialKeys + 1));
-        final location = repo.getLocationById('candi_borobudur');
-        expect(location?.status, equals(EventKeyStatus.claimed));
       },
     );
 
-    test(
-      'submitCode falls back gracefully to local validation on network error',
-      () async {
-        final mockClient = MockHttpClient((request) async {
-          throw http.ClientException('Network unreachable');
-        });
-
-        final apiClient = ApiClient(client: mockClient);
-        final service = EventApiService(apiClient);
-        final repo = EventRemoteRepository(service);
-
-        final result = await repo.submitCode(
-          code: 'BORO03',
-          locationId: 'candi_borobudur',
-        );
-
-        expect(result.status, equals(EventValidationStatus.success));
-      },
-    );
-
-    test('validateCode and simulateQrScan delegate and update local cache', () {
-      final mockClient = MockHttpClient((request) async {
-        return http.Response('{}', 200);
-      });
-      final apiClient = ApiClient(client: mockClient);
-      final service = EventApiService(apiClient);
-      final repo = EventRemoteRepository(service);
-
-      final res1 = repo.validateCode('candi_borobudur', 'BORO03');
-      expect(res1.status, equals(EventValidationStatus.success));
-      expect(
-        repo.getLocationById('candi_borobudur')?.status,
-        equals(EventKeyStatus.claimed),
-      );
-
-      final res2 = repo.simulateQrScan('kawah_ijen');
-      expect(res2.status, equals(EventValidationStatus.success));
-      expect(
-        repo.getLocationById('kawah_ijen')?.status,
-        equals(EventKeyStatus.claimed),
-      );
-    });
-
-    test('applyScenario and resetEvent update cached states properly', () {
-      final mockClient = MockHttpClient((request) async {
-        return http.Response('{}', 200);
-      });
-      final apiClient = ApiClient(client: mockClient);
-      final service = EventApiService(apiClient);
-      final repo = EventRemoteRepository(service);
-
-      repo.applyScenario(EventDemoScenario.tigaKunci);
-      expect(repo.currentScenario, equals(EventDemoScenario.tigaKunci));
-      expect(repo.getCurrentUserEntry().keysCount, equals(3));
-
-      repo.resetEvent();
-      expect(repo.currentScenario, equals(EventDemoScenario.awal));
-      expect(repo.getCurrentUserEntry().keysCount, equals(0));
-    });
-
-    test('testing setters modify test state', () {
+    test('testing setters modify event status and leaderboard cache', () {
       final mockClient = MockHttpClient((request) async {
         return http.Response('{}', 200);
       });
@@ -665,10 +600,6 @@ void main() {
 
       repo.setEventStatusForTesting(EventStatus.completed);
       expect(repo.getActiveEvent().status, equals(EventStatus.completed));
-
-      final testDate = DateTime(2026, 12, 1);
-      repo.setDemoNow(testDate);
-      expect(repo.demoNow, equals(testDate));
 
       repo.setLeaderboardForTesting(const []);
       expect(repo.getLeaderboard(), isEmpty);

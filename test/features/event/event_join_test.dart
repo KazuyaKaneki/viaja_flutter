@@ -144,7 +144,7 @@ void main() {
       expect(_label(container), 'Lihat Hasil');
     });
 
-    test('the offline demo event needs no join', () async {
+    test('empty offline repository reports ended join status', () async {
       SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -152,7 +152,7 @@ void main() {
 
       expect(
         container.read(eventViewModelProvider).joinStatus,
-        EventJoinStatus.joined,
+        EventJoinStatus.ended,
       );
     });
   });

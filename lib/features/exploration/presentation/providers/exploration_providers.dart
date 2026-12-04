@@ -1,12 +1,9 @@
 import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
-import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
-import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/league/data/repositories/league_remote_repository.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -14,7 +11,6 @@ import 'package:viaja_app/features/exploration/domain/models/check_in_result.dar
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
@@ -33,18 +29,8 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 
 final explorationRepositoryProvider = Provider<ExplorationRepository>((ref) {
-  final details = ref.watch(searchRepositoryProvider);
-  final builtIn = ExplorationRepositoryImpl.builtInIds;
   return ExplorationRepositoryImpl(
     overlay: ref.watch(destinationDirectoryProvider),
-    catalogExtras: [
-      for (final catalog in DestinationCatalog.all)
-        if (!builtIn.contains(catalog.id))
-          ExplorationCatalogMapper.fromCatalog(
-            catalog,
-            SampleData.enabled ? details.findDestination(catalog.id) : null,
-          ),
-    ],
   );
 });
 

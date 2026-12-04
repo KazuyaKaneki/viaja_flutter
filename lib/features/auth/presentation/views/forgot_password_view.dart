@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
+import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_header_widget.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/custom_text_field.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/success_dialog.dart';
@@ -83,6 +82,20 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     ref.read(authViewModelProvider.notifier).verifyResetOtp(otp);
   }
 
+  void _distributeResetOtp(int startIndex, String value) {
+    final digits = value.split('');
+    var target = startIndex;
+    for (final digit in digits) {
+      if (target >= AuthNotifier.resetOtpLength) break;
+      _otpControllers[target].text = digit;
+      target++;
+    }
+    final focusIndex = target >= AuthNotifier.resetOtpLength
+        ? AuthNotifier.resetOtpLength - 1
+        : target;
+    _otpFocusNodes[focusIndex].requestFocus();
+  }
+
   void _handleResendResetOtp() async {
     final sent = await ref
         .read(authViewModelProvider.notifier)
@@ -94,9 +107,11 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     }
     SuccessDialog.show(
       context: context,
-      title: 'Berhasil',
+      title: 'Kode Terkirim!',
+      sealLabel: 'KODE PEMULIHAN BARU',
       message: 'Kode baru telah dikirim ke email anda!',
       buttonText: 'Lanjutkan',
+      readinessText: null,
       onContinue: () {},
     );
   }
@@ -112,9 +127,11 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     if (success && mounted) {
       SuccessDialog.show(
         context: context,
-        title: 'Berhasil',
+        title: 'Kata Sandi Diperbarui!',
+        sealLabel: 'KEAMANAN TERJAGA',
         message: 'Password berhasil di ubah!\nSilahkan login kembali',
-        buttonText: 'Lanjutkan',
+        buttonText: 'Kembali Masuk',
+        readinessText: null,
         onContinue: () {
           Navigator.of(context).pop();
         },
@@ -140,167 +157,118 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
   Widget _buildStep1(AuthState authState, AuthNotifier authNotifier) {
     return Column(
       key: const ValueKey('forgot-step-1'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Reset Sandi',
-          style: GoogleFonts.poppins(
-            fontSize: 40,
-            fontWeight: FontWeight.bold,
-            color: AppColors.titleBlue,
-          ),
+        Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.coastalSkyLight,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: AppColors.coastalSkyBorder),
+              ),
+              child: const Icon(
+                Icons.key_rounded,
+                size: 24,
+                color: AppColors.coastalSkyDeep,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Reset Kata Sandi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Masukkan email akun terdaftarmu',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.streakBodyText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Masukan email anda untuk intruksi pemulihan akun.',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.black.withValues(alpha: 0.5),
-          ),
-        ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         CustomTextField(
-          label: 'Email',
+          label: 'Email Terdaftar',
           hintText: 'nama@email.com',
+          height: 46,
+          borderRadius: 13,
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           errorText: authState.errorFor(AuthField.resetEmail),
           onChanged: (_) => authNotifier.clearFieldError(AuthField.resetEmail),
-          prefixIcon: const Icon(
-            Icons.mail_outline,
-            size: 20,
-            color: AppColors.textMuted,
-          ),
+          prefixIcon: const Icon(Icons.mail_outline_rounded),
         ),
-        const SizedBox(height: 24),
-        _buildActionButton(
+        const SizedBox(height: 16),
+        const AuthInfoCallout(
+          text:
+              'Kami akan mengirim 6 digit kode pemulihan yang berlaku selama 10 menit.',
+        ),
+        const SizedBox(height: 16),
+        AuthPrimaryButton(
           label: 'Kirim Instruksi',
-          onPressed: _handleStep1Submit,
+          trailingIcon: Icons.arrow_forward_rounded,
+          height: 52,
+          borderRadius: 15,
           isLoading: authState.isLoading,
+          onPressed: _handleStep1Submit,
         ),
-        _buildDividerAndBackToLogin(),
+        _buildBackToLoginFooter(),
       ],
     );
   }
 
   Widget _buildStep2(AuthState authState, AuthNotifier authNotifier) {
     final otpError = authState.errorFor(AuthField.resetOtp);
-    final otpLength = AuthNotifier.resetOtpLength;
+    final emailLabel = (authState.resetEmail ?? _emailController.text).trim();
     return Column(
       key: const ValueKey('forgot-step-2'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Verifikasi',
+          'Verifikasi Kode OTP',
+          textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
-            fontSize: 40,
-            fontWeight: FontWeight.bold,
-            color: AppColors.titleBlue,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: AppColors.slateTextDark,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          'Masukkan $otpLength digit kode yang kami kirimkan ke email anda.',
+          'Masukkan ${AuthNotifier.resetOtpLength} digit kode pemulihan yang kami kirimkan ke $emailLabel.',
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.black.withValues(alpha: 0.5),
+            fontSize: 12.5,
+            color: AppColors.streakBodyText,
+            height: 1.45,
           ),
         ),
-        const SizedBox(height: 28),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
-          child: Row(
-            children: List.generate(otpLength, (index) {
-              return Expanded(
-                child: Container(
-                  height: 56,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: otpError != null
-                          ? AppColors.badgeRed
-                          : AppColors.inputBorder,
-                      width: 1.2,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 2,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Focus(
-                      skipTraversal: true,
-                      onKeyEvent: (_, event) {
-                        if (event is KeyDownEvent &&
-                            event.logicalKey == LogicalKeyboardKey.backspace &&
-                            _otpControllers[index].text.isEmpty &&
-                            index > 0) {
-                          _otpControllers[index - 1].clear();
-                          _otpFocusNodes[index - 1].requestFocus();
-                          return KeyEventResult.handled;
-                        }
-                        return KeyEventResult.ignored;
-                      },
-                      child: TextField(
-                        controller: _otpControllers[index],
-                        focusNode: _otpFocusNodes[index],
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        style: GoogleFonts.poppins(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.black,
-                        ),
-                        decoration: const InputDecoration(
-                          counterText: '',
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        onChanged: (val) {
-                          authNotifier.clearFieldError(AuthField.resetOtp);
-                          if (val.length > 1) {
-                            if (index == otpLength - 1) {
-                              _otpControllers[index].text = val.substring(
-                                val.length - 1,
-                              );
-                              _otpControllers[index].selection =
-                                  const TextSelection.collapsed(offset: 1);
-                              return;
-                            }
-                            var target = index;
-                            for (final digit in val.split('')) {
-                              if (target >= otpLength) break;
-                              _otpControllers[target].text = digit;
-                              target++;
-                            }
-                            _otpFocusNodes[target >= otpLength
-                                    ? otpLength - 1
-                                    : target]
-                                .requestFocus();
-                            return;
-                          }
-                          if (val.isNotEmpty && index < otpLength - 1) {
-                            _otpFocusNodes[index + 1].requestFocus();
-                          } else if (val.isEmpty && index > 0) {
-                            _otpFocusNodes[index - 1].requestFocus();
-                          }
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
+        const SizedBox(height: 20),
+        Center(
+          child: AuthOtpRow(
+            controllers: _otpControllers,
+            focusNodes: _otpFocusNodes,
+            hasError: otpError != null,
+            onOtpChanged: () =>
+                authNotifier.clearFieldError(AuthField.resetOtp),
+            onDistribute: _distributeResetOtp,
           ),
         ),
         if (otpError != null) ...[
@@ -315,42 +283,49 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
             ),
           ),
         ],
-        const SizedBox(height: 28),
-        _buildActionButton(
-          label: 'Verifikasi',
-          onPressed: _handleStep2Submit,
-          isLoading: authState.isLoading,
-        ),
         const SizedBox(height: 20),
-        if (_resendCountdown > 0)
-          Text(
-            'Kirim ulang kode dalam 00:${_resendCountdown.toString().padLeft(2, '0')}',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.normal,
-              color: AppColors.textMuted,
-            ),
-          )
-        else
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(6),
-              onTap: authState.isLoading ? null : _handleResendResetOtp,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text(
-                  'Kirim Ulang Kode',
+        AuthPrimaryButton(
+          label: 'Verifikasi',
+          trailingIcon: Icons.check_circle_outline_rounded,
+          height: 52,
+          borderRadius: 15,
+          isLoading: authState.isLoading,
+          onPressed: _handleStep2Submit,
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: _resendCountdown > 0
+              ? Text(
+                  'Kirim ulang kode dalam 00:${_resendCountdown.toString().padLeft(2, '0')}',
                   style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryBlue,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.streakBodyText,
+                  ),
+                )
+              : Material(
+                  color: AppColors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: authState.isLoading ? null : _handleResendResetOtp,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        'Kirim Ulang Kode',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.coastalSkyDeep,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ),
-        _buildDividerAndBackToLogin(),
+        ),
+        _buildBackToLoginFooter(),
       ],
     );
   }
@@ -358,192 +333,125 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
   Widget _buildStep3(AuthState authState, AuthNotifier authNotifier) {
     return Column(
       key: const ValueKey('forgot-step-3'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Password Baru',
+          'Buat Kata Sandi Baru',
           style: GoogleFonts.poppins(
-            fontSize: 40,
-            fontWeight: FontWeight.bold,
-            color: AppColors.titleBlue,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: AppColors.slateTextDark,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
-          'Masukkan password baru\nuntuk akun anda',
-          textAlign: TextAlign.center,
+          'Gunakan kombinasi yang kuat untuk menjaga akun petualanganmu.',
           style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.black.withValues(alpha: 0.5),
+            fontSize: 12,
+            color: AppColors.streakBodyText,
+            height: 1.45,
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
         CustomTextField(
           label: 'Kata Sandi Baru',
           hintText: 'Minimal 8 karakter',
+          height: 46,
+          borderRadius: 13,
           controller: _newPasswordController,
           obscureText: !authState.isPasswordVisible,
           errorText: authState.errorFor(AuthField.resetPassword),
-          prefixIcon: const Icon(
-            Icons.lock_outline,
-            size: 20,
-            color: AppColors.textMuted,
-          ),
+          prefixIcon: const Icon(Icons.lock_outline_rounded),
           suffixIcon: IconButton(
+            onPressed: authNotifier.togglePasswordVisibility,
             icon: Icon(
               authState.isPasswordVisible
-                  ? Icons.visibility
-                  : Icons.visibility_off,
-              size: 20,
-              color: AppColors.textMuted,
+                  ? Icons.visibility_rounded
+                  : Icons.visibility_off_rounded,
+              size: 18,
+              color: AppColors.streakBodyText,
             ),
-            onPressed: authNotifier.togglePasswordVisibility,
           ),
           onChanged: (val) {
             authNotifier.clearFieldError(AuthField.resetPassword);
             authNotifier.updatePasswordStrength(val);
+            setState(() {});
           },
         ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Kekuatan Sandi',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: AppColors.black.withValues(alpha: 0.55),
-              ),
-            ),
-            Text(
-              authState.passwordStrength,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: authState.passwordStrength == 'Kuat'
-                    ? AppColors.successGreen
-                    : (authState.passwordStrength == 'Sedang'
-                          ? AppColors.streakOrange
-                          : AppColors.badgeRed),
-              ),
-            ),
-          ],
+        const SizedBox(height: 14),
+        AuthPasswordStrengthCard(
+          password: _newPasswordController.text,
+          strengthLabel: authState.passwordStrength,
         ),
         const SizedBox(height: 14),
         CustomTextField(
           label: 'Konfirmasi Kata Sandi Baru',
           hintText: 'Ulangi kata sandi baru',
+          height: 46,
+          borderRadius: 13,
           controller: _confirmPasswordController,
           obscureText: !authState.isConfirmPasswordVisible,
           errorText: authState.errorFor(AuthField.resetConfirmPassword),
           onChanged: (_) =>
               authNotifier.clearFieldError(AuthField.resetConfirmPassword),
-          prefixIcon: const Icon(
-            Icons.lock_outline,
-            size: 20,
-            color: AppColors.textMuted,
-          ),
+          prefixIcon: const Icon(Icons.lock_outline_rounded),
           suffixIcon: IconButton(
+            onPressed: authNotifier.toggleConfirmPasswordVisibility,
             icon: Icon(
               authState.isConfirmPasswordVisible
-                  ? Icons.visibility
-                  : Icons.visibility_off,
-              size: 20,
-              color: AppColors.textMuted,
+                  ? Icons.visibility_rounded
+                  : Icons.visibility_off_rounded,
+              size: 18,
+              color: AppColors.streakBodyText,
             ),
-            onPressed: authNotifier.toggleConfirmPasswordVisibility,
           ),
         ),
-        const SizedBox(height: 24),
-        _buildActionButton(
+        const SizedBox(height: 16),
+        AuthPrimaryButton(
           label: 'Simpan Kata Sandi',
-          onPressed: _handleStep3Submit,
+          trailingIcon: Icons.check_circle_outline_rounded,
+          height: 52,
+          borderRadius: 15,
           isLoading: authState.isLoading,
+          onPressed: _handleStep3Submit,
         ),
-        _buildDividerAndBackToLogin(),
+        _buildBackToLoginFooter(),
       ],
     );
   }
 
-  Widget _buildActionButton({
-    required String label,
-    required VoidCallback onPressed,
-    bool isLoading = false,
-  }) {
-    return Container(
-      width: double.infinity,
-      height: 54,
-      decoration: BoxDecoration(
-        color: AppColors.primaryBlue,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowBrand,
-            blurRadius: 13,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.transparent,
-          foregroundColor: AppColors.white,
-          shadowColor: AppColors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: isLoading
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  color: AppColors.white,
-                  strokeWidth: 2.5,
-                ),
-              )
-            : Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
-                ),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildDividerAndBackToLogin() {
-    return Column(
-      children: [
-        const SizedBox(height: 24),
-        Wrap(
+  Widget _buildBackToLoginFooter() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Center(
+        child: Wrap(
           alignment: WrapAlignment.center,
           crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
           children: [
             Text(
-              'Ingat kata sandi? ',
+              'Ingat kata sandi?',
               style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.normal,
-                color: AppColors.black.withValues(alpha: 0.55),
+                fontSize: 13,
+                color: AppColors.streakBodyText,
               ),
             ),
             Material(
-              color: Colors.transparent,
+              color: AppColors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(8),
                 onTap: _backToLogin,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 6,
+                  ),
                   child: Text(
                     'Masuk',
                     style: GoogleFonts.poppins(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryBlue,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.coastalSkyDeep,
                     ),
                   ),
                 ),
@@ -551,7 +459,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 
@@ -561,47 +469,196 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
     final authNotifier = ref.read(authViewModelProvider.notifier);
     final step = authState.forgotPasswordStep;
 
+    final String headerTitle;
+    final String headerSubtitle;
+    if (step == 0) {
+      headerTitle = 'Pulihkan Akun';
+      headerSubtitle = 'Kami bantu kembalikan akses petualanganmu.';
+    } else if (step == 1) {
+      headerTitle = 'Verifikasi Kode';
+      headerSubtitle =
+          'Masukkan 6 digit kode pemulihan yang dikirim ke emailmu.';
+    } else {
+      headerTitle = 'Amankan Akunmu';
+      headerSubtitle = 'Langkah terakhir untuk kembali menjelajah.';
+    }
+
     return PopScope(
       canPop: step == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) authNotifier.previousForgotPasswordStep();
       },
-      child: Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: const BoxDecoration(gradient: AppColors.screenGradient),
-          child: Column(
-            children: [
-              AuthHeaderWidget(
-                title: 'Lupa Kata Sandi?',
-                subtitle: 'Jangan khawatir! Kami siap bantu kembalikan akun petualangan Anda.',
-                onBack: _handleBack,
-              ),
-              Expanded(
-                child: ClippedSheetSurface(
-                  color: AppColors.white,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(61),
-                    topRight: Radius.circular(61),
-                  ),
-                  padding: const EdgeInsets.only(top: 24),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(26, 2, 26, 40),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      child: step == 0
-                          ? _buildStep1(authState, authNotifier)
-                          : (step == 1
-                                ? _buildStep2(authState, authNotifier)
-                                : _buildStep3(authState, authNotifier)),
-                    ),
-                  ),
+      child: AuthSkyScaffold(
+        children: [
+          AuthHeaderWidget(
+            title: headerTitle,
+            subtitle: headerSubtitle,
+            subtitleFontSize: 12.5,
+            onBack: _handleBack,
+            bottom: _ResetStepper(currentStep: step),
+          ),
+          AuthFloatingCard(
+            margin: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+            borderRadius: 26,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: step == 0
+                  ? _buildStep1(authState, authNotifier)
+                  : (step == 1
+                        ? _buildStep2(authState, authNotifier)
+                        : _buildStep3(authState, authNotifier)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResetStepper extends StatelessWidget {
+  final int currentStep;
+
+  const _ResetStepper({required this.currentStep});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 360;
+        final dividerMargin = compact ? 2.5 : 5.0;
+        return Row(
+          children: [
+            _StepPill(
+              number: 1,
+              label: 'Email',
+              currentStep: currentStep,
+              compact: compact,
+            ),
+            Expanded(
+              child: Container(
+                margin: EdgeInsets.symmetric(horizontal: dividerMargin),
+                height: 2,
+                decoration: BoxDecoration(
+                  color: currentStep > 0
+                      ? AppColors.journeyMintLight
+                      : AppColors.white.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(1),
                 ),
               ),
-            ],
+            ),
+            _StepPill(
+              number: 2,
+              label: 'Kode OTP',
+              currentStep: currentStep,
+              compact: compact,
+            ),
+            Expanded(
+              child: Container(
+                margin: EdgeInsets.symmetric(horizontal: dividerMargin),
+                height: 2,
+                decoration: BoxDecoration(
+                  color: currentStep > 1
+                      ? AppColors.journeyMintLight
+                      : AppColors.white.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(1),
+                ),
+              ),
+            ),
+            _StepPill(
+              number: 3,
+              label: 'Sandi Baru',
+              currentStep: currentStep,
+              compact: compact,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StepPill extends StatelessWidget {
+  final int number;
+  final String label;
+  final int currentStep;
+  final bool compact;
+
+  const _StepPill({
+    required this.number,
+    required this.label,
+    required this.currentStep,
+    this.compact = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final stepIndex = number - 1;
+    final isDone = currentStep > stepIndex;
+    final isActive = currentStep == stepIndex;
+
+    final Color pillBg;
+    final Color badgeBg;
+    final Color labelColor;
+    final FontWeight weight;
+
+    if (isDone) {
+      pillBg = AppColors.statMintPastel;
+      badgeBg = AppColors.successGreen;
+      labelColor = AppColors.statMintText;
+      weight = FontWeight.w700;
+    } else if (isActive) {
+      pillBg = AppColors.cardWhite;
+      badgeBg = AppColors.coastalSkyDeep;
+      labelColor = AppColors.coastalSkyDeep;
+      weight = FontWeight.w700;
+    } else {
+      pillBg = AppColors.authStepInactiveBg;
+      badgeBg = AppColors.white.withValues(alpha: 0.2);
+      labelColor = AppColors.coastalSkyLight;
+      weight = FontWeight.w500;
+    }
+
+    final badgeSize = compact ? 14.0 : 16.0;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: pillBg,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: badgeSize,
+            height: badgeSize,
+            decoration: BoxDecoration(color: badgeBg, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: isDone
+                ? Icon(
+                    Icons.check_rounded,
+                    size: compact ? 10 : 11,
+                    color: AppColors.white,
+                  )
+                : Text(
+                    '$number',
+                    style: GoogleFonts.poppins(
+                      fontSize: compact ? 9 : 10,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.white,
+                    ),
+                  ),
           ),
-        ),
+          SizedBox(width: compact ? 3.5 : 5),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: compact ? 9.5 : 10.5,
+              fontWeight: weight,
+              color: labelColor,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -103,7 +103,7 @@ class DestinationOverlay {
 
   static DestinationOverlay build(
     List<RemoteDestination> remote, {
-    List<CatalogDestination> catalog = DestinationCatalog.all,
+    List<CatalogDestination> catalog = const [],
   }) {
     final usable = remote
         .where((d) => d.hasCoordinates && d.name.isNotEmpty)

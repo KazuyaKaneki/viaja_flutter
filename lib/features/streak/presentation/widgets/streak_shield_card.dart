@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
+import 'package:viaja_app/core/widgets/dashed_border_container.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_card.dart';
 
@@ -19,48 +20,57 @@ class StreakShieldCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return StreakCard(
       key: const ValueKey('streak-shield-card'),
+      borderColor: AppColors.coastalSkyBorder,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _MonthlyStatsPills(state: state, onShieldTap: onShowInfo),
+          const SizedBox(height: 12),
+          Container(height: 1, color: AppColors.slateBorder),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.shield_rounded,
-                  size: 18,
-                  color: AppColors.streakPrimaryBlue,
-                ),
+              const Icon(
+                Icons.shield_outlined,
+                size: 18,
+                color: AppColors.streakPrimaryBlue,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Pelindung Streak',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.slateTextDark,
                   ),
                 ),
               ),
-              Text(
-                '${state.shieldsOwned}/${state.shieldCapacity} tersimpan',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.slateTextMuted,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.coastalSkyLight,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${state.shieldsOwned}/${state.shieldCapacity} tersimpan',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.durationText,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             'Menjaga api tetap menyala saat kamu absen satu hari.',
             style: GoogleFonts.poppins(
@@ -69,46 +79,60 @@ class StreakShieldCard extends StatelessWidget {
               color: AppColors.streakBodyText,
             ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              for (var i = 0; i < state.shieldCapacity; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(
-                  child: StreakShieldSlot(
-                    key: ValueKey('streak-shield-slot-$i'),
-                    isFilled: i < state.shieldsOwned,
+          if (state.shieldCapacity > 0) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (var i = 0; i < state.shieldCapacity; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: StreakShieldSlot(
+                      key: ValueKey('streak-shield-slot-$i'),
+                      isFilled: i < state.shieldsOwned,
+                      height: 60,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
-          ),
-          const SizedBox(height: 14),
+            ),
+          ],
+          const SizedBox(height: 12),
           _NextShieldProgress(state: state),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _ProtectionStatus(isProtected: state.isProtected),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                key: const ValueKey('streak-shield-info'),
-                onPressed: onShowInfo,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.streakPrimaryBlue,
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                child: Text(
-                  'Cara kerja',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+          _ProtectionStatus(isProtected: state.isProtected),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: InkWell(
+              key: const ValueKey('streak-shield-info'),
+              onTap: onShowInfo,
+              borderRadius: BorderRadius.circular(10),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Cara kerja pelindung',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.coastalSkyDeep,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: AppColors.coastalSkyDeep,
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -116,57 +140,179 @@ class StreakShieldCard extends StatelessWidget {
   }
 }
 
+class _MonthlyStatsPills extends StatelessWidget {
+  final StreakState state;
+  final VoidCallback onShieldTap;
+
+  const _MonthlyStatsPills({
+    required this.state,
+    required this.onShieldTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            key: const ValueKey('streak-stat-active-days'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.sunrisePeachSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.local_fire_department_rounded,
+                  size: 15,
+                  color: AppColors.streakOrangeDark,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${state.activeDaysThisMonth} Hari aktif bulan ini',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.statPeachText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Material(
+            color: AppColors.coastalSkyLight,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              key: const ValueKey('streak-stat-shields'),
+              onTap: onShieldTap,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.shield_outlined,
+                      size: 15,
+                      color: AppColors.streakPrimaryBlue,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${state.shieldsUsed} Pelindung dipakai',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.coastalNavy,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class StreakShieldSlot extends StatelessWidget {
   final bool isFilled;
   final double height;
+  final bool showLabel;
 
-  const StreakShieldSlot({super.key, required this.isFilled, this.height = 64});
+  const StreakShieldSlot({
+    super.key,
+    required this.isFilled,
+    this.height = 60,
+    this.showLabel = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: isFilled ? 'Pelindung tersedia' : 'Slot pelindung kosong',
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          gradient: isFilled
-              ? const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.brandBlueLight,
-                    AppColors.streakPrimaryBlue,
-                  ],
-                )
-              : null,
-          color: isFilled ? null : AppColors.pageBackground,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isFilled
-                ? AppColors.streakPrimaryBlue
-                : AppColors.slateBorder,
-            width: isFilled ? 1 : 1.5,
+      child: isFilled ? _buildFilled() : _buildEmpty(),
+    );
+  }
+
+  Widget _buildFilled() {
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.coastalSkyMid, AppColors.streakPrimaryBlue],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.streakPrimaryBlue),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.shield_rounded,
+            size: showLabel ? 20 : height * 0.52,
+            color: AppColors.white,
           ),
-        ),
-        alignment: Alignment.center,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(
-              isFilled ? Icons.shield_rounded : Icons.shield_outlined,
-              size: height * 0.55,
-              color: isFilled
-                  ? AppColors.cardWhite
-                  : AppColors.slateTextLight.withValues(alpha: 0.6),
-            ),
-            if (isFilled)
-              Icon(
-                Icons.local_fire_department_rounded,
-                size: height * 0.26,
-                color: AppColors.streakOrange,
+          if (showLabel) ...[
+            const SizedBox(height: 3),
+            Text(
+              'Aktif',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white,
               ),
+            ),
           ],
-        ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmpty() {
+    return DashedBorderContainer(
+      height: height,
+      borderRadius: 14,
+      backgroundColor: AppColors.coastalSkySoft,
+      color: AppColors.coastalSkyStrongBorder,
+      strokeWidth: 1.5,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.shield_outlined,
+            size: showLabel ? 20 : height * 0.52,
+            color: AppColors.durationText,
+          ),
+          if (showLabel) ...[
+            const SizedBox(height: 3),
+            Text(
+              'Kosong',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.durationText,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -180,31 +326,45 @@ class _NextShieldProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final full = state.isShieldFull;
+    final progress = (full ? 1.0 : state.shieldProgress).clamp(0.0, 1.0);
     final label = full
         ? 'Slot penuh. Pakai dulu agar bisa mengisi lagi.'
         : '${state.daysToNextShield} hari beruntun lagi untuk pelindung berikutnya';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            key: const ValueKey('streak-shield-progress'),
-            value: full ? 1 : state.shieldProgress,
-            minHeight: 8,
-            backgroundColor: AppColors.slateDivider,
-            valueColor: const AlwaysStoppedAnimation(
-              AppColors.streakPrimaryBlue,
+        Container(
+          key: const ValueKey('streak-shield-progress'),
+          width: double.infinity,
+          height: 8,
+          decoration: BoxDecoration(
+            color: AppColors.slateBorder,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: progress,
+            child: Container(
+              height: 8,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    AppColors.streakPrimaryBlue,
+                    AppColors.coastalSkyMid,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(999),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           label,
           style: GoogleFonts.poppins(
             fontSize: 11.5,
             fontWeight: FontWeight.w500,
-            color: AppColors.slateTextMuted,
+            color: AppColors.streakBodyText,
           ),
         ),
       ],
@@ -220,34 +380,35 @@ class _ProtectionStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final background = isProtected
-        ? AppColors.successGreenPastel
-        : AppColors.streakOrangePastel;
+        ? AppColors.statMintPastel
+        : AppColors.sunrisePeachSoft;
     final foreground = isProtected
-        ? AppColors.successGreenText
-        : AppColors.streakOrangeText;
+        ? AppColors.statMintText
+        : AppColors.statPeachText;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
           Icon(
-            isProtected ? Icons.verified_user_rounded : Icons.gpp_maybe_rounded,
-            size: 15,
-            color: foreground,
+            isProtected
+                ? Icons.verified_user_outlined
+                : Icons.info_outline_rounded,
+            size: 16,
+            color: isProtected ? AppColors.sunriseSafeGreen : foreground,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               isProtected
                   ? 'Streak-mu terlindungi besok'
                   : 'Belum ada pelindung tersimpan',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: foreground,
               ),
@@ -324,6 +485,7 @@ class _StreakShieldInfoSheet extends StatelessWidget {
                   child: StreakShieldSlot(
                     isFilled: i < state.shieldsOwned,
                     height: 48,
+                    showLabel: false,
                   ),
                 ),
               ],

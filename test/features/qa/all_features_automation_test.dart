@@ -38,7 +38,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Masuk'));
+      await tester.tap(find.text('Masuk ke Ekspedisi'));
       await tester.pumpAndSettle();
       expect(find.text('Email wajib diisi'), findsOneWidget);
       expect(find.text('Kata sandi wajib diisi'), findsOneWidget);

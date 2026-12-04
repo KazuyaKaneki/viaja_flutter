@@ -1,3 +1,12 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
+import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
+import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/scan_qr_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,8 +57,11 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.widgetWithText(ElevatedButton, 'Daftar'), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
+    expect(
+      find.widgetWithText(ElevatedButton, 'Daftar Sekarang'),
+      findsOneWidget,
+    );
+    expect(find.text('Masuk'), findsWidgets);
   });
 
   testWidgets('VerifyEmailView continue navigates to LocationPermissionView', (
@@ -117,7 +129,12 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: scanQrTestOverrides(FakeScanQrScanner()),
+        overrides: [
+          ...scanQrTestOverrides(FakeScanQrScanner()),
+          scanQrRepositoryProvider.overrideWithValue(
+            const MockScanQrRepository(),
+          ),
+        ],
         child: const MaterialApp(home: ScanQrView()),
       ),
     );
@@ -211,8 +228,75 @@ void main() {
   testWidgets('HubMisiView switches to tab 1 on Lanjutkan Misi tap', (
     WidgetTester tester,
   ) async {
-    final container = ProviderContainer();
+    SharedPreferences.setMockInitialValues({
+      'session_has_seen_onboarding': true,
+      'session_is_logged_in': true,
+      'session_access_token': 'tok-1',
+      'session_user_id': '1',
+    });
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/destinations') {
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {
+                'id': 12,
+                'name': 'Rawa Pening',
+                'city': 'Semarang',
+                'province': 'Jawa Tengah',
+                'latitude': -7.2857,
+                'longitude': 110.4372,
+              },
+            ],
+            'current_page': 1,
+            'last_page': 1,
+          }),
+          200,
+        );
+      }
+      if (request.url.path == '/api/gamification/quests') {
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {
+                'id': '3',
+                'title': 'Jejak Rawa Pening',
+                'subtitle': 'Rawa Pening',
+                'xp_reward': 350,
+                'current_progress': 1,
+                'max_progress': 3,
+                'is_completed': false,
+                'duration_minutes': 60,
+                'waypoint_count': 3,
+                'difficulty': 'medium',
+                'is_locked': false,
+                'destination_id': 12,
+                'destination_name': 'Rawa Pening',
+                'city': 'Semarang',
+                'province': 'Jawa Tengah',
+                'region_id': 'semarang',
+                'region_name': 'Semarang, Jawa Tengah',
+                'latitude': -7.2857,
+                'longitude': 110.4372,
+              },
+            ],
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(
+          ApiClient(client: client, baseUrl: 'http://fake.local'),
+        ),
+      ],
+    );
     addTearDown(container.dispose);
+    await container.read(sessionProvider.future);
+    await container.read(destinationDirectoryProvider.notifier).refresh();
+    await container.read(hubMisiViewModelProvider.notifier).refresh();
 
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1.0;

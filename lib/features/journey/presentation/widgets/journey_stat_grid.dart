@@ -11,151 +11,137 @@ class JourneyStatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _JourneyStatCard(
-                  key: const ValueKey('journey-stat-destinations'),
-                  icon: Icons.place_rounded,
-                  value: AppNumberFormatter.formatThousands(
-                    state.destinationsVisited,
-                  ),
-                  label: 'Destinasi dikunjungi',
-                  highlighted: true,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _JourneyStatCard(
-                  key: const ValueKey('journey-stat-provinces'),
-                  icon: Icons.map_rounded,
-                  value: '${state.provincesExplored}',
-                  label: 'Provinsi dijelajahi',
-                ),
-              ),
-            ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.cardWhite,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.coastalSkyBorder),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
-        ),
-        const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _JourneyStatCard(
-                  key: const ValueKey('journey-stat-checkins'),
-                  icon: Icons.where_to_vote_rounded,
-                  value: AppNumberFormatter.formatThousands(state.checkIns),
-                  label: 'Check-in tercatat',
-                ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _MetricCell(
+              key: const ValueKey('journey-stat-destinations'),
+              icon: Icons.location_on_rounded,
+              iconColor: AppColors.coastalTeal,
+              tileColor: AppColors.coastalTealPastel,
+              value: AppNumberFormatter.formatThousands(
+                state.destinationsVisited,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _JourneyStatCard(
-                  key: const ValueKey('journey-stat-missions'),
-                  icon: Icons.flag_rounded,
-                  value: AppNumberFormatter.formatThousands(
-                    state.completedMissions,
-                  ),
-                  label: 'Misi diselesaikan',
-                ),
-              ),
-            ],
+              label: 'Destinasi',
+            ),
           ),
-        ),
-      ],
+          _divider(),
+          Expanded(
+            child: _MetricCell(
+              key: const ValueKey('journey-stat-provinces'),
+              icon: Icons.map_rounded,
+              iconColor: AppColors.streakPrimaryBlue,
+              tileColor: AppColors.coastalSkyLight,
+              value: '${state.provincesExplored}',
+              label: 'Provinsi',
+            ),
+          ),
+          _divider(),
+          Expanded(
+            child: _MetricCell(
+              key: const ValueKey('journey-stat-checkins'),
+              icon: Icons.where_to_vote_rounded,
+              iconColor: AppColors.coastalCoral,
+              tileColor: AppColors.coastalCoralPastel,
+              value: AppNumberFormatter.formatThousands(state.checkIns),
+              label: 'Check-in',
+            ),
+          ),
+          _divider(),
+          Expanded(
+            child: _MetricCell(
+              key: const ValueKey('journey-stat-missions'),
+              icon: Icons.flag_rounded,
+              iconColor: AppColors.rewardAmberDark,
+              tileColor: AppColors.rewardAmberPastel,
+              value: AppNumberFormatter.formatThousands(
+                state.completedMissions,
+              ),
+              label: 'Misi',
+            ),
+          ),
+        ],
+      ),
     );
+  }
+
+  Widget _divider() {
+    return Container(width: 1, height: 42, color: AppColors.slateBorder);
   }
 }
 
-class _JourneyStatCard extends StatelessWidget {
+class _MetricCell extends StatelessWidget {
   final IconData icon;
+  final Color iconColor;
+  final Color tileColor;
   final String value;
   final String label;
-  final bool highlighted;
 
-  const _JourneyStatCard({
+  const _MetricCell({
     super.key,
     required this.icon,
+    required this.iconColor,
+    required this.tileColor,
     required this.value,
     required this.label,
-    this.highlighted = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 88),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: highlighted ? AppColors.statMintPastel : AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: highlighted
-              ? AppColors.journeyMintLight
-              : AppColors.slateBorder,
-        ),
-        boxShadow: highlighted
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.streakPrimaryBlue.withValues(alpha: 0.06),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: highlighted
-                      ? AppColors.cardWhite
-                      : AppColors.statMintPastel,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 16, color: AppColors.statMintIcon),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: highlighted
-                        ? AppColors.statMintText
-                        : AppColors.slateTextDark,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-            ],
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: tileColor,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 15, color: iconColor),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.slateTextDark,
+                height: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
           Text(
             label,
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: highlighted ? FontWeight.w600 : FontWeight.w500,
-              color: highlighted
-                  ? AppColors.statMintText
-                  : AppColors.slateTextMuted,
-              height: 1.3,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.slateTextMedium,
+              height: 1.2,
             ),
           ),
         ],

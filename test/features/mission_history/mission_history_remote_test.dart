@@ -5,9 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
-import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
@@ -81,32 +79,6 @@ void main() {
       expect(mission.completedAt.isUtc, isFalse);
     });
 
-    test('keeps the catalog photo and category for a known destination', () {
-      final catalog = DestinationCatalog.byId(
-        DestinationCatalog.candiBorobudurId,
-      )!;
-      final overlay = DestinationOverlay(
-        byCatalogId: {
-          catalog.id: const RemoteDestination(id: 5, name: 'Candi Borobudur'),
-        },
-      );
-
-      final mission = MissionHistoryServerMapper.mission(
-        _entry(
-          destination: {
-            'id': '5',
-            'name': 'Candi Borobudur',
-            'category': {'name': 'Gunung'},
-          },
-        ),
-        overlay,
-      )!;
-
-      expect(mission.destinationId, catalog.id);
-      expect(mission.imagePath, catalog.imagePath);
-      expect(mission.category, MissionHistoryCategory.budaya);
-    });
-
     test('skips an entry without completed_at', () {
       expect(
         MissionHistoryServerMapper.mission(
@@ -143,11 +115,7 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    final sampleCount = container
-        .read(missionHistoryViewModelProvider)
-        .missions
-        .length;
-    expect(sampleCount, greaterThan(0));
+    expect(container.read(missionHistoryViewModelProvider).missions, isEmpty);
 
     expect(
       await container.read(serverMissionHistoryProvider.notifier).refresh(),

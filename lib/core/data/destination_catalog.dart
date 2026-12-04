@@ -1,4 +1,3 @@
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 
 class CatalogMission {
@@ -56,12 +55,9 @@ class CatalogDestination {
     this.info,
   });
 
-  /// The catalogue's own rating is sample content: shown only while sample
-  /// content is allowed (debug), otherwise 0 until server reviews arrive.
-  double get rating => hasServerStats || SampleData.enabled ? _rating : 0;
+  double get rating => hasServerStats ? _rating : 0;
 
-  int get reviewCount =>
-      hasServerStats || SampleData.enabled ? _reviewCount : 0;
+  int get reviewCount => hasServerStats ? _reviewCount : 0;
 
   CatalogDestination copyWith({
     String? name,
@@ -105,47 +101,7 @@ class DestinationCatalog {
   static const double simulatedUserLatitude = -2.548926;
   static const double simulatedUserLongitude = 118.014863;
 
-
-  static const String candiBorobudurId = 'candi-borobudur';
-  static const String candiPawonId = 'candi-pawon';
-  static const String svargabumiBorobudurId = 'svargabumi-borobudur';
-  static const String bukitDagiId = 'bukit-dagi';
-  static const String desaWisataCandirejoId = 'desa-wisata-candirejo';
-  static const String candiMendutId = 'candi-mendut';
-  static const String punthukSetumbuId = 'punthuk-setumbu';
-  static const String bukitRhemaId = 'bukit-rhema';
-  static const String ranuKumboloId = 'ranu-kumbolo';
-  static const String kawahIjenId = 'ijen';
-  static const String pantaiPinkId = 'pink-beach';
-  static const String cobanRondoId = 'coban-rondo';
-  static const String lawangSewuId = 'lawang-sewu';
-  static const String kotaLamaSemarangId = 'kota-lama-semarang';
-  static const String curugLaweBenowoId = 'curug-lawe-benowo';
-  static const String candiGedongSongoId = 'candi-gedong-songo';
-
   static const String categoryBudaya = 'Wisata Budaya';
   static const String categoryAlam = 'Alam';
   static const String categoryBahari = 'Bahari & Pantai';
-
-
-  static const List<CatalogDestination> all = [];
-
-  static const List<String> nearbyRecommendationIds = [];
-
-  static const List<String> nationalRecommendationIds = [];
-
-  static CatalogDestination? byId(String id) {
-    for (final destination in all) {
-      if (destination.id == id) return destination;
-    }
-    return null;
-  }
-
-  static CatalogDestination require(String id) {
-    final destination = byId(id);
-    if (destination == null) {
-      throw ArgumentError.value(id, 'id', 'Destinasi tidak ada di katalog');
-    }
-    return destination;
-  }
 }

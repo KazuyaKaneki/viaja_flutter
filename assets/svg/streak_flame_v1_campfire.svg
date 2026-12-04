@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116" fill="none">
+  <defs>
+    <linearGradient id="v1LogFront" x1="20" y1="84" x2="94" y2="109" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B45309" />
+      <stop offset="100%" stop-color="#78350F" />
+    </linearGradient>
+    <linearGradient id="v1OuterFlame" x1="58" y1="6" x2="58" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8A3D" />
+      <stop offset="55%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#DC2626" />
+    </linearGradient>
+    <linearGradient id="v1MidFlame" x1="58" y1="30" x2="58" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="v1CoreFlame" x1="58" y1="50" x2="58" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FEF3C7" />
+    </linearGradient>
+  </defs>
+  <ellipse cx="58" cy="105" rx="34" ry="6" fill="#F59E0B" fill-opacity="0.20" />
+  <path d="M24 98 L88 84 C91 83.4 94 85.4 94.6 88.4 C95.2 91.4 93.2 94.4 90.2 95 L26.2 109 C23.2 109.6 20.2 107.6 19.6 104.6 C19 101.6 21 98.6 24 98 Z" fill="#92400E" />
+  <path d="M26 84 L90 98 C93 98.6 95 101.6 94.4 104.6 C93.8 107.6 90.8 109.6 87.8 109 L23.8 95 C20.8 94.4 18.8 91.4 19.4 88.4 C20 85.4 23 83.4 26 84 Z" fill="url(#v1LogFront)" />
+  <path d="M58 92 C35 92 24 77 26 59 C28 44 37 36 41 23 C46 32 48 39 51 43 C53 28 59 15 67 6 C71 22 78 31 84 42 C89 51 92 60 90 70 C87 84 74 92 58 92 Z" fill="url(#v1OuterFlame)" />
+  <path d="M58 88 C43 88 35 78 37 66 C39 55 46 49 50 38 C54 47 57 51 59 55 C61 45 66 39 70 30 C76 44 81 54 79 67 C77 80 69 88 58 88 Z" fill="url(#v1MidFlame)" />
+  <path d="M58 84 C50 84 46 78 47 71 C48 64 54 59 58 50 C62 59 68 64 69 71 C70 78 66 84 58 84 Z" fill="url(#v1CoreFlame)" />
+  <path d="M24 28 L28 33.5 L24 39 L20 33.5 Z" fill="#F59E0B" />
+  <path d="M93 20 L96.5 25 L93 30 L89.5 25 Z" fill="#FBBF24" />
+</svg>

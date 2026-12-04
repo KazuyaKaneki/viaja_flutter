@@ -2,10 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/data/destination_overlay.dart';
+import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_check_in_card.dart';
+
+class _TestDirectory extends DestinationDirectoryNotifier {
+  @override
+  DestinationOverlay build() => DestinationOverlay.build(const [
+    RemoteDestination(
+      id: 1,
+      name: 'Candi Borobudur',
+      city: 'Magelang',
+      province: 'Jawa Tengah',
+      latitude: -7.6079,
+      longitude: 110.2038,
+      xpReward: 150,
+      checkInRadiusMeters: 100,
+    ),
+  ]);
+}
 
 void main() {
   setUp(() {
@@ -15,7 +34,11 @@ void main() {
   testWidgets(
     'B-027: tapping Navigasi on HomeCheckInCard focuses destination in Exploration',
     (tester) async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [
+          destinationDirectoryProvider.overrideWith(_TestDirectory.new),
+        ],
+      );
       addTearDown(container.dispose);
       container
           .read(homeArrivalViewModelProvider.notifier)

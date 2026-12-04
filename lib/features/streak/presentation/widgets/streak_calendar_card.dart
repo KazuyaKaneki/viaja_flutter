@@ -17,83 +17,91 @@ class StreakCalendarCard extends StatelessWidget {
     required this.onNextMonth,
   });
 
-  static const double _rowHeight = 40;
-  static const double _rowGap = 8;
-  static const double _bandHeight = 38;
+  static const double _cellHeight = 38;
+  static const double _rowGap = 6;
 
   @override
   Widget build(BuildContext context) {
     final weeks = _buildWeeks(state.visibleMonth);
     return StreakCard(
+      padding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  StreakFormatters.monthYear(state.visibleMonth),
-                  key: const ValueKey('streak-calendar-month'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
-                  ),
-                ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: const BoxDecoration(
+              color: AppColors.coastalSkySoft,
+              border: Border(
+                bottom: BorderSide(color: AppColors.coastalSkyLight),
               ),
-              _MonthNavButton(
-                key: const ValueKey('streak-calendar-prev'),
-                icon: Icons.chevron_left_rounded,
-                tooltip: 'Bulan sebelumnya',
-                onTap: onPreviousMonth,
-              ),
-              const SizedBox(width: 8),
-              _MonthNavButton(
-                key: const ValueKey('streak-calendar-next'),
-                icon: Icons.chevron_right_rounded,
-                tooltip: 'Bulan berikutnya',
-                onTap: onNextMonth,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: streakWeekdayLabels
-                .map(
-                  (label) => Expanded(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextLight,
-                      ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    StreakFormatters.monthYear(state.visibleMonth),
+                    key: const ValueKey('streak-calendar-month'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.coastalNavy,
                     ),
                   ),
-                )
-                .toList(),
+                ),
+                _MonthNavButton(
+                  key: const ValueKey('streak-calendar-prev'),
+                  icon: Icons.chevron_left_rounded,
+                  tooltip: 'Bulan sebelumnya',
+                  onTap: onPreviousMonth,
+                ),
+                const SizedBox(width: 8),
+                _MonthNavButton(
+                  key: const ValueKey('streak-calendar-next'),
+                  icon: Icons.chevron_right_rounded,
+                  tooltip: 'Bulan berikutnya',
+                  onTap: onNextMonth,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final cellWidth = constraints.maxWidth / 7;
-              return Column(
-                children: [
-                  for (var i = 0; i < weeks.length; i++) ...[
-                    if (i > 0) const SizedBox(height: _rowGap),
-                    _buildWeekRow(weeks[i], cellWidth),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(17, 12, 17, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    for (var i = 0; i < streakWeekdayLabels.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          streakWeekdayLabels[i],
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.streakBodyText,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
+                ),
+                const SizedBox(height: 10),
+                for (var i = 0; i < weeks.length; i++) ...[
+                  if (i > 0) const SizedBox(height: _rowGap),
+                  _buildWeekRow(weeks[i]),
                 ],
-              );
-            },
+                const SizedBox(height: 12),
+                _buildLegend(),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          Container(height: 1, color: AppColors.slateDivider),
-          const SizedBox(height: 12),
-          _buildLegend(),
         ],
       ),
     );
@@ -114,53 +122,16 @@ class StreakCalendarCard extends StatelessWidget {
     return [for (var i = 0; i < cells.length; i += 7) cells.sublist(i, i + 7)];
   }
 
-  List<(int, int)> _bandSegments(List<DateTime?> week) {
-    final segments = <(int, int)>[];
-    int? start;
-    for (var i = 0; i < week.length; i++) {
-      final day = week[i];
-      final active = day != null && state.isActive(day);
-      if (active) {
-        start ??= i;
-      } else if (start != null) {
-        segments.add((start, i - 1));
-        start = null;
-      }
-    }
-    if (start != null) segments.add((start, week.length - 1));
-    return segments;
-  }
-
-  Widget _buildWeekRow(List<DateTime?> week, double cellWidth) {
-    const inset = 2.0;
-    return SizedBox(
-      height: _rowHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (final (start, end) in _bandSegments(week))
-            Positioned(
-              left: start * cellWidth + inset,
-              width: (end - start + 1) * cellWidth - inset * 2,
-              top: (_rowHeight - _bandHeight) / 2,
-              height: _bandHeight,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: AppColors.streakBandGradient,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: const [
-                    BoxShadow(color: AppColors.streakPeach, spreadRadius: 4),
-                  ],
-                ),
-              ),
-            ),
-          Row(
-            children: week
-                .map((day) => Expanded(child: _buildDayCell(day)))
-                .toList(),
+  Widget _buildWeekRow(List<DateTime?> week) {
+    return Row(
+      children: [
+        for (var i = 0; i < week.length; i++) ...[
+          if (i > 0) const SizedBox(width: 5),
+          Expanded(
+            child: SizedBox(height: _cellHeight, child: _buildDayCell(week[i])),
           ),
         ],
-      ),
+      ],
     );
   }
 
@@ -169,83 +140,129 @@ class StreakCalendarCard extends StatelessWidget {
     final isActive = state.isActive(day);
     final isToday = state.isToday(day);
     final isTarget = state.isTargetDay(day);
-    final isFuture = state.isFuture(day);
 
-    final Color textColor;
-    final FontWeight weight;
-    if (isToday) {
-      textColor = AppColors.streakOrangeDark;
-      weight = FontWeight.w700;
-    } else if (isActive) {
-      textColor = AppColors.streakEmberText;
-      weight = FontWeight.w700;
-    } else if (isFuture) {
-      textColor = AppColors.slateBorderLight;
-      weight = FontWeight.w500;
+    final Widget cell;
+    if (isActive) {
+      cell = Container(
+        width: 34,
+        height: 34,
+        decoration: const BoxDecoration(
+          gradient: AppColors.sunriseOrbGradient,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '${day.day}',
+          style: GoogleFonts.poppins(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: AppColors.white,
+            height: 1.1,
+          ),
+        ),
+      );
+    } else if (isToday) {
+      cell = Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.streakOrangeDark, width: 2),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '${day.day}',
+          style: GoogleFonts.poppins(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: AppColors.streakOrangeDark,
+            height: 1.1,
+          ),
+        ),
+      );
+    } else if (isTarget) {
+      cell = Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: AppColors.streakFlameCream,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.rewardAmber, width: 1.5),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '${day.day}',
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.sunriseAmberDeep,
+                height: 1.1,
+              ),
+            ),
+            const Icon(
+              Icons.flag_outlined,
+              key: ValueKey('streak-calendar-target-flag'),
+              size: 10,
+              color: AppColors.rewardAmberDark,
+            ),
+          ],
+        ),
+      );
     } else {
-      textColor = AppColors.slateTextLight;
-      weight = FontWeight.w500;
+      cell = Text(
+        '${day.day}',
+        style: GoogleFonts.poppins(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+          color: AppColors.slateTextDark,
+          height: 1.2,
+        ),
+      );
     }
 
-    final number = Text(
-      '${day.day}',
-      style: GoogleFonts.poppins(
-        fontSize: 14,
-        fontWeight: weight,
-        color: textColor,
-        height: 1.2,
-      ),
-    );
-
-    return Stack(
+    return Center(
       key: ValueKey('streak-calendar-day-${day.year}-${day.month}-${day.day}'),
-      alignment: Alignment.center,
-      clipBehavior: Clip.none,
-      children: [
-        if (isToday)
-          Container(
-            width: _bandHeight,
-            height: _bandHeight,
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.streakOrangeDark, width: 2),
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          cell,
+          if (isTarget && (isActive || isToday))
+            const Positioned(
+              top: -2,
+              right: -2,
+              child: Icon(
+                Icons.flag_outlined,
+                key: ValueKey('streak-calendar-target-flag'),
+                size: 10,
+                color: AppColors.rewardAmberDark,
+              ),
             ),
-          ),
-        Padding(
-          padding: EdgeInsets.only(top: isTarget ? 10 : 0),
-          child: number,
-        ),
-        if (isTarget)
-          const Positioned(
-            top: 1,
-            child: Icon(
-              Icons.flag_rounded,
-              key: ValueKey('streak-calendar-target-flag'),
-              size: 13,
-              color: AppColors.streakTargetFlag,
-            ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildLegend() {
     final labelStyle = GoogleFonts.poppins(
-      fontSize: 12,
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
       color: AppColors.streakBodyText,
     );
     return Wrap(
-      spacing: 16,
+      spacing: 12,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _legendItem(
           Container(
-            width: 22,
-            height: 12,
+            width: 12,
+            height: 8,
             decoration: BoxDecoration(
-              gradient: AppColors.streakBandGradient,
+              color: AppColors.streakOrangeDark,
               borderRadius: BorderRadius.circular(999),
             ),
           ),
@@ -253,8 +270,8 @@ class StreakCalendarCard extends StatelessWidget {
         ),
         _legendItem(
           Container(
-            width: 14,
-            height: 14,
+            width: 11,
+            height: 11,
             decoration: BoxDecoration(
               color: AppColors.white,
               shape: BoxShape.circle,
@@ -264,10 +281,19 @@ class StreakCalendarCard extends StatelessWidget {
           Text('Hari ini', style: labelStyle),
         ),
         _legendItem(
-          const Icon(
-            Icons.flag_rounded,
-            size: 14,
-            color: AppColors.streakTargetFlag,
+          Container(
+            width: 13,
+            height: 13,
+            decoration: BoxDecoration(
+              color: AppColors.streakFlameCream,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: AppColors.rewardAmber),
+            ),
+            child: const Icon(
+              Icons.flag_outlined,
+              size: 8,
+              color: AppColors.sunriseAmberDeep,
+            ),
           ),
           Text('Target ${state.targetDays} hari', style: labelStyle),
         ),
@@ -278,7 +304,7 @@ class StreakCalendarCard extends StatelessWidget {
   Widget _legendItem(Widget marker, Widget label) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [marker, const SizedBox(width: 6), label],
+      children: [marker, const SizedBox(width: 5), label],
     );
   }
 }
@@ -302,15 +328,15 @@ class _MonthNavButton extends StatelessWidget {
       child: Material(
         color: AppColors.cardWhite,
         shape: const CircleBorder(
-          side: BorderSide(color: AppColors.slateBorder),
+          side: BorderSide(color: AppColors.coastalSkyBorder),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            width: 36,
-            height: 36,
-            child: Icon(icon, size: 20, color: AppColors.slateTextMuted),
+            width: 44,
+            height: 44,
+            child: Icon(icon, size: 20, color: AppColors.coastalSkyDeep),
           ),
         ),
       ),

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/geo_search_history.dart';
 import 'package:viaja_app/core/geo/geo_search_service.dart';
@@ -24,7 +23,6 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart'
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/mention_text.dart';
 import 'package:viaja_app/features/mission_history/data/repositories/mission_history_remote_repository.dart';
-import 'package:viaja_app/features/mission_history/data/repositories/mission_history_repository.dart';
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart'
     as history_models;
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -308,10 +306,6 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       final server = ref.watch(serverMissionHistoryProvider);
                       final missions = [
                         ...?server,
-                        if (server == null && SampleData.enabled)
-                          ...ref
-                              .watch(missionHistoryRepositoryProvider)
-                              .getCompletedMissions(),
                       ];
 
                       if (missions.isEmpty) {

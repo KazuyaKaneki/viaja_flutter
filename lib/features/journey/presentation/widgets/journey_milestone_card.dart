@@ -11,197 +11,199 @@ class JourneyMilestoneCard extends StatelessWidget {
 
   const JourneyMilestoneCard({super.key, required this.state});
 
-  static const double _nodeSize = 36;
-  static const double _trackHeight = 8;
-
   @override
   Widget build(BuildContext context) {
     return JourneyCard(
+      padding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          JourneyCardHeader(
-            icon: Icons.emoji_events_rounded,
-            title: 'Target Jarak',
-            trailing: state.milestoneProgressLabel,
-            trailingKey: const ValueKey('journey-milestone-progress'),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                JourneyCardHeader(
+                  icon: Icons.emoji_events_rounded,
+                  iconColor: AppColors.rewardAmberDark,
+                  title: 'Target Jarak',
+                  trailing: state.milestoneProgressLabel,
+                  trailingKey: const ValueKey('journey-milestone-progress'),
+                ),
+                const SizedBox(height: 12),
+                _buildTrack(),
+                if (state.milestones.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildInlineChips(),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  state.milestoneBannerLabel,
+                  key: const ValueKey('journey-milestone-banner'),
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.coastalNavy,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          _buildTrack(),
-          const SizedBox(height: 8),
-          _buildLabels(),
-          const SizedBox(height: 14),
-          _buildBanner(),
+          _buildComparisonStrip(),
         ],
       ),
     );
   }
 
   Widget _buildTrack() {
-    return SizedBox(
-      height: _nodeSize,
-      child: Stack(
-        alignment: Alignment.centerLeft,
-        children: [
-          Container(
-            height: _trackHeight,
-            decoration: BoxDecoration(
-              color: AppColors.slateBorder,
-              borderRadius: BorderRadius.circular(999),
-            ),
+    final progress = state.milestoneTrackProgress.clamp(0.0, 1.0);
+    return Container(
+      width: double.infinity,
+      height: 9,
+      decoration: BoxDecoration(
+        color: AppColors.slateBorder,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      alignment: Alignment.centerLeft,
+      child: FractionallySizedBox(
+        widthFactor: progress,
+        child: Container(
+          height: 9,
+          decoration: BoxDecoration(
+            gradient: AppColors.coastalMilestoneGradient,
+            borderRadius: BorderRadius.circular(999),
           ),
-          FractionallySizedBox(
-            widthFactor: state.milestoneTrackProgress.clamp(0.0, 1.0),
-            child: Container(
-              height: _trackHeight,
-              decoration: BoxDecoration(
-                gradient: AppColors.journeyProgressGradient,
-                borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInlineChips() {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < state.milestones.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: _buildChip(state.milestones[i])),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChip(JourneyMilestone milestone) {
+    final status = state.milestoneStatus(milestone);
+    final key = ValueKey('journey-milestone-${milestone.km}-${status.name}');
+    final Color background;
+    final Color border;
+    final Color foreground;
+    final IconData icon;
+
+    switch (status) {
+      case JourneyMilestoneStatus.reached:
+        background = AppColors.coastalTealPastel;
+        border = AppColors.coastalTeal;
+        foreground = AppColors.coastalTealText;
+        icon = Icons.check_rounded;
+      case JourneyMilestoneStatus.current:
+        background = AppColors.rewardAmberPastel;
+        border = AppColors.rewardAmber;
+        foreground = AppColors.sunriseAmberDeep;
+        icon = Icons.flag_rounded;
+      case JourneyMilestoneStatus.locked:
+        background = AppColors.slateDivider;
+        border = AppColors.slateBorderLight;
+        foreground = AppColors.streakBodyText;
+        icon = Icons.lock_outline_rounded;
+    }
+
+    return Container(
+      key: key,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 15, color: foreground),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${AppNumberFormatter.formatThousands(milestone.km)} km',
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: foreground,
               ),
             ),
           ),
-          Row(
-            children: state.milestones
-                .map((m) => Expanded(child: Center(child: _buildNode(m))))
-                .toList(),
+          const SizedBox(height: 2),
+          Text(
+            milestone.reward,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: foreground,
+              height: 1.25,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildNode(JourneyMilestone milestone) {
-    final status = state.milestoneStatus(milestone);
-    final key = ValueKey('journey-milestone-${milestone.km}-${status.name}');
-    switch (status) {
-      case JourneyMilestoneStatus.reached:
-        return Container(
-          key: key,
-          width: _nodeSize,
-          height: _nodeSize,
-          decoration: BoxDecoration(
-            color: AppColors.successGreenDark,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(
-            Icons.check_rounded,
+  Widget _buildComparisonStrip() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: const BoxDecoration(
+        color: AppColors.sunriseCream,
+        border: Border(top: BorderSide(color: AppColors.rewardAmberBorder)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const Icon(
+            Icons.directions_car_filled_rounded,
             size: 20,
-            color: AppColors.white,
+            color: AppColors.rewardAmberText,
           ),
-        );
-      case JourneyMilestoneStatus.current:
-        return Container(
-          key: key,
-          width: _nodeSize,
-          height: _nodeSize,
-          decoration: BoxDecoration(
-            color: AppColors.statMintPastel,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.successGreen, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.successGreen.withValues(alpha: 0.35),
-                blurRadius: 12,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.flag_rounded,
-            size: 18,
-            color: AppColors.successGreenDark,
-          ),
-        );
-      case JourneyMilestoneStatus.locked:
-        return Container(
-          key: key,
-          width: _nodeSize,
-          height: _nodeSize,
-          decoration: BoxDecoration(
-            color: AppColors.slateDivider,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.slateBorder),
-          ),
-          child: const Icon(
-            Icons.lock_rounded,
-            size: 16,
-            color: AppColors.slateTextLight,
-          ),
-        );
-    }
-  }
-
-  Widget _buildLabels() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: state.milestones.map((m) {
-        final isLocked =
-            state.milestoneStatus(m) == JourneyMilestoneStatus.locked;
-        return Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
+          const SizedBox(width: 10),
+          Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${AppNumberFormatter.formatThousands(m.km)} km',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
+                  state.comparisonLabel,
+                  key: const ValueKey('journey-hero-comparison'),
                   style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: isLocked
-                        ? AppColors.slateTextMuted
-                        : AppColors.slateTextDark,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.sunriseAmberDeep,
+                    height: 1.35,
                   ),
                 ),
                 Text(
-                  m.reward,
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
+                  'Setara jarak perjalanan darat yang sudah kamu tempuh.',
                   style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: isLocked ? FontWeight.w500 : FontWeight.w600,
-                    color: isLocked
-                        ? AppColors.slateTextLight
-                        : AppColors.successGreenDark,
-                    height: 1.3,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.sunriseAmberDeep,
+                    height: 1.35,
                   ),
                 ),
               ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildBanner() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.statMintPastel,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.journeyMintLight),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.directions_walk_rounded,
-            size: 18,
-            color: AppColors.successGreenDark,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              state.milestoneBannerLabel,
-              key: const ValueKey('journey-milestone-banner'),
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.statMintText,
-              ),
             ),
           ),
         ],

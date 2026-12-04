@@ -1,9 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -68,9 +65,8 @@ class EventState {
 
   bool get isServerBacked => serverEventId != null;
 
-  /// Whether there is an event to show: the server's running event, or the
-  /// offline demo event while sample content is allowed (debug builds).
-  bool get hasEvent => isServerBacked || SampleData.enabled;
+  /// Whether there is an event to show from the server.
+  bool get hasEvent => isServerBacked;
 
   /// Button state of the event. The offline demo event has no join step.
   EventJoinStatus get joinStatus {
@@ -270,13 +266,7 @@ class EventViewModel extends Notifier<EventState> {
 
   EventApiService get _api => ref.read(eventApiServiceProvider);
 
-  String? _photoFor(int? destinationId) {
-    if (destinationId == null) return null;
-    final localId = ref
-        .read(destinationDirectoryProvider)
-        .localIdForServerId(destinationId);
-    return localId == null ? null : DestinationCatalog.byId(localId)?.imagePath;
-  }
+  String? _photoFor(int? destinationId) => null;
 
   /// Loads the event to show from the server: the running event, else the
   /// next announced one, else the one that just ended and the user joined.

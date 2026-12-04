@@ -7,9 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_road_graph.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/views/exploration_navigation_view.dart';
@@ -17,19 +15,27 @@ import 'package:viaja_app/features/exploration/presentation/views/exploration_na
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    SampleData.enabled = true;
   });
-  tearDown(SampleData.reset);
 
-  final borobudur = const ExplorationRepositoryImpl().getDestinationById(
-    DestinationCatalog.candiBorobudurId,
-  )!;
+  const borobudur = ExplorationDestination(
+    id: 'srv-1',
+    serverId: 1,
+    name: 'Candi Borobudur',
+    latitude: -7.607874,
+    longitude: 110.203751,
+    rating: 4.9,
+    reviewCount: 100,
+    xpReward: 250,
+    isOpen: true,
+    openingHours: '06.00 - 17.00',
+    ticketPrice: 'Rp 50.000',
+    address: 'Magelang, Jawa Tengah',
+    description: 'Candi Buddha terbesar di dunia.',
+  );
   const farAway = LatLng(-6.2, 106.8);
 
   group('road graph', () {
-    test('release builds use a straight line, not the Borobudur graph', () {
-      SampleData.enabled = false;
-
+    test('uses a straight line path locally', () {
       final path = ExplorationRoadGraph.instance.localPath(
         borobudur,
         origin: ExplorationRoadGraph.demoOrigin,

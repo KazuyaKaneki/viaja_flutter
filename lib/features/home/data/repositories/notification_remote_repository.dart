@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
@@ -167,10 +166,7 @@ class NotificationServerMapper {
         ? null
         : overlay.localIdForServerId(n.destinationServerId!) ??
               'srv-${n.destinationServerId}';
-    final catalog = localDestinationId == null
-        ? null
-        : DestinationCatalog.byId(localDestinationId);
-    final thumbnail = catalog?.imagePath ?? n.destinationCoverUrl;
+    final thumbnail = n.destinationCoverUrl;
 
     final (category, kind) = switch (n.type) {
       'follow' => (NotificationCategory.sosialMedia, NotificationKind.follower),
@@ -204,8 +200,8 @@ class NotificationServerMapper {
       isOlder: daysAgo(n.createdAt, now) > 1,
       highlight: n.actorName ?? n.destinationName,
       destinationId: localDestinationId,
-      placeName: catalog?.name ?? n.destinationName,
-      placeLocation: catalog?.location ?? n.destinationLocation,
+      placeName: n.destinationName,
+      placeLocation: n.destinationLocation,
       thumbnailPath: thumbnail,
       actorId: n.actorId,
       actorName: n.actorName,

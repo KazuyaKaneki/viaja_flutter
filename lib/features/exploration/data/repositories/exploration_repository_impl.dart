@@ -1,9 +1,7 @@
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
@@ -54,20 +52,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     ];
   }
 
-  /// Sample builds list the built-in catalog, with the server's values laid
-  /// over matching entries. Release builds only list what the server knows:
-  /// matched catalog entries (for their local picture and mission data) and
-  /// server-only destinations.
-  List<ExplorationDestination> get _destinations {
-    if (!SampleData.enabled) return _serverDestinations;
-    if (overlay.isEmpty) return _baseDestinations;
-    final merged = _baseDestinations.map((destination) {
-      final remote = overlay.forCatalogId(destination.id);
-      if (remote == null) return destination;
-      return _mergeRemote(destination, remote);
-    }).toList();
-    return [...merged, ...overlay.extras.map(_fromRemote)];
-  }
+  List<ExplorationDestination> get _destinations => _serverDestinations;
 
   List<ExplorationDestination> get _serverDestinations {
     final baseById = <String, ExplorationDestination>{
@@ -76,13 +61,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     final result = <ExplorationDestination>[];
     for (final entry in overlay.byCatalogId.entries) {
       final remote = entry.value;
-      var base = baseById[entry.key];
-      if (base == null) {
-        final catalog = DestinationCatalog.byId(entry.key);
-        if (catalog != null) {
-          base = ExplorationCatalogMapper.fromCatalog(catalog, null);
-        }
-      }
+      final base = baseById[entry.key];
       if (base != null) {
         result.add(_withoutSampleText(_mergeRemote(base, remote), remote));
       } else {

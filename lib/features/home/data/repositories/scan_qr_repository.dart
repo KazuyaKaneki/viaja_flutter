@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 
@@ -187,18 +186,12 @@ class RemoteScanQrRepository implements ScanQrRepository {
           );
         }
       } catch (_) {
-        if (!SampleData.enabled) {
-          return ScanCodeValidation(
-            isValid: false,
-            code: code,
-            message: 'Gagal memverifikasi kode QR ke server.',
-          );
-        }
+        return ScanCodeValidation(
+          isValid: false,
+          code: code,
+          message: 'Gagal memverifikasi kode QR ke server.',
+        );
       }
-    }
-
-    if (SampleData.enabled) {
-      return _fallback.validate(code);
     }
 
     return ScanCodeValidation(

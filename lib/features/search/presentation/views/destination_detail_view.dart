@@ -6,7 +6,6 @@ import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -721,9 +720,7 @@ class _MissionCard extends ConsumerWidget {
       title = destination.missionTitle;
       description = destination.missionDescription;
       xp = destination.missionXp ?? destination.xpReward;
-      missionId =
-          DestinationCatalog.byId(destination.id)?.mission?.id ??
-          '${destination.id}-mission';
+      missionId = '${destination.id}-mission';
     } else {
       title = null;
       description = null;

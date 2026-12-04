@@ -1,4 +1,3 @@
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/core/data/avatar_paths.dart';
@@ -6,19 +5,8 @@ import 'package:viaja_app/core/data/avatar_paths.dart';
 class ProfileRepository {
   static const String jawaTengahExplorerBadgeId = 'penjelajah-jawa-tengah';
 
-  /// [sampleData] defaults to [SampleData.enabled]. Without sample content
-  /// the profile starts blank (no sample person, photos, followers, badges
-  /// or visited places) until the server data arrives.
-  ProfileRepository({bool? sampleData})
-    : _sample = sampleData ?? SampleData.enabled {
-    if (!_sample) {
-      _userProfile = UserProfile.blank;
-      _photos.clear();
-      _followers.clear();
-    }
-  }
-
-  final bool _sample;
+  /// Profile starts blank until server data arrives.
+  ProfileRepository();
 
   UserProfile _userProfile = UserProfile.blank;
 
@@ -125,13 +113,11 @@ class ProfileRepository {
     _userProfile = _userProfile.copyWith(photosCount: photos.length);
   }
 
-  /// Back to the sample data after signing out.
+  /// Reset to a blank profile after signing out.
   void clearServerData() {
     _hasServerProfile = false;
     _serverPhotos = null;
-    _userProfile = _sample
-        ? const UserProfile(photosCount: 20)
-        : UserProfile.blank;
+    _userProfile = UserProfile.blank;
   }
 
   Future<bool> updateUserProfile(UserProfile updated) async {
@@ -152,8 +138,7 @@ class ProfileRepository {
     return true;
   }
 
-  List<ProfileBadge> getBadges() =>
-      _sample ? List.unmodifiable(_badges) : const [];
+  List<ProfileBadge> getBadges() => List.unmodifiable(_badges);
 
   List<BadgeCatalogExtra> getBadgeCatalogExtras() =>
       List.unmodifiable(_badgeCatalogExtras);
@@ -161,7 +146,6 @@ class ProfileRepository {
   List<ProfilePhoto> getPhotos() {
     final server = _serverPhotos;
     if (server != null) return List.unmodifiable(server);
-    _photos.removeWhere((p) => p.title == 'Borobudur Sunrise Spot');
     return List.unmodifiable(_photos);
   }
 
@@ -268,7 +252,7 @@ class ProfileRepository {
   }
 
   List<VisitedDestinationItem> getVisitedDestinations() =>
-      _sample ? List.unmodifiable(_destinations) : const [];
+      List.unmodifiable(_destinations);
 
   void toggleFollow(String userId) {
     final following = _serverFollowing;

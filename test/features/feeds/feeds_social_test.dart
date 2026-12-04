@@ -388,6 +388,10 @@ void main() {
 
     expect(find.text('Pengguna tidak ditemukan'), findsNothing);
     expect(find.text('Ana Putri'), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await tester.pump();
   });
 
   test('a per-author fetch does not replace the main feed cache', () async {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -28,13 +27,11 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    SampleData.enabled = false;
     container = ProviderContainer();
   });
 
   tearDown(() {
     container.dispose();
-    SampleData.reset();
   });
 
   test('feed has no sample people, posts or stories', () {

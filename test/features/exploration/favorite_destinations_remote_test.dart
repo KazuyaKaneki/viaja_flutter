@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
@@ -17,8 +16,8 @@ import 'package:viaja_app/features/search/presentation/view_models/search_view_m
 
 import '../../helpers/fake_auth_repository.dart';
 
-const _borobudur = DestinationCatalog.candiBorobudurId;
-const _ijen = DestinationCatalog.kawahIjenId;
+const _borobudur = 'candi-borobudur';
+const _ijen = 'kawah-ijen';
 
 class _Directory extends DestinationDirectoryNotifier {
   @override

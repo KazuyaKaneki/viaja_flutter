@@ -131,13 +131,14 @@ class HomeArrivalViewModel extends Notifier<HomeArrival> {
   /// Ends the arrival once the position is clearly away from it.
   void _leaveIfFarFrom(LatLng position) {
     if (!state.isAtDestination) return;
-    final destination = DestinationCatalog.byId(state.destinationId);
-    if (destination == null) return;
-    final target = ref.read(destinationDirectoryProvider).apply(destination);
+    final overlay = ref.read(destinationDirectoryProvider);
+    final serverId = overlay.serverIdForLocalId(state.destinationId);
+    final target = serverId == null ? null : overlay.byServerId(serverId);
+    if (target == null || !target.hasCoordinates) return;
     final meters = _distance.as(
       LengthUnit.Meter,
       position,
-      LatLng(target.latitude, target.longitude),
+      LatLng(target.latitude!, target.longitude!),
     );
     if (meters > leaveDistanceMeters) _endArrival();
   }

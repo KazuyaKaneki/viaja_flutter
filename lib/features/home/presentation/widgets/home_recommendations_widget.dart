@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
@@ -9,7 +8,6 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
-import 'package:viaja_app/features/home/data/repositories/home_recommendation_repository.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_recommendation_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_recommendation_card_widget.dart';
@@ -24,15 +22,6 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     this.title = 'Rekomendasi Wisata',
     required this.items,
   });
-
-  static List<DestinationItem> catalogItems(List<String> ids) {
-    return [
-      for (final id in ids)
-        HomeRecommendationRepository.itemFromCatalog(
-          DestinationCatalog.require(id),
-        ),
-    ];
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,7 +72,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.buttonBlue,
+                        color: AppColors.coastalSkyDeep,
                       ),
                     ),
                   ),
@@ -233,7 +222,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
                 itemCount: cards.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 14),
+                separatorBuilder: (context, index) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final card = cards[index];
                   return HomeRecommendationCardWidget(

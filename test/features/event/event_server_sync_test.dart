@@ -19,6 +19,13 @@ import '../../helpers/fake_auth_repository.dart';
 
 /// Fake Laravel event endpoints: one running event with two checkpoints.
 class _FakeEventServer {
+  static final DateTime _startUtc = DateTime.now().toUtc().subtract(
+    const Duration(days: 1),
+  );
+  static final DateTime _endUtc = DateTime.now().toUtc().add(
+    const Duration(days: 3),
+  );
+
   int totalXp = 3600;
   bool pawonClaimed = false;
   bool hasEnded = false;
@@ -57,10 +64,11 @@ class _FakeEventServer {
           'id': 8,
           'title': 'Festival Candi',
           'description': 'Kumpulkan kunci.',
-          'start_time': '2026-10-21T00:00:00Z',
-          'end_time': '2026-10-25T00:00:00Z',
+          'start_time': _startUtc.toIso8601String(),
+          'end_time': _endUtc.toIso8601String(),
           'grand_prize_name': 'Tiket Komodo',
           'has_ended': hasEnded,
+          'is_joined': true,
           'total_points': 240,
           'total_participants': 5,
           'bonus_xp': {'winner': 500, 'key_holder': 300, 'participant': 100},
@@ -180,7 +188,7 @@ void main() {
     expect(state.locations.first.latitude, -7.606128);
     expect(state.totalDestinations, 2);
     expect(state.userProgressText, '0/2 kunci');
-    expect(state.eventEndsAt, DateTime.utc(2026, 10, 25).toLocal());
+    expect(state.eventEndsAt, _FakeEventServer._endUtc.toLocal());
     expect(state.leaderboard.single.name, 'Ana Putri');
   });
 
@@ -245,7 +253,7 @@ void main() {
     );
   });
 
-  test('signed out, the offline demo event is shown', () async {
+  test('signed out, no offline demo event is shown', () async {
     SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -253,6 +261,6 @@ void main() {
 
     final state = container.read(eventViewModelProvider);
     expect(state.isServerBacked, isFalse);
-    expect(state.locations.first.id, 'kawah_ijen');
+    expect(state.locations, isEmpty);
   });
 }

@@ -47,7 +47,7 @@ void main() {
   });
 
   test('clearServerData resets isContributor to false', () {
-    final repo = ProfileRepository(sampleData: false);
+    final repo = ProfileRepository();
     repo.applyRemoteProfile(
       const RemoteProfile(
         id: '1',

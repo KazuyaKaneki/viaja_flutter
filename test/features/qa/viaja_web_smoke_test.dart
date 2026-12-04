@@ -53,7 +53,7 @@ void main() {
 
       expect(find.text('Masuk'), findsWidgets);
       expect(find.text('nama@email.com'), findsOneWidget);
-      expect(find.text('Belum punya akun? '), findsOneWidget);
+      expect(find.text('Belum punya paspor Viaja?'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       final textFields = tester.widgetList<TextField>(find.byType(TextField));
@@ -76,7 +76,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Masuk'));
+      await tester.tap(find.text('Masuk ke Ekspedisi'));
       await tester.pumpAndSettle();
 
       expect(find.text('Email wajib diisi'), findsOneWidget);

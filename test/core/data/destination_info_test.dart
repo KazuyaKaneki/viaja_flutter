@@ -1,9 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
-import 'package:viaja_app/features/exploration/data/mappers/exploration_catalog_mapper.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
@@ -155,33 +153,30 @@ void main() {
     });
   });
 
-  group('DestinationOverlay', () {
-    test('matches catalog entries by slug even when names differ', () {
-      final remote = RemoteDestination.fromJson(
-        _serverLawangSewu(extra: {'name': 'Gedung Lawang Sewu (Semarang)'}),
-      );
-      final overlay = DestinationOverlay.build([remote]);
-
-      expect(overlay.forCatalogId(DestinationCatalog.lawangSewuId)?.id, 25);
-      expect(overlay.extras, isEmpty);
-
-      final applied = overlay.apply(DestinationCatalog.lawangSewu);
-      expect(applied.ticketPrice, 'Mulai Rp 10.000');
-      expect(applied.ticketPriceValue, 10000);
-      expect(applied.openingHours, '08.00–20.00');
-    });
-
-    test('a slug for another catalog entry is not matched by name', () {
-      final remote = RemoteDestination.fromJson(
-        _serverLawangSewu(extra: {'slug': 'lawang-sewu-baru'}),
-      );
-      final overlay = DestinationOverlay.build([remote]);
-      expect(overlay.forCatalogId(DestinationCatalog.lawangSewuId), isNull);
-      expect(overlay.extras.single.id, 25);
-    });
-  });
-
   group('Exploration with server info', () {
+    Map<String, dynamic> serverKotaLama() => {
+      'id': 26,
+      'name': 'Kota Lama Semarang',
+      'slug': 'kota-lama-semarang',
+      'latitude': -6.9683,
+      'longitude': 110.4281,
+      'timezone': 'Asia/Jakarta',
+      'opening_hours': _everyDay('00:00', '23:59'),
+      'ticket_prices': [
+        {'type': 'entry', 'label': 'Tiket masuk', 'amount': 0, 'days': 'all'},
+      ],
+      'ticket_price_min': 0,
+    };
+
+    Map<String, dynamic> serverUnknownPrice() => {
+      'id': 27,
+      'name': 'Simpang Lima',
+      'slug': 'simpang-lima',
+      'latitude': -6.9903,
+      'longitude': 110.4229,
+      'timezone': 'Asia/Jakarta',
+    };
+
     ExplorationRepositoryImpl repositoryWith(List<Map<String, dynamic>> rows) {
       return ExplorationRepositoryImpl(
         userLatitude: -6.99,
@@ -189,16 +184,6 @@ void main() {
         overlay: DestinationOverlay.build(
           rows.map(RemoteDestination.fromJson).toList(),
         ),
-        catalogExtras: [
-          ExplorationCatalogMapper.fromCatalog(
-            DestinationCatalog.lawangSewu,
-            null,
-          ),
-          ExplorationCatalogMapper.fromCatalog(
-            DestinationCatalog.kotaLamaSemarang,
-            null,
-          ),
-        ],
       );
     }
 
@@ -222,7 +207,7 @@ void main() {
       final lawangSewu = search(
         repository,
         night,
-      ).firstWhere((d) => d.id == DestinationCatalog.lawangSewuId);
+      ).firstWhere((d) => d.id == 'srv-25');
 
       expect(lawangSewu.isOpen, isFalse);
       expect(lawangSewu.hasKnownHours, isTrue);
@@ -233,7 +218,11 @@ void main() {
     });
 
     test('price filter and cheapest sort skip unknown prices', () {
-      final repository = repositoryWith([_serverLawangSewu()]);
+      final repository = repositoryWith([
+        _serverLawangSewu(),
+        serverKotaLama(),
+        serverUnknownPrice(),
+      ]);
       final noon = DateTime.utc(2026, 10, 24, 5);
 
       final free = search(
@@ -241,7 +230,7 @@ void main() {
         noon,
         filters: const ExplorationFilters(maxRadiusKm: 50, maxTicketPrice: 0),
       );
-      expect(free.map((d) => d.id), [DestinationCatalog.kotaLamaSemarangId]);
+      expect(free.map((d) => d.id), ['srv-26']);
 
       final cheapest = search(
         repository,
@@ -249,8 +238,8 @@ void main() {
         filters: const ExplorationFilters(maxRadiusKm: 100),
         sortBy: ExplorationSortBy.cheapest,
       );
-      expect(cheapest.first.id, DestinationCatalog.kotaLamaSemarangId);
-      expect(cheapest[1].id, DestinationCatalog.lawangSewuId);
+      expect(cheapest.first.id, 'srv-26');
+      expect(cheapest[1].id, 'srv-25');
       expect(cheapest.last.ticketPriceValue, isNull);
     });
 

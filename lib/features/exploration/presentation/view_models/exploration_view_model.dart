@@ -4,9 +4,8 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/domain/repositories/exploration_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sort_by.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_sub_filter.dart';
@@ -169,10 +168,6 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
   void markArrivedAtDestination(String destinationId) {
     state = state.copyWith(activeArrivedDestinationId: () => destinationId);
-    final destination = DestinationCatalog.byId(destinationId);
-    if (destination != null) {
-      ref.read(homeArrivalViewModelProvider.notifier).arriveAt(destination);
-    }
     _refresh();
   }
 

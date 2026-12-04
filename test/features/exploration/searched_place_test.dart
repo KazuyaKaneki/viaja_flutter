@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/location/location_service.dart';
@@ -55,7 +54,6 @@ const _jayapura = GeoPlace(name: 'Jayapura', latLng: LatLng(-2.53, 140.7));
 
 Future<ProviderContainer> _container() async {
   SharedPreferences.setMockInitialValues({});
-  SampleData.enabled = false;
   final container = ProviderContainer(
     overrides: [
       locationServiceProvider.overrideWithValue(
@@ -80,7 +78,6 @@ Future<ProviderContainer> _container() async {
 }
 
 void main() {
-  tearDown(SampleData.reset);
 
   test('a searched place becomes the active region and search center', () async {
     final container = await _container();

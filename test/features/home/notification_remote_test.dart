@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -103,7 +102,7 @@ void main() {
     ]);
     const overlay = DestinationOverlay(
       byCatalogId: {
-        DestinationCatalog.candiBorobudurId: RemoteDestination(
+        'candi-borobudur': RemoteDestination(
           id: 5,
           name: 'Candi Borobudur',
         ),
@@ -131,11 +130,8 @@ void main() {
       final mission = items[2];
       expect(mission.category, NotificationCategory.misiXp);
       expect(mission.kind, NotificationKind.mission);
-      expect(mission.destinationId, DestinationCatalog.candiBorobudurId);
-      expect(
-        mission.thumbnailPath,
-        DestinationCatalog.byId(DestinationCatalog.candiBorobudurId)!.imagePath,
-      );
+      expect(mission.destinationId, 'candi-borobudur');
+      expect(mission.thumbnailPath, isNull);
       expect(mission.isUnread, isFalse);
       expect(mission.isYesterday, isTrue);
     });
@@ -188,8 +184,7 @@ void main() {
     );
     addTearDown(container.dispose);
     final viewModel = container.read(notificationViewModelProvider.notifier);
-    final sample = container.read(notificationViewModelProvider).items;
-    expect(sample.first.title, 'Destinasi Baru di Sekitarmu!');
+    expect(container.read(notificationViewModelProvider).items, isEmpty);
 
     await viewModel.refresh();
 

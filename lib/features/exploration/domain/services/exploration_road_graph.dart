@@ -8,7 +8,6 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
-import 'package:viaja_app/core/config/sample_data.dart';
 
 /// How the user travels to the destination; picks the routing profile.
 enum RouteProfile {
@@ -94,23 +93,17 @@ class ExplorationRoadGraph {
         localGraphRadiusMeters;
   }
 
-  /// Offline path: the local graph near Borobudur (sample builds only),
-  /// otherwise a straight line from [origin] to the destination.
+  /// Offline fallback path: straight line from [origin] to the destination.
   List<ExplorationRoadNode> localPath(
     ExplorationDestination destination, {
     LatLng origin = demoOrigin,
   }) {
-    final useLocalGraph = SampleData.enabled && isNearLocalGraph(origin);
-    if (useLocalGraph) {
-      final path = findPathBfs(userStartId, destination.id);
-      if (path.isNotEmpty) return path;
-    }
     return [
       ExplorationRoadNode(
         id: userStartId,
         latitude: origin.latitude,
         longitude: origin.longitude,
-        streetName: useLocalGraph ? userStartStreet : userPositionLabel,
+        streetName: userPositionLabel,
       ),
       ExplorationRoadNode(
         id: destination.id,

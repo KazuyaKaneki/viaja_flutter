@@ -5,11 +5,13 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 class JourneyCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Clip clipBehavior;
 
   const JourneyCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.clipBehavior = Clip.none,
   });
 
   @override
@@ -17,13 +19,14 @@ class JourneyCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding,
+      clipBehavior: clipBehavior,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.slateBorder),
         boxShadow: [
           BoxShadow(
-            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.06),
+            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.05),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -36,6 +39,7 @@ class JourneyCard extends StatelessWidget {
 
 class JourneyCardHeader extends StatelessWidget {
   final IconData icon;
+  final Color iconColor;
   final String title;
   final String? trailing;
   final Key? trailingKey;
@@ -43,6 +47,7 @@ class JourneyCardHeader extends StatelessWidget {
   const JourneyCardHeader({
     super.key,
     required this.icon,
+    this.iconColor = AppColors.streakPrimaryBlue,
     required this.title,
     this.trailing,
     this.trailingKey,
@@ -53,23 +58,15 @@ class JourneyCardHeader extends StatelessWidget {
     final trailingText = trailing;
     return Row(
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: AppColors.statMintPastel,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 18, color: AppColors.statMintIcon),
-        ),
-        const SizedBox(width: 10),
+        Icon(icon, size: 18, color: iconColor),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
-              fontSize: 16,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
               color: AppColors.slateTextDark,
             ),
@@ -77,13 +74,20 @@ class JourneyCardHeader extends StatelessWidget {
         ),
         if (trailingText != null) ...[
           const SizedBox(width: 8),
-          Text(
-            trailingText,
-            key: trailingKey,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.slateTextMuted,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.coastalSkyLight,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              trailingText,
+              key: trailingKey,
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.coastalNavy,
+              ),
             ),
           ),
         ],

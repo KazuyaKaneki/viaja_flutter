@@ -10,51 +10,68 @@ class JourneyWeeklyChartCard extends StatelessWidget {
 
   const JourneyWeeklyChartCard({super.key, required this.state});
 
-  static const double _chartHeight = 110;
-  static const double _minBarHeight = 6;
+  static const double _maxBarHeight = 76;
+  static const double _minBarHeight = 8;
 
   @override
   Widget build(BuildContext context) {
+    final hasTodayGain = state.weekDays.any((d) => d.isToday && d.km > 0);
+    final maxKm = state.maxDayKm;
+
     return JourneyCard(
+      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           JourneyCardHeader(
             icon: Icons.bar_chart_rounded,
+            iconColor: AppColors.streakPrimaryBlue,
             title: '7 Hari Terakhir',
             trailing: state.weeklyTotalLabel,
             trailingKey: const ValueKey('journey-weekly-total'),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: _chartHeight + 52,
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            height: 146,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.coastalSkySoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: state.weekDays
-                  .map((day) => Expanded(child: _buildBar(day)))
+                  .map(
+                    (day) => Expanded(
+                      child: _buildBar(
+                        day,
+                        isHighlight:
+                            day.km > 0 &&
+                            (day.isToday || (!hasTodayGain && day.km == maxKm)),
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
           ),
-          const SizedBox(height: 14),
-          Container(height: 1, color: AppColors.slateDivider),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _buildSummary(
                   key: const ValueKey('journey-monthly-total'),
-                  label: 'Total bulan ini',
-                  value: state.monthlyTotalLabel,
                   icon: Icons.calendar_month_rounded,
+                  iconColor: AppColors.streakPrimaryBlue,
+                  text: 'Bulan ini: ${state.monthlyTotalLabel}',
                 ),
               ),
-              Container(width: 1, height: 36, color: AppColors.slateDivider),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildSummary(
-                  label: 'Rata-rata harian',
-                  value: state.averageDailyLabel,
                   icon: Icons.speed_rounded,
+                  iconColor: AppColors.coastalTeal,
+                  text: 'Rata-rata: ${state.averageDailyLabel}',
                 ),
               ),
             ],
@@ -64,63 +81,71 @@ class JourneyWeeklyChartCard extends StatelessWidget {
     );
   }
 
-  Widget _buildBar(JourneyDayDistance day) {
+  Widget _buildBar(JourneyDayDistance day, {required bool isHighlight}) {
     final ratio = state.barRatio(day);
     final barHeight = day.km <= 0
         ? _minBarHeight
-        : _minBarHeight + (_chartHeight - _minBarHeight) * ratio;
+        : _minBarHeight + (_maxBarHeight - _minBarHeight) * ratio;
+
     return Padding(
       key: ValueKey('journey-bar-${day.label}${day.isToday ? '-today' : ''}'),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              day.kmLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                fontWeight: day.isToday ? FontWeight.w700 : FontWeight.w500,
-                color: day.isToday
-                    ? AppColors.statMintText
-                    : AppColors.slateTextMuted,
+          if (isHighlight)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.coastalCoralDark,
+                borderRadius: BorderRadius.circular(999),
               ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  day.kmLabel,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.white,
+                  ),
+                ),
+              ),
+            )
+          else
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                day.kmLabel,
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.slateTextMuted,
+                ),
+              ),
+            ),
+          const SizedBox(height: 4),
+          Container(
+            width: isHighlight ? 24 : 20,
+            height: barHeight,
+            decoration: BoxDecoration(
+              gradient: isHighlight ? AppColors.coastalBarGradient : null,
+              color: isHighlight
+                  ? null
+                  : day.km > 0
+                  ? AppColors.coastalSkyMid
+                  : AppColors.coastalSkyBorder,
+              borderRadius: BorderRadius.circular(isHighlight ? 10 : 6),
             ),
           ),
           const SizedBox(height: 4),
-          Container(
-            height: barHeight,
-            constraints: const BoxConstraints(maxWidth: 28),
-            decoration: BoxDecoration(
-              gradient: day.isToday ? AppColors.journeyBarGradient : null,
-              color: day.isToday
-                  ? null
-                  : day.km <= 0
-                  ? AppColors.slateDivider
-                  : AppColors.journeyMintLight,
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: day.isToday
-                  ? [
-                      BoxShadow(
-                        color: AppColors.successGreen.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 6),
           Text(
             day.label,
             maxLines: 1,
             style: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: day.isToday ? 11.5 : 11,
               fontWeight: day.isToday ? FontWeight.w700 : FontWeight.w500,
-              color: day.isToday
-                  ? AppColors.successGreenDark
-                  : AppColors.slateTextMuted,
+              color: AppColors.coastalNavy,
             ),
           ),
         ],
@@ -130,39 +155,25 @@ class JourneyWeeklyChartCard extends StatelessWidget {
 
   Widget _buildSummary({
     Key? key,
-    required String label,
-    required String value,
     required IconData icon,
+    required Color iconColor,
+    required String text,
   }) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.statMintIcon),
-        const SizedBox(width: 8),
+        Icon(icon, size: 16, color: iconColor),
+        const SizedBox(width: 6),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: AppColors.slateTextMuted,
-                ),
-              ),
-              Text(
-                value,
-                key: key,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
-                ),
-              ),
-            ],
+          child: Text(
+            text,
+            key: key,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.slateTextDark,
+            ),
           ),
         ),
       ],

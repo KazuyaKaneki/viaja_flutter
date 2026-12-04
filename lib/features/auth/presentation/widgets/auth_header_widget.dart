@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
@@ -7,6 +8,10 @@ class AuthHeaderWidget extends StatelessWidget {
   final String? subtitle;
   final bool showBackButton;
   final VoidCallback? onBack;
+  final Widget? eyebrow;
+  final Widget? bottom;
+  final double titleFontSize;
+  final double subtitleFontSize;
 
   const AuthHeaderWidget({
     super.key,
@@ -14,109 +19,119 @@ class AuthHeaderWidget extends StatelessWidget {
     this.subtitle,
     this.showBackButton = true,
     this.onBack,
+    this.eyebrow,
+    this.bottom,
+    this.titleFontSize = 24,
+    this.subtitleFontSize = 13,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 240,
-      width: double.infinity,
-      child: Stack(
-        children: [
-          Positioned(
-            left: -80,
-            top: 0,
-            right: -80,
-            bottom: 0,
-            child: Opacity(
-              opacity: 0.85,
-              child: Image.asset(
-                'assets/images/Frame 61311.png',
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24.0,
-                vertical: 12.0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showBackButton)
-                    Material(
-                      color: AppColors.white.withValues(alpha: 0.25),
-                      shape: const CircleBorder(),
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (showBackButton)
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.slateTextDark.withValues(alpha: 0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(14),
                       child: InkWell(
-                        customBorder: const CircleBorder(),
+                        borderRadius: BorderRadius.circular(14),
                         onTap: onBack ?? () => Navigator.of(context).maybePop(),
                         child: const SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Center(
-                            child: Icon(
-                              Icons.arrow_back_ios_new,
-                              color: AppColors.white,
-                              size: 18,
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox(height: 40),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.bottomLeft,
-                        child: SizedBox(
-                          width: 280,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.white,
-                                  height: 1.25,
-                                ),
-                              ),
-                              if (subtitle != null) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  subtitle!,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.normal,
-                                    color: AppColors.white.withValues(
-                                      alpha: 0.9,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
+                          width: 44,
+                          height: 44,
+                          child: Icon(
+                            Icons.chevron_left_rounded,
+                            color: AppColors.coastalSkyDeep,
+                            size: 24,
                           ),
                         ),
                       ),
                     ),
+                  )
+                else
+                  const SizedBox(width: 44, height: 44),
+                Container(
+                  height: 40,
+                  padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.slateTextDark.withValues(alpha: 0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset(
+                        'assets/svg/Viaja Logo SVG no bg.svg',
+                        width: 24,
+                        height: 24,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Viaja',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.coastalNavy,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (eyebrow != null) ...[eyebrow!, const SizedBox(height: 6)],
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: titleFontSize,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white,
+                height: 1.2,
               ),
             ),
-          ),
-        ],
+            if (subtitle != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                subtitle!,
+                style: GoogleFonts.poppins(
+                  fontSize: subtitleFontSize,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.coastalSkyLight,
+                  height: 1.35,
+                ),
+              ),
+            ],
+            if (bottom != null) ...[const SizedBox(height: 14), bottom!],
+          ],
+        ),
       ),
     );
   }

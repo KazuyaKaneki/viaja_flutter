@@ -381,6 +381,10 @@ void main() {
       expect(session.isLoggedIn, isFalse);
       expect(session.wasExpired, isFalse);
       expect(find.byType(WelcomeView), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
+      await tester.pump();
     });
   });
 
@@ -665,7 +669,10 @@ void main() {
           find.byKey(const ValueKey('destination-cover-error')),
           findsOneWidget,
         );
-        expect(find.text('Pilih kategori destinasi.'), findsOneWidget);
+        expect(
+          find.text('Pilih minimal satu kategori destinasi.'),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const ValueKey('destination-center-error')),
           findsOneWidget,
