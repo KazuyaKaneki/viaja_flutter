@@ -90,8 +90,13 @@ class SearchViewModel extends Notifier<SearchState> {
   bool hasServerReviews(String destinationId) =>
       state.serverReviews.containsKey(destinationId);
 
+  final Map<String, int> _reviewPageByDestination = {};
+
   bool hasMoreReviews(String destinationId) =>
       state.serverReviews[destinationId]?.hasNextPage ?? false;
+
+  bool isLoadingMoreReviews(String destinationId) =>
+      _loadingMoreReviewDestinations.contains(destinationId);
 
   int reviewCountFor(String destinationId) {
     final server = state.serverReviews[destinationId];
@@ -112,6 +117,7 @@ class SearchViewModel extends Notifier<SearchState> {
           .read(destinationReviewRemoteRepositoryProvider)
           .fetch(serverDestinationId: serverId, destinationId: destinationId);
       if (!ref.mounted) return false;
+      _reviewPageByDestination[destinationId] = 1;
       state = state.copyWith(
         serverReviews: {...state.serverReviews, destinationId: summary},
       );
@@ -132,14 +138,16 @@ class SearchViewModel extends Notifier<SearchState> {
     try {
       final serverId = _repository.serverIdFor(destinationId);
       if (serverId == null) return;
+      final nextPage = (_reviewPageByDestination[destinationId] ?? 1) + 1;
       final next = await ref
           .read(destinationReviewRemoteRepositoryProvider)
           .fetch(
             serverDestinationId: serverId,
             destinationId: destinationId,
-            page: (current.reviews.length ~/ 10) + 1,
+            page: nextPage,
           );
       if (!ref.mounted) return;
+      _reviewPageByDestination[destinationId] = nextPage;
       final knownIds = current.reviews.map((review) => review.id).toSet();
       final merged = ServerReviewSummary(
         averageRating: next.averageRating,

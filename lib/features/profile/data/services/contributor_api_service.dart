@@ -77,8 +77,8 @@ class ContributorApiService {
     return url;
   }
 
-  Future<List<Map<String, dynamic>>> fetchEvents() async =>
-      _list(await _client.get(ApiConstants.contributorEvents));
+  Future<List<Map<String, dynamic>>> fetchEvents() =>
+      _client.getAllPages(ApiConstants.contributorEvents);
 
   Future<Map<String, dynamic>> createEvent(Map<String, dynamic> body) async {
     final data = _data(
@@ -108,8 +108,8 @@ class ContributorApiService {
     return data is Map<String, dynamic> ? data : const {};
   }
 
-  Future<List<Map<String, dynamic>>> fetchMissions() async =>
-      _list(await _client.get(ApiConstants.contributorMissions));
+  Future<List<Map<String, dynamic>>> fetchMissions() =>
+      _client.getAllPages(ApiConstants.contributorMissions);
 
   Future<Map<String, dynamic>> createMission(Map<String, dynamic> body) async {
     final data = _data(

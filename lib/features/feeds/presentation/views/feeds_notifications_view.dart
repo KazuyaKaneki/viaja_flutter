@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -127,6 +128,18 @@ class FeedsNotificationsView extends ConsumerWidget {
     FeedNotification item,
   ) {
     ref.read(feedsViewModelProvider.notifier).markNotificationAsRead(item.id);
+
+    if (item.type == FeedNotificationType.like ||
+        item.type == FeedNotificationType.share ||
+        item.type == FeedNotificationType.comment ||
+        item.type == FeedNotificationType.mention) {
+      if (item.type == FeedNotificationType.like ||
+          item.type == FeedNotificationType.share ||
+          (item.postId != null && item.postId!.isNotEmpty)) {
+        NotificationRedirectHandler.handleFeedNotification(context, ref, item);
+        return;
+      }
+    }
 
     final feedsState = ref.read(feedsViewModelProvider);
     final posts = feedsState.posts;

@@ -79,7 +79,9 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       });
     });
 
-    const initialFilters = ExplorationFilters();
+    const initialFilters = ExplorationFilters(
+      maxRadiusKm: ExplorationFilters.defaultNearbyRadiusKm,
+    );
     const initialTab = ExplorationTab.nearest;
     const initialSortBy = ExplorationSortBy.distance;
 

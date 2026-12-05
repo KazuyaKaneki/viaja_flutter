@@ -20,6 +20,10 @@ class ServerNotification {
   final bool isRead;
   final DateTime? createdAt;
   final String? referenceId;
+  final String? redirectUrl;
+  final String? postId;
+  final String? commentId;
+  final String? eventId;
   final String? actorId;
   final String? actorName;
   final String? actorUsername;
@@ -39,6 +43,10 @@ class ServerNotification {
     this.isRead = false,
     this.createdAt,
     this.referenceId,
+    this.redirectUrl,
+    this.postId,
+    this.commentId,
+    this.eventId,
     this.actorId,
     this.actorName,
     this.actorUsername,
@@ -76,10 +84,14 @@ class ServerNotification {
     final destination = json['destination'] is Map<String, dynamic>
         ? json['destination'] as Map<String, dynamic>
         : const <String, dynamic>{};
+    final metadata = json['metadata'] is Map<String, dynamic>
+        ? json['metadata'] as Map<String, dynamic>
+        : const <String, dynamic>{};
     final location = [
       _text(destination['city']),
       _text(destination['province']),
     ].whereType<String>().join(', ');
+    final referenceId = _text(json['reference_id']);
     return ServerNotification(
       id: _text(json['id']) ?? '',
       type: _text(json['type']) ?? 'general',
@@ -88,7 +100,11 @@ class ServerNotification {
       message: _text(json['message']) ?? '',
       isRead: json['is_read'] == true,
       createdAt: DateTime.tryParse(_text(json['created_at']) ?? '')?.toLocal(),
-      referenceId: _text(json['reference_id']),
+      referenceId: referenceId,
+      redirectUrl: _text(json['redirect_url']),
+      postId: _text(metadata['post_id']) ?? referenceId,
+      commentId: _text(metadata['comment_id']),
+      eventId: _text(metadata['event_id']),
       actorId: _text(actor['id']),
       actorName: _text(actor['name']),
       actorUsername: _text(actor['username']),
@@ -110,6 +126,10 @@ class ServerNotification {
     isRead: true,
     createdAt: createdAt,
     referenceId: referenceId,
+    redirectUrl: redirectUrl,
+    postId: postId,
+    commentId: commentId,
+    eventId: eventId,
     actorId: actorId,
     actorName: actorName,
     actorUsername: actorUsername,
@@ -168,19 +188,30 @@ class NotificationServerMapper {
               'srv-${n.destinationServerId}';
     final thumbnail = n.destinationCoverUrl;
 
-    final (category, kind) = switch (n.type) {
+    final (category, kind) = switch (n.type.toLowerCase()) {
       'follow' => (NotificationCategory.sosialMedia, NotificationKind.follower),
       'like' ||
-      'comment' => (NotificationCategory.sosialMedia, NotificationKind.general),
-      'mission_complete' => (
+      'comment' ||
+      'mention' ||
+      'share' => (NotificationCategory.sosialMedia, NotificationKind.general),
+      'mission_complete' ||
+      'mission' ||
+      'xp' ||
+      'reward' ||
+      'broadcast_reward' => (
         NotificationCategory.misiXp,
         NotificationKind.mission,
       ),
-      'destination_nearby' => (
+      'destination_nearby' ||
+      'promo' ||
+      'broadcast_promo' => (
         NotificationCategory.destinasiEvent,
         NotificationKind.destination,
       ),
-      'event' => (NotificationCategory.destinasiEvent, NotificationKind.event),
+      'event' || 'broadcast_event' => (
+        NotificationCategory.destinasiEvent,
+        NotificationKind.event,
+      ),
       _ when n.isBroadcast => (
         NotificationCategory.destinasiEvent,
         NotificationKind.general,
@@ -208,29 +239,40 @@ class NotificationServerMapper {
       actorHandle: n.actorUsername == null ? null : '@${n.actorUsername}',
       actorAvatarPath: n.actorAvatarUrl,
       actorLevel: n.actorLevel,
+      redirectUrl: n.redirectUrl,
+      postId: n.postId,
+      commentId: n.commentId,
+      eventId: n.eventId,
     );
   }
 
-  /// Likes and comments on the user's posts for the Feeds list; null for
-  /// other types. [postImageFor] finds the post photo by post id.
+  /// Likes, comments, and mentions on the user's posts for the Feeds list;
+  /// null for other types. [postImageFor] finds the post photo by post id.
   static FeedNotification? feedItem(
     ServerNotification n, {
     required DateTime now,
     required String? Function(String postId) postImageFor,
   }) {
-    final type = switch (n.type) {
+    final type = switch (n.type.toLowerCase()) {
       'like' => FeedNotificationType.like,
       'comment' => FeedNotificationType.comment,
+      'mention' => FeedNotificationType.mention,
       _ => null,
     };
     if (type == null) return null;
-    final postId = n.referenceId;
+    final postId = n.postId ?? n.referenceId;
+    final action = switch (type) {
+      FeedNotificationType.like => 'menyukai postinganmu',
+      FeedNotificationType.comment => 'mengomentari postinganmu',
+      FeedNotificationType.mention => n.commentId != null
+          ? 'menyebutmu di komentar'
+          : 'menyebutmu di postingan',
+      FeedNotificationType.share => 'membagikan postinganmu',
+    };
     return FeedNotification(
       id: n.id,
       actor: n.actorName ?? 'Seseorang',
-      action: type == FeedNotificationType.like
-          ? 'menyukai postinganmu'
-          : 'mengomentari postinganmu',
+      action: action,
       timeAgo: timeAgo(n.createdAt, now),
       avatarPath: AvatarPaths.of(n.actorAvatarUrl),
       thumbnailPath: postId == null ? null : postImageFor(postId),
@@ -240,6 +282,9 @@ class NotificationServerMapper {
       isYesterday: daysAgo(n.createdAt, now) == 1,
       isOlder: daysAgo(n.createdAt, now) > 1,
       postId: postId,
+      commentId: n.commentId,
+      redirectUrl: n.redirectUrl,
+      actorId: n.actorId,
     );
   }
 }

@@ -176,10 +176,14 @@ class FeedsApiService {
     int page = 1,
     int perPage = 10,
     String? search,
+    String? commentId,
   }) async {
     final params = <String, dynamic>{'page': page, 'per_page': perPage};
     if (search != null && search.isNotEmpty) {
       params['search'] = search;
+    }
+    if (commentId != null && commentId.isNotEmpty) {
+      params['comment_id'] = commentId;
     }
     return _client.get(
       ApiConstants.postCommentsList(postId),

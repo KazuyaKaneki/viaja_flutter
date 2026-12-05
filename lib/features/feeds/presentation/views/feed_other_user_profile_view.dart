@@ -10,6 +10,7 @@ import 'package:viaja_app/features/profile/presentation/view_models/profile_styl
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_explorer_id_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer/profile_travel_odometer.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_user_view.dart';
@@ -294,9 +295,13 @@ class FeedOtherUserProfileView extends ConsumerWidget {
             await viewModel.refreshFromServer();
           }
         },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Column(
+        child: InfiniteScrollListener(
+          hasMore: viewModel.hasMoreAuthorPosts(userId),
+          isLoading: viewModel.isLoadingMoreAuthorPosts(userId),
+          onLoadMore: () => viewModel.loadMoreAuthorPosts(userId),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
             children: [
               if (isExplorer)
                 ProfileExplorerIdCard(
@@ -365,11 +370,23 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                           : null,
                     ),
                     const SizedBox(height: 40),
+                    if (viewModel.isLoadingMoreAuthorPosts(userId))
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 24),
+                        child: Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
             ],
           ),
+        ),
         ),
       ),
     );

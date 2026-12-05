@@ -1,5 +1,6 @@
 class ExplorationFilters {
   static const double defaultSliderRadiusKm = 10.0;
+  static const double defaultNearbyRadiusKm = 50.0;
 
   final Set<String> selectedCategoryNames;
 

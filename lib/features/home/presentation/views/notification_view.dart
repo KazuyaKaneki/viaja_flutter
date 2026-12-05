@@ -2,16 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/event/presentation/views/event_view.dart';
-import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/notification_detail_sheet.dart';
 import 'package:viaja_app/features/home/presentation/widgets/notification_list_widgets.dart';
-import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
 
 class NotificationView extends ConsumerStatefulWidget {
   const NotificationView({super.key});
@@ -145,40 +142,9 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
     NotificationDetailSheet.show(
       context,
       notificationId: item.id,
-      onPrimaryAction: () => _navigateToRelated(context, ref, item),
+      onPrimaryAction: () =>
+          NotificationRedirectHandler.handleNotificationItem(context, ref, item),
     );
-  }
-
-  void _navigateToRelated(
-    BuildContext context,
-    WidgetRef ref,
-    NotificationItem item,
-  ) {
-    final navigator = Navigator.of(context);
-    switch (item.kind) {
-      case NotificationKind.destination:
-        final destinationId = item.destinationId;
-        if (destinationId != null) {
-          ref
-              .read(explorationFocusDestinationProvider.notifier)
-              .focus(destinationId);
-        }
-        ref.read(homeViewModelProvider.notifier).setNavIndex(1);
-        navigator.popUntil((route) => route.isFirst);
-      case NotificationKind.mission:
-        ref.read(homeViewModelProvider.notifier).setNavIndex(2);
-        navigator.popUntil((route) => route.isFirst);
-      case NotificationKind.event:
-        navigator.pop();
-        openEventView(context);
-      case NotificationKind.follower:
-        navigator.pop();
-        navigator.push(
-          MaterialPageRoute<void>(builder: (_) => const FollowersView()),
-        );
-      case NotificationKind.general:
-        navigator.pop();
-    }
   }
 }
 
