@@ -2506,8 +2506,11 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
             ? (response['data'] as List)
             : const [];
         final items = list.whereType<Map<String, dynamic>>().toList();
-        final last = response['last_page'] is num
-            ? (response['last_page'] as num).toInt()
+        final meta = response['meta'] is Map<String, dynamic>
+            ? response['meta'] as Map<String, dynamic>
+            : const <String, dynamic>{};
+        final last = (response['last_page'] ?? meta['last_page']) is num
+            ? ((response['last_page'] ?? meta['last_page']) as num).toInt()
             : 1;
 
         setState(() {

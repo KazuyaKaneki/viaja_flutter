@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
 import 'package:viaja_app/core/notifications/push_notification_banner.dart';
 import 'package:viaja_app/core/notifications/push_notification_service.dart';
 import 'package:viaja_app/core/routing/app_deep_link_handler.dart';
@@ -15,7 +16,6 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
-import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
@@ -128,9 +128,10 @@ class _MyAppState extends ConsumerState<MyApp> {
         return;
       }
     }
-    appNavigatorKey.currentState?.push(
-      MaterialPageRoute<void>(builder: (_) => const NotificationView()),
-    );
+    final navigator = appNavigatorKey.currentState;
+    if (navigator != null) {
+      NotificationRedirectHandler.handlePushData(navigator, ref, data);
+    }
   }
 
   Future<void> _setupPushNotifications() async {

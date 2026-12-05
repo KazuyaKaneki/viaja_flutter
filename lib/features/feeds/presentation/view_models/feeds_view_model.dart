@@ -652,18 +652,77 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
   }
 
+  final Map<String, ({int currentPage, bool hasMore, bool isLoading})>
+  _authorPostPages = {};
+
+  bool hasMoreAuthorPosts(String userId) =>
+      _authorPostPages[userId]?.hasMore ?? false;
+
+  bool isLoadingMoreAuthorPosts(String userId) =>
+      _authorPostPages[userId]?.isLoading ?? false;
+
   /// Another traveler's posts for their profile page (server ids only).
   Future<void> loadAuthorPosts(String userId) async {
     if (!_isOnline || !isServerUserId(userId)) return;
     try {
-      final page = await _remote.fetchPostPage(userId: userId, perPage: 30);
+      final page = await _remote.fetchPostPage(
+        userId: userId,
+        page: 1,
+        perPage: 10,
+      );
       if (!ref.mounted) return;
+      _authorPostPages[userId] = (
+        currentPage: 1,
+        hasMore: page.hasNextPage,
+        isLoading: false,
+      );
       _mergePostFlags(page);
       state = state.copyWith(
         authorPosts: {...state.authorPosts, userId: page.posts},
       );
     } catch (_) {
       // Keep what the feed already has for this author.
+    }
+  }
+
+  Future<void> loadMoreAuthorPosts(String userId) async {
+    if (!_isOnline || !isServerUserId(userId)) return;
+    final meta = _authorPostPages[userId];
+    if (meta == null || meta.isLoading || !meta.hasMore) return;
+    _authorPostPages[userId] = (
+      currentPage: meta.currentPage,
+      hasMore: meta.hasMore,
+      isLoading: true,
+    );
+    try {
+      final nextPage = meta.currentPage + 1;
+      final page = await _remote.fetchPostPage(
+        userId: userId,
+        page: nextPage,
+        perPage: 10,
+      );
+      if (!ref.mounted) return;
+      _authorPostPages[userId] = (
+        currentPage: nextPage,
+        hasMore: page.hasNextPage,
+        isLoading: false,
+      );
+      _mergePostFlags(page);
+      final existing = state.authorPosts[userId] ?? const <FeedPost>[];
+      final existingIds = existing.map((p) => p.id).toSet();
+      final appended = page.posts.where((p) => !existingIds.contains(p.id));
+      state = state.copyWith(
+        authorPosts: {
+          ...state.authorPosts,
+          userId: [...existing, ...appended],
+        },
+      );
+    } catch (_) {
+      _authorPostPages[userId] = (
+        currentPage: meta.currentPage,
+        hasMore: meta.hasMore,
+        isLoading: false,
+      );
     }
   }
 
@@ -1403,29 +1462,130 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
   }
 
+  final Map<String, ({int firstPage, int lastLoadedPage, int totalPages, bool isLoading})>
+  _commentPages = {};
+
+  bool hasMoreComments(String postId) {
+    final meta = _commentPages[postId];
+    return meta != null && meta.lastLoadedPage < meta.totalPages;
+  }
+
+  bool hasNewerComments(String postId) {
+    final meta = _commentPages[postId];
+    return meta != null && meta.firstPage > 1;
+  }
+
   /// Loads the current server comments when a comment sheet is opened.
-  Future<void> loadComments(String postId) async {
+  /// When [targetCommentId] is given, the server jumps directly to the page
+  /// containing that comment so infinite-scroll pagination starts there.
+  Future<void> loadComments(String postId, {String? targetCommentId}) async {
     if (!_isOnline || !isServerPostId(postId)) return;
 
     try {
-      final serverComments = await _remote.fetchComments(postId);
+      final result = await _remote.fetchCommentsPage(
+        postId,
+        commentId: targetCommentId,
+      );
       if (!ref.mounted) return;
+
+      _commentPages[postId] = (
+        firstPage: result.currentPage,
+        lastLoadedPage: result.currentPage,
+        totalPages: result.lastPage,
+        isLoading: false,
+      );
 
       final pendingComments = (state.commentsByPost[postId] ?? const [])
           .where((comment) => comment.id.startsWith('c-user-'))
           .where(
-            (pending) => !serverComments.any(
+            (pending) => !result.comments.any(
               (server) =>
                   server.text == pending.text &&
                   server.author == pending.author,
             ),
           );
       final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
-        ..[postId] = [...serverComments, ...pendingComments];
+        ..[postId] = [...result.comments, ...pendingComments];
 
       state = state.copyWith(commentsByPost: comments);
     } catch (_) {
       // Keep the current comments visible if the server is unavailable.
+    }
+  }
+
+  Future<void> loadMoreComments(String postId) async {
+    if (!_isOnline || !isServerPostId(postId)) return;
+    final meta = _commentPages[postId];
+    if (meta == null || meta.isLoading || meta.lastLoadedPage >= meta.totalPages) {
+      return;
+    }
+    _commentPages[postId] = (
+      firstPage: meta.firstPage,
+      lastLoadedPage: meta.lastLoadedPage,
+      totalPages: meta.totalPages,
+      isLoading: true,
+    );
+    try {
+      final nextPage = meta.lastLoadedPage + 1;
+      final result = await _remote.fetchCommentsPage(postId, page: nextPage);
+      if (!ref.mounted) return;
+      _commentPages[postId] = (
+        firstPage: meta.firstPage,
+        lastLoadedPage: result.currentPage,
+        totalPages: result.lastPage,
+        isLoading: false,
+      );
+      final existing = state.commentsByPost[postId] ?? const <FeedComment>[];
+      final existingIds = existing.map((c) => c.id).toSet();
+      final appended = result.comments.where((c) => !existingIds.contains(c.id));
+      final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
+        ..[postId] = [...existing, ...appended];
+      state = state.copyWith(commentsByPost: comments);
+    } catch (_) {
+      _commentPages[postId] = (
+        firstPage: meta.firstPage,
+        lastLoadedPage: meta.lastLoadedPage,
+        totalPages: meta.totalPages,
+        isLoading: false,
+      );
+    }
+  }
+
+  Future<void> loadNewerComments(String postId) async {
+    if (!_isOnline || !isServerPostId(postId)) return;
+    final meta = _commentPages[postId];
+    if (meta == null || meta.isLoading || meta.firstPage <= 1) {
+      return;
+    }
+    _commentPages[postId] = (
+      firstPage: meta.firstPage,
+      lastLoadedPage: meta.lastLoadedPage,
+      totalPages: meta.totalPages,
+      isLoading: true,
+    );
+    try {
+      final prevPage = meta.firstPage - 1;
+      final result = await _remote.fetchCommentsPage(postId, page: prevPage);
+      if (!ref.mounted) return;
+      _commentPages[postId] = (
+        firstPage: result.currentPage,
+        lastLoadedPage: meta.lastLoadedPage,
+        totalPages: result.lastPage,
+        isLoading: false,
+      );
+      final existing = state.commentsByPost[postId] ?? const <FeedComment>[];
+      final existingIds = existing.map((c) => c.id).toSet();
+      final prepended = result.comments.where((c) => !existingIds.contains(c.id));
+      final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
+        ..[postId] = [...prepended, ...existing];
+      state = state.copyWith(commentsByPost: comments);
+    } catch (_) {
+      _commentPages[postId] = (
+        firstPage: meta.firstPage,
+        lastLoadedPage: meta.lastLoadedPage,
+        totalPages: meta.totalPages,
+        isLoading: false,
+      );
     }
   }
 

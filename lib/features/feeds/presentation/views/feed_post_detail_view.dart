@@ -13,8 +13,15 @@ import 'package:viaja_app/features/profile/presentation/views/profile_main_view.
 
 class FeedPostDetailView extends ConsumerStatefulWidget {
   final String postId;
+  final bool openComments;
+  final String? highlightCommentId;
 
-  const FeedPostDetailView({super.key, required this.postId});
+  const FeedPostDetailView({
+    super.key,
+    required this.postId,
+    this.openComments = false,
+    this.highlightCommentId,
+  });
 
   @override
   ConsumerState<FeedPostDetailView> createState() => _FeedPostDetailViewState();
@@ -23,6 +30,7 @@ class FeedPostDetailView extends ConsumerStatefulWidget {
 class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
   FeedPost? _fetchedPost;
   bool _isLoading = false;
+  bool _didAutoOpenComments = false;
   String? _error;
 
   @override
@@ -95,6 +103,19 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
     final post =
         feedsState.posts.where((p) => p.id == widget.postId).firstOrNull ??
         _fetchedPost;
+
+    if (post != null && widget.openComments && !_didAutoOpenComments) {
+      _didAutoOpenComments = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        FeedInteractionSheets.showComments(
+          context: context,
+          ref: ref,
+          post: post,
+          highlightCommentId: widget.highlightCommentId,
+        );
+      });
+    }
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,

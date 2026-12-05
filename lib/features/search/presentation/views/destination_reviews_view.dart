@@ -77,7 +77,7 @@ class _DestinationReviewsViewState
         },
         child: InfiniteScrollListener(
           hasMore: viewModel.hasMoreReviews(destinationId),
-          isLoading: false,
+          isLoading: viewModel.isLoadingMoreReviews(destinationId),
           onLoadMore: () => viewModel.loadMoreReviews(destinationId),
           child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -124,6 +124,19 @@ class _DestinationReviewsViewState
                 },
               ),
             ),
+            if (viewModel.isLoadingMoreReviews(destinationId))
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                ),
+              ),
           ],
           ),
         ),

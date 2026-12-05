@@ -24,8 +24,12 @@ class _NearbySpot {
 /// Number of nearby destinations pinned on the Home mini map.
 const int _nearbySpotCount = 2;
 
-/// Nearest destinations to [userLocation]: everything Eksplorasi knows
-/// (catalog and approved server destinations).
+/// Maximum distance (in meters) for a destination to count as nearby (50 km,
+/// matching the backend `/api/exploration/nearby` radius).
+const double _nearbyMaxDistanceMeters = 50000;
+
+/// Nearest destinations to [userLocation] within 50 km: everything Eksplorasi
+/// knows (catalog and approved server destinations).
 List<_NearbySpot> _spotsFor(WidgetRef ref, LatLng userLocation) {
   return [
     for (final (destination, _)
@@ -34,7 +38,7 @@ List<_NearbySpot> _spotsFor(WidgetRef ref, LatLng userLocation) {
           homeDestinationPool(
             ref.watch(explorationRepositoryProvider).getAllDestinations(),
           ),
-        ).take(_nearbySpotCount))
+        ).where((entry) => entry.$2 <= _nearbyMaxDistanceMeters).take(_nearbySpotCount))
       _NearbySpot(
         title: destination.name,
         imagePath: destination.assetPath,
@@ -218,7 +222,9 @@ class HomeNearbyMapWidget extends ConsumerWidget {
         children: [
           HomePlayfulSectionHeader(
             title: 'Peta Terdekat',
-            caption: '${spots.length} destinasi menunggu di sekitarmu',
+            caption: spots.isEmpty
+                ? 'Belum ada destinasi dalam radius 50 km'
+                : '${spots.length} destinasi menunggu di sekitarmu',
             actionLabel: 'Buka Peta →',
             onAction: openMap,
           ),
@@ -267,7 +273,33 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (isLocationEnabled)
+                  if (isLocationEnabled && spots.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.location_off_outlined,
+                            size: 18,
+                            color: AppColors.slateTextMuted,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Belum ada destinasi dalam radius 50 km dari lokasimu.',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: AppColors.slateTextMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (isLocationEnabled)
                     for (var i = 0; i < spots.length; i++) ...[
                       if (i > 0)
                         const Divider(

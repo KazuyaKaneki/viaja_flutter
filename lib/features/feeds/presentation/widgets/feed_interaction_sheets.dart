@@ -31,14 +31,22 @@ class FeedInteractionSheets {
     required BuildContext context,
     required WidgetRef ref,
     required FeedPost post,
+    String? highlightCommentId,
   }) {
-    unawaited(ref.read(feedsViewModelProvider.notifier).loadComments(post.id));
+    unawaited(
+      ref
+          .read(feedsViewModelProvider.notifier)
+          .loadComments(post.id, targetCommentId: highlightCommentId),
+    );
 
     return _showBlurredPopup(
       context: context,
       label: 'Komentar dan suka',
       expandToFullHeight: true,
-      child: _CommentsSheet(post: post),
+      child: _CommentsSheet(
+        post: post,
+        highlightCommentId: highlightCommentId,
+      ),
     );
   }
 
@@ -133,8 +141,12 @@ class FeedInteractionSheets {
 
 class _CommentsSheet extends ConsumerStatefulWidget {
   final FeedPost post;
+  final String? highlightCommentId;
 
-  const _CommentsSheet({required this.post});
+  const _CommentsSheet({
+    required this.post,
+    this.highlightCommentId,
+  });
 
   @override
   ConsumerState<_CommentsSheet> createState() => _CommentsSheetState();
@@ -146,16 +158,47 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   final FocusNode _commentFocusNode = FocusNode();
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
+  final Map<String, GlobalKey> _commentKeys = {};
   FeedComment? _replyingToComment;
   bool _isClosing = false;
   bool _isFullScreen = false;
+  bool _didScrollToHighlight = false;
+  String? _activeHighlightCommentId;
+  Timer? _highlightTimer;
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
     _sheetController.dispose();
     _commentController.dispose();
     _commentFocusNode.dispose();
     super.dispose();
+  }
+
+  void _maybeHighlightComment(List<FeedComment> comments) {
+    final targetId = widget.highlightCommentId?.trim();
+    if (targetId == null || targetId.isEmpty || _didScrollToHighlight) return;
+    final found = comments.any((c) => c.id == targetId);
+    if (!found) return;
+
+    _didScrollToHighlight = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _commentKeys[targetId]?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          alignment: 0.3,
+        );
+      }
+      setState(() => _activeHighlightCommentId = targetId);
+      _highlightTimer?.cancel();
+      _highlightTimer = Timer(const Duration(seconds: 1), () {
+        if (mounted) setState(() => _activeHighlightCommentId = null);
+      });
+    });
   }
 
   void _onReplyToComment(FeedComment comment) {
@@ -203,6 +246,8 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       orElse: () => widget.post,
     );
     final comments = state.commentsByPost[post.id] ?? const [];
+    final feedsNotifier = ref.read(feedsViewModelProvider.notifier);
+    _maybeHighlightComment(comments);
 
     return NotificationListener<DraggableScrollableNotification>(
       onNotification: (notification) {
@@ -303,55 +348,122 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                   ),
                 ),
                 Expanded(
-                  child: CustomScrollView(
-                    controller: scrollController,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                          child: _CommentPostPreview(
-                            post: post,
-                            onUserTap: () => _openUserProfile(post.authorId),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (scrollInfo) {
+                      if (scrollInfo.depth == 0 &&
+                          scrollInfo.metrics.axis == Axis.vertical &&
+                          scrollInfo.metrics.pixels >=
+                              scrollInfo.metrics.maxScrollExtent - 160) {
+                        unawaited(feedsNotifier.loadMoreComments(post.id));
+                      }
+                      return false;
+                    },
+                    child: CustomScrollView(
+                      controller: scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                            child: _CommentPostPreview(
+                              post: post,
+                              onUserTap: () => _openUserProfile(post.authorId),
+                            ),
                           ),
                         ),
-                      ),
-                      if (comments.isEmpty)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
+                        if (feedsNotifier.hasNewerComments(post.id))
+                          SliverToBoxAdapter(
                             child: Center(
-                              child: Text(
-                                'Jadilah yang pertama berkomentar',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  color: AppColors.slateTextMuted,
+                              child: TextButton.icon(
+                                onPressed: () =>
+                                    feedsNotifier.loadNewerComments(post.id),
+                                icon: const Icon(
+                                  Icons.keyboard_arrow_up_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('Muat komentar lebih baru'),
+                              ),
+                            ),
+                          ),
+                        if (comments.isEmpty)
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Center(
+                                child: Text(
+                                  'Jadilah yang pertama berkomentar',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13,
+                                    color: AppColors.slateTextMuted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
+                            sliver: SliverList.separated(
+                              itemCount: comments.length,
+                              separatorBuilder: (context, index) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final comment = comments[index];
+                                final itemKey = _commentKeys.putIfAbsent(
+                                  comment.id,
+                                  GlobalKey.new,
+                                );
+                                final isHighlighted =
+                                    _activeHighlightCommentId == comment.id;
+                                return KeyedSubtree(
+                                  key: itemKey,
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isHighlighted
+                                          ? AppColors.brandBlue.withValues(
+                                              alpha: 0.16,
+                                            )
+                                          : AppColors.transparent,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: _CommentRow(
+                                      comment: comment,
+                                      post: post,
+                                      onUserTap: () =>
+                                          _openUserProfile(comment.authorId),
+                                      onDelete: () =>
+                                          _confirmDeleteComment(comment),
+                                      onReply: () =>
+                                          _onReplyToComment(comment),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        if (feedsNotifier.hasMoreComments(post.id))
+                          const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        )
-                      else
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
-                          sliver: SliverList.separated(
-                            itemCount: comments.length,
-                            separatorBuilder: (context, index) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) => _CommentRow(
-                              comment: comments[index],
-                              post: post,
-                              onUserTap: () =>
-                                  _openUserProfile(comments[index].authorId),
-                              onDelete: () =>
-                                  _confirmDeleteComment(comments[index]),
-                              onReply: () =>
-                                  _onReplyToComment(comments[index]),
-                            ),
-                          ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 Container(

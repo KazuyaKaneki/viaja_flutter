@@ -28,6 +28,10 @@ class NotificationItem {
   final String? actorAvatarPath;
   final int? actorLevel;
   final String? mutualInfo;
+  final String? redirectUrl;
+  final String? postId;
+  final String? commentId;
+  final String? eventId;
 
   const NotificationItem({
     required this.id,
@@ -53,6 +57,10 @@ class NotificationItem {
     this.actorAvatarPath,
     this.actorLevel,
     this.mutualInfo,
+    this.redirectUrl,
+    this.postId,
+    this.commentId,
+    this.eventId,
   });
 
   NotificationItem copyWith({bool? isUnread}) {
@@ -80,6 +88,10 @@ class NotificationItem {
       actorAvatarPath: actorAvatarPath,
       actorLevel: actorLevel,
       mutualInfo: mutualInfo,
+      redirectUrl: redirectUrl,
+      postId: postId,
+      commentId: commentId,
+      eventId: eventId,
     );
   }
 }

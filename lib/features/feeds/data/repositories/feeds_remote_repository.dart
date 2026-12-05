@@ -780,22 +780,54 @@ class FeedsRemoteRepository implements FeedsRepository {
     return false;
   }
 
-  Future<List<FeedComment>> fetchComments(
+  Future<({List<FeedComment> comments, int currentPage, int lastPage})>
+  fetchCommentsPage(
     String postId, {
     int page = 1,
     int perPage = 10,
     String? search,
+    String? commentId,
   }) async {
     final response = await _apiService.getComments(
       postId,
       page: page,
       perPage: perPage,
       search: search,
+      commentId: commentId,
     );
     final list = _extractList(response);
     final parsed = list.map((item) => _parseComment(item)).toList();
-    _cachedComments[postId] = parsed;
-    return parsed;
+    final currentPage = response is Map<String, dynamic>
+        ? ((response['current_page'] as num?)?.toInt() ?? page)
+        : page;
+    final lastPage = response is Map<String, dynamic>
+        ? ((response['last_page'] as num?)?.toInt() ?? currentPage)
+        : currentPage;
+    if (page == 1 && (commentId == null || commentId.isEmpty)) {
+      _cachedComments[postId] = parsed;
+    }
+    return (
+      comments: parsed,
+      currentPage: currentPage,
+      lastPage: lastPage,
+    );
+  }
+
+  Future<List<FeedComment>> fetchComments(
+    String postId, {
+    int page = 1,
+    int perPage = 10,
+    String? search,
+    String? commentId,
+  }) async {
+    final result = await fetchCommentsPage(
+      postId,
+      page: page,
+      perPage: perPage,
+      search: search,
+      commentId: commentId,
+    );
+    return result.comments;
   }
 
   Future<FeedComment> addComment(

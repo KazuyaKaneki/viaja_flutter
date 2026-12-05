@@ -516,6 +516,9 @@ class FeedNotification {
 
   /// Server post id the like or comment is about.
   final String? postId;
+  final String? commentId;
+  final String? redirectUrl;
+  final String? actorId;
 
   const FeedNotification({
     required this.id,
@@ -532,6 +535,9 @@ class FeedNotification {
     this.isYesterday = false,
     this.isOlder = false,
     this.postId,
+    this.commentId,
+    this.redirectUrl,
+    this.actorId,
   });
 
   FeedNotification copyWith({
@@ -563,6 +569,9 @@ class FeedNotification {
       isYesterday: isYesterday ?? this.isYesterday,
       isOlder: isOlder,
       postId: postId,
+      commentId: commentId,
+      redirectUrl: redirectUrl,
+      actorId: actorId,
     );
   }
 }
