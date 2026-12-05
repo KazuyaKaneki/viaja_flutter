@@ -16,10 +16,14 @@ const Set<String> contributorPhotoExtensions = {'jpg', 'jpeg', 'png', 'webp'};
 
 /// Null when the photo may be uploaded, else the message to show.
 String? validateContributorPhoto({required String path, required int bytes}) {
-  final dot = path.lastIndexOf('.');
-  final extension = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
-  if (!contributorPhotoExtensions.contains(extension)) {
-    return 'Foto harus berformat JPG, PNG, atau WebP.';
+  final isWebBlob =
+      kIsWeb || path.startsWith('blob:') || path.startsWith('data:');
+  if (!isWebBlob) {
+    final dot = path.lastIndexOf('.');
+    final extension = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
+    if (!contributorPhotoExtensions.contains(extension)) {
+      return 'Foto harus berformat JPG, PNG, atau WebP.';
+    }
   }
   if (bytes > contributorPhotoMaxBytes) {
     return 'Ukuran foto maksimal 5 MB.';
@@ -178,8 +182,10 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
 
 /// Size of the file at [path] in bytes; 0 when it cannot be read.
 Future<int> contributorPhotoBytes(String path) async {
-  if (kIsWeb) return 0;
   try {
+    if (kIsWeb || path.startsWith('blob:') || path.startsWith('data:')) {
+      return await XFile(path).length();
+    }
     return await File(path).length();
   } catch (_) {
     return 0;

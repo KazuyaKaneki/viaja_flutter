@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/multipart_file_helper.dart';
 import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/search/domain/models/destination_review.dart';
@@ -210,7 +211,7 @@ class DestinationReviewRemoteRepository {
         filename: photo.split('/').last,
       );
     }
-    return http.MultipartFile.fromPath('photos[]', photo);
+    return multipartFileFromPathOrWeb('photos[]', photo);
   }
 }
 

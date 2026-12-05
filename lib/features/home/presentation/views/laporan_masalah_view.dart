@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/multipart_file_helper.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -328,7 +328,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
     try {
       final Object? response;
       if (_attachments.isNotEmpty) {
-        final photoFile = await http.MultipartFile.fromPath(
+        final photoFile = await multipartFileFromPathOrWeb(
           'photo',
           _attachments.first,
         );

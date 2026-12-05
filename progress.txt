@@ -4,6 +4,26 @@
 COMPLETED
 
 ## Last Updated
+2026-12-05 18:45:30
+
+## Current Task
+Fix Flutter Web multipart file uploads (stories, posts, reports, profile, contributor, reviews) and contributor photo blob validation
+
+## Completed
+- Created `lib/core/network/multipart_file_helper.dart` (`multipartFileFromPathOrWeb`) to read `XFile(path).readAsBytes()` on `kIsWeb` / `blob:` / `data:` URLs instead of calling `http.MultipartFile.fromPath(...)`.
+- Updated `FeedsViewModel._mediaFor`, `FeedsApiService._file`, `FeedReportPostView`, `LaporanMasalahView`, `AccountRemoteRepository`, `ContributorApiService`, and `DestinationReviewRemoteRepository` to use `multipartFileFromPathOrWeb`.
+- Fixed `validateContributorPhoto` and `contributorPhotoBytes` in `contributor_photo.dart` to accept `blob:`/`data:` URLs on Web and read byte length via `XFile.length()`.
+- Rebuilt `flutter build web --release --base-href /app/` and synced to `viaja_laravel/public/app`.
+- Verified `flutter analyze --no-pub` (0 issues).
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-12-05 18:25:30
 
 ## Current Task
