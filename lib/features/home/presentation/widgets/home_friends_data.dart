@@ -51,9 +51,7 @@ void openFindFriends(BuildContext context, WidgetRef ref) {
   AppNav.push(
     context,
     AppRoutes.feedsSearch,
-    fallback: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const FeedsSearchView())),
+    builder: (_) => const FeedsSearchView(),
   );
 }
 

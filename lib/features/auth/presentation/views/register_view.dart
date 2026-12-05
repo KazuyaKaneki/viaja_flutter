@@ -51,7 +51,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => AppNav.pop(dialogContext),
             child: const Text('Tutup'),
           ),
         ],
@@ -73,9 +73,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
     AppNav.pushReplacement(
       context,
       AppRoutes.login,
-      fallback: () => Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginView()),
-      ),
+      builder: (_) => const LoginView(),
     );
   }
 
@@ -95,11 +93,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
       AppNav.push(
         context,
         '${AppRoutes.verifyEmail}?email=${Uri.encodeQueryComponent(email)}',
-        fallback: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => VerifyEmailView(email: email),
-          ),
-        ),
+        builder: (_) => VerifyEmailView(email: email),
       );
     } else if (result == AuthOutcome.signedIn) {
       final showPermissions = authNotifier.shouldShowPermissionFlow;
@@ -113,14 +107,9 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
           AppNav.go(
             context,
             showPermissions ? AppRoutes.locationPermission : AppRoutes.home,
-            fallback: () => Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => showPermissions
-                    ? const LocationPermissionView()
-                    : const MainNavigationScaffold(),
-              ),
-              (route) => false,
-            ),
+            builder: (_) => showPermissions
+                ? const LocationPermissionView()
+                : const MainNavigationScaffold(),
           );
         },
       );

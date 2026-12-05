@@ -19,9 +19,7 @@ void openMissionHistory(BuildContext context) {
   AppNav.push(
     context,
     AppRoutes.missionHistory,
-    fallback: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const MissionHistoryView())),
+    builder: (_) => const MissionHistoryView(),
   );
 }
 
@@ -41,7 +39,7 @@ class MissionHistoryView extends ConsumerWidget {
             .read(explorationFocusDestinationProvider.notifier)
             .focus(mission.destinationId);
         ref.read(homeViewModelProvider.notifier).setNavIndex(1);
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        AppNav.popToRoot(context, goLocation: AppRoutes.tabPath(1));
       },
       onOpenBadge: () {
         final badge = ref
@@ -73,7 +71,7 @@ class MissionHistoryView extends ConsumerWidget {
             SliverToBoxAdapter(
               child: MissionHistoryHeader(
                 state: state,
-                onBack: () => Navigator.of(context).maybePop(),
+                onBack: () => AppNav.maybePop(context),
               ),
             ),
             if (state.missions.isNotEmpty) ...[

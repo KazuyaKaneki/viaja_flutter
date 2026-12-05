@@ -49,9 +49,7 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
     AppNav.pushReplacement(
       context,
       AppRoutes.welcome,
-      fallback: () => Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const WelcomeView())),
+      builder: (_) => const WelcomeView(),
     );
   }
 

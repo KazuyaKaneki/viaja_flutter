@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
@@ -402,23 +404,29 @@ class FeedOtherUserProfileView extends ConsumerWidget {
     int visibleFollowersCount,
     FollowTab initialTab,
   ) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FollowersView(
-          profileUserId: profile.id,
-          followersCount: visibleFollowersCount,
-          followingCount: profile.followingCount,
-          initialTab: initialTab,
-        ),
+    AppNav.pushPage(
+      context,
+      AppRoutes.withQuery(AppRoutes.followers, {
+        'profileUserId': profile.id,
+        'followersCount': '$visibleFollowersCount',
+        'followingCount': '${profile.followingCount}',
+        'tab': initialTab.name,
+      }),
+      builder: (_) => FollowersView(
+        profileUserId: profile.id,
+        followersCount: visibleFollowersCount,
+        followingCount: profile.followingCount,
+        initialTab: initialTab,
       ),
     );
   }
 
   void _openReportUserView(BuildContext context, FeedOtherUserProfile profile) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FeedReportUserView(profile: profile),
-      ),
+    AppNav.pushPage(
+      context,
+      AppRoutes.feedReportUser,
+      extra: profile,
+      builder: (_) => FeedReportUserView(profile: profile),
     );
   }
 
@@ -449,7 +457,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => AppNav.pop(ctx),
             child: Text(
               'Batal',
               style: GoogleFonts.poppins(
@@ -461,9 +469,9 @@ class FeedOtherUserProfileView extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () {
-              Navigator.of(ctx).pop();
+              AppNav.pop(ctx);
               ref.read(feedsViewModelProvider.notifier).blockUser(profile.id);
-              Navigator.of(context).pop();
+              AppNav.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(

@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/location_search_box.dart';
@@ -300,7 +301,7 @@ class _ContributorMapPickerPageState
                       key: const ValueKey('picker-use-point'),
                       onPressed: picked == null
                           ? null
-                          : () => Navigator.of(context).pop(picked),
+                          : () => AppNav.pop(context, picked),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.brandBlue,
                         minimumSize: const Size.fromHeight(48),

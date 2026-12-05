@@ -35,7 +35,7 @@ class JourneyView extends ConsumerWidget {
       body: Column(
         children: [
           JourneyAppBar(
-            onBack: () => Navigator.of(context).maybePop(),
+            onBack: () => AppNav.maybePop(context),
             onShare: () => _share(context, state.shareText),
           ),
           Expanded(
@@ -162,11 +162,7 @@ class JourneyView extends ConsumerWidget {
       AppNav.push(
         context,
         AppRoutes.destination(destinationId),
-        fallback: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => DestinationDetailView(destinationId: destinationId),
-          ),
-        ),
+        builder: (_) => DestinationDetailView(destinationId: destinationId),
       );
       return;
     }
@@ -180,7 +176,7 @@ class JourneyView extends ConsumerWidget {
 
   void _goToExploration(BuildContext context, WidgetRef ref) {
     ref.read(homeViewModelProvider.notifier).setNavIndex(_explorationTabIndex);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    AppNav.popToRoot(context, goLocation: AppRoutes.tabPath(_explorationTabIndex));
   }
 
   Future<void> _share(BuildContext context, String text) async {

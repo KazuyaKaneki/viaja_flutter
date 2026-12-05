@@ -41,10 +41,7 @@ class NotificationPermissionView extends ConsumerWidget {
     AppNav.go(
       context,
       AppRoutes.home,
-      fallback: () => Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationScaffold()),
-        (route) => false,
-      ),
+      builder: (_) => const MainNavigationScaffold(),
     );
   }
 

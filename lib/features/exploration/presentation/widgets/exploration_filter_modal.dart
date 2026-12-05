@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
@@ -254,7 +255,7 @@ class _ExplorationFilterModalState
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     key: const ValueKey('filter-modal-close-button'),
-                  onTap: () => Navigator.of(context).pop(),
+                  onTap: () => AppNav.pop(context),
                   child: Container(
                     width: 32,
                     height: 32,
@@ -448,10 +449,12 @@ class _ExplorationFilterModalState
                     ),
                     child: Slider(
                       key: const ValueKey('filter-radius-slider'),
-                      value: _draftFilters.maxRadiusKm ?? 20.0,
+                      value: (_draftFilters.maxRadiusKm ?? 20.0)
+                          .clamp(1.0, 50.0)
+                          .toDouble(),
                       min: 1.0,
-                      max: 20.0,
-                      divisions: 19,
+                      max: 50.0,
+                      divisions: 49,
                       onChanged: (val) {
                         setState(() {
                           _draftFilters = _draftFilters.copyWith(
@@ -810,7 +813,7 @@ class _ExplorationFilterModalState
                       ref
                           .read(explorationViewModelProvider.notifier)
                           .applyFilters(_draftFilters);
-                      Navigator.of(context).pop(true);
+                      AppNav.pop(context, true);
                     },
                     child: Container(
                       height: 44,

@@ -94,13 +94,9 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
     AppNav.push(
       context,
       AppRoutes.userProfile(authorId),
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => isSelf
-              ? const ProfileMainView()
-              : FeedOtherUserProfileView(userId: authorId),
-        ),
-      ),
+      builder: (_) => isSelf
+          ? const ProfileMainView()
+          : FeedOtherUserProfileView(userId: authorId),
     );
   }
 
@@ -211,7 +207,7 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
                         .deletePost(post.id);
                     if (!context.mounted) return;
                     if (deleted) {
-                      Navigator.of(context).pop(true);
+                      AppNav.pop(context, true);
                     }
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

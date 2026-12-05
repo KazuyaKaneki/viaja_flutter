@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -99,7 +99,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
   }) {
     if (userIndex < 0 || userIndex >= stories.length) {
       _progressController.stop();
-      Navigator.of(context).maybePop();
+      AppNav.maybePop(context);
       return;
     }
     setState(() {
@@ -134,7 +134,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
         _goToUser(_currentUserIndex - 1, stories, startAtEnd: true);
       } else {
         _progressController.stop();
-        Navigator.of(context).maybePop();
+        AppNav.maybePop(context);
       }
     }
   }
@@ -166,7 +166,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => AppNav.pop(ctx, false),
             child: Text(
               'Batal',
               style: GoogleFonts.poppins(
@@ -177,7 +177,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => AppNav.pop(ctx, true),
             child: Text(
               'Hapus',
               style: GoogleFonts.poppins(
@@ -214,7 +214,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
             : _currentSlideIndex.clamp(0, currentStory.items.length - 1);
       });
       if (currentStory.items.isEmpty) {
-        Navigator.of(context).maybePop();
+        AppNav.maybePop(context);
       } else {
         _playCurrentSlide(_activeStories);
       }
@@ -273,7 +273,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                       size: 20,
                       color: AppColors.slateTextMuted,
                     ),
-                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    onPressed: () => AppNav.pop(sheetContext),
                   ),
                 ],
               ),
@@ -401,7 +401,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
             final velocity = details.primaryVelocity ?? 0.0;
             if (velocity > 100 || _dragDistance > 100) {
               _progressController.stop();
-              Navigator.of(context).maybePop();
+              AppNav.maybePop(context);
             }
             _dragDistance = 0.0;
           },
@@ -467,17 +467,17 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                               isOwner: isOwner,
                               onClose: () {
                                 _progressController.stop();
-                                Navigator.of(context).maybePop();
+                                AppNav.maybePop(context);
                               },
                               onDelete: () =>
                                   _confirmDeleteStoryItem(story, currentItem),
                               onNewStory: () async {
                                 _progressController.stop();
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (context) =>
-                                        const FeedAddStoryView(),
-                                  ),
+                                await AppNav.pushPage(
+                                  context,
+                                  AppRoutes.feedAddStory,
+                                  builder: (context) =>
+                                      const FeedAddStoryView(),
                                 );
                                 if (mounted) {
                                   final updatedStories = ref.read(
@@ -502,22 +502,15 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                               },
                               onAuthorTap: () async {
                                 _progressController.stop();
-                                final router = GoRouter.maybeOf(context);
-                                if (router != null) {
-                                  await router.push<void>(
-                                    AppRoutes.userProfile(story.userId),
-                                  );
-                                } else {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (context) => isOwner
-                                          ? const ProfileMainView()
-                                          : FeedOtherUserProfileView(
-                                              userId: story.userId,
-                                            ),
-                                    ),
-                                  );
-                                }
+                                await AppNav.pushPage(
+                                  context,
+                                  AppRoutes.userProfile(story.userId),
+                                  builder: (context) => isOwner
+                                      ? const ProfileMainView()
+                                      : FeedOtherUserProfileView(
+                                          userId: story.userId,
+                                        ),
+                                );
                                 if (mounted) {
                                   _progressController.forward();
                                 }
@@ -581,11 +574,11 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                           child: InkWell(
                             onTap: () async {
                               _progressController.stop();
-                              await Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (context) =>
-                                      const FeedAddStoryView(),
-                                ),
+                              await AppNav.pushPage(
+                                context,
+                                AppRoutes.feedAddStory,
+                                builder: (context) =>
+                                    const FeedAddStoryView(),
                               );
                               if (mounted) {
                                 final updatedStories = ref.read(

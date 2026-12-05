@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class EventHeaderWidget extends StatelessWidget {
@@ -47,7 +48,7 @@ class EventHeaderWidget extends StatelessWidget {
                 color: AppColors.cardWhite,
                 size: 20,
               ),
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: () => AppNav.maybePop(context),
             ),
           ),
           const SizedBox(width: 12),

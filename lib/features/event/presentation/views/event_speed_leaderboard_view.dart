@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
@@ -68,7 +69,7 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
         bottomNavigationBar: _MyStandingBar(
           entry: me,
           total: total,
-          onBack: () => Navigator.of(context).maybePop(),
+          onBack: () => AppNav.maybePop(context),
         ),
         body: RefreshIndicator(
           onRefresh: () async {
@@ -220,7 +221,7 @@ class _BoardHeader extends StatelessWidget {
               _HeaderButton(
                 icon: Icons.arrow_back_ios_new_rounded,
                 tooltip: 'Kembali',
-                onTap: () => Navigator.of(context).maybePop(),
+                onTap: () => AppNav.maybePop(context),
               ),
               Expanded(
                 child: Column(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class AuthHeaderWidget extends StatelessWidget {
@@ -54,7 +54,7 @@ class AuthHeaderWidget extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
-                        onTap: onBack ?? () => Navigator.of(context).maybePop(),
+                        onTap: onBack ?? () => AppNav.maybePop(context),
                         child: const SizedBox(
                           width: 44,
                           height: 44,
@@ -86,8 +86,8 @@ class AuthHeaderWidget extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SvgPicture.asset(
-                        'assets/svg/Viaja Logo SVG no bg.svg',
+                      Image.asset(
+                        'assets/images/logo.png',
                         width: 24,
                         height: 24,
                         fit: BoxFit.contain,

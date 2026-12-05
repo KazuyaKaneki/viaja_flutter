@@ -28,9 +28,7 @@ class HomeStreakWidget extends ConsumerWidget {
           onTap: () => AppNav.push(
             context,
             AppRoutes.streak,
-            fallback: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const StreakView()),
-            ),
+            builder: (_) => const StreakView(),
           ),
           child: Container(
             padding: const EdgeInsets.all(16.0),

@@ -91,6 +91,7 @@ class _ContributorApplicationViewState
       lastDate: today,
       helpText: 'Pilih tanggal lahir',
     );
+    if (!mounted) return;
     if (value != null) {
       setState(() {
         _birthDate = value;
@@ -180,136 +181,143 @@ class _ContributorApplicationViewState
                   vertical: 20,
                 ),
                 children: [
-                if (_application != null)
-                  _statusCard(_application!)
-                else
-                  _introCard(),
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  _errorCard(_errorMessage!),
-                ],
-                if (!_hasActiveApplication) ...[
-                  const SizedBox(height: 16),
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _label('Nama lengkap'),
-                        TextFormField(
-                          key: const ValueKey('contributor-application-name'),
-                          controller: _name,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: _decoration('Masukkan nama lengkap'),
-                          validator: (value) =>
-                              value == null || value.trim().isEmpty
-                              ? 'Nama lengkap wajib diisi.'
-                              : null,
-                        ),
-                        const SizedBox(height: 16),
-                        _label('Tanggal lahir'),
-                        OutlinedButton.icon(
-                          key: const ValueKey(
-                            'contributor-application-birth-date',
+                  if (_application != null)
+                    _statusCard(_application!)
+                  else
+                    _introCard(),
+                  if (_errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    _errorCard(_errorMessage!),
+                  ],
+                  if (!_hasActiveApplication) ...[
+                    const SizedBox(height: 16),
+                    Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _label('Nama lengkap'),
+                          TextFormField(
+                            key: const ValueKey('contributor-application-name'),
+                            controller: _name,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: _decoration('Masukkan nama lengkap'),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                ? 'Nama lengkap wajib diisi.'
+                                : null,
                           ),
-                          onPressed: _chooseBirthDate,
-                          icon: const Icon(Icons.calendar_month_rounded),
-                          label: Text(_dateLabel(_birthDate)),
-                          style: OutlinedButton.styleFrom(
-                            alignment: Alignment.centerLeft,
-                            minimumSize: const Size.fromHeight(52),
-                            foregroundColor: AppColors.slateTextDark,
-                            side: const BorderSide(
-                              color: AppColors.slateBorder,
+                          const SizedBox(height: 16),
+                          _label('Tanggal lahir'),
+                          OutlinedButton.icon(
+                            key: const ValueKey(
+                              'contributor-application-birth-date',
                             ),
-                          ),
-                        ),
-                        if (_birthDateError != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6, left: 12),
-                            child: Text(
-                              _birthDateError!,
-                              style: GoogleFonts.poppins(
-                                color: AppColors.badgeRed,
-                                fontSize: 11,
+                            onPressed: _chooseBirthDate,
+                            icon: const Icon(Icons.calendar_month_rounded),
+                            label: Text(_dateLabel(_birthDate)),
+                            style: OutlinedButton.styleFrom(
+                              alignment: Alignment.centerLeft,
+                              minimumSize: const Size.fromHeight(52),
+                              foregroundColor: AppColors.slateTextDark,
+                              side: const BorderSide(
+                                color: AppColors.slateBorder,
                               ),
                             ),
                           ),
-                        const SizedBox(height: 16),
-                        _label('Lokasi / alamat'),
-                        TextFormField(
-                          key: const ValueKey(
-                            'contributor-application-location',
-                          ),
-                          controller: _location,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: _decoration('Kota atau alamat domisili'),
-                          validator: (value) =>
-                              value == null || value.trim().isEmpty
-                              ? 'Lokasi wajib diisi.'
-                              : null,
-                        ),
-                        const SizedBox(height: 16),
-                        _label('Titik lokasi'),
-                        Text(
-                          'Pilih lokasi Anda pada peta. Koordinat akan terisi otomatis.',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: AppColors.slateTextMedium,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ContributorLocationPicker(
-                          key: const ValueKey('contributor-application-map'),
-                          selected: _point,
-                          title: 'Pilih lokasi domisili',
-                          onPicked: (point) => setState(() => _point = point),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _coordinate('Latitude', _point?.latitude),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _coordinate(
-                                'Longitude',
-                                _point?.longitude,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          key: const ValueKey('contributor-application-submit'),
-                          onPressed: _isSubmitting ? null : _submit,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.brandBlue,
-                            minimumSize: const Size.fromHeight(50),
-                          ),
-                          child: _isSubmitting
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  'Kirim Permintaan',
-                                  style: GoogleFonts.poppins(
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                          if (_birthDateError != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6, left: 12),
+                              child: Text(
+                                _birthDateError!,
+                                style: GoogleFonts.poppins(
+                                  color: AppColors.badgeRed,
+                                  fontSize: 11,
                                 ),
-                        ),
-                      ],
+                              ),
+                            ),
+                          const SizedBox(height: 16),
+                          _label('Lokasi / alamat'),
+                          TextFormField(
+                            key: const ValueKey(
+                              'contributor-application-location',
+                            ),
+                            controller: _location,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: _decoration(
+                              'Kota atau alamat domisili',
+                            ),
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                ? 'Lokasi wajib diisi.'
+                                : null,
+                          ),
+                          const SizedBox(height: 16),
+                          _label('Titik lokasi'),
+                          Text(
+                            'Pilih lokasi Anda pada peta. Koordinat akan terisi otomatis.',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: AppColors.slateTextMedium,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ContributorLocationPicker(
+                            key: const ValueKey('contributor-application-map'),
+                            selected: _point,
+                            title: 'Pilih lokasi domisili',
+                            onPicked: (point) => setState(() => _point = point),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _coordinate(
+                                  'Latitude',
+                                  _point?.latitude,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _coordinate(
+                                  'Longitude',
+                                  _point?.longitude,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          FilledButton(
+                            key: const ValueKey(
+                              'contributor-application-submit',
+                            ),
+                            onPressed: _isSubmitting ? null : _submit,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.brandBlue,
+                              minimumSize: const Size.fromHeight(50),
+                            ),
+                            child: _isSubmitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    'Kirim Permintaan',
+                                    style: GoogleFonts.poppins(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
+              ),
             ),
     );
   }

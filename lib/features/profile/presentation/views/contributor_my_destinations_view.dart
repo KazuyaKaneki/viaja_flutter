@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -40,18 +42,20 @@ class _ContributorMyDestinationsViewState
   }
 
   void _openDetail(ContributorDestinationEntry entry) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ContributorDestinationDetailView(initialEntry: entry),
-      ),
+    AppNav.pushPage(
+      context,
+      AppRoutes.contributorDestination,
+      extra: entry,
+      builder: (_) => ContributorDestinationDetailView(initialEntry: entry),
     );
   }
 
   void _openForm({ContributorDestinationEntry? entry}) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ContributorDestinationFormView(entry: entry),
-      ),
+    AppNav.pushPage(
+      context,
+      AppRoutes.contributorDestinationForm,
+      extra: entry,
+      builder: (_) => ContributorDestinationFormView(entry: entry),
     );
   }
 

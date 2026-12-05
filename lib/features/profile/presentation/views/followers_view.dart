@@ -308,13 +308,9 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                               AppNav.push(
                                 context,
                                 AppRoutes.userProfile(user.id),
-                                fallback: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => FeedOtherUserProfileView(
-                                      userId: user.id,
-                                      follower: user,
-                                    ),
-                                  ),
+                                builder: (_) => FeedOtherUserProfileView(
+                                  userId: user.id,
+                                  follower: user,
                                 ),
                               );
                             },
@@ -388,13 +384,9 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                       AppNav.push(
                         context,
                         AppRoutes.userProfile(user.id),
-                        fallback: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => FeedOtherUserProfileView(
-                              userId: user.id,
-                              follower: user,
-                            ),
-                          ),
+                        builder: (_) => FeedOtherUserProfileView(
+                          userId: user.id,
+                          follower: user,
                         ),
                       );
                     },

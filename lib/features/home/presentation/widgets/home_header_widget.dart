@@ -104,7 +104,6 @@ class HomeHeaderWidget extends ConsumerWidget {
                               child: const AppLogo(
                                 variant: AppLogoVariant.noBackground,
                                 size: 30,
-                                paddingFactor: 0.18,
                               ),
                             ),
                             const SizedBox(width: 9),
@@ -128,11 +127,7 @@ class HomeHeaderWidget extends ConsumerWidget {
                               AppNav.push(
                                 context,
                                 AppRoutes.notifications,
-                                fallback: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const NotificationView(),
-                                  ),
-                                ),
+                                builder: (_) => const NotificationView(),
                               );
                             },
                             child: SizedBox(

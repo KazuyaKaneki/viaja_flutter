@@ -66,12 +66,8 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
     AppNav.push(
       context,
       AppRoutes.destination(destination.id),
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (context) =>
-              DestinationDetailView(destinationId: destination.id),
-        ),
-      ),
+      builder: (context) =>
+          DestinationDetailView(destinationId: destination.id),
     );
   }
 

@@ -38,9 +38,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
     AppNav.pushReplacement(
       context,
       AppRoutes.register,
-      fallback: () => Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const RegisterView()),
-      ),
+      builder: (_) => const RegisterView(),
     );
   }
 
@@ -58,11 +56,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
       AppNav.push(
         context,
         '${AppRoutes.verifyEmail}?email=${Uri.encodeQueryComponent(email)}',
-        fallback: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => VerifyEmailView(email: email),
-          ),
-        ),
+        builder: (_) => VerifyEmailView(email: email),
       );
       return;
     }
@@ -79,14 +73,9 @@ class _LoginViewState extends ConsumerState<LoginView> {
           AppNav.go(
             context,
             showPermissions ? AppRoutes.locationPermission : AppRoutes.home,
-            fallback: () => Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => showPermissions
-                    ? const LocationPermissionView()
-                    : const MainNavigationScaffold(),
-              ),
-              (route) => false,
-            ),
+            builder: (_) => showPermissions
+                ? const LocationPermissionView()
+                : const MainNavigationScaffold(),
           );
         },
       );
@@ -174,11 +163,7 @@ class _LoginViewState extends ConsumerState<LoginView> {
                         AppNav.push(
                           context,
                           AppRoutes.forgotPassword,
-                          fallback: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ForgotPasswordView(),
-                            ),
-                          ),
+                          builder: (_) => const ForgotPasswordView(),
                         );
                       },
                       child: Padding(

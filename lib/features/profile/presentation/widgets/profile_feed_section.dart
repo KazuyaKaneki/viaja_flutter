@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -104,11 +106,13 @@ class ProfileFeedSection extends ConsumerWidget {
                   iconColor: AppColors.socialPink,
                   iconBgColor: AppColors.socialPink.withValues(alpha: 0.12),
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ProfileFeedActivityView(
-                          initialType: ProfileFeedActivityType.liked,
-                        ),
+                    AppNav.pushPage(
+                      context,
+                      AppRoutes.withQuery(AppRoutes.profileFeedActivity, {
+                        'type': ProfileFeedActivityType.liked.name,
+                      }),
+                      builder: (_) => const ProfileFeedActivityView(
+                        initialType: ProfileFeedActivityType.liked,
                       ),
                     );
                   },
@@ -123,11 +127,13 @@ class ProfileFeedSection extends ConsumerWidget {
                   iconColor: AppColors.brandBlue,
                   iconBgColor: AppColors.brandBluePastel,
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ProfileFeedActivityView(
-                          initialType: ProfileFeedActivityType.saved,
-                        ),
+                    AppNav.pushPage(
+                      context,
+                      AppRoutes.withQuery(AppRoutes.profileFeedActivity, {
+                        'type': ProfileFeedActivityType.saved.name,
+                      }),
+                      builder: (_) => const ProfileFeedActivityView(
+                        initialType: ProfileFeedActivityType.saved,
                       ),
                     );
                   },
@@ -158,11 +164,13 @@ class ProfileFeedSection extends ConsumerWidget {
                   width: double.infinity,
                   child: OutlinedButton(
                     onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const ProfileFeedActivityView(
-                            initialType: ProfileFeedActivityType.myPosts,
-                          ),
+                      AppNav.pushPage(
+                        context,
+                        AppRoutes.withQuery(AppRoutes.profileFeedActivity, {
+                          'type': ProfileFeedActivityType.myPosts.name,
+                        }),
+                        builder: (_) => const ProfileFeedActivityView(
+                          initialType: ProfileFeedActivityType.myPosts,
                         ),
                       );
                     },

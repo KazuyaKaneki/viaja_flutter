@@ -8,12 +8,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/destination_photo_assets.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_mission_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -74,7 +76,7 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
             shareText:
                 '${destination.name} · ${destination.location}\nJelajahi destinasi ini di Viaja: ${AppShareLinks.destination(destination.id)}',
             onFavoriteTap: () => viewModel.toggleFavorite(destination.id),
-            onBack: () => Navigator.of(context).maybePop(),
+            onBack: () => AppNav.maybePop(context),
           ),
           Expanded(
             child: RefreshIndicator(
@@ -124,29 +126,31 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
                                       destination: destination,
                                       onWriteReview: () async {
                                         viewModel.beginReview(destination.id);
-                                        await Navigator.of(context).push<bool>(
-                                          MaterialPageRoute<bool>(
-                                            builder: (context) =>
-                                                WriteReviewView(
-                                                  destinationId:
-                                                      destination.id,
-                                                ),
+                                        await AppNav.pushPage<bool>(
+                                          context,
+                                          AppRoutes.withQuery(
+                                            AppRoutes.writeReview,
+                                            {'destinationId': destination.id},
+                                          ),
+                                          builder: (context) => WriteReviewView(
+                                            destinationId: destination.id,
                                           ),
                                         );
                                       },
                                     ),
                                     _ReviewsCard(
                                       reviews: reviews,
-                                      onViewAll: () =>
-                                          Navigator.of(context).push(
-                                            MaterialPageRoute<void>(
-                                              builder: (context) =>
-                                                  DestinationReviewsView(
-                                                    destinationId:
-                                                        destination.id,
-                                                  ),
+                                      onViewAll: () => AppNav.pushPage(
+                                        context,
+                                        AppRoutes.withQuery(
+                                          AppRoutes.destinationReviews,
+                                          {'destinationId': destination.id},
+                                        ),
+                                        builder: (context) =>
+                                            DestinationReviewsView(
+                                              destinationId: destination.id,
                                             ),
-                                          ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -174,22 +178,27 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
                               destination: destination,
                               onWriteReview: () async {
                                 viewModel.beginReview(destination.id);
-                                await Navigator.of(context).push<bool>(
-                                  MaterialPageRoute<bool>(
-                                    builder: (context) => WriteReviewView(
-                                      destinationId: destination.id,
-                                    ),
+                                await AppNav.pushPage<bool>(
+                                  context,
+                                  AppRoutes.withQuery(AppRoutes.writeReview, {
+                                    'destinationId': destination.id,
+                                  }),
+                                  builder: (context) => WriteReviewView(
+                                    destinationId: destination.id,
                                   ),
                                 );
                               },
                             ),
                             _ReviewsCard(
                               reviews: reviews,
-                              onViewAll: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (context) => DestinationReviewsView(
-                                    destinationId: destination.id,
-                                  ),
+                              onViewAll: () => AppNav.pushPage(
+                                context,
+                                AppRoutes.withQuery(
+                                  AppRoutes.destinationReviews,
+                                  {'destinationId': destination.id},
+                                ),
+                                builder: (context) => DestinationReviewsView(
+                                  destinationId: destination.id,
                                 ),
                               ),
                             ),
@@ -227,7 +236,7 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
                       .read(explorationFocusDestinationProvider.notifier)
                       .focus(destination.id);
                   ref.read(homeViewModelProvider.notifier).setNavIndex(1);
-                  Navigator.of(context).popUntil((route) => route.isFirst);
+                  AppNav.popToRoot(context, goLocation: AppRoutes.exploration);
                 },
                 icon: const Icon(
                   Icons.navigation_rounded,
@@ -1427,11 +1436,23 @@ class _FeaturedReviewItem extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 17,
-                backgroundColor: AppColors.brandBluePastel,
-                backgroundImage: AppImagePath.provider(review.avatarPath),
-                onBackgroundImageError: (_, _) {},
+              ClipOval(
+                child: AppImagePath.image(
+                  review.avatarPath,
+                  width: 34,
+                  height: 34,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Container(
+                    width: 34,
+                    height: 34,
+                    color: AppColors.brandBluePastel,
+                    child: const Icon(
+                      Icons.person_rounded,
+                      size: 18,
+                      color: AppColors.brandBlue,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -1527,7 +1548,7 @@ class _DestinationNotFoundView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               TextButton(
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: () => AppNav.maybePop(context),
                 child: Text(
                   'Kembali',
                   style: GoogleFonts.poppins(

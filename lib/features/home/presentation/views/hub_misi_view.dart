@@ -17,7 +17,7 @@ import 'package:viaja_app/features/home/data/repositories/quest_remote_repositor
 import 'package:viaja_app/features/home/domain/models/event_hero_variant.dart';
 import 'package:viaja_app/features/home/domain/models/quest_item.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/utils/home_tab_navigation.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_card.dart';
@@ -178,9 +178,7 @@ class HubMisiView extends ConsumerWidget {
     AppNav.push(
       context,
       AppRoutes.streak,
-      fallback: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const StreakView())),
+      builder: (_) => const StreakView(),
     );
   }
 
@@ -188,9 +186,7 @@ class HubMisiView extends ConsumerWidget {
     AppNav.push(
       context,
       AppRoutes.journey,
-      fallback: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const JourneyView())),
+      builder: (_) => const JourneyView(),
     );
   }
 
@@ -247,10 +243,8 @@ class HubMisiView extends ConsumerWidget {
       _showMissionNotReadySnackBar(context);
       return;
     }
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
-    ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+    AppNav.maybePop(context);
+    openHomeTab(context, ref, 1);
   }
 
   /// The quest photo: the server image when there is one, with the asset as
@@ -692,7 +686,7 @@ class HubMisiView extends ConsumerWidget {
                   return InkWell(
                     onTap: () {
                       viewModel.setSortOption(sortOpt);
-                      Navigator.of(ctx).pop();
+                      AppNav.pop(ctx);
                     },
                     borderRadius: BorderRadius.circular(12),
                     child: Container(

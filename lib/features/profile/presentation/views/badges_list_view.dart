@@ -112,9 +112,7 @@ class BadgesListView extends ConsumerWidget {
     void openHistory() => AppNav.push(
       context,
       AppRoutes.missionHistory,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const MissionHistoryView()),
-      ),
+      builder: (_) => const MissionHistoryView(),
     );
 
     return Scaffold(

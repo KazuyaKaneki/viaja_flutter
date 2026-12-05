@@ -72,28 +72,20 @@ void openEventView(BuildContext context) {
     AppNav.push(
       context,
       canClaimBonus ? AppRoutes.eventPrize : AppRoutes.eventLeaderboard,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => canClaimBonus
-              ? const EventPrizeView()
-              : eventLeaderboardPage(context),
-        ),
-      ),
+      builder: (_) => canClaimBonus
+          ? const EventPrizeView()
+          : eventLeaderboardPage(context),
     );
     return;
   }
   AppNav.push(
     context,
     AppRoutes.events,
-    fallback: () => Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => !hasEvent
-            ? const EventEmptyView()
-            : variant == EventPageVariant.expedition
-            ? const EventExpeditionView()
-            : const EventView(),
-      ),
-    ),
+    builder: (_) => !hasEvent
+        ? const EventEmptyView()
+        : variant == EventPageVariant.expedition
+        ? const EventExpeditionView()
+        : const EventView(),
   );
 }
 
@@ -122,9 +114,7 @@ class EventView extends ConsumerWidget {
                   AppNav.push(
                     context,
                     AppRoutes.eventPrize,
-                    fallback: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const EventPrizeView()),
-                    ),
+                    builder: (_) => const EventPrizeView(),
                   );
                 },
               ),
@@ -145,23 +135,20 @@ class EventView extends ConsumerWidget {
                             onScan: (loc) async {
                               if (!await ensureEventJoined(context)) return;
                               if (!context.mounted) return;
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      EventScannerView(locationId: loc.id),
-                                ),
+                              AppNav.pushPage(
+                                context,
+                                AppRoutes.withQuery(AppRoutes.eventScanner, {
+                                  'locationId': loc.id,
+                                }),
+                                builder: (_) =>
+                                    EventScannerView(locationId: loc.id),
                               );
                             },
                             onOpenLeaderboard: () {
                               AppNav.push(
                                 context,
                                 AppRoutes.eventLeaderboard,
-                                fallback: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const EventLeaderboardView(),
-                                  ),
-                                ),
+                                builder: (_) => const EventLeaderboardView(),
                               );
                             },
                           )
@@ -189,12 +176,14 @@ class EventView extends ConsumerWidget {
                                       return;
                                     }
                                     if (!context.mounted) return;
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => EventScannerView(
-                                          locationId: loc.id,
-                                        ),
+                                    AppNav.pushPage(
+                                      context,
+                                      AppRoutes.withQuery(
+                                        AppRoutes.eventScanner,
+                                        {'locationId': loc.id},
                                       ),
+                                      builder: (_) =>
+                                          EventScannerView(locationId: loc.id),
                                     );
                                   },
                                 ),

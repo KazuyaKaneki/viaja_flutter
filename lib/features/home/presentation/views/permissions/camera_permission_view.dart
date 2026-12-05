@@ -24,10 +24,7 @@ class CameraPermissionView extends ConsumerWidget {
     AppNav.go(
       context,
       AppRoutes.home,
-      fallback: () => Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationScaffold()),
-        (route) => false,
-      ),
+      builder: (_) => const MainNavigationScaffold(),
     );
   }
 
@@ -35,9 +32,7 @@ class CameraPermissionView extends ConsumerWidget {
     AppNav.push(
       context,
       AppRoutes.notificationPermission,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const NotificationPermissionView()),
-      ),
+      builder: (_) => const NotificationPermissionView(),
     );
   }
 

@@ -6,7 +6,7 @@ Identitas app:
 |---|---|
 | Package | `com.vivid.viaja` |
 | Nama | Viaja |
-| Ikon | dibuat dari `assets/svg/Viaja Logo SVG no bg.svg`, termasuk ikon adaptive Android 8+ |
+| Ikon | dibuat dari `assets/images/logo.png` (logo v-pin), termasuk ikon adaptive Android 8+ |
 
 ## Build APK
 

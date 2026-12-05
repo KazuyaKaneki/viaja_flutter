@@ -6,6 +6,7 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/multipart_file_helper.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -218,9 +219,8 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                             color: AppColors.slateTextMuted,
                           ),
                         ),
-                        onTap: () => Navigator.of(
-                          sheetCtx,
-                        ).pop((dest: null, clear: true)),
+                        onTap: () =>
+                            AppNav.pop(sheetCtx, (dest: null, clear: true)),
                       ),
                       const Divider(height: 1),
                       Expanded(
@@ -284,9 +284,10 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
                                             size: 20,
                                           )
                                         : null,
-                                    onTap: () => Navigator.of(
+                                    onTap: () => AppNav.pop(
                                       sheetCtx,
-                                    ).pop((dest: item, clear: false)),
+                                      (dest: item, clear: false),
+                                    ),
                                   );
                                 },
                               ),
@@ -365,7 +366,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
             : 'Laporan Anda berhasil dikirim dan akan ditinjau tim Viaja.',
         buttonText: 'Tutup',
         onContinue: () {
-          if (mounted) Navigator.of(context).pop();
+          if (mounted) AppNav.pop(context);
         },
       );
     } on ApiException catch (e) {
@@ -391,7 +392,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
         elevation: 0,
         surfaceTintColor: AppColors.transparent,
         leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => AppNav.pop(context),
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             color: AppColors.slateTextDark,

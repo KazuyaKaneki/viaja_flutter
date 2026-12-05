@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class FeedBackButton extends StatelessWidget {
@@ -27,7 +28,7 @@ class FeedBackButton extends StatelessWidget {
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
-        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+        onTap: onPressed ?? () => AppNav.maybePop(context),
         child: SizedBox(
           width: 38,
           height: 38,

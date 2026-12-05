@@ -93,17 +93,15 @@ class ProfileMainView extends ConsumerWidget {
       AppNav.push(
         context,
         AppRoutes.followers,
-        fallback: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const FollowersView()),
-        ),
+        builder: (context) => const FollowersView(),
       );
     }
 
     void onPhotosTap() {
-      Navigator.push(
+      AppNav.pushPage(
         context,
-        MaterialPageRoute(builder: (context) => const GalleryView()),
+        AppRoutes.profileGallery,
+        builder: (context) => const GalleryView(),
       );
     }
 
@@ -206,12 +204,7 @@ class ProfileMainView extends ConsumerWidget {
                 AppNav.push(
                   context,
                   AppRoutes.badges,
-                  fallback: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const BadgesListView(),
-                    ),
-                  ),
+                  builder: (context) => const BadgesListView(),
                 );
               },
               onBadgeTap: (badge) {
@@ -244,9 +237,10 @@ class ProfileMainView extends ConsumerWidget {
               selectedFilter: state.selectedPhotoFilter,
               onFilterSelected: viewModel.setSelectedPhotoFilter,
               onViewAllTap: () {
-                Navigator.push(
+                AppNav.pushPage(
                   context,
-                  MaterialPageRoute(builder: (context) => const GalleryView()),
+                  AppRoutes.profileGallery,
+                  builder: (context) => const GalleryView(),
                 );
               },
               onUploadTap: () {
@@ -266,23 +260,24 @@ class ProfileMainView extends ConsumerWidget {
 
             final accountWidget = ProfileAccountSection(
               onEditProfileTap: () {
-                Navigator.push(
+                AppNav.pushPage(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const ProfileEditView(),
-                  ),
+                  AppRoutes.profileEdit,
+                  builder: (context) => const ProfileEditView(),
                 );
               },
               onContributorApplicationTap: isUserContributor
                   ? null
                   : () {
-                      Navigator.push(
+                      AppNav.pushPage(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => ContributorApplicationView(
-                            initialName: state.userProfile.name,
-                            initialLocation: state.userProfile.domicile,
-                          ),
+                        AppRoutes.withQuery(AppRoutes.contributorApplication, {
+                          'name': state.userProfile.name,
+                          'location': state.userProfile.domicile,
+                        }),
+                        builder: (context) => ContributorApplicationView(
+                          initialName: state.userProfile.name,
+                          initialLocation: state.userProfile.domicile,
                         ),
                       );
                     },
@@ -290,28 +285,17 @@ class ProfileMainView extends ConsumerWidget {
                 AppNav.push(
                   context,
                   AppRoutes.changePassword,
-                  fallback: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ChangePasswordView(),
-                    ),
-                  ),
+                  builder: (context) => const ChangePasswordView(),
                 );
               },
               onReportIssueTap: () {
                 AppNav.push(
                   context,
                   AppRoutes.laporanMasalah,
-                  fallback: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LaporanMasalahView(),
-                    ),
-                  ),
+                  builder: (context) => const LaporanMasalahView(),
                 );
               },
               onDeleteAccountTap: () async {
-                final navigator = Navigator.of(context, rootNavigator: true);
                 final deleted = await ProfileDialogs.showDeleteAccount(
                   context: context,
                   onConfirm: (password) =>
@@ -321,10 +305,7 @@ class ProfileMainView extends ConsumerWidget {
                 AppNav.go(
                   context,
                   AppRoutes.welcome,
-                  fallback: () => navigator.pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const WelcomeView()),
-                    (route) => false,
-                  ),
+                  builder: (_) => const WelcomeView(),
                 );
               },
               onLogoutTap: () async {
@@ -332,16 +313,12 @@ class ProfileMainView extends ConsumerWidget {
                   context: context,
                 );
                 if (confirmed != true || !context.mounted) return;
-                final navigator = Navigator.of(context, rootNavigator: true);
                 await viewModel.logout();
                 if (!context.mounted) return;
                 AppNav.go(
                   context,
                   AppRoutes.welcome,
-                  fallback: () => navigator.pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const WelcomeView()),
-                    (route) => false,
-                  ),
+                  builder: (_) => const WelcomeView(),
                 );
               },
             );
@@ -436,8 +413,8 @@ class ProfileMainView extends ConsumerWidget {
     required bool isAdmin,
   }) {
     final contributorState = ref.watch(contributorViewModelProvider);
-    void open(Widget page) =>
-        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+    void open(String location, WidgetBuilder builder, {Object? extra}) =>
+        AppNav.pushPage(context, location, extra: extra, builder: builder);
     if (isAdmin) {
       final adminState = ref.watch(adminCurationViewModelProvider);
       return [
@@ -445,41 +422,50 @@ class ProfileMainView extends ConsumerWidget {
           pendingDestinationsCount: adminState.pendingDestinationsCount,
           pendingEventsCount: adminState.pendingEventsCount,
           pendingMissionsCount: adminState.pendingMissionsCount,
-          onAddDestination: () => open(const ContributorDestinationFormView()),
-          onCreateEvent: () => open(const ContributorEventFormView()),
-          onCreateMission: () => open(const ContributorAddMissionView()),
+          onAddDestination: () => open(AppRoutes.contributorDestinationForm, (_) => const ContributorDestinationFormView()),
+          onCreateEvent: () => open(AppRoutes.contributorEventForm, (_) => const ContributorEventFormView()),
+          onCreateMission: () => open(AppRoutes.contributorMissionForm, (_) => const ContributorAddMissionView()),
           onOpenDestinationQueue: () =>
-              open(const AdminCurationQueueView(initialTab: 0)),
+              open(
+                AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '0'}),
+                (_) => const AdminCurationQueueView(initialTab: 0),
+              ),
           onOpenEventQueue: () =>
-              open(const AdminCurationQueueView(initialTab: 1)),
+              open(
+                AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '1'}),
+                (_) => const AdminCurationQueueView(initialTab: 1),
+              ),
           onOpenMissionQueue: () =>
-              open(const AdminCurationQueueView(initialTab: 2)),
+              open(
+                AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '2'}),
+                (_) => const AdminCurationQueueView(initialTab: 2),
+              ),
         ),
         const SizedBox(height: 16),
         ContributorContentManagementSection(
           activeDestinationsCount: contributorState.destinations.activeCount,
           activeEventsCount: contributorState.publishedEventsCount,
           activeMissionsCount: contributorState.publishedMissionsCount,
-          onDestinationsTap: () => open(const ContributorMyDestinationsView()),
-          onEventsTap: () => open(const ContributorMyEventsView()),
-          onMissionsTap: () => open(const ContributorMyMissionsView()),
+          onDestinationsTap: () => open(AppRoutes.contributorDestinations, (_) => const ContributorMyDestinationsView()),
+          onEventsTap: () => open(AppRoutes.contributorEvents, (_) => const ContributorMyEventsView()),
+          onMissionsTap: () => open(AppRoutes.contributorMissions, (_) => const ContributorMyMissionsView()),
         ),
       ];
     }
     return [
       ContributorCreatorSection(
-        onAddDestination: () => open(const ContributorDestinationFormView()),
-        onCreateEvent: () => open(const ContributorEventFormView()),
-        onCreateMission: () => open(const ContributorAddMissionView()),
+        onAddDestination: () => open(AppRoutes.contributorDestinationForm, (_) => const ContributorDestinationFormView()),
+        onCreateEvent: () => open(AppRoutes.contributorEventForm, (_) => const ContributorEventFormView()),
+        onCreateMission: () => open(AppRoutes.contributorMissionForm, (_) => const ContributorAddMissionView()),
       ),
       const SizedBox(height: 16),
       ContributorContentManagementSection(
         activeDestinationsCount: contributorState.destinations.activeCount,
         activeEventsCount: contributorState.publishedEventsCount,
         activeMissionsCount: contributorState.publishedMissionsCount,
-        onDestinationsTap: () => open(const ContributorMyDestinationsView()),
-        onEventsTap: () => open(const ContributorMyEventsView()),
-        onMissionsTap: () => open(const ContributorMyMissionsView()),
+        onDestinationsTap: () => open(AppRoutes.contributorDestinations, (_) => const ContributorMyDestinationsView()),
+        onEventsTap: () => open(AppRoutes.contributorEvents, (_) => const ContributorMyEventsView()),
+        onMissionsTap: () => open(AppRoutes.contributorMissions, (_) => const ContributorMyMissionsView()),
       ),
     ];
   }
@@ -569,7 +555,7 @@ class ProfileMainView extends ConsumerWidget {
                 width: double.infinity,
                 height: 44,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
+                  onPressed: () => AppNav.pop(ctx),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,

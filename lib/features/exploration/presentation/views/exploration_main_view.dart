@@ -263,11 +263,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
         AppNav.push(
           context,
           target,
-          fallback: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => EventScanView(locationId: stop.location.id),
-            ),
-          ),
+          builder: (_) => EventScanView(locationId: stop.location.id),
         );
       },
       onOpenEvent: () => openEventView(context),
@@ -494,11 +490,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     AppNav.push(
       context,
       AppRoutes.destination(destination.id),
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => DestinationDetailView(destinationId: destination.id),
-        ),
-      ),
+      builder: (_) => DestinationDetailView(destinationId: destination.id),
     );
   }
 

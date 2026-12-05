@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
@@ -279,7 +280,7 @@ class EventValidationResultSheet extends StatelessWidget {
           height: 48,
           child: ElevatedButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              AppNav.pop(context);
               if (onOpenLeaderboard != null) {
                 onOpenLeaderboard!();
               }
@@ -306,7 +307,7 @@ class EventValidationResultSheet extends StatelessWidget {
           width: double.infinity,
           child: TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              AppNav.pop(context);
               if (onContinue != null) {
                 onContinue!();
               }
@@ -371,7 +372,7 @@ class EventValidationResultSheet extends StatelessWidget {
           height: 46,
           child: OutlinedButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              AppNav.pop(context);
               if (onContinue != null) {
                 onContinue!();
               }
@@ -445,7 +446,7 @@ class EventValidationResultSheet extends StatelessWidget {
               child: SizedBox(
                 height: 46,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.eventCardDark,
                     foregroundColor: AppColors.cardWhite,
@@ -555,7 +556,7 @@ class EventValidationResultSheet extends StatelessWidget {
               child: SizedBox(
                 height: 46,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.eventCardDark,
                     foregroundColor: AppColors.cardWhite,
@@ -664,7 +665,7 @@ class EventValidationResultSheet extends StatelessWidget {
           height: 46,
           child: OutlinedButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              AppNav.pop(context);
               if (onContinue != null) {
                 onContinue!();
               }

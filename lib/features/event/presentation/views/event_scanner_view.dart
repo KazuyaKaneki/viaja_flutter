@@ -90,7 +90,7 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => AppNav.pop(context),
             icon: const Icon(
               Icons.arrow_back_rounded,
               color: AppColors.cardWhite,
@@ -388,13 +388,11 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
         AppNav.pushReplacement(
           context,
           AppRoutes.eventLeaderboard,
-          fallback: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const EventLeaderboardView()),
-          ),
+          builder: (_) => const EventLeaderboardView(),
         );
       },
       onContinue: () {
-        Navigator.of(context).pop();
+        AppNav.pop(context);
       },
     );
   }

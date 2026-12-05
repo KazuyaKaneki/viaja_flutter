@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/data/category_visuals.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 
@@ -289,7 +290,7 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                     icon: const Icon(Icons.close_rounded),
                     color: AppColors.slateTextMuted,
                     tooltip: 'Tutup',
@@ -418,9 +419,7 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                                   ? null
                                   : () {
                                       if (!widget.multiSelect) {
-                                        Navigator.of(
-                                          context,
-                                        ).pop([option.value]);
+                                        AppNav.pop(context, [option.value]);
                                         return;
                                       }
                                       setState(() {
@@ -446,13 +445,13 @@ class _CategoryPopupDialogState<T> extends State<_CategoryPopupDialog<T>> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => AppNav.pop(context),
                       child: const Text('Batal'),
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
                       onPressed: () =>
-                          Navigator.of(context).pop(_selected.toList()),
+                          AppNav.pop(context, _selected.toList()),
                       child: const Text('Terapkan'),
                     ),
                   ],

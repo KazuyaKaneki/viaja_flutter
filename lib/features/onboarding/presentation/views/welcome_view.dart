@@ -157,9 +157,7 @@ class WelcomeView extends ConsumerWidget {
     AppNav.push(
       context,
       AppRoutes.login,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const LoginView()),
-      ),
+      builder: (_) => const LoginView(),
     );
   }
 
@@ -168,9 +166,7 @@ class WelcomeView extends ConsumerWidget {
     AppNav.push(
       context,
       AppRoutes.register,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const RegisterView()),
-      ),
+      builder: (_) => const RegisterView(),
     );
   }
 

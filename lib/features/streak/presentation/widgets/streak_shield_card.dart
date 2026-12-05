@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/dashed_border_container.dart';
@@ -569,7 +570,7 @@ class _StreakShieldInfoSheet extends StatelessWidget {
             height: 48,
             child: FilledButton(
               key: const ValueKey('streak-shield-sheet-close'),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => AppNav.pop(context),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.streakPrimaryBlue,
                 shape: RoundedRectangleBorder(

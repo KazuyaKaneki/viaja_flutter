@@ -4,6 +4,30 @@
 COMPLETED
 
 ## Last Updated
+2026-12-05 22:34:30
+
+## Current Task
+Complete GoRouter migration, Web URL reflection, notification-to-post routing, Android bottom-tab blink fix, Chrome Same-Origin Policy image fix, and ResponsiveCenter bottomNavigationBar layout fix
+
+## Completed
+- Extended `AppNav` (`lib/core/routing/app_nav.dart`) with `maybePop`, `popToRoot`, and `builder`/`clearStack` test fallbacks so widget files have zero direct `Navigator.` calls.
+- Migrated all remaining `Navigator.` calls across the 106 presentation widget/view files plus `event_navigation.dart`, `exploration_search_flow.dart`, `app_deep_link_handler.dart`, and `notification_redirect_handler.dart` to `AppNav` / `GoRouter`.
+- Enabled `GoRouter.optionURLReflectsImperativeAPIs = true` in `lib/main.dart` so `AppNav.push`, `pushReplacement`, and `pop` update the browser URL bar (e.g. `/notifications`, `/posts/:id`).
+- Updated `AppRoutes` and `AppRouterController` (`lib/core/routing/app_router.dart`) to use `/posts/:id`, `/u/:username`, `/destinations/:id`, and `/events/:id` as primary routes while keeping `/share/...` aliases.
+- Updated `NotificationView` and `NotificationRedirectHandler` so like/comment/mention/share notifications skip the `"Tutup"` bottom sheet and redirect directly to `/posts/:id?open_comments=1` while preserving `/notifications` on the back stack; updated `FeedsNotificationsView` to push `/posts/:id` instead of a modal sheet.
+- Fixed Android APK bottom-tab blinking by switching the 5 tab `GoRoute`s in `lib/core/routing/app_router.dart` to `NoTransitionPage` with a shared `ValueKey('main-tabs-shell')` and updating `MainNavigationScaffold` (`lib/features/home/presentation/views/main_navigation_scaffold.dart`) to render directly from `routeTabIndex ?? homeState.selectedNavIndex` (routing shortcuts and `PopScope` through `selectTab`).
+- Fixed Chrome Same-Origin Policy image error (`Could not create image data for this image...`) by replacing `CircleAvatar(backgroundImage: ...)` (which uses `DecorationImage` and forces CanvasKit pixel decoding) with `ClipOval` + `AppImagePath.image` / `Image.network(..., webHtmlElementStrategy: WebHtmlElementStrategy.prefer)` in `home_friends_widget.dart`, `home_friends_postcard.dart`, `destination_detail_view.dart`, and `contributor_manage_participants_view.dart`.
+- Fixed `DestinationDetailView` (and any other screen using `ResponsiveCenter` inside `Scaffold.bottomNavigationBar`) showing only the bottom button by setting `heightFactor: 1` on `Align` in `ResponsiveCenter` (`lib/core/responsive/responsive_layout.dart`).
+- Verification: `flutter analyze --no-pub` (0 issues), `flutter test --no-pub test/features/search/` (10 passed), `flutter test --no-pub test/features/home/main_navigation_scaffold_test.dart test/features/app/` (5 passed), `flutter test --no-pub test/features/app/ test/features/auth/ test/features/home/notification_remote_test.dart test/features/feeds/` (119 passed).
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-12-05 20:50:00
 
 ## Current Task

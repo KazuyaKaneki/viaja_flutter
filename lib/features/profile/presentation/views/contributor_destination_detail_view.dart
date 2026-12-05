@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -82,15 +84,15 @@ class _ContributorDestinationDetailViewState
     if (!mounted) return;
     setState(() => _isBusy = false);
     showContributorSnack(context, error ?? 'Pengajuan berhasil ditarik.');
-    final navigator = Navigator.of(context);
-    if (error == null && navigator.canPop()) navigator.pop();
+    if (error == null) AppNav.maybePop(context);
   }
 
   Future<void> _openEdit(ContributorDestinationEntry entry) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ContributorDestinationFormView(entry: entry),
-      ),
+    await AppNav.pushPage(
+      context,
+      AppRoutes.contributorDestinationForm,
+      extra: entry,
+      builder: (_) => ContributorDestinationFormView(entry: entry),
     );
   }
 

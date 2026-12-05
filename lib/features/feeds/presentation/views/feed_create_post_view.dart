@@ -11,6 +11,7 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
@@ -289,7 +290,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       ),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
-                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      onPressed: () => AppNav.pop(sheetContext),
                     ),
                   ],
                 ),
@@ -426,7 +427,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                                 : null,
                             onTap: () {
                               _applyCompletedMission(item);
-                              Navigator.of(sheetContext).pop();
+                              AppNav.pop(sheetContext);
                             },
                           );
                         },
@@ -533,7 +534,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       : null,
                   onTap: () {
                     setState(() => _selectedAudience = opt);
-                    Navigator.of(sheetContext).pop();
+                    AppNav.pop(sheetContext);
                   },
                 ),
               ),
@@ -610,15 +611,15 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         currentSpot: _selectedSpot,
         onSelect: (dest) {
           _onDestinationSelected(dest);
-          Navigator.of(sheetContext).pop();
+          AppNav.pop(sheetContext);
         },
         onSelectPlace: (place) {
           _onGeoPlaceSelected(place);
-          Navigator.of(sheetContext).pop();
+          AppNav.pop(sheetContext);
         },
         onSelectCustom: (customLocation) {
           _onCustomLocationSelected(customLocation);
-          Navigator.of(sheetContext).pop();
+          AppNav.pop(sheetContext);
         },
       ),
     );
@@ -689,7 +690,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       ),
                       borderColor: AppColors.brandBlue.withValues(alpha: 0.4),
                       onTap: () async {
-                        Navigator.of(sheetContext).pop();
+                        AppNav.pop(sheetContext);
                         final path = await FeedMediaPickerHelper.pickFromCamera(
                           context: context,
                         );
@@ -716,7 +717,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                         alpha: 0.4,
                       ),
                       onTap: () async {
-                        Navigator.of(sheetContext).pop();
+                        AppNav.pop(sheetContext);
                         final path =
                             await FeedMediaPickerHelper.pickFromGallery(
                               context: context,
@@ -742,7 +743,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       ),
                       borderColor: AppColors.rewardAmber.withValues(alpha: 0.4),
                       onTap: () async {
-                        Navigator.of(sheetContext).pop();
+                        AppNav.pop(sheetContext);
                         final path = await FeedMediaPickerHelper.pickMedia(
                           context: context,
                         );
@@ -876,7 +877,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       ),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
-                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      onPressed: () => AppNav.pop(sheetContext),
                     ),
                   ],
                 ),
@@ -987,7 +988,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                               : null,
                           onTap: () {
                             setState(() => _selectedBadge = badge);
-                            Navigator.of(sheetContext).pop();
+                            AppNav.pop(sheetContext);
                           },
                         );
                       },
@@ -1062,7 +1063,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  onPressed: () => AppNav.pop(dialogContext),
                   child: Text(
                     'Mengerti',
                     style: GoogleFonts.poppins(
@@ -1146,7 +1147,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
           '${result.xpMessage(limitNote: _postLimitNote)}',
       buttonText: 'Lanjutkan',
       onContinue: () {
-        Navigator.of(context).pop(true);
+        AppNav.pop(context, true);
       },
     );
   }

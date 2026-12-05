@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
@@ -20,11 +21,10 @@ import 'package:viaja_app/features/home/data/repositories/notification_remote_re
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
-import 'package:viaja_app/features/profile/presentation/views/admin_curation_queue_view.dart';
-import 'package:viaja_app/features/profile/presentation/views/admin_destination_review_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   if (!kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS)) {
@@ -111,37 +111,29 @@ class _MyAppState extends ConsumerState<MyApp> {
           final submission = await adminNotifier.fetchSubmissionById(refId);
           if (!mounted) return;
           if (submission != null) {
-            appNavigatorKey.currentState?.push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    AdminDestinationReviewView(submission: submission),
-              ),
+            _routerController.router.push<void>(
+              AppRoutes.adminDestinationReview,
+              extra: submission,
             );
             return;
           }
         }
-        appNavigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const AdminCurationQueueView(initialTab: 0),
-          ),
+        _routerController.router.push<void>(
+          AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '0'}),
         );
         return;
       }
       if (type == 'event_submission') {
         unawaited(ref.read(adminCurationViewModelProvider.notifier).load());
-        appNavigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const AdminCurationQueueView(initialTab: 1),
-          ),
+        _routerController.router.push<void>(
+          AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '1'}),
         );
         return;
       }
       if (type == 'mission_submission') {
         unawaited(ref.read(adminCurationViewModelProvider.notifier).load());
-        appNavigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const AdminCurationQueueView(initialTab: 2),
-          ),
+        _routerController.router.push<void>(
+          AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '2'}),
         );
         return;
       }

@@ -39,11 +39,7 @@ class EventExpeditionView extends ConsumerWidget {
     AppNav.push(
       context,
       target,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => EventScanView(locationId: locationId),
-        ),
-      ),
+      builder: (_) => EventScanView(locationId: locationId),
     );
   }
 
@@ -51,9 +47,7 @@ class EventExpeditionView extends ConsumerWidget {
     AppNav.push(
       context,
       AppRoutes.eventLeaderboard,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => eventLeaderboardPage(context)),
-      ),
+      builder: (_) => eventLeaderboardPage(context),
     );
   }
 
@@ -152,7 +146,7 @@ class EventExpeditionView extends ConsumerWidget {
                 children: [
                   ExpeditionHero(
                     state: state,
-                    onBack: () => Navigator.of(context).maybePop(),
+                    onBack: () => AppNav.maybePop(context),
                     onInfo: () => EventKetentuanDialog.show(
                       context,
                       terms: state.activeBabak.terms,
@@ -173,11 +167,7 @@ class EventExpeditionView extends ConsumerWidget {
                       onPrizeTap: () => AppNav.push(
                         context,
                         AppRoutes.eventPrize,
-                        fallback: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const EventPrizeView(),
-                          ),
-                        ),
+                        builder: (_) => const EventPrizeView(),
                       ),
                     ),
                   ),
@@ -274,9 +264,11 @@ class EventExpeditionView extends ConsumerWidget {
             },
             onStandAt: (id) =>
                 ref.read(eventSimulatedPositionProvider.notifier).standAt(id),
-            onOpenClassicView: () => Navigator.of(
+            onOpenClassicView: () => AppNav.pushPage(
               context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const EventView())),
+              AppRoutes.events,
+              builder: (_) => const EventView(),
+            ),
           )
         : null;
     final footerNote = Padding(

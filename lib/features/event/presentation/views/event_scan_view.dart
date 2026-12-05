@@ -45,20 +45,15 @@ class EventScanView extends ConsumerWidget {
       totalKeys: eventState.totalDestinations,
       completionTime: eventState.currentUserEntry.formattedDuration,
       onBackToEvent: () {
-        Navigator.of(context)
-          ..pop()
-          ..maybePop();
+        AppNav.pop(context);
+        AppNav.maybePop(context);
       },
       onOpenLeaderboard: () {
-        Navigator.of(context).pop();
+        AppNav.pop(context);
         AppNav.pushReplacement(
           context,
           AppRoutes.eventLeaderboard,
-          fallback: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute<void>(
-              builder: (_) => eventLeaderboardPage(context),
-            ),
-          ),
+          builder: (_) => eventLeaderboardPage(context),
         );
       },
     );
@@ -149,7 +144,7 @@ class EventScanView extends ConsumerWidget {
                       color: AppColors.transparent,
                       shape: const CircleBorder(),
                       child: InkWell(
-                        onTap: () => Navigator.of(context).maybePop(),
+                        onTap: () => AppNav.maybePop(context),
                         borderRadius: BorderRadius.circular(24),
                         child: const SizedBox(
                           width: 48,

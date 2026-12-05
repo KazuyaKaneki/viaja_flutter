@@ -1,11 +1,11 @@
 {
-    "name": "viaja_app",
-    "short_name": "viaja_app",
+    "name": "Viaja",
+    "short_name": "Viaja",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Jelajahi destinasi, misi, dan komunitas traveler Indonesia bersama Viaja.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

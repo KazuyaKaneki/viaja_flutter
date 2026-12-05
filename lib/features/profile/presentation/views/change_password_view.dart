@@ -170,11 +170,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                           AppNav.push(
                             context,
                             AppRoutes.forgotPassword,
-                            fallback: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const ForgotPasswordView(),
-                              ),
-                            ),
+                            builder: (_) => const ForgotPasswordView(),
                           );
                         },
                         child: Text(
@@ -387,7 +383,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                                   context: context,
                                   message: 'Kata sandi berhasil diperbarui',
                                   onContinue: () {
-                                    Navigator.of(context).pop();
+                                    AppNav.pop(context);
                                   },
                                 );
                               } else {
@@ -443,7 +439,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                     width: double.infinity,
                     height: 44,
                     child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => AppNav.pop(context),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppColors.slateBorder),
                         shape: RoundedRectangleBorder(

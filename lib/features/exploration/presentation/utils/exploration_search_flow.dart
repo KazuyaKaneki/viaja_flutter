@@ -23,16 +23,14 @@ void openExplorationResults(
       .read(explorationViewModelProvider.notifier)
       .showSearchResults(query: query, tab: tab);
   ref.read(homeViewModelProvider.notifier).setNavIndex(explorationNavIndex);
-  Navigator.of(context).popUntil((route) => route.isFirst);
+  AppNav.popToRoot(context, goLocation: AppRoutes.exploration);
 }
 
 void openSearchEntry(BuildContext context) {
   AppNav.push(
     context,
     AppRoutes.search,
-    fallback: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SearchEntryView())),
+    builder: (_) => const SearchEntryView(),
   );
 }
 

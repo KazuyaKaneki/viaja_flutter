@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -38,10 +40,11 @@ class ContributorMyEventsView extends ConsumerWidget {
   const ContributorMyEventsView({super.key});
 
   void _openForm(BuildContext context, {ContributorEvent? event}) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ContributorEventFormView(event: event),
-      ),
+    AppNav.pushPage(
+      context,
+      AppRoutes.contributorEventForm,
+      extra: event,
+      builder: (_) => ContributorEventFormView(event: event),
     );
   }
 
@@ -129,13 +132,14 @@ class ContributorMyEventsView extends ConsumerWidget {
                                     : null,
                                 onParticipants:
                                     event.status == ContributionStatus.published
-                                    ? () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              ContributorManageParticipantsView(
-                                                event: event,
-                                              ),
-                                        ),
+                                    ? () => AppNav.pushPage(
+                                        context,
+                                        AppRoutes.contributorEventParticipants,
+                                        extra: event,
+                                        builder: (_) =>
+                                            ContributorManageParticipantsView(
+                                              event: event,
+                                            ),
                                       )
                                     : null,
                                 onDelete:
@@ -167,13 +171,14 @@ class ContributorMyEventsView extends ConsumerWidget {
                           : null,
                       onParticipants:
                           event.status == ContributionStatus.published
-                          ? () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    ContributorManageParticipantsView(
-                                      event: event,
-                                    ),
-                              ),
+                          ? () => AppNav.pushPage(
+                              context,
+                              AppRoutes.contributorEventParticipants,
+                              extra: event,
+                              builder: (_) =>
+                                  ContributorManageParticipantsView(
+                                    event: event,
+                                  ),
                             )
                           : null,
                       onDelete: canDelete

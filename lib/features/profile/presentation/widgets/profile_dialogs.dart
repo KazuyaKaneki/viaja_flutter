@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 
@@ -72,7 +73,7 @@ class ProfileDialogs {
                 height: 48,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.of(ctx).pop();
+                    AppNav.pop(ctx);
                     if (onContinue != null) onContinue();
                   },
                   style: ElevatedButton.styleFrom(
@@ -180,7 +181,7 @@ class ProfileDialogs {
                 height: 48,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.of(ctx).pop();
+                    AppNav.pop(ctx);
                     if (onRetry != null) onRetry();
                   },
                   style: ElevatedButton.styleFrom(
@@ -273,7 +274,7 @@ class ProfileDialogs {
                     child: SizedBox(
                       height: 42,
                       child: OutlinedButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
+                        onPressed: () => AppNav.pop(ctx, false),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: AppColors.slateBorder),
                           shape: RoundedRectangleBorder(
@@ -296,7 +297,7 @@ class ProfileDialogs {
                     child: SizedBox(
                       height: 42,
                       child: ElevatedButton(
-                        onPressed: () => Navigator.of(ctx).pop(true),
+                        onPressed: () => AppNav.pop(ctx, true),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.badgeRed,
                           foregroundColor: AppColors.cardWhite,
@@ -384,7 +385,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       });
       return;
     }
-    Navigator.of(context).pop(true);
+    AppNav.pop(context, true);
   }
 
   @override
@@ -524,7 +525,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                         key: const ValueKey('delete-account-cancel-button'),
                         onPressed: _isSubmitting
                             ? null
-                            : () => Navigator.of(context).pop(false),
+                            : () => AppNav.pop(context, false),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: AppColors.slateBorder),
                           shape: RoundedRectangleBorder(

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/server_url.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
@@ -72,7 +73,7 @@ class _ExplorationWaypointVerificationViewState
     ref
         .read(explorationActiveMissionViewModelProvider.notifier)
         .debugSkipCurrentWaypoint();
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) AppNav.pop(context);
   }
 
   Future<void> _takePhoto() async {
@@ -135,7 +136,7 @@ class _ExplorationWaypointVerificationViewState
       setState(() => _checkInError = error);
       return;
     }
-    Navigator.of(context).pop();
+    AppNav.pop(context);
   }
 
   @override
@@ -171,49 +172,49 @@ class _ExplorationWaypointVerificationViewState
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
-            children: [
-              IconButton(
-                key: const ValueKey('verification-back-button'),
-                tooltip: 'Kembali',
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: AppColors.cardWhite,
-                  size: 20,
+              children: [
+                IconButton(
+                  key: const ValueKey('verification-back-button'),
+                  tooltip: 'Kembali',
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: AppColors.cardWhite,
+                    size: 20,
+                  ),
+                  onPressed: () => AppNav.pop(context),
                 ),
-                onPressed: () => Navigator.pop(context),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _waypoint.isPhotoCheck
-                          ? 'Verifikasi Foto'
-                          : 'Verifikasi Waypoint',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.cardWhite,
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _waypoint.isPhotoCheck
+                            ? 'Verifikasi Foto'
+                            : 'Verifikasi Waypoint',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.cardWhite,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'WP #${_waypoint.number} · ${_waypoint.title}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.brandBluePastel,
+                      Text(
+                        'WP #${_waypoint.number} · ${_waypoint.title}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.brandBluePastel,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -259,8 +260,7 @@ class _ExplorationWaypointVerificationViewState
           _buildDebugSkipCard(
             buttonKey: const ValueKey('debug-skip-photo-button'),
             label: 'Skip Scan Foto AI (Debug)',
-            subtitle:
-                'Lewati verifikasi AI/kamera dan langsung loloskan waypoint ini.',
+            subtitle: 'Lewati verifikasi AI/kamera dan langsung loloskan waypoint ini.',
             onPressed: _debugSkipPhoto,
           ),
         ],
@@ -564,7 +564,7 @@ class _ExplorationWaypointVerificationViewState
               label: _waypoint.isLastWaypoint
                   ? 'Selesaikan Misi'
                   : 'Lanjut ke Waypoint Berikutnya',
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => AppNav.pop(context),
             ),
           ],
         ),
@@ -794,105 +794,144 @@ class _ExplorationWaypointVerificationViewState
     );
   }
 
-  void _showManualCodeDialog() {
-    final codeController = TextEditingController();
-    String? errorMessage;
+  Future<void> _showManualCodeDialog() async {
     final isServerBacked = ref
         .read(explorationActiveMissionViewModelProvider)
         .isServerBacked;
 
-    showDialog<void>(
+    final verified = await showDialog<bool>(
       context: context,
       barrierColor: AppColors.black.withValues(alpha: 0.6),
       builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                'Masukkan Kode Plakat',
+        return _ManualCodeDialog(
+          waypointNumber: _waypoint.number,
+          isServerBacked: isServerBacked,
+          onVerify: (code) => ref
+              .read(explorationActiveMissionViewModelProvider.notifier)
+              .verifyCurrentWaypointOnServer(code),
+        );
+      },
+    );
+
+    if (verified == true && mounted) {
+      AppNav.pop(context);
+    }
+  }
+}
+
+/// Plaque-code entry dialog. It owns its text controller so the controller is
+/// disposed together with the dialog, even if the user dismisses it while a
+/// verification request is still running.
+class _ManualCodeDialog extends StatefulWidget {
+  const _ManualCodeDialog({
+    required this.waypointNumber,
+    required this.isServerBacked,
+    required this.onVerify,
+  });
+
+  final int waypointNumber;
+  final bool isServerBacked;
+  final Future<String?> Function(String code) onVerify;
+
+  @override
+  State<_ManualCodeDialog> createState() => _ManualCodeDialogState();
+}
+
+class _ManualCodeDialogState extends State<_ManualCodeDialog> {
+  final TextEditingController _controller = TextEditingController();
+  String? _errorMessage;
+  bool _isVerifying = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _verify() async {
+    if (_isVerifying) return;
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      setState(() => _errorMessage = 'Kode plakat tidak boleh kosong');
+      return;
+    }
+    if (text.length < 4) {
+      setState(() => _errorMessage = 'Format kode minimal 4 karakter');
+      return;
+    }
+
+    setState(() {
+      _isVerifying = true;
+      _errorMessage = null;
+    });
+
+    final error = await widget.onVerify(text);
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _isVerifying = false;
+        _errorMessage = error;
+      });
+      return;
+    }
+    AppNav.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        'Masukkan Kode Plakat',
+        style: GoogleFonts.poppins(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: AppColors.slateTextDark,
+        ),
+      ),
+      content: ConstrainedBox(
+        constraints: ResponsiveLayout.dialogConstraints(context, maxWidth: 440),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Masukkan kode unik yang tertera pada plakat fisik '
+                'Waypoint #${widget.waypointNumber}.',
                 style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
                   color: AppColors.slateTextDark,
                 ),
               ),
-              content: ConstrainedBox(
-                constraints: ResponsiveLayout.dialogConstraints(
-                  context,
-                  maxWidth: 440,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Masukkan kode unik yang tertera pada plakat fisik '
-                        'Waypoint #${_waypoint.number}.',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: AppColors.slateTextDark,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        key: const ValueKey('plaque-code-input-field'),
-                        controller: codeController,
-                        textCapitalization: TextCapitalization.characters,
-                        decoration: InputDecoration(
-                          hintText: isServerBacked
-                              ? 'Kode pada plakat'
-                              : 'WP-0${_waypoint.number}',
-                          errorText: errorMessage,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('plaque-code-input-field'),
+                controller: _controller,
+                enabled: !_isVerifying,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  hintText: widget.isServerBacked
+                      ? 'Kode pada plakat'
+                      : 'WP-0${widget.waypointNumber}',
+                  errorText: _errorMessage,
+                  border: const OutlineInputBorder(),
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Batal'),
-                ),
-                ElevatedButton(
-                  key: const ValueKey('plaque-code-verify-button'),
-                  onPressed: () async {
-                    final text = codeController.text.trim();
-                    if (text.isEmpty) {
-                      setDialogState(() {
-                        errorMessage = 'Kode plakat tidak boleh kosong';
-                      });
-                      return;
-                    }
-                    if (text.length < 4) {
-                      setDialogState(() {
-                        errorMessage = 'Format kode minimal 4 karakter';
-                      });
-                      return;
-                    }
-                    final error = await ref
-                        .read(
-                          explorationActiveMissionViewModelProvider.notifier,
-                        )
-                        .verifyCurrentWaypointOnServer(text);
-                    if (error != null) {
-                      setDialogState(() => errorMessage = error);
-                      return;
-                    }
-                    if (dialogContext.mounted) {
-                      Navigator.of(dialogContext).pop();
-                    }
-                    if (mounted) Navigator.of(this.context).pop();
-                  },
-                  child: const Text('Verifikasi'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isVerifying ? null : () => AppNav.pop(context),
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          key: const ValueKey('plaque-code-verify-button'),
+          onPressed: _isVerifying ? null : _verify,
+          child: const Text('Verifikasi'),
+        ),
+      ],
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
@@ -189,7 +191,7 @@ class _ExplorationActiveMissionViewState
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
+                  onPressed: () => AppNav.maybePop(context),
                   child: const Text('Kembali'),
                 ),
               ],
@@ -365,11 +367,12 @@ class _ExplorationActiveMissionViewState
                         child: ExplorationDebugOverlay(
                           mode: ExplorationDebugModeContext.activeMission,
                           onOpenMissionCompleted: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const ExplorationMissionCompletedView(),
-                              ),
+                            AppNav.pushPage(
+                              context,
+                              AppRoutes.explorationMissionCompleted,
+                              replace: true,
+                              builder: (_) =>
+                                  const ExplorationMissionCompletedView(),
                             );
                           },
                         ),
@@ -957,7 +960,7 @@ class _ExplorationActiveMissionViewState
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
+              onPressed: () => AppNav.pop(dialogContext),
               child: Text(
                 'Tutup',
                 style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
@@ -1724,11 +1727,12 @@ class _ExplorationActiveMissionViewState
                     child: ElevatedButton.icon(
                       key: const ValueKey('finish-mission-button'),
                       onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const ExplorationMissionCompletedView(),
-                          ),
+                        AppNav.pushPage(
+                          context,
+                          AppRoutes.explorationMissionCompleted,
+                          replace: true,
+                          builder: (_) =>
+                              const ExplorationMissionCompletedView(),
                         );
                       },
                       icon: const Icon(Icons.flag_rounded, size: 18),
@@ -1774,7 +1778,7 @@ class _ExplorationActiveMissionViewState
         ref
             .read(explorationActiveMissionViewModelProvider.notifier)
             .pauseAndSaveMission();
-        Navigator.of(context).pop();
+        AppNav.pop(context);
       },
       onCancelMission: _handleCancelMission,
     );
@@ -1791,7 +1795,7 @@ class _ExplorationActiveMissionViewState
         ref
             .read(explorationActiveMissionViewModelProvider.notifier)
             .cancelMission();
-        Navigator.of(context).pop();
+        AppNav.pop(context);
       },
     );
   }
@@ -1807,7 +1811,7 @@ class _ExplorationActiveMissionViewState
             .continueWithoutTimer();
       },
       onExitMission: () {
-        Navigator.of(context).pop();
+        AppNav.pop(context);
       },
     );
   }

@@ -30,11 +30,7 @@ class HomeMissingPermissionView extends StatelessWidget {
         AppNav.push(
           context,
           AppRoutes.locationPermission,
-          fallback: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const LocationPermissionView(),
-            ),
-          ),
+          builder: (_) => const LocationPermissionView(),
         );
       },
     );
@@ -123,11 +119,7 @@ class HomeMissingPermissionView extends StatelessWidget {
                 AppNav.push(
                   context,
                   AppRoutes.locationPermission,
-                  fallback: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const LocationPermissionView(),
-                    ),
-                  ),
+                  builder: (_) => const LocationPermissionView(),
                 );
               },
               style: ElevatedButton.styleFrom(

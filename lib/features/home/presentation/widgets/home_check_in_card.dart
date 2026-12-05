@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_arrival_view_model.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/utils/home_tab_navigation.dart';
 import 'package:viaja_app/features/home/presentation/views/scan_qr_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_parts.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 
 Future<void> startHomeCheckIn(BuildContext context, WidgetRef ref) async {
-  final router = GoRouter.maybeOf(context);
-  final checkedIn = router != null
-      ? await router.push<bool>(AppRoutes.scanQr)
-      : await Navigator.of(
-          context,
-        ).push<bool>(MaterialPageRoute(builder: (_) => const ScanQrView()));
+  final checkedIn = await AppNav.pushPage<bool>(
+    context,
+    AppRoutes.scanQr,
+    builder: (_) => const ScanQrView(),
+  );
   if (checkedIn != true || !context.mounted) return;
   // Only the destination of this card counts (the plakat may be another one).
   final arrival = ref.read(homeArrivalViewModelProvider);
@@ -50,7 +49,7 @@ class HomeCheckInCard extends ConsumerWidget {
           ref
               .read(explorationFocusDestinationProvider.notifier)
               .focus(arrival.destinationId);
-          ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+          openHomeTab(context, ref, 1);
         },
       );
     }

@@ -295,11 +295,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
       onTap: () => AppNav.push(
         context,
         AppRoutes.destination(card.id),
-        fallback: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => DestinationDetailView(destinationId: card.id),
-          ),
-        ),
+        builder: (_) => DestinationDetailView(destinationId: card.id),
       ),
     );
   }

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
@@ -148,10 +151,11 @@ class _AdminCurationQueueViewState
             subtitle: '${item.region} · Oleh ${item.contributorName}',
             badgeLabel: item.shortActionTag,
             metaText: formatRelativeTimeId(item.createdAt),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AdminDestinationReviewView(submission: item),
-              ),
+            onTap: () => AppNav.pushPage(
+              context,
+              AppRoutes.adminDestinationReview,
+              extra: item,
+              builder: (_) => AdminDestinationReviewView(submission: item),
             ),
           ),
       ],
@@ -179,10 +183,11 @@ class _AdminCurationQueueViewState
                 '${item.posts.length} pos · Oleh ${item.creatorName}',
             badgeLabel: 'EVENT',
             metaText: formatRelativeTimeId(item.createdAt),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AdminContributionReviewView(event: item),
-              ),
+            onTap: () => AppNav.pushPage(
+              context,
+              AppRoutes.adminContributionReview,
+              extra: AdminContributionReviewArgs(event: item),
+              builder: (_) => AdminContributionReviewView(event: item),
             ),
           ),
       ],
@@ -209,10 +214,11 @@ class _AdminCurationQueueViewState
                 '${item.destinationName} (${item.steps.length} langkah) · Oleh ${item.creatorName}',
             badgeLabel: '+${item.xpReward} XP',
             metaText: formatRelativeTimeId(item.createdAt),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AdminContributionReviewView(mission: item),
-              ),
+            onTap: () => AppNav.pushPage(
+              context,
+              AppRoutes.adminContributionReview,
+              extra: AdminContributionReviewArgs(mission: item),
+              builder: (_) => AdminContributionReviewView(mission: item),
             ),
           ),
       ],

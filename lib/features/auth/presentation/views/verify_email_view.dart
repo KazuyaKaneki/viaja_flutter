@@ -86,14 +86,9 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
           AppNav.go(
             context,
             showPermissions ? AppRoutes.locationPermission : AppRoutes.home,
-            fallback: () => Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => showPermissions
-                    ? const LocationPermissionView()
-                    : const MainNavigationScaffold(),
-              ),
-              (route) => false,
-            ),
+            builder: (_) => showPermissions
+                ? const LocationPermissionView()
+                : const MainNavigationScaffold(),
           );
         },
       );
@@ -231,7 +226,7 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                   borderRadius: BorderRadius.circular(99),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(99),
-                    onTap: () => Navigator.of(context).maybePop(),
+                    onTap: () => AppNav.maybePop(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,

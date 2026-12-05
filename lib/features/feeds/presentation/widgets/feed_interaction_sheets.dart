@@ -86,7 +86,7 @@ class FeedInteractionSheets {
             children: [
               Positioned.fill(
                 child: GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
+                  onTap: () => AppNav.pop(context),
                   child: BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
                     child: Container(
@@ -235,13 +235,9 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     AppNav.push(
       context,
       AppRoutes.userProfile(trimmed),
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => isSelf
-              ? const ProfileMainView()
-              : FeedOtherUserProfileView(userId: trimmed),
-        ),
-      ),
+      builder: (_) => isSelf
+          ? const ProfileMainView()
+          : FeedOtherUserProfileView(userId: trimmed),
     );
   }
 
@@ -273,7 +269,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
         }
         if (!_isClosing && notification.extent <= 0.30) {
           _isClosing = true;
-          Navigator.of(context).pop();
+          AppNav.pop(context);
         }
         return false;
       },
@@ -355,7 +351,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                             ),
                             const SizedBox(width: 8),
                             _PopupCloseButton(
-                              onPressed: () => Navigator.of(context).pop(),
+                              onPressed: () => AppNav.pop(context),
                             ),
                           ],
                         ),
@@ -652,7 +648,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => AppNav.pop(ctx, false),
             child: Text(
               'Batal',
               style: GoogleFonts.poppins(
@@ -663,7 +659,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => AppNav.pop(ctx, true),
             child: Text(
               'Hapus',
               style: GoogleFonts.poppins(
@@ -1197,7 +1193,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     ),
                   ),
                   _PopupCloseButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                   ),
                 ],
               ),
@@ -1227,7 +1223,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         ref
                             .read(feedsViewModelProvider.notifier)
                             .incrementShareCount(widget.post.id);
-                        Navigator.of(context).pop();
+                        AppNav.pop(context);
                         FeedDialogs.showSuccess(
                           context: context,
                           title: 'Sukses',
@@ -1276,7 +1272,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             .read(feedsViewModelProvider.notifier)
             .incrementShareCount(widget.post.id);
       }
-      Navigator.of(context).pop();
+      AppNav.pop(context);
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1302,7 +1298,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
 
     switch (outcome) {
       case FeedGallerySaveOutcome.saved:
-        Navigator.of(context).pop();
+        AppNav.pop(context);
         FeedDialogs.showSuccess(
           context: context,
           title: 'Sukses',

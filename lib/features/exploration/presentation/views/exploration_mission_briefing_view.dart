@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -158,7 +160,7 @@ class _ExplorationMissionBriefingViewState
                         child: InkWell(
                           key: const ValueKey('mission-briefing-back-button'),
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () => Navigator.of(context).pop(),
+                          onTap: () => AppNav.pop(context),
                           child: const SizedBox(
                             width: 44,
                             height: 44,
@@ -842,10 +844,10 @@ class _ExplorationMissionBriefingViewState
                       );
                       return;
                     }
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ExplorationActiveMissionView(),
-                      ),
+                    AppNav.pushPage(
+                      context,
+                      AppRoutes.explorationActiveMission,
+                      builder: (_) => const ExplorationActiveMissionView(),
                     );
                   } else {
                     ref

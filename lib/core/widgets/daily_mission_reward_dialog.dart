@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 
@@ -238,7 +239,7 @@ class DailyMissionRewardDialog extends StatelessWidget {
                   child: ElevatedButton(
                     key: const ValueKey('daily-mission-reward-cta'),
                     onPressed:
-                        onContinue ?? () => Navigator.of(context).pop(),
+                        onContinue ?? () => AppNav.pop(context),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.coastalSkyDeep,
                       foregroundColor: AppColors.white,

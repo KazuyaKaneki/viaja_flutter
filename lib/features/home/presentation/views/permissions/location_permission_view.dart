@@ -18,10 +18,7 @@ class LocationPermissionView extends ConsumerWidget {
     AppNav.go(
       context,
       AppRoutes.home,
-      fallback: () => Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationScaffold()),
-        (route) => false,
-      ),
+      builder: (_) => const MainNavigationScaffold(),
     );
   }
 
@@ -29,9 +26,7 @@ class LocationPermissionView extends ConsumerWidget {
     AppNav.push(
       context,
       AppRoutes.cameraPermission,
-      fallback: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const CameraPermissionView()),
-      ),
+      builder: (_) => const CameraPermissionView(),
     );
   }
 

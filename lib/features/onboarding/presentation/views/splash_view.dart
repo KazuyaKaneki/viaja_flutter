@@ -60,8 +60,8 @@ class _SplashViewState extends ConsumerState<SplashView> {
       AppNav.go(
         context,
         targetRoute,
-        fallback: () => Navigator.of(context)
-            .pushReplacement(MaterialPageRoute(builder: (_) => target)),
+        builder: (_) => target,
+        clearStack: false,
       );
     });
   }
@@ -72,9 +72,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
     AppNav.pushReplacement(
       context,
       AppRoutes.welcome,
-      fallback: () => Navigator.of(
-        context,
-      ).pushReplacement(MaterialPageRoute(builder: (_) => const WelcomeView())),
+      builder: (_) => const WelcomeView(),
     );
   }
 
@@ -83,9 +81,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
     AppNav.pushReplacement(
       context,
       AppRoutes.onboarding,
-      fallback: () => Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const OnboardingView()),
-      ),
+      builder: (_) => const OnboardingView(),
     );
   }
 

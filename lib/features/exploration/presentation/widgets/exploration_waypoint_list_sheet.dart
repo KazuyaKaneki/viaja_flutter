@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
@@ -82,7 +83,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                     icon: Container(
                       width: 28,
                       height: 28,
@@ -159,7 +160,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
               ElevatedButton.icon(
                 key: const ValueKey('navigate-to-active-waypoint-button'),
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  AppNav.pop(context);
                   onNavigateToActive?.call();
                 },
                 icon: const Icon(

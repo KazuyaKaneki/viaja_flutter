@@ -91,12 +91,8 @@ class ExplorationOtherRegionResults extends ConsumerWidget {
                 onTap: () => AppNav.push(
                   context,
                   AppRoutes.destination(destination.id),
-                  fallback: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          DestinationDetailView(destinationId: destination.id),
-                    ),
-                  ),
+                  builder: (_) =>
+                      DestinationDetailView(destinationId: destination.id),
                 ),
               ),
             ),
