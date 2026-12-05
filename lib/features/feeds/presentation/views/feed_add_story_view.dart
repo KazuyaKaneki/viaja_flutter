@@ -26,6 +26,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
 
   String? _selectedImagePath;
   String? _capturedPhotoPath;
+  Uint8List? _capturedPhotoBytes;
+  String? _capturedPhotoName;
   String _selectedAudience = 'Semua orang';
 
   CameraController? _cameraController;
@@ -204,6 +206,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       setState(() {
         _capturedPhotoPath = picked;
         _selectedImagePath = picked;
+        _capturedPhotoBytes = null;
+        _capturedPhotoName = null;
       });
     }
   }
@@ -214,6 +218,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       setState(() {
         _capturedPhotoPath = null;
         _selectedImagePath = null;
+        _capturedPhotoBytes = null;
+        _capturedPhotoName = null;
       });
       return;
     }
@@ -223,10 +229,21 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       HapticFeedback.heavyImpact();
       try {
         final XFile file = await _cameraController!.takePicture();
+        final bytes = await file.readAsBytes();
+        final rawName = file.name.trim();
+        final hasExt = RegExp(
+          r'\.(jpe?g|png|webp)$',
+          caseSensitive: false,
+        ).hasMatch(rawName);
+        final safeName = hasExt
+            ? rawName
+            : 'story_${DateTime.now().millisecondsSinceEpoch}.jpg';
         if (mounted) {
           setState(() {
             _capturedPhotoPath = file.path;
             _selectedImagePath = file.path;
+            _capturedPhotoBytes = bytes;
+            _capturedPhotoName = safeName;
             _isTakingPhoto = false;
           });
           return;
@@ -243,6 +260,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
         setState(() {
           _capturedPhotoPath = photo;
           _selectedImagePath = photo;
+          _capturedPhotoBytes = null;
+          _capturedPhotoName = null;
         });
       }
     }
@@ -432,6 +451,8 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
         .read(feedsViewModelProvider.notifier)
         .publishStory(
           imagePath: activePath,
+          imageBytes: _capturedPhotoBytes,
+          imageFileName: _capturedPhotoName,
           caption: caption,
           location: resolvedLocation,
           isVideo: false,
