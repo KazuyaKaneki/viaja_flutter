@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
@@ -81,13 +83,17 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
             'Email kamu berhasil diverifikasi. Semua fitur ekspedisi dan misi Nusantara siap dijalankan.',
         buttonText: 'Lanjutkan',
         onContinue: () {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => showPermissions
-                  ? const LocationPermissionView()
-                  : const MainNavigationScaffold(),
+          AppNav.go(
+            context,
+            showPermissions ? AppRoutes.locationPermission : AppRoutes.home,
+            fallback: () => Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (_) => showPermissions
+                    ? const LocationPermissionView()
+                    : const MainNavigationScaffold(),
+              ),
+              (route) => false,
             ),
-            (route) => false,
           );
         },
       );

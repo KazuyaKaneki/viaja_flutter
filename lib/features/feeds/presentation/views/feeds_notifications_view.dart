@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -157,9 +159,13 @@ class FeedsNotificationsView extends ConsumerWidget {
         _showPostDetailModal(context, exactPost);
         return;
       }
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => FeedPostDetailView(postId: item.postId!),
+      AppNav.push(
+        context,
+        AppRoutes.feedPost(item.postId!),
+        fallback: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => FeedPostDetailView(postId: item.postId!),
+          ),
         ),
       );
       return;
@@ -200,17 +206,17 @@ class FeedsNotificationsView extends ConsumerWidget {
     );
 
     if (matchingUser != null) {
-      if (matchingUser.id == 'kamu') {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ProfileMainView()),
-        );
-      } else {
-        Navigator.of(context).push(
+      AppNav.push(
+        context,
+        AppRoutes.userProfile(matchingUser.id),
+        fallback: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => FeedOtherUserProfileView(userId: matchingUser.id),
+            builder: (_) => matchingUser.id == 'kamu'
+                ? const ProfileMainView()
+                : FeedOtherUserProfileView(userId: matchingUser.id),
           ),
-        );
-      }
+        ),
+      );
     }
   }
 
@@ -287,21 +293,19 @@ class FeedsNotificationsView extends ConsumerWidget {
                       },
                       onAuthorTap: () {
                         Navigator.of(context).pop();
-                        if (currentPost.authorId == 'kamu') {
-                          Navigator.of(context).push(
+                        AppNav.push(
+                          context,
+                          AppRoutes.userProfile(currentPost.authorId),
+                          fallback: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => const ProfileMainView(),
+                              builder: (_) => currentPost.authorId == 'kamu'
+                                  ? const ProfileMainView()
+                                  : FeedOtherUserProfileView(
+                                      userId: currentPost.authorId,
+                                    ),
                             ),
-                          );
-                        } else {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => FeedOtherUserProfileView(
-                                userId: currentPost.authorId,
-                              ),
-                            ),
-                          );
-                        }
+                          ),
+                        );
                       },
                     ),
                   ],

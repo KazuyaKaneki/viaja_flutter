@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
@@ -157,9 +159,13 @@ class JourneyView extends ConsumerWidget {
   void _openVisit(BuildContext context, WidgetRef ref, JourneyVisit visit) {
     final destinationId = visit.destinationId;
     if (visit.target == JourneyVisitTarget.detail && destinationId != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => DestinationDetailView(destinationId: destinationId),
+      AppNav.push(
+        context,
+        AppRoutes.destination(destinationId),
+        fallback: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DestinationDetailView(destinationId: destinationId),
+          ),
         ),
       );
       return;

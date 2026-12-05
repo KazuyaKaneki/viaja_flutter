@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
@@ -33,8 +35,12 @@ class _LoginViewState extends ConsumerState<LoginView> {
 
   void _goToRegister() {
     ref.read(authViewModelProvider.notifier).resetForm();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const RegisterView()),
+    AppNav.pushReplacement(
+      context,
+      AppRoutes.register,
+      fallback: () => Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const RegisterView()),
+      ),
     );
   }
 
@@ -48,9 +54,14 @@ class _LoginViewState extends ConsumerState<LoginView> {
     if (!mounted) return;
 
     if (result == AuthOutcome.needsVerification) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => VerifyEmailView(email: _emailController.text.trim()),
+      final email = _emailController.text.trim();
+      AppNav.push(
+        context,
+        '${AppRoutes.verifyEmail}?email=${Uri.encodeQueryComponent(email)}',
+        fallback: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => VerifyEmailView(email: email),
+          ),
         ),
       );
       return;
@@ -65,13 +76,17 @@ class _LoginViewState extends ConsumerState<LoginView> {
             'Selamat datang kembali, Penjelajah! Semua misi dan peta ekspedisimu siap dilanjutkan.',
         buttonText: 'Mulai Menjelajah',
         onContinue: () {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => showPermissions
-                  ? const LocationPermissionView()
-                  : const MainNavigationScaffold(),
+          AppNav.go(
+            context,
+            showPermissions ? AppRoutes.locationPermission : AppRoutes.home,
+            fallback: () => Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(
+                builder: (_) => showPermissions
+                    ? const LocationPermissionView()
+                    : const MainNavigationScaffold(),
+              ),
+              (route) => false,
             ),
-            (route) => false,
           );
         },
       );
@@ -156,9 +171,13 @@ class _LoginViewState extends ConsumerState<LoginView> {
                       borderRadius: BorderRadius.circular(8),
                       onTap: () {
                         authNotifier.resetForm();
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ForgotPasswordView(),
+                        AppNav.push(
+                          context,
+                          AppRoutes.forgotPassword,
+                          fallback: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const ForgotPasswordView(),
+                            ),
                           ),
                         );
                       },

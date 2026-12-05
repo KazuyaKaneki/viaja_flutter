@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -88,9 +90,13 @@ class ProfileMainView extends ConsumerWidget {
         : null;
     void onFollowersTap() {
       viewModel.setFollowTab(FollowTab.followers);
-      Navigator.push(
+      AppNav.push(
         context,
-        MaterialPageRoute(builder: (context) => const FollowersView()),
+        AppRoutes.followers,
+        fallback: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const FollowersView()),
+        ),
       );
     }
 
@@ -197,10 +203,14 @@ class ProfileMainView extends ConsumerWidget {
             final badgesWidget = ProfileBadgesShowcase(
               badges: state.featuredBadges,
               onViewAllTap: () {
-                Navigator.push(
+                AppNav.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const BadgesListView(),
+                  AppRoutes.badges,
+                  fallback: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const BadgesListView(),
+                    ),
                   ),
                 );
               },
@@ -277,18 +287,26 @@ class ProfileMainView extends ConsumerWidget {
                       );
                     },
               onChangePasswordTap: () {
-                Navigator.push(
+                AppNav.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const ChangePasswordView(),
+                  AppRoutes.changePassword,
+                  fallback: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ChangePasswordView(),
+                    ),
                   ),
                 );
               },
               onReportIssueTap: () {
-                Navigator.push(
+                AppNav.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => const LaporanMasalahView(),
+                  AppRoutes.laporanMasalah,
+                  fallback: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LaporanMasalahView(),
+                    ),
                   ),
                 );
               },
@@ -300,9 +318,13 @@ class ProfileMainView extends ConsumerWidget {
                       viewModel.deleteAccount(password: password),
                 );
                 if (deleted != true || !context.mounted) return;
-                navigator.pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const WelcomeView()),
-                  (route) => false,
+                AppNav.go(
+                  context,
+                  AppRoutes.welcome,
+                  fallback: () => navigator.pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const WelcomeView()),
+                    (route) => false,
+                  ),
                 );
               },
               onLogoutTap: () async {
@@ -312,9 +334,14 @@ class ProfileMainView extends ConsumerWidget {
                 if (confirmed != true || !context.mounted) return;
                 final navigator = Navigator.of(context, rootNavigator: true);
                 await viewModel.logout();
-                navigator.pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const WelcomeView()),
-                  (route) => false,
+                if (!context.mounted) return;
+                AppNav.go(
+                  context,
+                  AppRoutes.welcome,
+                  fallback: () => navigator.pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const WelcomeView()),
+                    (route) => false,
+                  ),
                 );
               },
             );

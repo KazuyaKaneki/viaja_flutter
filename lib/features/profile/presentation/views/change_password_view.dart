@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -165,9 +167,13 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                       const SizedBox(width: 8),
                       InkWell(
                         onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const ForgotPasswordView(),
+                          AppNav.push(
+                            context,
+                            AppRoutes.forgotPassword,
+                            fallback: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const ForgotPasswordView(),
+                              ),
                             ),
                           );
                         },

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,9 +51,13 @@ class EventScanView extends ConsumerWidget {
       },
       onOpenLeaderboard: () {
         Navigator.of(context).pop();
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(
-            builder: (_) => eventLeaderboardPage(context),
+        AppNav.pushReplacement(
+          context,
+          AppRoutes.eventLeaderboard,
+          fallback: () => Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => eventLeaderboardPage(context),
+            ),
           ),
         );
       },

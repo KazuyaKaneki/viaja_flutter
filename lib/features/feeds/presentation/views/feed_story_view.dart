@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -500,15 +502,22 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                               },
                               onAuthorTap: () async {
                                 _progressController.stop();
-                                await Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (context) => isOwner
-                                        ? const ProfileMainView()
-                                        : FeedOtherUserProfileView(
-                                            userId: story.userId,
-                                          ),
-                                  ),
-                                );
+                                final router = GoRouter.maybeOf(context);
+                                if (router != null) {
+                                  await router.push<void>(
+                                    AppRoutes.userProfile(story.userId),
+                                  );
+                                } else {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (context) => isOwner
+                                          ? const ProfileMainView()
+                                          : FeedOtherUserProfileView(
+                                              userId: story.userId,
+                                            ),
+                                    ),
+                                  );
+                                }
                                 if (mounted) {
                                   _progressController.forward();
                                 }

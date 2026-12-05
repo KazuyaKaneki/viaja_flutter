@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -173,13 +175,23 @@ class HubMisiView extends ConsumerWidget {
   }
 
   void _openStreak(BuildContext context) {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const StreakView()));
+    AppNav.push(
+      context,
+      AppRoutes.streak,
+      fallback: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const StreakView())),
+    );
   }
 
   void _openJourney(BuildContext context) {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const JourneyView()));
+    AppNav.push(
+      context,
+      AppRoutes.journey,
+      fallback: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const JourneyView())),
+    );
   }
 
   Widget _buildTwoWeeklyStatCards(

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
@@ -28,16 +30,30 @@ class EventExpeditionView extends ConsumerWidget {
   Future<void> _openScan(BuildContext context, String? locationId) async {
     if (!await ensureEventJoined(context)) return;
     if (!context.mounted) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EventScanView(locationId: locationId),
+    final target = locationId == null
+        ? AppRoutes.eventScan
+        : Uri(
+            path: AppRoutes.eventScan,
+            queryParameters: {'locationId': locationId},
+          ).toString();
+    AppNav.push(
+      context,
+      target,
+      fallback: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EventScanView(locationId: locationId),
+        ),
       ),
     );
   }
 
   void _openLeaderboard(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => eventLeaderboardPage(context)),
+    AppNav.push(
+      context,
+      AppRoutes.eventLeaderboard,
+      fallback: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => eventLeaderboardPage(context)),
+      ),
     );
   }
 
@@ -154,9 +170,13 @@ class EventExpeditionView extends ConsumerWidget {
                     ),
                     child: ExpeditionTicketCard(
                       state: state,
-                      onPrizeTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const EventPrizeView(),
+                      onPrizeTap: () => AppNav.push(
+                        context,
+                        AppRoutes.eventPrize,
+                        fallback: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const EventPrizeView(),
+                          ),
                         ),
                       ),
                     ),

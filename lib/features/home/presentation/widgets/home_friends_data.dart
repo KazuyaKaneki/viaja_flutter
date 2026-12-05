@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -46,8 +48,13 @@ class HomeFriendsData {
 /// Opens the Feeds user search so the explorer can find people to follow.
 void openFindFriends(BuildContext context, WidgetRef ref) {
   ref.read(feedsViewModelProvider.notifier).clearSearchQuery();
-  Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => const FeedsSearchView()));
+  AppNav.push(
+    context,
+    AppRoutes.feedsSearch,
+    fallback: () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const FeedsSearchView())),
+  );
 }
 
 /// Shown instead of the story row while no friend has a story.

@@ -3,6 +3,8 @@ import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
@@ -30,13 +32,28 @@ import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
-  const MainNavigationScaffold({super.key});
+  final int? routeTabIndex;
+
+  const MainNavigationScaffold({super.key, this.routeTabIndex});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(accountSyncProvider);
     final homeState = ref.watch(homeViewModelProvider);
     final homeViewModel = ref.read(homeViewModelProvider.notifier);
+
+    if (routeTabIndex != null && routeTabIndex != homeState.selectedNavIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          homeViewModel.setNavIndex(routeTabIndex!);
+        }
+      });
+    }
+
+    void selectTab(int index) {
+      homeViewModel.setNavIndex(index);
+      GoRouter.maybeOf(context)?.go(AppRoutes.tabPath(index));
+    }
     final isOnline = ref.watch(networkStatusProvider);
     final hideNavbar =
         homeState.selectedNavIndex == 1 &&
@@ -178,7 +195,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                                   _MainSideNavigationRail(
                                     selectedIndex: homeState.selectedNavIndex,
                                     extended: isDesktop,
-                                    onSelect: homeViewModel.setNavIndex,
+                                    onSelect: selectTab,
                                     onRefresh: () => _refreshSelectedTab(
                                       ref,
                                       homeState.selectedNavIndex,
@@ -211,7 +228,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                               opacity: hideNavbar ? 0.0 : 1.0,
                               child: _buildBottomNavbar(
                                 homeState,
-                                homeViewModel,
+                                selectTab,
                               ),
                             ),
                           ),
@@ -643,10 +660,10 @@ class MainNavigationScaffold extends ConsumerWidget {
     ];
   }
 
-  Widget _buildBottomNavbar(HomeState state, HomeViewModel viewModel) {
+  Widget _buildBottomNavbar(HomeState state, ValueChanged<int> onSelect) {
     return MainBottomNavBar(
       selectedIndex: state.selectedNavIndex,
-      onSelect: viewModel.setNavIndex,
+      onSelect: onSelect,
     );
   }
 }

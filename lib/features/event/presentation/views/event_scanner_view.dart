@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -383,8 +385,12 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
       currentUserEntry: currentUserEntry,
       location: location,
       onOpenLeaderboard: () {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const EventLeaderboardView()),
+        AppNav.pushReplacement(
+          context,
+          AppRoutes.eventLeaderboard,
+          fallback: () => Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const EventLeaderboardView()),
+          ),
         );
       },
       onContinue: () {

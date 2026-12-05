@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
@@ -132,6 +134,22 @@ class AppDeepLinkHandler {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           flushPending(ref: ref, navigatorKey: navigatorKey);
         });
+      }
+      return;
+    }
+
+    final context = navigatorKey.currentContext;
+    final router = context == null ? null : GoRouter.maybeOf(context);
+    if (router != null) {
+      switch (target.type) {
+        case 'feeds':
+          router.push(AppRoutes.feedPost(target.id));
+        case 'u':
+          router.push(AppRoutes.userProfile(target.id));
+        case 'destinations':
+          router.push(AppRoutes.destination(target.id));
+        case 'events':
+          router.push(AppRoutes.eventDetail(target.id));
       }
       return;
     }

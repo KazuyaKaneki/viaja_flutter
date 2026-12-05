@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
@@ -23,8 +25,13 @@ class HomeStreakWidget extends ConsumerWidget {
         child: InkWell(
           key: const ValueKey('home-streak-card'),
           borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.of(context)
-              .push(MaterialPageRoute<void>(builder: (_) => const StreakView())),
+          onTap: () => AppNav.push(
+            context,
+            AppRoutes.streak,
+            fallback: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const StreakView()),
+            ),
+          ),
           child: Container(
             padding: const EdgeInsets.all(16.0),
         decoration: BoxDecoration(

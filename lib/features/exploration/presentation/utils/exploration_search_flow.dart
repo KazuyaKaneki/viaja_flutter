@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
@@ -24,9 +26,14 @@ void openExplorationResults(
   Navigator.of(context).popUntil((route) => route.isFirst);
 }
 
-Future<void> openSearchEntry(BuildContext context) {
-  return Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => const SearchEntryView()));
+void openSearchEntry(BuildContext context) {
+  AppNav.push(
+    context,
+    AppRoutes.search,
+    fallback: () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const SearchEntryView())),
+  );
 }
 
 Future<bool> showExplorationFilter(BuildContext context) async {

@@ -4,6 +4,26 @@
 COMPLETED
 
 ## Last Updated
+2026-12-05 20:50:00
+
+## Current Task
+Migrate entire Flutter project routing to GoRouter (`MaterialApp.router`) with URL-synced tabs, auth/onboarding, and feature detail routes
+
+## Completed
+- Added `go_router` (`18.1.5`) to `pubspec.yaml`, created `AppRouterController` & `AppRoutes` (`lib/core/routing/app_router.dart`) and `AppNav` (`lib/core/routing/app_nav.dart`) with `Navigator` fallback for isolated widget tests.
+- Switched `lib/main.dart` to `MaterialApp.router`, synced `MainNavigationScaffold` 5 tabs with `/home`, `/exploration`, `/missions`, `/feeds`, `/profile`, and updated `AppDeepLinkHandler` and `NotificationRedirectHandler` to use `GoRouter` / `AppNav`.
+- Migrated screen pushes/replacements across all feature modules (`auth`, `onboarding`, `home`, `journey`, `mission_history`, `feeds`, `search`, `profile`, `event`, `exploration`) via 4 parallel subagents.
+- Rebuilt Flutter Web (`--base-href /app/`) and synced to `viaja_laravel/public/app`.
+- Verification: `flutter analyze --no-pub` (0 issues), `flutter test test/features/app/ test/features/auth/ test/features/home/notification_remote_test.dart` (71 passed).
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-12-05 19:22:30
 
 ## Current Task

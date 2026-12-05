@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/avatar_paths.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -123,9 +125,13 @@ class HomeHeaderWidget extends ConsumerWidget {
                           child: InkWell(
                             customBorder: const CircleBorder(),
                             onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const NotificationView(),
+                              AppNav.push(
+                                context,
+                                AppRoutes.notifications,
+                                fallback: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const NotificationView(),
+                                  ),
                                 ),
                               );
                             },

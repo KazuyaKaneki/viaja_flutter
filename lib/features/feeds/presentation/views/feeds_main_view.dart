@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
@@ -80,15 +82,23 @@ class FeedsMainView extends ConsumerWidget {
                     ),
                     onSearch: () {
                       viewModel.clearSearchQuery();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (context) => const FeedsSearchView(),
+                      AppNav.push(
+                        context,
+                        AppRoutes.feedsSearch,
+                        fallback: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) => const FeedsSearchView(),
+                          ),
                         ),
                       );
                     },
-                    onNotifications: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const FeedsNotificationsView(),
+                    onNotifications: () => AppNav.push(
+                      context,
+                      AppRoutes.feedsNotifications,
+                      fallback: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => const FeedsNotificationsView(),
+                        ),
                       ),
                     ),
                   ),
@@ -120,9 +130,13 @@ class FeedsMainView extends ConsumerWidget {
                   onRetryStories: () => viewModel.refreshStories(),
                   onAddFriend: () {
                     viewModel.clearSearchQuery();
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const FeedsSearchView(),
+                    AppNav.push(
+                      context,
+                      AppRoutes.feedsSearch,
+                      fallback: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => const FeedsSearchView(),
+                        ),
                       ),
                     );
                   },
@@ -387,19 +401,18 @@ class FeedsMainView extends ConsumerWidget {
   }
 
   void _openUserProfile(BuildContext context, String authorId) {
-    if (authorId == 'kamu') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ProfileMainView()),
-      );
-    } else {
-      Navigator.push(
+    AppNav.push(
+      context,
+      AppRoutes.userProfile(authorId),
+      fallback: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => FeedOtherUserProfileView(userId: authorId),
+          builder: (_) => authorId == 'kamu'
+              ? const ProfileMainView()
+              : FeedOtherUserProfileView(userId: authorId),
         ),
-      );
-    }
+      ),
+    );
   }
 }
 

@@ -7,6 +7,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart';
@@ -389,9 +391,13 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                 onPressed:
                     onEnableLocation ??
                     () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const LocationPermissionView(),
+                      AppNav.push(
+                        context,
+                        AppRoutes.locationPermission,
+                        fallback: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const LocationPermissionView(),
+                          ),
                         ),
                       );
                     },

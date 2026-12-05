@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
@@ -175,12 +177,25 @@ class NotificationRedirectHandler {
         (normalized == 'mention' && effectiveCommentId != null)) {
       if (effectivePostId != null && effectivePostId.isNotEmpty) {
         popBeforePush?.call();
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => FeedPostDetailView(
-              postId: effectivePostId,
-              openComments: true,
-              highlightCommentId: effectiveCommentId,
+        final query = {
+          'open_comments': '1',
+          if (effectiveCommentId != null && effectiveCommentId.isNotEmpty)
+            'highlight_comment_id': effectiveCommentId,
+        };
+        final route = Uri(
+          path: AppRoutes.feedPost(effectivePostId),
+          queryParameters: query,
+        ).toString();
+        AppNav.push(
+          navigator.context,
+          route,
+          fallback: () => navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => FeedPostDetailView(
+                postId: effectivePostId,
+                openComments: true,
+                highlightCommentId: effectiveCommentId,
+              ),
             ),
           ),
         );
@@ -193,9 +208,13 @@ class NotificationRedirectHandler {
         effectivePostId != null &&
         effectivePostId.isNotEmpty) {
       popBeforePush?.call();
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => FeedPostDetailView(postId: effectivePostId),
+      AppNav.push(
+        navigator.context,
+        AppRoutes.feedPost(effectivePostId),
+        fallback: () => navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => FeedPostDetailView(postId: effectivePostId),
+          ),
         ),
       );
       return;
@@ -204,9 +223,11 @@ class NotificationRedirectHandler {
     // 4. Follow notifications -> open FollowersView.
     if (normalized == 'follow') {
       popBeforePush?.call();
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const FollowersView(),
+      AppNav.push(
+        navigator.context,
+        AppRoutes.followers,
+        fallback: () => navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const FollowersView()),
         ),
       );
       return;
@@ -216,16 +237,24 @@ class NotificationRedirectHandler {
     if (normalized == 'like' || normalized == 'share') {
       popBeforePush?.call();
       if (effectivePostId != null && effectivePostId.isNotEmpty) {
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => FeedPostDetailView(postId: effectivePostId),
+        AppNav.push(
+          navigator.context,
+          AppRoutes.feedPost(effectivePostId),
+          fallback: () => navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => FeedPostDetailView(postId: effectivePostId),
+            ),
           ),
         );
         return;
       }
       if (!alreadyOnNotificationPage) {
-        navigator.push(
-          MaterialPageRoute<void>(builder: (_) => const NotificationView()),
+        AppNav.push(
+          navigator.context,
+          AppRoutes.notifications,
+          fallback: () => navigator.push(
+            MaterialPageRoute<void>(builder: (_) => const NotificationView()),
+          ),
         );
       }
       return;
@@ -241,10 +270,14 @@ class NotificationRedirectHandler {
       final serverId = _extractNumericId(effectiveDestinationId);
       if (serverId != null) {
         popBeforePush?.call();
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                DestinationDetailView(destinationId: serverId.toString()),
+        AppNav.push(
+          navigator.context,
+          AppRoutes.destination(serverId.toString()),
+          fallback: () => navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  DestinationDetailView(destinationId: serverId.toString()),
+            ),
           ),
         );
         return;
@@ -256,7 +289,11 @@ class NotificationRedirectHandler {
             .focus(effectiveDestinationId);
       }
       ref.read(homeViewModelProvider.notifier).setNavIndex(1);
-      navigator.popUntil((route) => route.isFirst);
+      AppNav.go(
+        navigator.context,
+        AppRoutes.exploration,
+        fallback: () => navigator.popUntil((route) => route.isFirst),
+      );
       return;
     }
 
@@ -268,7 +305,11 @@ class NotificationRedirectHandler {
         normalized == 'broadcast_reward' ||
         (redirectUrl != null && redirectUrl.startsWith('/missions'))) {
       ref.read(homeViewModelProvider.notifier).setNavIndex(2);
-      navigator.popUntil((route) => route.isFirst);
+      AppNav.go(
+        navigator.context,
+        AppRoutes.missions,
+        fallback: () => navigator.popUntil((route) => route.isFirst),
+      );
       return;
     }
 
@@ -281,17 +322,25 @@ class NotificationRedirectHandler {
       if (normalized == 'destination_submission_approved' &&
           serverId != null) {
         popBeforePush?.call();
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) =>
-                DestinationDetailView(destinationId: serverId.toString()),
+        AppNav.push(
+          navigator.context,
+          AppRoutes.destination(serverId.toString()),
+          fallback: () => navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  DestinationDetailView(destinationId: serverId.toString()),
+            ),
           ),
         );
         return;
       }
       popBeforePush?.call();
-      navigator.push(
-        MaterialPageRoute<void>(builder: (_) => const ContributorProfileView()),
+      AppNav.push(
+        navigator.context,
+        AppRoutes.contributor,
+        fallback: () => navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const ContributorProfileView()),
+        ),
       );
       return;
     }
@@ -299,8 +348,12 @@ class NotificationRedirectHandler {
     // 8. All other types & general broadcasts -> open notification page.
     popBeforePush?.call();
     if (!alreadyOnNotificationPage) {
-      navigator.push(
-        MaterialPageRoute<void>(builder: (_) => const NotificationView()),
+      AppNav.push(
+        navigator.context,
+        AppRoutes.notifications,
+        fallback: () => navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const NotificationView()),
+        ),
       );
     }
   }

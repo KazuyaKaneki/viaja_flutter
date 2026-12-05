@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -636,9 +638,13 @@ class EventPrizeView extends ConsumerWidget {
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => eventLeaderboardPage(context),
+                  AppNav.push(
+                    context,
+                    AppRoutes.eventLeaderboard,
+                    fallback: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => eventLeaderboardPage(context),
+                      ),
                     ),
                   );
                 },
@@ -720,9 +726,13 @@ class EventPrizeView extends ConsumerWidget {
                   if (nav.canPop()) {
                     nav.pop();
                   } else {
-                    nav.pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const EventView(),
+                    AppNav.pushReplacement(
+                      context,
+                      AppRoutes.events,
+                      fallback: () => nav.pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EventView(),
+                        ),
                       ),
                     );
                   }

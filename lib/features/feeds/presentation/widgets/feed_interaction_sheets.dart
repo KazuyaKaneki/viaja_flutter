@@ -11,6 +11,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
@@ -230,11 +232,15 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     final isSelf =
         trimmed == 'kamu' ||
         (sessionUserId != null && trimmed == sessionUserId);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => isSelf
-            ? const ProfileMainView()
-            : FeedOtherUserProfileView(userId: trimmed),
+    AppNav.push(
+      context,
+      AppRoutes.userProfile(trimmed),
+      fallback: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => isSelf
+              ? const ProfileMainView()
+              : FeedOtherUserProfileView(userId: trimmed),
+        ),
       ),
     );
   }

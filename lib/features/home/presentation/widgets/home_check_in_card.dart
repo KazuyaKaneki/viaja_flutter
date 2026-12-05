@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -12,9 +14,12 @@ import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_he
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 
 Future<void> startHomeCheckIn(BuildContext context, WidgetRef ref) async {
-  final checkedIn = await Navigator.of(
-    context,
-  ).push<bool>(MaterialPageRoute(builder: (_) => const ScanQrView()));
+  final router = GoRouter.maybeOf(context);
+  final checkedIn = router != null
+      ? await router.push<bool>(AppRoutes.scanQr)
+      : await Navigator.of(
+          context,
+        ).push<bool>(MaterialPageRoute(builder: (_) => const ScanQrView()));
   if (checkedIn != true || !context.mounted) return;
   // Only the destination of this card counts (the plakat may be another one).
   final arrival = ref.read(homeArrivalViewModelProvider);

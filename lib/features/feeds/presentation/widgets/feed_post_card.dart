@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -215,9 +217,17 @@ class FeedPostCard extends StatelessWidget {
   }
 
   void _openSearch(BuildContext context, String query) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FeedsSearchView(initialQuery: query),
+    final location = Uri(
+      path: AppRoutes.feedsSearch,
+      queryParameters: query.isEmpty ? null : {'q': query},
+    ).toString();
+    AppNav.push(
+      context,
+      location,
+      fallback: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FeedsSearchView(initialQuery: query),
+        ),
       ),
     );
   }
@@ -314,10 +324,18 @@ class _PostAuthor extends StatelessWidget {
                     child: InkWell(
                       onTap: () {
                         final query = post.location.split(',').first.trim();
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                FeedsSearchView(initialQuery: query),
+                        final location = Uri(
+                          path: AppRoutes.feedsSearch,
+                          queryParameters: query.isEmpty ? null : {'q': query},
+                        ).toString();
+                        AppNav.push(
+                          context,
+                          location,
+                          fallback: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  FeedsSearchView(initialQuery: query),
+                            ),
                           ),
                         );
                       },

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/event/presentation/views/event_empty_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_expedition_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_speed_leaderboard_view.dart';
@@ -67,22 +69,30 @@ void openEventView(BuildContext context) {
       eventState.isServerBacked) {
     final canClaimBonus =
         eventState.serverJoined && !eventState.activeBabak.bonusClaimed;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => canClaimBonus
-            ? const EventPrizeView()
-            : eventLeaderboardPage(context),
+    AppNav.push(
+      context,
+      canClaimBonus ? AppRoutes.eventPrize : AppRoutes.eventLeaderboard,
+      fallback: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => canClaimBonus
+              ? const EventPrizeView()
+              : eventLeaderboardPage(context),
+        ),
       ),
     );
     return;
   }
-  Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => !hasEvent
-          ? const EventEmptyView()
-          : variant == EventPageVariant.expedition
-          ? const EventExpeditionView()
-          : const EventView(),
+  AppNav.push(
+    context,
+    AppRoutes.events,
+    fallback: () => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => !hasEvent
+            ? const EventEmptyView()
+            : variant == EventPageVariant.expedition
+            ? const EventExpeditionView()
+            : const EventView(),
+      ),
     ),
   );
 }
@@ -109,8 +119,12 @@ class EventView extends ConsumerWidget {
                 isListView: state.isListView,
                 onToggleView: viewModel.toggleViewMode,
                 onOpenPrize: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const EventPrizeView()),
+                  AppNav.push(
+                    context,
+                    AppRoutes.eventPrize,
+                    fallback: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const EventPrizeView()),
+                    ),
                   );
                 },
               ),
@@ -139,9 +153,14 @@ class EventView extends ConsumerWidget {
                               );
                             },
                             onOpenLeaderboard: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const EventLeaderboardView(),
+                              AppNav.push(
+                                context,
+                                AppRoutes.eventLeaderboard,
+                                fallback: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const EventLeaderboardView(),
+                                  ),
                                 ),
                               );
                             },
