@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -207,20 +208,23 @@ class _ExplorationMissionCompletedViewState
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildRewardCard(state),
-                  const SizedBox(height: 14),
-                  if (!state.isPracticeReplay)
-                    state.unlockedBadge != null
-                        ? _buildUnlockedBadgeCard(context, state.unlockedBadge!)
-                        : _buildHistoryRecordCard(),
-                  const SizedBox(height: 14),
-                  _buildStatsRow(state),
-                  const SizedBox(height: 18),
-                  _buildBottomActions(state),
-                ],
+              child: ResponsiveCenter(
+                maxWidth: 880,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildRewardCard(state),
+                    const SizedBox(height: 14),
+                    if (!state.isPracticeReplay)
+                      state.unlockedBadge != null
+                          ? _buildUnlockedBadgeCard(context, state.unlockedBadge!)
+                          : _buildHistoryRecordCard(),
+                    const SizedBox(height: 14),
+                    _buildStatsRow(state),
+                    const SizedBox(height: 18),
+                    _buildBottomActions(state),
+                  ],
+                ),
               ),
             ),
           ),
@@ -242,9 +246,11 @@ class _ExplorationMissionCompletedViewState
       ),
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
-          child: Column(
+        child: ResponsiveCenter(
+          maxWidth: 880,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
+            child: Column(
             children: [
               Row(
                 children: [
@@ -361,6 +367,7 @@ class _ExplorationMissionCompletedViewState
               ),
             ],
           ),
+        ),
         ),
       ),
     );

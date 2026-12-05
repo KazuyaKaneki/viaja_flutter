@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 /// Rules for photos a contributor sends (destination cover and gallery,
@@ -68,6 +70,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
 }) {
   return showModalBottomSheet<ImageSource>(
     context: context,
+    constraints: ResponsiveLayout.sheetConstraints(context),
     backgroundColor: AppColors.cardWhite,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -175,6 +178,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
 
 /// Size of the file at [path] in bytes; 0 when it cannot be read.
 Future<int> contributorPhotoBytes(String path) async {
+  if (kIsWeb) return 0;
   try {
     return await File(path).length();
   } catch (_) {

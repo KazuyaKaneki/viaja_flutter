@@ -10,6 +10,7 @@ import 'package:viaja_app/features/home/presentation/view_models/home_section_st
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/network/network_status_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -61,6 +62,16 @@ class MainNavigationScaffold extends ConsumerWidget {
       }
     }
 
+    final Widget refreshableBody = homeState.selectedNavIndex == 3
+        // FeedsMainView already owns a RefreshIndicator; wrapping it again
+        // shows two spinners on tablet/desktop.
+        ? currentBody
+        : RefreshIndicator(
+            onRefresh: () =>
+                _refreshSelectedTab(ref, homeState.selectedNavIndex),
+            child: currentBody,
+          );
+
     final Widget tabBody =
         (DemoConfig.isDemoMenuVisible &&
             (homeState.selectedNavIndex == 0 ||
@@ -68,13 +79,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                 homeState.selectedNavIndex == 4))
         ? Stack(
             children: [
-              Positioned.fill(
-                child: RefreshIndicator(
-                  onRefresh: () =>
-                      _refreshSelectedTab(ref, homeState.selectedNavIndex),
-                  child: currentBody,
-                ),
-              ),
+              Positioned.fill(child: refreshableBody),
               Positioned(
                 right: 0,
                 top: MediaQuery.sizeOf(context).height * 0.42,
@@ -104,55 +109,115 @@ class MainNavigationScaffold extends ConsumerWidget {
               ),
             ],
           )
-        : RefreshIndicator(
-            onRefresh: () =>
-                _refreshSelectedTab(ref, homeState.selectedNavIndex),
-            child: currentBody,
-          );
+        : refreshableBody;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: AppColors.transparent,
-        statusBarIconBrightness:
-            (homeState.selectedNavIndex == 0 ||
-                homeState.selectedNavIndex == 2 ||
-                homeState.selectedNavIndex == 3)
-            ? Brightness.light
-            : Brightness.dark,
-        statusBarBrightness:
-            (homeState.selectedNavIndex == 0 ||
-                homeState.selectedNavIndex == 2 ||
-                homeState.selectedNavIndex == 3)
-            ? Brightness.dark
-            : Brightness.light,
-      ),
-      child: PopScope(
-        canPop: homeState.selectedNavIndex == 0,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && homeState.selectedNavIndex != 0) {
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+            homeViewModel.setNavIndex(0),
+        const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+            homeViewModel.setNavIndex(1),
+        const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+            homeViewModel.setNavIndex(2),
+        const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
+            homeViewModel.setNavIndex(3),
+        const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
+            homeViewModel.setNavIndex(4),
+        const SingleActivator(LogicalKeyboardKey.f5): () =>
+            _refreshSelectedTab(ref, homeState.selectedNavIndex),
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_isEditingText()) return;
+          if (homeState.selectedNavIndex != 0) {
             homeViewModel.setNavIndex(0);
           }
         },
-        child: Scaffold(
-          extendBody: true,
-          backgroundColor: AppColors.pageBackground,
-          body: Column(
-            children: [
-              if (!isOnline) _buildOfflineBanner(),
-              Expanded(child: tabBody),
-            ],
+      },
+      child: Focus(
+        autofocus: true,
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: AppColors.transparent,
+            statusBarIconBrightness:
+                (homeState.selectedNavIndex == 0 ||
+                    homeState.selectedNavIndex == 2 ||
+                    homeState.selectedNavIndex == 3)
+                ? Brightness.light
+                : Brightness.dark,
+            statusBarBrightness:
+                (homeState.selectedNavIndex == 0 ||
+                    homeState.selectedNavIndex == 2 ||
+                    homeState.selectedNavIndex == 3)
+                ? Brightness.dark
+                : Brightness.light,
           ),
-          bottomNavigationBar: IgnorePointer(
-            ignoring: hideNavbar,
-            child: AnimatedSlide(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOutCubic,
-              offset: hideNavbar ? const Offset(0, 1.5) : Offset.zero,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
-                opacity: hideNavbar ? 0.0 : 1.0,
-                child: _buildBottomNavbar(homeState, homeViewModel),
-              ),
+          child: PopScope(
+            canPop: homeState.selectedNavIndex == 0,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && homeState.selectedNavIndex != 0) {
+                homeViewModel.setNavIndex(0);
+              }
+            },
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final screenType = ResponsiveLayout.fromWidth(
+                  constraints.maxWidth,
+                );
+                final useSideNav = screenType != ScreenType.mobile;
+                final isDesktop = screenType == ScreenType.desktop;
+
+                return Scaffold(
+                  extendBody: !useSideNav,
+                  backgroundColor: AppColors.pageBackground,
+                  body: Column(
+                    children: [
+                      if (!isOnline) _buildOfflineBanner(),
+                      Expanded(
+                        child: useSideNav
+                            ? Row(
+                                children: [
+                                  _MainSideNavigationRail(
+                                    selectedIndex: homeState.selectedNavIndex,
+                                    extended: isDesktop,
+                                    onSelect: homeViewModel.setNavIndex,
+                                    onRefresh: () => _refreshSelectedTab(
+                                      ref,
+                                      homeState.selectedNavIndex,
+                                    ),
+                                  ),
+                                  const VerticalDivider(
+                                    width: 1,
+                                    thickness: 1,
+                                    color: AppColors.slateBorder,
+                                  ),
+                                  Expanded(child: tabBody),
+                                ],
+                              )
+                            : tabBody,
+                      ),
+                    ],
+                  ),
+                  bottomNavigationBar: useSideNav
+                      ? null
+                      : IgnorePointer(
+                          ignoring: hideNavbar,
+                          child: AnimatedSlide(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeInOutCubic,
+                            offset: hideNavbar
+                                ? const Offset(0, 1.5)
+                                : Offset.zero,
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 200),
+                              opacity: hideNavbar ? 0.0 : 1.0,
+                              child: _buildBottomNavbar(
+                                homeState,
+                                homeViewModel,
+                              ),
+                            ),
+                          ),
+                        ),
+                );
+              },
             ),
           ),
         ),
@@ -192,6 +257,15 @@ class MainNavigationScaffold extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// True while a text field (search, comment, form) owns the keyboard focus.
+  /// Escape must not navigate away mid-edit.
+  bool _isEditingText() {
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    if (focusContext == null) return false;
+    return focusContext.widget is EditableText ||
+        focusContext.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
   Future<void> _refreshSelectedTab(WidgetRef ref, int selectedNavIndex) async {
@@ -590,8 +664,7 @@ class MainBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const int navCount = 5;
-    final double targetAlignX =
-        -1.0 + (selectedIndex / (navCount - 1)) * 2.0;
+    final double targetAlignX = -1.0 + (selectedIndex / (navCount - 1)) * 2.0;
 
     return SafeArea(
       top: false,
@@ -746,6 +819,145 @@ class MainBottomNavBar extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MainSideNavigationRail extends StatelessWidget {
+  final int selectedIndex;
+  final bool extended;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onRefresh;
+
+  const _MainSideNavigationRail({
+    required this.selectedIndex,
+    required this.extended,
+    required this.onSelect,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: extended ? 220 : 80,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Container(
+              color: AppColors.cardWhite,
+              child: SafeArea(
+                right: false,
+                child: NavigationRail(
+                  extended: extended,
+                  minWidth: 80,
+                  minExtendedWidth: 220,
+                  backgroundColor: AppColors.cardWhite,
+                  selectedIndex: selectedIndex.clamp(0, 4),
+                  onDestinationSelected: onSelect,
+                  useIndicator: true,
+                  indicatorColor: AppColors.brandBlue,
+                  selectedIconTheme: const IconThemeData(
+                    color: AppColors.cardWhite,
+                    size: 22,
+                  ),
+                  unselectedIconTheme: const IconThemeData(
+                    color: AppColors.slateTextLight,
+                    size: 22,
+                  ),
+                  selectedLabelTextStyle: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.brandBlue,
+                  ),
+                  unselectedLabelTextStyle: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.slateTextLight,
+                  ),
+                  labelType: extended
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
+                  leading: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: extended ? 16 : 8,
+                      vertical: 16,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: AppColors.brandBlue,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.explore_rounded,
+                            color: AppColors.cardWhite,
+                            size: 22,
+                          ),
+                        ),
+                        if (extended) ...[
+                          const SizedBox(width: 10),
+                          Text(
+                            'Viaja',
+                            style: GoogleFonts.poppins(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.slateTextDark,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  destinations: const [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home_rounded),
+                      label: Text('Beranda'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.map_outlined),
+                      selectedIcon: Icon(Icons.map_rounded),
+                      label: Text('Jelajah'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.flag_outlined),
+                      selectedIcon: Icon(Icons.flag_rounded),
+                      label: Text('Misi'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.groups_outlined),
+                      selectedIcon: Icon(Icons.groups_rounded),
+                      label: Text('Feeds'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.person_outline_rounded),
+                      selectedIcon: Icon(Icons.person_rounded),
+                      label: Text('Profil'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 12,
+            child: Center(
+              child: IconButton(
+                tooltip: 'Muat ulang',
+                onPressed: onRefresh,
+                color: AppColors.slateTextMuted,
+                icon: const Icon(Icons.refresh_rounded, size: 20),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

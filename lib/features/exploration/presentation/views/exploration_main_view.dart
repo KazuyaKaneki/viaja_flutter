@@ -3,6 +3,7 @@ import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,11 +76,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
   double? _measuredHeaderHeight;
   double? _lastScreenHeight;
   bool _isFocusConsumptionScheduled = false;
-  ({
-    ExplorationDestination destination,
-    String checkInTime,
-    int xpAwarded,
-  })?
+  ({ExplorationDestination destination, String checkInTime, int xpAwarded})?
   _pendingCheckInSuccess;
 
   @override
@@ -273,9 +270,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     ref.read(explorationViewModelProvider.notifier).clearSelectedDestination();
     if (region.id == ExplorationRegions.allRegionId) {
       final points = [
-        for (final d in ref
-            .read(explorationRepositoryProvider)
-            .getAllDestinations())
+        for (final d
+            in ref.read(explorationRepositoryProvider).getAllDestinations())
           LatLng(d.latitude, d.longitude),
       ];
       try {
@@ -572,7 +568,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                 : mediaQuery.size.height;
             final fallbackHeaderHeight =
                 mediaQuery.padding.top +
-                (state.filters.selectedCategoryNames.isNotEmpty ? 214.0 : 178.0);
+                (state.filters.selectedCategoryNames.isNotEmpty
+                    ? 214.0
+                    : 178.0);
             final headerHeight = _measuredHeaderHeight ?? fallbackHeaderHeight;
             _lastScreenHeight = screenHeight;
             final maxChildSize = screenHeight > 0
@@ -605,6 +603,21 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     state.searchQuery.isNotEmpty) &&
                 state.subFilters.isEmpty;
 
+            final isWide = ResponsiveLayout.isTwoPaneWidth(
+              constraints.maxWidth,
+            );
+            final sidePanelWidth = ResponsiveLayout.sidePanelWidth(
+              constraints.maxWidth,
+            );
+            final hasSidePanel =
+                isWide &&
+                !isListMode &&
+                ((isDetailOpen && _pendingCheckInSuccess == null) ||
+                    (isRegionCovered &&
+                        state.isGpsEnabled &&
+                        !hasEmptyFilterState &&
+                        state.isListSheetOpen));
+
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -617,22 +630,46 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     ),
                   ),
                   if (isDetailOpen && _pendingCheckInSuccess == null)
-                    ExplorationDetailSheet(
-                      key: ValueKey('detail-sheet-${selected.id}'),
-                      destination: selected,
-                      isAtLocation: isAtLocation,
-                      sheetController: activeSheetController,
-                      headerHeight: headerHeight,
-                      initialExpanded: true,
-                      onClose: () => viewModel.clearSelectedDestination(),
-                      onCheckInSuccess: (dest, time, xp) => setState(() {
-                        _pendingCheckInSuccess = (
-                          destination: dest,
-                          checkInTime: time,
-                          xpAwarded: xp,
-                        );
-                      }),
-                    ),
+                    if (isWide)
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        left: 16,
+                        width: sidePanelWidth,
+                        child: ExplorationDetailSheet(
+                          key: ValueKey('detail-sheet-${selected.id}'),
+                          destination: selected,
+                          isAtLocation: isAtLocation,
+                          sheetController: activeSheetController,
+                          headerHeight: headerHeight,
+                          initialExpanded: true,
+                          onClose: () => viewModel.clearSelectedDestination(),
+                          onCheckInSuccess: (dest, time, xp) => setState(() {
+                            _pendingCheckInSuccess = (
+                              destination: dest,
+                              checkInTime: time,
+                              xpAwarded: xp,
+                            );
+                          }),
+                        ),
+                      )
+                    else
+                      ExplorationDetailSheet(
+                        key: ValueKey('detail-sheet-${selected.id}'),
+                        destination: selected,
+                        isAtLocation: isAtLocation,
+                        sheetController: activeSheetController,
+                        headerHeight: headerHeight,
+                        initialExpanded: true,
+                        onClose: () => viewModel.clearSelectedDestination(),
+                        onCheckInSuccess: (dest, time, xp) => setState(() {
+                          _pendingCheckInSuccess = (
+                            destination: dest,
+                            checkInTime: time,
+                            xpAwarded: xp,
+                          );
+                        }),
+                      ),
                 ] else ...[
                   Positioned.fill(
                     child: ExplorationMapView(
@@ -658,7 +695,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     ),
                   Positioned(
                     top: headerHeight + 8,
-                    left: 16,
+                    left: hasSidePanel ? sidePanelWidth + 28 : 16,
                     right: 16,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -698,7 +735,7 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                   if (ExplorationDebugConfig.isAvailable)
                     Positioned(
                       top: headerHeight + 54,
-                      left: 16,
+                      left: hasSidePanel ? sidePanelWidth + 28 : 16,
                       child: ExplorationDebugOverlay(
                         mode: ExplorationDebugModeContext.mainMap,
                         onMoveMap: (point) {
@@ -712,23 +749,48 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       ),
                     ),
                   if (isDetailOpen && _pendingCheckInSuccess == null)
-                    ExplorationDetailSheet(
-                      key: ValueKey('detail-sheet-${selected.id}'),
-                      destination: selected,
-                      isAtLocation: isAtLocation,
-                      sheetController: activeSheetController,
-                      headerHeight: headerHeight,
-                      onClose: () => viewModel.clearSelectedDestination(),
-                      onExpandTap: () =>
-                          _openDestinationDetailPage(context, selected),
-                      onCheckInSuccess: (dest, time, xp) => setState(() {
-                        _pendingCheckInSuccess = (
-                          destination: dest,
-                          checkInTime: time,
-                          xpAwarded: xp,
-                        );
-                      }),
-                    )
+                    if (isWide)
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        left: 16,
+                        width: sidePanelWidth,
+                        child: ExplorationDetailSheet(
+                          key: ValueKey('detail-sheet-${selected.id}'),
+                          destination: selected,
+                          isAtLocation: isAtLocation,
+                          sheetController: activeSheetController,
+                          headerHeight: headerHeight,
+                          onClose: () => viewModel.clearSelectedDestination(),
+                          onExpandTap: () =>
+                              _openDestinationDetailPage(context, selected),
+                          onCheckInSuccess: (dest, time, xp) => setState(() {
+                            _pendingCheckInSuccess = (
+                              destination: dest,
+                              checkInTime: time,
+                              xpAwarded: xp,
+                            );
+                          }),
+                        ),
+                      )
+                    else
+                      ExplorationDetailSheet(
+                        key: ValueKey('detail-sheet-${selected.id}'),
+                        destination: selected,
+                        isAtLocation: isAtLocation,
+                        sheetController: activeSheetController,
+                        headerHeight: headerHeight,
+                        onClose: () => viewModel.clearSelectedDestination(),
+                        onExpandTap: () =>
+                            _openDestinationDetailPage(context, selected),
+                        onCheckInSuccess: (dest, time, xp) => setState(() {
+                          _pendingCheckInSuccess = (
+                            destination: dest,
+                            checkInTime: time,
+                            xpAwarded: xp,
+                          );
+                        }),
+                      )
                   else if (isDetailOpen && _pendingCheckInSuccess != null)
                     const SizedBox.shrink()
                   else if (!isRegionCovered)
@@ -784,8 +846,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                                 : state.destinations.first.name,
                             onEnableGpsTap: viewModel.enableGps,
                             onSettingsTap: () {
-                              final access =
-                                  ref.read(userLocationProvider).access;
+                              final access = ref
+                                  .read(userLocationProvider)
+                                  .access;
                               ref
                                   .read(locationServiceProvider)
                                   .openSettings(access);
@@ -856,25 +919,52 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       ),
                     )
                   else if (state.isListSheetOpen) ...[
-                    ExplorationBottomSheet(
-                      controller: _sheetController,
-                      destinations: state.destinations,
-                      initialChildSize: _lastListSheetSize.clamp(
-                        0.45,
-                        maxChildSize,
-                      ),
-                      minChildSize: 0.0,
-                      maxChildSize: maxChildSize,
-                      onClose: () => viewModel.setListSheetOpen(false),
-                      onDestinationSelected: (destination) =>
-                          _handleDestinationSelected(
-                            destination: destination,
-                            viewModel: viewModel,
-                            screenHeight: screenHeight,
-                            headerHeight: headerHeight,
-                            openDetailSheet: true,
+                    if (isWide)
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        left: 16,
+                        width: sidePanelWidth,
+                        child: ExplorationBottomSheet(
+                          controller: _sheetController,
+                          destinations: state.destinations,
+                          initialChildSize: _lastListSheetSize.clamp(
+                            0.45,
+                            maxChildSize,
                           ),
-                    ),
+                          minChildSize: 0.0,
+                          maxChildSize: maxChildSize,
+                          onClose: () => viewModel.setListSheetOpen(false),
+                          onDestinationSelected: (destination) =>
+                              _handleDestinationSelected(
+                                destination: destination,
+                                viewModel: viewModel,
+                                screenHeight: screenHeight,
+                                headerHeight: headerHeight,
+                                openDetailSheet: true,
+                              ),
+                        ),
+                      )
+                    else
+                      ExplorationBottomSheet(
+                        controller: _sheetController,
+                        destinations: state.destinations,
+                        initialChildSize: _lastListSheetSize.clamp(
+                          0.45,
+                          maxChildSize,
+                        ),
+                        minChildSize: 0.0,
+                        maxChildSize: maxChildSize,
+                        onClose: () => viewModel.setListSheetOpen(false),
+                        onDestinationSelected: (destination) =>
+                            _handleDestinationSelected(
+                              destination: destination,
+                              viewModel: viewModel,
+                              screenHeight: screenHeight,
+                              headerHeight: headerHeight,
+                              openDetailSheet: true,
+                            ),
+                      ),
                     Positioned(
                       bottom: 0,
                       right: 8,
@@ -882,13 +972,14 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                         child: AnimatedBuilder(
                           animation: activeSheetController,
                           builder: (context, child) {
-                            final attributionBottom =
-                                ExplorationOsmAttribution.computeBottomOffset(
-                                  controller: activeSheetController,
-                                  screenHeight: screenHeight,
-                                  headerHeight: headerHeight,
-                                  defaultFraction: activeDefaultFraction,
-                                );
+                            final attributionBottom = isWide
+                                ? 16.0
+                                : ExplorationOsmAttribution.computeBottomOffset(
+                                    controller: activeSheetController,
+                                    screenHeight: screenHeight,
+                                    headerHeight: headerHeight,
+                                    defaultFraction: activeDefaultFraction,
+                                  );
                             return Padding(
                               padding: EdgeInsets.only(
                                 bottom: attributionBottom,
@@ -907,7 +998,17 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       bottom: 104,
                       left: 16,
                       right: 16,
-                      child: _buildEventPinCard(selectedEventStop),
+                      child: Align(
+                        alignment: isWide
+                            ? Alignment.bottomLeft
+                            : Alignment.bottomCenter,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: isWide ? 420 : double.infinity,
+                          ),
+                          child: _buildEventPinCard(selectedEventStop),
+                        ),
+                      ),
                     ),
                   ] else ...[
                     Positioned(
@@ -962,19 +1063,25 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: screenHeight > 0 ? screenHeight * 0.88 : 560,
-                      ),
-                      child: ExplorationCheckInSuccessSheet(
-                        destination: _pendingCheckInSuccess!.destination,
-                        checkInTime: _pendingCheckInSuccess!.checkInTime,
-                        xpAwarded: _pendingCheckInSuccess!.xpAwarded,
-                        onStartMission: () => _handleStartMissionFromCheckIn(
-                          _pendingCheckInSuccess!.destination,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isWide ? 520 : double.infinity,
+                          maxHeight: screenHeight > 0
+                              ? screenHeight * 0.88
+                              : 560,
                         ),
-                        onLater: () =>
-                            setState(() => _pendingCheckInSuccess = null),
+                        child: ExplorationCheckInSuccessSheet(
+                          destination: _pendingCheckInSuccess!.destination,
+                          checkInTime: _pendingCheckInSuccess!.checkInTime,
+                          xpAwarded: _pendingCheckInSuccess!.xpAwarded,
+                          onStartMission: () => _handleStartMissionFromCheckIn(
+                            _pendingCheckInSuccess!.destination,
+                          ),
+                          onLater: () =>
+                              setState(() => _pendingCheckInSuccess = null),
+                        ),
                       ),
                     ),
                   ),

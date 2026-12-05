@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
@@ -71,73 +72,76 @@ class _DestinationReviewsViewState
           style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await viewModel.loadReviews(destinationId);
-        },
-        child: InfiniteScrollListener(
-          hasMore: viewModel.hasMoreReviews(destinationId),
-          isLoading: viewModel.isLoadingMoreReviews(destinationId),
-          onLoadMore: () => viewModel.loadMoreReviews(destinationId),
-          child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
-              sliver: SliverToBoxAdapter(
-                child: _RatingSummary(
-                  rating: rating,
-                  total: total,
-                  distribution: distribution,
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
-              sliver: SliverList.separated(
-                itemCount: reviews.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final review = reviews[index];
-                  return DestinationReviewCard(
-                    review: review,
-                    onDelete: review.isCurrentUser
-                        ? () async {
-                            final ok = await viewModel.deleteMyReview(
-                              destinationId,
-                              reviewId: review.id,
-                            );
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  ok
-                                      ? 'Ulasan berhasil dihapus.'
-                                      : 'Gagal menghapus ulasan.',
-                                ),
-                              ),
-                            );
-                          }
-                        : null,
-                  );
-                },
-              ),
-            ),
-            if (viewModel.isLoadingMoreReviews(destinationId))
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+      body: ResponsiveCenter(
+        maxWidth: 900,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            await viewModel.loadReviews(destinationId);
+          },
+          child: InfiniteScrollListener(
+            hasMore: viewModel.hasMoreReviews(destinationId),
+            isLoading: viewModel.isLoadingMoreReviews(destinationId),
+            onLoadMore: () => viewModel.loadMoreReviews(destinationId),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+                  sliver: SliverToBoxAdapter(
+                    child: _RatingSummary(
+                      rating: rating,
+                      total: total,
+                      distribution: distribution,
                     ),
                   ),
                 ),
-              ),
-          ],
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+                  sliver: SliverList.separated(
+                    itemCount: reviews.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final review = reviews[index];
+                      return DestinationReviewCard(
+                        review: review,
+                        onDelete: review.isCurrentUser
+                            ? () async {
+                                final ok = await viewModel.deleteMyReview(
+                                  destinationId,
+                                  reviewId: review.id,
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      ok
+                                          ? 'Ulasan berhasil dihapus.'
+                                          : 'Gagal menghapus ulasan.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            : null,
+                      );
+                    },
+                  ),
+                ),
+                if (viewModel.isLoadingMoreReviews(destinationId))
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

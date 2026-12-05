@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -74,9 +75,16 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Column(
-          children: [
+        padding: EdgeInsets.symmetric(
+          horizontal: ResponsiveLayout.isTabletOrDesktop(context)
+              ? ResponsiveLayout.horizontalPadding(context)
+              : 24,
+          vertical: 16,
+        ),
+        child: ResponsiveCenter(
+          maxWidth: 680,
+          child: Column(
+            children: [
             const SizedBox(height: 10),
             Container(
               width: 80,
@@ -461,6 +469,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
             ),
             const SizedBox(height: 20),
           ],
+        ),
         ),
       ),
     );

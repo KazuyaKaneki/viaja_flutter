@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,20 +27,62 @@ class EventPrizeView extends ConsumerWidget {
         backgroundColor: AppColors.eventBackgroundDark,
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context, roundTitle: state.activeBabak.roundTitle),
-                const SizedBox(height: 16),
-                _buildGrandPrizeCard(state.activeBabak.grandPrize),
-                const SizedBox(height: 12),
-                _buildClaimXpButton(context, state, viewModel, role),
-                const SizedBox(height: 20),
-                _buildTopRankCard(context, state, topEntry),
-                const SizedBox(height: 20),
-                _buildMenuEvent(context, state),
-              ],
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveLayout.horizontalPadding(context),
+              10,
+              ResponsiveLayout.horizontalPadding(context),
+              24,
+            ),
+            child: ResponsiveCenter(
+              maxWidth: 1080,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(
+                    context,
+                    roundTitle: state.activeBabak.roundTitle,
+                  ),
+                  const SizedBox(height: 16),
+                  if (ResponsiveLayout.isTabletOrDesktop(context))
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 6,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildGrandPrizeCard(
+                                state.activeBabak.grandPrize,
+                              ),
+                              const SizedBox(height: 12),
+                              _buildClaimXpButton(
+                                context,
+                                state,
+                                viewModel,
+                                role,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          flex: 5,
+                          child: _buildTopRankCard(context, state, topEntry),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    _buildGrandPrizeCard(state.activeBabak.grandPrize),
+                    const SizedBox(height: 12),
+                    _buildClaimXpButton(context, state, viewModel, role),
+                    const SizedBox(height: 20),
+                    _buildTopRankCard(context, state, topEntry),
+                  ],
+                  const SizedBox(height: 20),
+                  _buildMenuEvent(context, state),
+                ],
+              ),
             ),
           ),
         ),
@@ -342,27 +385,32 @@ class EventPrizeView extends ConsumerWidget {
       barrierColor: AppColors.eventModalOverlay,
       builder: (ctx) => Dialog(
         backgroundColor: AppColors.transparent,
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: AppColors.eventSurfaceDark,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
+        child: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(
+            ctx,
+            maxWidth: 460,
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  color: AppColors.rewardAmberPastel,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.rewardAmber.withValues(alpha: 0.5),
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: AppColors.eventSurfaceDark,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: AppColors.rewardAmberPastel,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.rewardAmber.withValues(alpha: 0.5),
+                    ),
                   ),
-                ),
                 child: const Icon(
                   Icons.bolt_rounded,
                   color: AppColors.rewardAmber,
@@ -415,6 +463,7 @@ class EventPrizeView extends ConsumerWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
       ),
@@ -770,17 +819,22 @@ class EventPrizeView extends ConsumerWidget {
       barrierColor: AppColors.eventModalOverlay,
       builder: (ctx) => Dialog(
         backgroundColor: AppColors.transparent,
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: AppColors.eventSurfaceDark,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
+        child: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(
+            ctx,
+            maxWidth: 460,
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: AppColors.eventSurfaceDark,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.eventCardBorder, width: 1.2),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                 Container(
                   width: 58,
                   height: 58,
@@ -865,6 +919,7 @@ class EventPrizeView extends ConsumerWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
       ),

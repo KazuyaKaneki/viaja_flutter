@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
@@ -128,19 +129,22 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildUserPreview(),
-                    const SizedBox(height: 16),
-                    _buildReasonsSection(),
-                    const SizedBox(height: 16),
-                    _buildDescriptionField(),
-                    const SizedBox(height: 16),
-                    _buildUploadSection(),
-                    const SizedBox(height: 24),
-                    _buildSubmitButton(),
-                  ],
+                child: ResponsiveCenter(
+                  maxWidth: 680,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildUserPreview(),
+                      const SizedBox(height: 16),
+                      _buildReasonsSection(),
+                      const SizedBox(height: 16),
+                      _buildDescriptionField(),
+                      const SizedBox(height: 16),
+                      _buildUploadSection(),
+                      const SizedBox(height: 24),
+                      _buildSubmitButton(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -157,24 +161,27 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
       width: double.infinity,
       color: AppColors.brandBlue,
       padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
-      child: SizedBox(
-        height: 44,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
-              'Laporkan Penjelajah',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite,
+      child: ResponsiveCenter(
+        maxWidth: 680,
+        child: SizedBox(
+          height: 44,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(
+                'Laporkan Penjelajah',
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.cardWhite,
+                ),
               ),
-            ),
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: FeedBackButton(),
-            ),
-          ],
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: FeedBackButton(),
+              ),
+            ],
+          ),
         ),
       ),
     );

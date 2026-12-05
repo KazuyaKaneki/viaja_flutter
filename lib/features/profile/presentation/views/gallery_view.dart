@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -81,9 +82,14 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Column(
-            children: [
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveLayout.horizontalPadding(context),
+            vertical: 14,
+          ),
+          child: ResponsiveCenter(
+            maxWidth: 1120,
+            child: Column(
+              children: [
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -420,8 +426,13 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: ResponsiveLayout.gridColumns(
+                      context,
+                      mobile: 2,
+                      tablet: 3,
+                      desktop: 4,
+                    ),
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
                     childAspectRatio: 0.9,
@@ -431,6 +442,41 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                     return _buildPhotoCard(
                       displayedPhotos[index],
                       height: 200,
+                      onTap: () {
+                        PhotoDetailSheet.show(
+                          context,
+                          photo: displayedPhotos[index],
+                          onLikeToggle: () {
+                            viewModel.togglePhotoLike(
+                              displayedPhotos[index].id,
+                            );
+                          },
+                          onDelete: () => viewModel.deletePhoto(
+                            displayedPhotos[index].id,
+                          ),
+                        );
+                      },
+                      onLikeTap: () {
+                        viewModel.togglePhotoLike(displayedPhotos[index].id);
+                      },
+                    );
+                  },
+                )
+              else if (ResponsiveLayout.isTabletOrDesktop(context))
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.35,
+                  ),
+                  itemCount: displayedPhotos.length,
+                  itemBuilder: (context, index) {
+                    return _buildPhotoCard(
+                      displayedPhotos[index],
+                      height: 210,
                       onTap: () {
                         PhotoDetailSheet.show(
                           context,
@@ -529,6 +575,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                 ),
               const SizedBox(height: 30),
             ],
+          ),
           ),
         ),
       ),

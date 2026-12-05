@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
@@ -45,8 +46,10 @@ class EventLeaderboardView extends ConsumerWidget {
             ),
             Positioned.fill(
               top: 170,
-              child: ClippedSheetSurface(
-                color: AppColors.eventSurfaceDark,
+              child: ResponsiveCenter(
+                maxWidth: 960,
+                child: ClippedSheetSurface(
+                  color: AppColors.eventSurfaceDark,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(28),
                 ),
@@ -163,6 +166,7 @@ class EventLeaderboardView extends ConsumerWidget {
                     ),
                   ],
                 ),
+                ),
               ),
             ),
             Positioned(
@@ -171,7 +175,10 @@ class EventLeaderboardView extends ConsumerWidget {
               bottom: 16,
               child: SafeArea(
                 top: false,
-                child: _buildStickyUserBar(currentUser),
+                child: ResponsiveCenter(
+                  maxWidth: 960,
+                  child: _buildStickyUserBar(currentUser),
+                ),
               ),
             ),
           ],
@@ -203,7 +210,8 @@ class EventLeaderboardView extends ConsumerWidget {
           ),
         ),
         SafeArea(
-          child: Padding(
+          child: ResponsiveCenter(
+            maxWidth: 960,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

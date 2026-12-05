@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
@@ -48,35 +49,48 @@ class ExpeditionHero extends StatelessWidget {
           ),
           Positioned(
             top: topInset + 10,
-            left: 16,
-            right: 16,
-            child: Row(
-              children: [
-                _HeroButton(
-                  icon: Icons.arrow_back_ios_new_rounded,
-                  tooltip: 'Kembali',
-                  onTap: onBack,
-                ),
-                const Spacer(),
-                _HeroButton(
-                  icon: Icons.ios_share_rounded,
-                  tooltip: 'Bagikan event',
-                  onTap: onShare,
-                ),
-                const SizedBox(width: 10),
-                _HeroButton(
-                  icon: Icons.info_outline_rounded,
-                  tooltip: 'Ketentuan event',
-                  onTap: onInfo,
-                ),
-              ],
+            left: 0,
+            right: 0,
+            child: ResponsiveCenter(
+              maxWidth: 1080,
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveLayout.horizontalPadding(context),
+              ),
+              child: Row(
+                children: [
+                  _HeroButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    tooltip: 'Kembali',
+                    onTap: onBack,
+                  ),
+                  const Spacer(),
+                  _HeroButton(
+                    icon: Icons.ios_share_rounded,
+                    tooltip: 'Bagikan event',
+                    onTap: onShare,
+                  ),
+                  const SizedBox(width: 10),
+                  _HeroButton(
+                    icon: Icons.info_outline_rounded,
+                    tooltip: 'Ketentuan event',
+                    onTap: onInfo,
+                  ),
+                ],
+              ),
             ),
           ),
           Positioned(
-            left: 20,
-            right: 20,
+            left: 0,
+            right: 0,
             bottom: 52,
-            child: Column(
+            child: ResponsiveCenter(
+              maxWidth: 1080,
+              padding: EdgeInsets.symmetric(
+                horizontal: ResponsiveLayout.isTabletOrDesktop(context)
+                    ? ResponsiveLayout.horizontalPadding(context)
+                    : 20,
+              ),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ViajaChip(
@@ -143,6 +157,7 @@ class ExpeditionHero extends StatelessWidget {
                   ],
                 ),
               ],
+            ),
             ),
           ),
         ],

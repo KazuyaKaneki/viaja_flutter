@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -27,6 +28,7 @@ class LeagueParticipantSheet extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       barrierColor: AppColors.leagueSheetBarrier,
       shape: const RoundedRectangleBorder(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -67,23 +68,73 @@ class ContributorMyMissionsView extends ConsumerWidget {
     } else {
       body = RefreshIndicator(
         onRefresh: () => ref.read(contributorViewModelProvider.notifier).load(),
-        child: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          itemCount: missions.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final mission = missions[index];
-            final canDelete =
-                mission.status != ContributionStatus.published ||
-                mission.totalCompletions == 0;
-            return _MissionCard(
-              mission: mission,
-              onEdit: mission.status.isEditable
-                  ? () => _openForm(context, mission: mission)
-                  : null,
-              onDelete: canDelete ? () => _delete(context, ref, mission) : null,
-            );
-          },
+        child: ResponsiveCenter(
+          maxWidth: 1120,
+          child: ResponsiveLayout.isTabletOrDesktop(context)
+              ? SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    ResponsiveLayout.horizontalPadding(context),
+                    16,
+                    ResponsiveLayout.horizontalPadding(context),
+                    96,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final cols = ResponsiveLayout.gridColumns(
+                        context,
+                        mobile: 1,
+                        tablet: 2,
+                        desktop: 3,
+                      );
+                      const spacing = 12.0;
+                      final itemWidth =
+                          (constraints.maxWidth - spacing * (cols - 1)) / cols;
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          for (final mission in missions)
+                            SizedBox(
+                              width: itemWidth,
+                              child: _MissionCard(
+                                mission: mission,
+                                onEdit: mission.status.isEditable
+                                    ? () => _openForm(context, mission: mission)
+                                    : null,
+                                onDelete:
+                                    (mission.status !=
+                                            ContributionStatus.published ||
+                                        mission.totalCompletions == 0)
+                                    ? () => _delete(context, ref, mission)
+                                    : null,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                  itemCount: missions.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final mission = missions[index];
+                    final canDelete =
+                        mission.status != ContributionStatus.published ||
+                        mission.totalCompletions == 0;
+                    return _MissionCard(
+                      mission: mission,
+                      onEdit: mission.status.isEditable
+                          ? () => _openForm(context, mission: mission)
+                          : null,
+                      onDelete: canDelete
+                          ? () => _delete(context, ref, mission)
+                          : null,
+                    );
+                  },
+                ),
         ),
       );
     }

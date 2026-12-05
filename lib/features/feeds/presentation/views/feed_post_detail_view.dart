@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
@@ -134,7 +135,9 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
       body: _isLoading && post == null
           ? const Center(child: CircularProgressIndicator())
           : post == null
-          ? Center(
+          ? ResponsiveCenter(
+              maxWidth: 520,
+              alignment: Alignment.center,
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
@@ -169,7 +172,9 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
             )
           : SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              child: FeedPostCard(
+              child: ResponsiveCenter(
+                maxWidth: 760,
+                child: FeedPostCard(
                 post: post,
                 isLiked: feedsState.likedPostIds.contains(post.id),
                 isSaved: feedsState.savedPostIds.contains(post.id),
@@ -214,6 +219,7 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
                   }();
                 },
                 onAuthorTap: () => _openAuthor(post),
+              ),
               ),
             ),
     );

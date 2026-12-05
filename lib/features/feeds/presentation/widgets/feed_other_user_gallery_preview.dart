@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
@@ -230,8 +231,13 @@ class _FeedOtherUserGalleryPreviewState
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: displayedPhotos.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: ResponsiveLayout.gridColumns(
+                  context,
+                  mobile: 3,
+                  tablet: 4,
+                  desktop: 4,
+                ),
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
                 childAspectRatio: 1,
@@ -345,6 +351,7 @@ class _FeedOtherPhotoDetailSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
@@ -68,24 +69,27 @@ class FeedsMainView extends ConsumerWidget {
                 scrolledUnderElevation: 0,
                 titleSpacing: 0,
                 toolbarHeight: 58,
-                title: _FeedsHeaderTopRow(
-                  unreadCount: unreadCount,
-                  onCreatePost: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const FeedCreatePostView(),
-                    ),
-                  ),
-                  onSearch: () {
-                    viewModel.clearSearchQuery();
-                    Navigator.of(context).push(
+                title: ResponsiveCenter(
+                  maxWidth: 720,
+                  child: _FeedsHeaderTopRow(
+                    unreadCount: unreadCount,
+                    onCreatePost: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (context) => const FeedsSearchView(),
+                        builder: (context) => const FeedCreatePostView(),
                       ),
-                    );
-                  },
-                  onNotifications: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const FeedsNotificationsView(),
+                    ),
+                    onSearch: () {
+                      viewModel.clearSearchQuery();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) => const FeedsSearchView(),
+                        ),
+                      );
+                    },
+                    onNotifications: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const FeedsNotificationsView(),
+                      ),
                     ),
                   ),
                 ),
@@ -94,9 +98,12 @@ class FeedsMainView extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
-                        child: _FeedModeSelector(),
+                      const ResponsiveCenter(
+                        maxWidth: 720,
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
+                          child: _FeedModeSelector(),
+                        ),
                       ),
                       Container(height: 1, color: AppColors.slateDivider),
                     ],
@@ -104,7 +111,9 @@ class FeedsMainView extends ConsumerWidget {
                 ),
               ),
               SliverToBoxAdapter(
-                child: _FeedStories(
+                child: ResponsiveCenter(
+                  maxWidth: 720,
+                  child: _FeedStories(
                   stories: state.sortedStories,
                   viewedStoryUserIds: state.viewedStoryUserIds,
                   storiesError: state.storiesError,
@@ -131,6 +140,7 @@ class FeedsMainView extends ConsumerWidget {
                       } else {
                         showModalBottomSheet<void>(
                           context: context,
+                          constraints: ResponsiveLayout.sheetConstraints(context),
                           backgroundColor: AppColors.cardWhite,
                           shape: const RoundedRectangleBorder(
                             borderRadius: BorderRadius.vertical(
@@ -254,6 +264,7 @@ class FeedsMainView extends ConsumerWidget {
                     }
                   },
                 ),
+                ),
               ),
               if (posts.isEmpty &&
                   (state.followingOnly
@@ -264,20 +275,26 @@ class FeedsMainView extends ConsumerWidget {
                       : state.postsError) !=
                       null)
                 SliverToBoxAdapter(
-                  child: _PostsErrorState(
-                    onRetry: () => state.followingOnly
-                        ? viewModel.loadFollowingPosts()
-                        : viewModel.refreshPosts(),
+                  child: ResponsiveCenter(
+                    maxWidth: 720,
+                    child: _PostsErrorState(
+                      onRetry: () => state.followingOnly
+                          ? viewModel.loadFollowingPosts()
+                          : viewModel.refreshPosts(),
+                    ),
                   ),
                 )
               else if (posts.isEmpty)
                 SliverToBoxAdapter(
-                  child: state.followingOnly
-                      ? _FollowingEmptyState(
-                          onExploreForYou: () =>
-                              viewModel.setTab(followingOnly: false),
-                        )
-                      : const _EmptyPostsState(),
+                  child: ResponsiveCenter(
+                    maxWidth: 720,
+                    child: state.followingOnly
+                        ? _FollowingEmptyState(
+                            onExploreForYou: () =>
+                                viewModel.setTab(followingOnly: false),
+                          )
+                        : const _EmptyPostsState(),
+                  ),
                 )
               else ...[
                 if ((state.followingOnly
@@ -285,10 +302,13 @@ class FeedsMainView extends ConsumerWidget {
                         : state.postsError) !=
                     null)
                   SliverToBoxAdapter(
-                    child: _InlineErrorBanner(
-                      onRetry: () => state.followingOnly
-                          ? viewModel.loadFollowingPosts()
-                          : viewModel.refreshPosts(),
+                    child: ResponsiveCenter(
+                      maxWidth: 720,
+                      child: _InlineErrorBanner(
+                        onRetry: () => state.followingOnly
+                            ? viewModel.loadFollowingPosts()
+                            : viewModel.refreshPosts(),
+                      ),
                     ),
                   ),
                 SliverPadding(
@@ -299,7 +319,9 @@ class FeedsMainView extends ConsumerWidget {
                         const SizedBox(height: 14),
                     itemBuilder: (context, index) {
                       final post = posts[index];
-                      return FeedPostCard(
+                      return ResponsiveCenter(
+                        maxWidth: 720,
+                        child: FeedPostCard(
                         post: post,
                         isLiked: state.likedPostIds.contains(post.id),
                         isSaved: state.savedPostIds.contains(post.id),
@@ -333,6 +355,7 @@ class FeedsMainView extends ConsumerWidget {
                         },
                         onAuthorTap: () =>
                             _openUserProfile(context, post.authorId),
+                      ),
                       );
                     },
                   ),

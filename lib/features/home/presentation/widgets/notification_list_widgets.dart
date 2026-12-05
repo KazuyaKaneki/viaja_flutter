@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -65,47 +66,50 @@ class NotificationHeader extends StatelessWidget {
       width: double.infinity,
       color: AppColors.brandBlue,
       padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
-      child: SizedBox(
-        height: 44,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Text(
-              'Notifikasi',
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.cardWhite,
+      child: ResponsiveCenter(
+        maxWidth: 760,
+        child: SizedBox(
+          height: 44,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Text(
+                'Notifikasi',
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.cardWhite,
+                ),
               ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FeedBackButton(onPressed: onBack),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Tooltip(
-                message: 'Tandai semua dibaca',
-                child: Material(
-                  color: AppColors.cardWhite.withValues(alpha: 0.15),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    onTap: onMarkAllRead,
-                    customBorder: const CircleBorder(),
-                    child: const SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Icon(
-                        Icons.done_all_rounded,
-                        color: AppColors.cardWhite,
-                        size: 20,
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FeedBackButton(onPressed: onBack),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Tooltip(
+                  message: 'Tandai semua dibaca',
+                  child: Material(
+                    color: AppColors.cardWhite.withValues(alpha: 0.15),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: onMarkAllRead,
+                      customBorder: const CircleBorder(),
+                      child: const SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Icon(
+                          Icons.done_all_rounded,
+                          color: AppColors.cardWhite,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -129,7 +133,9 @@ class NotificationCategoryChips extends StatelessWidget {
     return Container(
       height: 56,
       color: AppColors.cardWhite,
-      child: ListView.separated(
+      child: ResponsiveCenter(
+        maxWidth: 760,
+        child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
         itemCount: labels.length,
@@ -167,6 +173,7 @@ class NotificationCategoryChips extends StatelessWidget {
             ),
           );
         },
+      ),
       ),
     );
   }

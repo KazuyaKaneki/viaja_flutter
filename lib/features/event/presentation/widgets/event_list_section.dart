@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
@@ -26,18 +27,47 @@ class EventListSection extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            itemCount: locations.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final loc = locations[index];
-              return _EventListCard(
-                location: loc,
-                onScan: () => onScan(loc),
-                onTapClue: () => EventClueSheet.show(context, loc),
-                isEventCompleted: isEventCompleted,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isTwoPane =
+                  constraints.maxWidth >= ResponsiveLayout.twoPaneBreakpoint;
+              if (!isTwoPane) {
+                return ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  itemCount: locations.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final loc = locations[index];
+                    return _EventListCard(
+                      location: loc,
+                      onScan: () => onScan(loc),
+                      onTapClue: () => EventClueSheet.show(context, loc),
+                      isEventCompleted: isEventCompleted,
+                    );
+                  },
+                );
+              }
+              return GridView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                itemCount: locations.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: 168,
+                ),
+                itemBuilder: (context, index) {
+                  final loc = locations[index];
+                  return _EventListCard(
+                    location: loc,
+                    onScan: () => onScan(loc),
+                    onTapClue: () => EventClueSheet.show(context, loc),
+                    isEventCompleted: isEventCompleted,
+                  );
+                },
               );
             },
           ),
@@ -222,28 +252,28 @@ class _EventListCard extends StatelessWidget {
                               color: AppColors.infoCyan.withValues(alpha: 0.4),
                             ),
                           ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.lightbulb_outline_rounded,
-                              size: 11,
-                              color: AppColors.infoCyan,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Clue',
-                              style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.lightbulb_outline_rounded,
+                                size: 11,
                                 color: AppColors.infoCyan,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Text(
+                                'Clue',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.infoCyan,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
                     SizedBox(
                       height: 32,
                       child: ElevatedButton(

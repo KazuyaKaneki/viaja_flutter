@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
@@ -301,7 +302,9 @@ class FeedOtherUserProfileView extends ConsumerWidget {
           onLoadMore: () => viewModel.loadMoreAuthorPosts(userId),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            child: Column(
+            child: ResponsiveCenter(
+              maxWidth: 960,
+              child: Column(
             children: [
               if (isExplorer)
                 ProfileExplorerIdCard(
@@ -385,6 +388,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
           ),
         ),
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,6 +128,43 @@ void main() {
         semanticsHandle.dispose();
       },
     );
+  });
+
+  group('Desktop keyboard shortcuts', () {
+    testWidgets('Ctrl+1..5 switch tabs and Esc returns Home', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: MainNavigationScaffold()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> pressCtrl(LogicalKeyboardKey key) async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(key);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+      }
+
+      await pressCtrl(LogicalKeyboardKey.digit2);
+      expect(container.read(homeViewModelProvider).selectedNavIndex, 1);
+
+      await pressCtrl(LogicalKeyboardKey.digit5);
+      expect(container.read(homeViewModelProvider).selectedNavIndex, 4);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(container.read(homeViewModelProvider).selectedNavIndex, 0);
+    });
   });
 
   group('Offline banner (B-007 / D25)', () {

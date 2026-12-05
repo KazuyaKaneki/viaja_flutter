@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -224,6 +225,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     _progressController.stop();
     await showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -365,50 +367,43 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
             s.userId == sessionUserId);
     final isOwner = isOwnStory(story);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: AppColors.black,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        backgroundColor: AppColors.black,
-        resizeToAvoidBottomInset: true,
-        body: Listener(
-          onPointerDown: (_) => _progressController.stop(),
-          onPointerUp: (_) => _progressController.forward(),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) {
-              final width = MediaQuery.sizeOf(context).width;
-              if (details.globalPosition.dx < width / 3) {
-                _previousSlide(stories);
-              } else {
-                _nextSlide(stories);
-              }
-            },
-            onHorizontalDragEnd: (details) {
-              final velocity = details.primaryVelocity ?? 0.0;
-              if (velocity < -200) {
-                _goToUser(_currentUserIndex + 1, stories);
-              } else if (velocity > 200) {
-                _goToUser(_currentUserIndex - 1, stories);
-              }
-            },
-            onVerticalDragUpdate: (details) {
-              _dragDistance += details.primaryDelta ?? 0.0;
-            },
-            onVerticalDragEnd: (details) {
-              final velocity = details.primaryVelocity ?? 0.0;
-              if (velocity > 100 || _dragDistance > 100) {
-                _progressController.stop();
-                Navigator.of(context).maybePop();
-              }
-              _dragDistance = 0.0;
-            },
-            child: Stack(
+    final isWide = ResponsiveLayout.isTabletOrDesktop(context);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+
+    final storyViewer = Listener(
+      onPointerDown: (_) => _progressController.stop(),
+      onPointerUp: (_) => _progressController.forward(),
+      child: LayoutBuilder(
+        builder: (context, constraints) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) {
+            final width = constraints.maxWidth;
+            if (details.localPosition.dx < width / 3) {
+              _previousSlide(stories);
+            } else {
+              _nextSlide(stories);
+            }
+          },
+          onHorizontalDragEnd: (details) {
+            final velocity = details.primaryVelocity ?? 0.0;
+            if (velocity < -200) {
+              _goToUser(_currentUserIndex + 1, stories);
+            } else if (velocity > 200) {
+              _goToUser(_currentUserIndex - 1, stories);
+            }
+          },
+          onVerticalDragUpdate: (details) {
+            _dragDistance += details.primaryDelta ?? 0.0;
+          },
+          onVerticalDragEnd: (details) {
+            final velocity = details.primaryVelocity ?? 0.0;
+            if (velocity > 100 || _dragDistance > 100) {
+              _progressController.stop();
+              Navigator.of(context).maybePop();
+            }
+            _dragDistance = 0.0;
+          },
+          child: Stack(
               fit: StackFit.expand,
               children: [
                 AnimatedSwitcher(
@@ -652,6 +647,39 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
             ),
           ),
         ),
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: AppColors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: AppColors.black,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.black,
+        resizeToAvoidBottomInset: true,
+        body: isWide
+            ? Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 460,
+                    maxHeight: screenHeight * 0.92,
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppColors.cardWhite.withValues(alpha: 0.14),
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: storyViewer,
+                  ),
+                ),
+              )
+            : storyViewer,
       ),
     );
   }

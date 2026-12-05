@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class EventManualCodeDialog extends StatefulWidget {
@@ -83,10 +84,12 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
     return Dialog(
       backgroundColor: AppColors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-      child: AnimatedPadding(
-        padding: MediaQuery.viewInsetsOf(context),
-        duration: const Duration(milliseconds: 150),
-        child: SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: ResponsiveLayout.dialogConstraints(context, maxWidth: 460),
+        child: AnimatedPadding(
+          padding: MediaQuery.viewInsetsOf(context),
+          duration: const Duration(milliseconds: 150),
+          child: SingleChildScrollView(
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -353,6 +356,7 @@ class _EventManualCodeDialogState extends State<EventManualCodeDialog> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

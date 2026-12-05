@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/daily_mission_reward_dialog.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -33,6 +34,7 @@ class DailyMissionSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(dailyMissionProvider);
+    final hPadding = ResponsiveLayout.horizontalPadding(context);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
@@ -40,7 +42,7 @@ class DailyMissionSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -84,54 +86,61 @@ class DailyMissionSection extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 20.0),
+            margin: EdgeInsets.symmetric(horizontal: hPadding),
             padding: const EdgeInsets.all(16.0),
             decoration: BoxDecoration(
               color: AppColors.cardWhite,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.slateBorder),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide =
+                    constraints.maxWidth >= ResponsiveLayout.twoPaneBreakpoint;
+
+                final progressHeader = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Progres Harian',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Progres Harian',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: AppColors.slateTextMuted,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${state.completedCount} dari ${state.totalCount} selesai',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.brandBlue,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${state.completedCount} dari ${state.totalCount} selesai',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlue,
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: state.progressRatio,
+                        minHeight: 4,
+                        backgroundColor: AppColors.slateDivider,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.brandBlue,
+                        ),
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: LinearProgressIndicator(
-                    value: state.progressRatio,
-                    minHeight: 4,
-                    backgroundColor: AppColors.slateDivider,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppColors.brandBlue,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Column(
+                );
+
+                final missionsList = Column(
                   key: const Key('daily_mission_rows'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -144,9 +153,9 @@ class DailyMissionSection extends ConsumerWidget {
                       _buildMissionRow(context, ref, state.missions[i]),
                     ],
                   ],
-                ),
-                const SizedBox(height: 12),
-                Container(
+                );
+
+                final bonusPanel = Container(
                   key: const Key('daily_mission_bonus_row'),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -187,8 +196,40 @@ class DailyMissionSection extends ConsumerWidget {
                       ),
                     ],
                   ),
-                ),
-              ],
+                );
+
+                if (!isWide) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      progressHeader,
+                      const SizedBox(height: 12),
+                      missionsList,
+                      const SizedBox(height: 12),
+                      bonusPanel,
+                    ],
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          progressHeader,
+                          const SizedBox(height: 12),
+                          bonusPanel,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+                    Expanded(flex: 3, child: missionsList),
+                  ],
+                );
+              },
             ),
           ),
         ],

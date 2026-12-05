@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -9,6 +10,7 @@ import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dar
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
+import 'package:viaja_app/features/home/domain/models/home_recommendation_card.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_recommendation_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_recommendation_card_widget.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
@@ -31,6 +33,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
       homeRecommendationCardsProvider(HomeRecommendationQuery(items)),
     );
     final favorites = ref.watch(explorationFavoritesProvider);
+    final hPadding = ResponsiveLayout.horizontalPadding(context);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
@@ -38,7 +41,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -82,12 +85,12 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: _buildRegionSelector(context, ref, filters, viewModel),
           ),
           const SizedBox(height: 10),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: Row(
               children: [
                 Container(
@@ -170,7 +173,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: Row(
               children: [
                 _buildSubFilterChip(
@@ -213,33 +216,84 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           if (cards.isEmpty)
-            _buildEmptyState(ref.watch(homeSearchedPlaceProvider) != null)
+            _buildEmptyState(
+              context,
+              ref.watch(homeSearchedPlaceProvider) != null,
+            )
           else
-            SizedBox(
-              height: HomeRecommendationCardWidget.height,
-              child: ListView.separated(
-                key: const ValueKey('home-reco-list'),
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                itemCount: cards.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final card = cards[index];
-                  return HomeRecommendationCardWidget(
-                    card: card,
-                    isFavorite: favorites.contains(card.id),
-                    onFavoriteTap: () => viewModel.toggleFavorite(card.id),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            DestinationDetailView(destinationId: card.id),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isTwoPane =
+                    constraints.maxWidth >= ResponsiveLayout.twoPaneBreakpoint;
+                if (!isTwoPane) {
+                  return SizedBox(
+                    height: HomeRecommendationCardWidget.height,
+                    child: ListView.separated(
+                      key: const ValueKey('home-reco-list'),
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.symmetric(horizontal: hPadding),
+                      itemCount: cards.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(width: 12),
+                      itemBuilder: (context, index) => _buildCard(
+                        context,
+                        viewModel,
+                        favorites,
+                        cards[index],
                       ),
                     ),
                   );
-                },
-              ),
+                }
+
+                final columns = constraints.maxWidth >= 1180 ? 4 : 3;
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: hPadding),
+                  child: GridView.builder(
+                    key: const ValueKey('home-reco-grid'),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: cards.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio:
+                          HomeRecommendationCardWidget.width /
+                          HomeRecommendationCardWidget.height,
+                    ),
+                    itemBuilder: (context, index) => _buildCard(
+                      context,
+                      viewModel,
+                      favorites,
+                      cards[index],
+                      expanded: true,
+                    ),
+                  ),
+                );
+              },
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCard(
+    BuildContext context,
+    HomeRecommendationViewModel viewModel,
+    Set<String> favorites,
+    HomeRecommendationCard card, {
+    bool expanded = false,
+  }) {
+    return HomeRecommendationCardWidget(
+      card: card,
+      isFavorite: favorites.contains(card.id),
+      widthOverride: expanded ? double.infinity : null,
+      heightOverride: expanded ? double.infinity : null,
+      onFavoriteTap: () => viewModel.toggleFavorite(card.id),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => DestinationDetailView(destinationId: card.id),
+        ),
       ),
     );
   }
@@ -351,11 +405,13 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState(bool nearPlace) {
+  Widget _buildEmptyState(BuildContext context, bool nearPlace) {
     return Container(
       key: const ValueKey('home-reco-empty'),
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 20.0),
+      margin: EdgeInsets.symmetric(
+        horizontal: ResponsiveLayout.horizontalPadding(context),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,

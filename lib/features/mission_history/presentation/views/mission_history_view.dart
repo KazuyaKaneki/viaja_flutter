@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
@@ -50,6 +51,8 @@ class MissionHistoryView extends ConsumerWidget {
     final state = ref.watch(missionHistoryViewModelProvider);
     final viewModel = ref.read(missionHistoryViewModelProvider.notifier);
     final months = state.months;
+    final isWide = ResponsiveLayout.isTabletOrDesktop(context);
+    final horizontalPad = ResponsiveLayout.horizontalPadding(context);
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -59,74 +62,144 @@ class MissionHistoryView extends ConsumerWidget {
         },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-        key: const ValueKey('mission-history-scroll'),
-        slivers: [
-          SliverToBoxAdapter(
-            child: MissionHistoryHeader(
-              state: state,
-              onBack: () => Navigator.of(context).maybePop(),
-            ),
-          ),
-          if (state.missions.isNotEmpty) ...[
+          key: const ValueKey('mission-history-scroll'),
+          slivers: [
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                child: _SectionLabel(
-                  title: 'Dinding Cap',
-                  caption: 'Ketuk cap untuk membuka ceritanya',
+              child: MissionHistoryHeader(
+                state: state,
+                onBack: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            if (state.missions.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: ResponsiveCenter(
+                  maxWidth: 1080,
+                  padding: EdgeInsets.fromLTRB(
+                    isWide ? horizontalPad : 20,
+                    18,
+                    isWide ? horizontalPad : 20,
+                    0,
+                  ),
+                  child: const _SectionLabel(
+                    title: 'Dinding Cap',
+                    caption: 'Ketuk cap untuk membuka ceritanya',
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: ResponsiveCenter(
+                  maxWidth: 1080,
+                  child: MissionStampWall(
+                    missions: state.missions,
+                    onOpen: (mission) => _openDetail(context, ref, mission),
+                  ),
+                ),
+              ),
+            ],
+            SliverToBoxAdapter(
+              child: ResponsiveCenter(
+                maxWidth: 1080,
+                padding: EdgeInsets.fromLTRB(
+                  isWide ? horizontalPad : 20,
+                  10,
+                  isWide ? horizontalPad : 20,
+                  10,
+                ),
+                child: const _SectionLabel(
+                  title: 'Linimasa Misi',
+                  caption: 'Urut dari yang terbaru',
                 ),
               ),
             ),
             SliverToBoxAdapter(
-              child: MissionStampWall(
-                missions: state.missions,
-                onOpen: (mission) => _openDetail(context, ref, mission),
+              child: ResponsiveCenter(
+                maxWidth: 1080,
+                child: MissionHistoryFilterBar(
+                  state: state,
+                  onSelected: viewModel.setFilter,
+                ),
               ),
+            ),
+            if (months.isEmpty)
+              SliverToBoxAdapter(
+                child: ResponsiveCenter(
+                  maxWidth: 1080,
+                  child: MissionHistoryEmpty(
+                    filterLabel: missionHistoryFilterLabel(state.filter),
+                  ),
+                ),
+              )
+            else
+              for (final month in months) ...[
+                SliverToBoxAdapter(
+                  child: ResponsiveCenter(
+                    maxWidth: 1080,
+                    child: MissionHistoryMonthHeader(month: month),
+                  ),
+                ),
+                if (isWide)
+                  SliverList.builder(
+                    itemCount: (month.missions.length / 2).ceil(),
+                    itemBuilder: (context, rowIndex) {
+                      final leftIdx = rowIndex * 2;
+                      final rightIdx = leftIdx + 1;
+                      final hasRight = rightIdx < month.missions.length;
+                      return ResponsiveCenter(
+                        maxWidth: 1080,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPad - 12,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: MissionHistoryEntry(
+                                mission: month.missions[leftIdx],
+                                isLast: true,
+                                onTap: () => _openDetail(
+                                  context,
+                                  ref,
+                                  month.missions[leftIdx],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: hasRight
+                                  ? MissionHistoryEntry(
+                                      mission: month.missions[rightIdx],
+                                      isLast: true,
+                                      onTap: () => _openDetail(
+                                        context,
+                                        ref,
+                                        month.missions[rightIdx],
+                                      ),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  )
+                else
+                  SliverList.builder(
+                    itemCount: month.missions.length,
+                    itemBuilder: (context, index) {
+                      final mission = month.missions[index];
+                      return MissionHistoryEntry(
+                        mission: mission,
+                        isLast: index == month.missions.length - 1,
+                        onTap: () => _openDetail(context, ref, mission),
+                      );
+                    },
+                  ),
+              ],
+            SliverToBoxAdapter(
+              child: SizedBox(height: 32 + MediaQuery.of(context).padding.bottom),
             ),
           ],
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-              child: _SectionLabel(
-                title: 'Linimasa Misi',
-                caption: 'Urut dari yang terbaru',
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: MissionHistoryFilterBar(
-              state: state,
-              onSelected: viewModel.setFilter,
-            ),
-          ),
-          if (months.isEmpty)
-            SliverToBoxAdapter(
-              child: MissionHistoryEmpty(
-                filterLabel: missionHistoryFilterLabel(state.filter),
-              ),
-            )
-          else
-            for (final month in months) ...[
-              SliverToBoxAdapter(
-                child: MissionHistoryMonthHeader(month: month),
-              ),
-              SliverList.builder(
-                itemCount: month.missions.length,
-                itemBuilder: (context, index) {
-                  final mission = month.missions[index];
-                  return MissionHistoryEntry(
-                    mission: mission,
-                    isLast: index == month.missions.length - 1,
-                    onTap: () => _openDetail(context, ref, mission),
-                  );
-                },
-              ),
-            ],
-          SliverToBoxAdapter(
-            child: SizedBox(height: 32 + MediaQuery.of(context).padding.bottom),
-          ),
-        ],
-      ),
+        ),
       ),
     );
   }

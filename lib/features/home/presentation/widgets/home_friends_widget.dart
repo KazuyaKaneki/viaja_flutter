@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -21,6 +22,32 @@ class HomeFriendsWidget extends ConsumerWidget {
     final friends = HomeFriendsData.from(feedsState);
     final friendStories = friends.stories;
     final featuredPost = friends.postcard;
+    final isTwoPane = ResponsiveLayout.isTwoPane(context);
+    final hPadding = ResponsiveLayout.horizontalPadding(context);
+
+    final storyAvatars = <Widget>[
+      for (var index = 0; index < friendStories.length; index++)
+        Builder(
+          builder: (context) {
+            final story = friendStories[index];
+            final storyIndex = allStories.indexOf(story);
+            return StoryAvatar(
+              imagePath: story.avatarPath,
+              name: story.name,
+              isViewed: feedsState.viewedStoryUserIds.contains(story.userId),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => FeedStoryView(
+                      initialIndex: storyIndex >= 0 ? storyIndex : index,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+    ];
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8.0),
@@ -28,7 +55,7 @@ class HomeFriendsWidget extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -66,40 +93,26 @@ class HomeFriendsWidget extends ConsumerWidget {
           const SizedBox(height: 12),
           if (!friends.hasStories)
             const HomeFriendsEmptyStories()
+          else if (isTwoPane)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: hPadding),
+              child: Wrap(spacing: 10, runSpacing: 12, children: storyAvatars),
+            )
           else
             SizedBox(
               height: 106,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                itemCount: friendStories.length,
+                padding: EdgeInsets.symmetric(horizontal: hPadding),
+                itemCount: storyAvatars.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final story = friendStories[index];
-                  final storyIndex = allStories.indexOf(story);
-                  return StoryAvatar(
-                    imagePath: story.avatarPath,
-                    name: story.name,
-                    isViewed: feedsState.viewedStoryUserIds.contains(
-                      story.userId,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => FeedStoryView(
-                            initialIndex: storyIndex >= 0 ? storyIndex : index,
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
+                itemBuilder: (context, index) => storyAvatars[index],
               ),
             ),
           const SizedBox(height: 10),
           if (featuredPost != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              padding: EdgeInsets.symmetric(horizontal: hPadding),
               child: Material(
                 color: AppColors.cardWhite,
                 borderRadius: BorderRadius.circular(16),

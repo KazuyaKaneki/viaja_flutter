@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
@@ -60,7 +61,9 @@ class SuccessDialog extends StatelessWidget {
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 342),
+        constraints: BoxConstraints(
+          maxWidth: ResponsiveLayout.isTabletOrDesktop(context) ? 440 : 342,
+        ),
         child: Container(
           decoration: BoxDecoration(
             color: AppColors.cardWhite,

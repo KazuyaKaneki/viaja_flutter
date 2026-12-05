@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
@@ -80,51 +81,54 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
               onSelected: viewModel.selectCategory,
             ),
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => viewModel.refresh(),
-                child: today.isEmpty && yesterday.isEmpty && older.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
-                          SizedBox(height: 180, child: _EmptyNotifications()),
-                        ],
-                      )
-                    : ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
-                      children: [
-                        if (today.isNotEmpty) ...[
-                          const NotificationGroupTitle(title: 'HARI INI'),
-                          const SizedBox(height: 10),
-                          NotificationGroupCard(
-                            items: today,
-                            onTap: (item) =>
-                                _openNotification(context, ref, item),
-                          ),
-                        ],
-                        if (yesterday.isNotEmpty) ...[
-                          if (today.isNotEmpty) const SizedBox(height: 24),
-                          const NotificationGroupTitle(title: 'KEMARIN'),
-                          const SizedBox(height: 10),
-                          NotificationGroupCard(
-                            items: yesterday,
-                            onTap: (item) =>
-                                _openNotification(context, ref, item),
-                          ),
-                        ],
-                        if (older.isNotEmpty) ...[
-                          if (today.isNotEmpty || yesterday.isNotEmpty)
-                            const SizedBox(height: 24),
-                          const NotificationGroupTitle(title: 'LEBIH LAMA'),
-                          const SizedBox(height: 10),
-                          NotificationGroupCard(
-                            items: older,
-                            onTap: (item) =>
-                                _openNotification(context, ref, item),
-                          ),
-                        ],
-                      ],
-                    ),
+              child: ResponsiveCenter(
+                maxWidth: 760,
+                child: RefreshIndicator(
+                  onRefresh: () => viewModel.refresh(),
+                  child: today.isEmpty && yesterday.isEmpty && older.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: const [
+                            SizedBox(height: 180, child: _EmptyNotifications()),
+                          ],
+                        )
+                      : ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+                          children: [
+                            if (today.isNotEmpty) ...[
+                              const NotificationGroupTitle(title: 'HARI INI'),
+                              const SizedBox(height: 10),
+                              NotificationGroupCard(
+                                items: today,
+                                onTap: (item) =>
+                                    _openNotification(context, ref, item),
+                              ),
+                            ],
+                            if (yesterday.isNotEmpty) ...[
+                              if (today.isNotEmpty) const SizedBox(height: 24),
+                              const NotificationGroupTitle(title: 'KEMARIN'),
+                              const SizedBox(height: 10),
+                              NotificationGroupCard(
+                                items: yesterday,
+                                onTap: (item) =>
+                                    _openNotification(context, ref, item),
+                              ),
+                            ],
+                            if (older.isNotEmpty) ...[
+                              if (today.isNotEmpty || yesterday.isNotEmpty)
+                                const SizedBox(height: 24),
+                              const NotificationGroupTitle(title: 'LEBIH LAMA'),
+                              const SizedBox(height: 10),
+                              NotificationGroupCard(
+                                items: older,
+                                onTap: (item) =>
+                                    _openNotification(context, ref, item),
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
               ),
             ),
           ],

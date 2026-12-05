@@ -4,6 +4,25 @@
 COMPLETED
 
 ## Last Updated
+2026-12-05 18:25:30
+
+## Current Task
+Fix Web favicons and post-login camera & notification permissions (Web + Android)
+
+## Completed
+- Web Favicons: replaced Flutter default `web/favicon.png` and `web/icons/Icon-*.png` with `assets/images/logo.png`, updated `<title>Viaja</title>` in `web/index.html`, and updated `viaja_laravel/resources/views/layouts/app.blade.php` favicon to `assets/icons/viaja_logo.png`.
+- Post-Login Camera & Notification Permissions: added `lib/core/permissions/web_permissions.dart` (`web_permissions_web.dart` using `dart:js_interop` for `navigator.mediaDevices.getUserMedia` and `Notification.requestPermission`), wired into `CameraPermissionView` and `NotificationPermissionView`, and updated `PushNotificationService.requestPermission` for Android 13+ (`authorizationStatus != AuthorizationStatus.authorized`).
+- Rebuilt Flutter Web (`flutter build web --release --base-href /app/`) and synced to `viaja_laravel/public/app`.
+- Verification: `flutter analyze --no-pub` (0 issues), Laravel `view:cache` succeeded.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-12-05 18:11:00
 
 ## Current Task

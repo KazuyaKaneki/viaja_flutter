@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -83,52 +84,62 @@ class _SplashViewState extends ConsumerState<SplashView> {
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
+              final mountainHeight = (constraints.maxHeight * 0.18).clamp(
+                96.0,
+                160.0,
+              );
               return SingleChildScrollView(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24.0,
-                        vertical: 16.0,
-                      ),
-                      child: Column(
-                        children: [
-                          const Spacer(),
-                          AppLogo(
-                            variant: AppLogoVariant.noBackground,
-                            size: logoCircleSize,
-                          ),
-                          const SizedBox(height: 18),
-                          Text(
-                            'Viaja!',
-                            style: GoogleFonts.poppins(
-                              fontSize: 52,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.cardWhite,
-                              letterSpacing: -0.5,
+                  child: ResponsiveCenter(
+                    maxWidth: 480,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24.0,
+                      vertical: 16.0,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const SizedBox(height: 12),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppLogo(
+                              variant: AppLogoVariant.noBackground,
+                              size: logoCircleSize,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0,
-                            ),
-                            child: Text(
-                              'Menjelajah destinasi impianmu dengan mudah dan nyaman.',
-                              textAlign: TextAlign.center,
+                            const SizedBox(height: 18),
+                            Text(
+                              'Viaja!',
                               style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.cardWhite.withValues(
-                                  alpha: 0.90,
-                                ),
-                                height: 1.45,
+                                fontSize: 52,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.cardWhite,
+                                letterSpacing: -0.5,
                               ),
                             ),
-                          ),
-                          const Spacer(),
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 8),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                              ),
+                              child: Text(
+                                'Menjelajah destinasi impianmu dengan mudah dan nyaman.',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w400,
+                                  color: AppColors.cardWhite.withValues(
+                                    alpha: 0.90,
+                                  ),
+                                  height: 1.45,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                           ClipRRect(
                             borderRadius: const BorderRadius.vertical(
                               bottom: Radius.circular(32),
@@ -136,7 +147,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
                             child: Image.asset(
                               'assets/images/mountain-welcome.png',
                               width: double.infinity,
-                              height: 140,
+                              height: mountainHeight,
                               fit: BoxFit.contain,
                             ),
                           ),
@@ -212,8 +223,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
                       ),
                     ),
                   ),
-                ),
-              );
+                );
             },
           ),
         ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
 import 'package:viaja_app/core/notifications/push_notification_banner.dart';
 import 'package:viaja_app/core/notifications/push_notification_service.dart';
+import 'package:viaja_app/core/responsive/app_scroll_behavior.dart';
 import 'package:viaja_app/core/routing/app_deep_link_handler.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/config_error_app.dart';
@@ -27,7 +29,18 @@ import 'package:viaja_app/features/profile/presentation/views/admin_destination_
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    final view = WidgetsBinding.instance.platformDispatcher.views.first;
+    final logicalShortestSide =
+        view.physicalSize.shortestSide / view.devicePixelRatio;
+    if (logicalShortestSide < 600) {
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+      ]);
+    }
+  }
   await PushNotificationService.instance.initializeFirebase();
   final configError = ApiConstants.releaseConfigError();
   if (configError != null) {
@@ -58,10 +71,8 @@ class _MyAppState extends ConsumerState<MyApp> {
     super.initState();
     Future.microtask(_setupPushNotifications);
     Future.microtask(
-      () => _deepLinkHandler.initialize(
-        ref: ref,
-        navigatorKey: appNavigatorKey,
-      ),
+      () =>
+          _deepLinkHandler.initialize(ref: ref, navigatorKey: appNavigatorKey),
     );
   }
 
@@ -207,9 +218,7 @@ class _MyAppState extends ConsumerState<MyApp> {
         (route) => false,
       );
       appMessengerKey.currentState?.showSnackBar(
-        const SnackBar(
-          content: Text('Sesi berakhir, silakan masuk lagi'),
-        ),
+        const SnackBar(content: Text('Sesi berakhir, silakan masuk lagi')),
       );
       ref.read(sessionProvider.notifier).acknowledgeExpiry();
     });
@@ -231,6 +240,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       title: 'Viaja',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      scrollBehavior: const AppScrollBehavior(),
       navigatorKey: appNavigatorKey,
       scaffoldMessengerKey: appMessengerKey,
       home: initialScreen,

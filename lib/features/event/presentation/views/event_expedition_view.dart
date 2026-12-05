@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
@@ -143,11 +144,12 @@ class EventExpeditionView extends ConsumerWidget {
                     ),
                     onShare: () => _share(context, state),
                   ),
-                  Padding(
+                  ResponsiveCenter(
+                    maxWidth: 1080,
                     padding: EdgeInsets.fromLTRB(
-                      16,
+                      ResponsiveLayout.horizontalPadding(context),
                       heroHeight - _heroOverlap,
-                      16,
+                      ResponsiveLayout.horizontalPadding(context),
                       0,
                     ),
                     child: ExpeditionTicketCard(
@@ -162,105 +164,233 @@ class EventExpeditionView extends ConsumerWidget {
                 ],
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-              sliver: SliverList.list(
-                children: [
-                  ExpeditionProgressStrip(state: state),
-                  const SizedBox(height: 28),
-                  ExpeditionSectionTitle(
-                    title: state.totalDestinations == 1
-                        ? 'Lokasi Kode Rahasia'
-                        : 'Rute Kode Rahasia',
-                    subtitle:
-                        'Kode hanya sah saat kamu berada di radius lokasi. '
-                        'Tekan Navigasi untuk membuka pin event di peta.',
-                  ),
-                  const SizedBox(height: 14),
-                  ExpeditionRoute(
-                    stops: stops,
-                    isEventActive: isActive,
-                    onNavigate: (stop) =>
-                        navigateToEventLocation(context, ref, stop.location.id),
-                    onScan: (stop) => _openScan(context, stop.location.id),
-                    onClue: (stop) =>
-                        EventClueSheet.show(context, stop.location),
-                  ),
-                  const SizedBox(height: 28),
-                  const ExpeditionSectionTitle(title: 'Cara Menang'),
-                  const SizedBox(height: 12),
-                  ExpeditionHowToWinCard(
-                    totalDestinations: state.totalDestinations,
-                    onReadTerms: () => EventKetentuanDialog.show(
-                      context,
-                      terms: state.activeBabak.terms,
-                      eventTitle: state.activeBabak.title,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  const ExpeditionSectionTitle(title: 'Hadiah'),
-                  const SizedBox(height: 12),
-                  ExpeditionPrizeCard(state: state),
-                  const SizedBox(height: 28),
-                  ExpeditionSectionTitle(
-                    title: 'Klasemen Waktu Tercepat',
-                    actionLabel: 'Lihat semua',
-                    onAction: () => _openLeaderboard(context),
-                  ),
-                  const SizedBox(height: 12),
-                  ExpeditionLeaderboardPreview(
-                    state: state,
-                    onOpen: () => _openLeaderboard(context),
-                  ),
-                  if (DemoConfig.isDemoMenuVisible) ...[
-                    const SizedBox(height: 28),
-                    ExpeditionDemoPanel(
-                      destinationCount: state.totalDestinations,
-                      stops: stops,
-                      simulatedStopId: simulatedStop,
-                      onDestinationCount: (count) {
-                        viewModel.setDestinationCount(count);
-                        final standing = ref.read(
-                          eventSimulatedPositionProvider,
-                        );
-                        final stillExists = ref
-                            .read(eventViewModelProvider)
-                            .locations
-                            .any((l) => l.id == standing);
-                        if (!stillExists) {
-                          ref
-                              .read(eventSimulatedPositionProvider.notifier)
-                              .standAt(null);
-                        }
-                      },
-                      onStandAt: (id) => ref
-                          .read(eventSimulatedPositionProvider.notifier)
-                          .standAt(id),
-                      onOpenClassicView: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const EventView(),
-                        ),
-                      ),
-                    ),
-                  ],
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: Text(
-                      'Kode rahasia dinonaktifkan otomatis saat event berakhir.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        color: AppColors.slateTextLight,
-                      ),
-                    ),
-                  ),
-                ],
+            SliverToBoxAdapter(
+              child: ResponsiveCenter(
+                maxWidth: 1080,
+                padding: EdgeInsets.fromLTRB(
+                  ResponsiveLayout.horizontalPadding(context),
+                  16,
+                  ResponsiveLayout.horizontalPadding(context),
+                  28,
+                ),
+                child: _buildExpeditionBody(
+                  context,
+                  ref,
+                  state: state,
+                  viewModel: viewModel,
+                  stops: stops,
+                  simulatedStop: simulatedStop,
+                  isActive: isActive,
+                ),
               ),
             ),
           ],
         ),
         ),
       ),
+    );
+  }
+
+  Widget _buildExpeditionBody(
+    BuildContext context,
+    WidgetRef ref, {
+    required EventState state,
+    required EventViewModel viewModel,
+    required List<EventStopProximity> stops,
+    required String? simulatedStop,
+    required bool isActive,
+  }) {
+    final screenType = ResponsiveLayout.of(context);
+    final progressStrip = ExpeditionProgressStrip(state: state);
+    final routeHeader = ExpeditionSectionTitle(
+      title: state.totalDestinations == 1
+          ? 'Lokasi Kode Rahasia'
+          : 'Rute Kode Rahasia',
+      subtitle:
+          'Kode hanya sah saat kamu berada di radius lokasi. '
+          'Tekan Navigasi untuk membuka pin event di peta.',
+    );
+    final route = ExpeditionRoute(
+      stops: stops,
+      isEventActive: isActive,
+      onNavigate: (stop) =>
+          navigateToEventLocation(context, ref, stop.location.id),
+      onScan: (stop) => _openScan(context, stop.location.id),
+      onClue: (stop) => EventClueSheet.show(context, stop.location),
+    );
+    final howToWin = ExpeditionHowToWinCard(
+      totalDestinations: state.totalDestinations,
+      onReadTerms: () => EventKetentuanDialog.show(
+        context,
+        terms: state.activeBabak.terms,
+        eventTitle: state.activeBabak.title,
+      ),
+    );
+    final prizeCard = ExpeditionPrizeCard(state: state);
+    final leaderboardHeader = ExpeditionSectionTitle(
+      title: 'Klasemen Waktu Tercepat',
+      actionLabel: 'Lihat semua',
+      onAction: () => _openLeaderboard(context),
+    );
+    final leaderboardPreview = ExpeditionLeaderboardPreview(
+      state: state,
+      onOpen: () => _openLeaderboard(context),
+    );
+    final demoPanel = DemoConfig.isDemoMenuVisible
+        ? ExpeditionDemoPanel(
+            destinationCount: state.totalDestinations,
+            stops: stops,
+            simulatedStopId: simulatedStop,
+            onDestinationCount: (count) {
+              viewModel.setDestinationCount(count);
+              final standing = ref.read(eventSimulatedPositionProvider);
+              final stillExists = ref
+                  .read(eventViewModelProvider)
+                  .locations
+                  .any((l) => l.id == standing);
+              if (!stillExists) {
+                ref.read(eventSimulatedPositionProvider.notifier).standAt(null);
+              }
+            },
+            onStandAt: (id) =>
+                ref.read(eventSimulatedPositionProvider.notifier).standAt(id),
+            onOpenClassicView: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const EventView())),
+          )
+        : null;
+    final footerNote = Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Text(
+        'Kode rahasia dinonaktifkan otomatis saat event berakhir.',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.poppins(
+          fontSize: 11.5,
+          color: AppColors.slateTextLight,
+        ),
+      ),
+    );
+
+    if (screenType == ScreenType.desktop) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    progressStrip,
+                    const SizedBox(height: 28),
+                    routeHeader,
+                    const SizedBox(height: 14),
+                    route,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const ExpeditionSectionTitle(title: 'Cara Menang'),
+                    const SizedBox(height: 12),
+                    howToWin,
+                    const SizedBox(height: 24),
+                    const ExpeditionSectionTitle(title: 'Hadiah'),
+                    const SizedBox(height: 12),
+                    prizeCard,
+                    const SizedBox(height: 24),
+                    leaderboardHeader,
+                    const SizedBox(height: 12),
+                    leaderboardPreview,
+                    if (demoPanel != null) ...[
+                      const SizedBox(height: 24),
+                      demoPanel,
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          footerNote,
+        ],
+      );
+    }
+
+    if (screenType == ScreenType.tablet) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          progressStrip,
+          const SizedBox(height: 28),
+          routeHeader,
+          const SizedBox(height: 14),
+          route,
+          const SizedBox(height: 28),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const ExpeditionSectionTitle(title: 'Cara Menang'),
+                    const SizedBox(height: 12),
+                    howToWin,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const ExpeditionSectionTitle(title: 'Hadiah'),
+                    const SizedBox(height: 12),
+                    prizeCard,
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          leaderboardHeader,
+          const SizedBox(height: 12),
+          leaderboardPreview,
+          if (demoPanel != null) ...[const SizedBox(height: 28), demoPanel],
+          footerNote,
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        progressStrip,
+        const SizedBox(height: 28),
+        routeHeader,
+        const SizedBox(height: 14),
+        route,
+        const SizedBox(height: 28),
+        const ExpeditionSectionTitle(title: 'Cara Menang'),
+        const SizedBox(height: 12),
+        howToWin,
+        const SizedBox(height: 28),
+        const ExpeditionSectionTitle(title: 'Hadiah'),
+        const SizedBox(height: 12),
+        prizeCard,
+        const SizedBox(height: 28),
+        leaderboardHeader,
+        const SizedBox(height: 12),
+        leaderboardPreview,
+        if (demoPanel != null) ...[const SizedBox(height: 28), demoPanel],
+        footerNote,
+      ],
     );
   }
 }

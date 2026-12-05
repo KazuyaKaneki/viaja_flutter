@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -78,8 +79,16 @@ class MissionHistoryHeader extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(12, top + 6, 20, 20),
+          ResponsiveCenter(
+            maxWidth: 1080,
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveLayout.isTabletOrDesktop(context)
+                  ? ResponsiveLayout.horizontalPadding(context) - 12
+                  : 12,
+              top + 6,
+              ResponsiveLayout.horizontalPadding(context),
+              20,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

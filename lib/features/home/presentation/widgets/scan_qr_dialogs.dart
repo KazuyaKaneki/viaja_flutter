@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 
@@ -21,8 +22,13 @@ class ScanQrDialogs {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
+          child: ConstrainedBox(
+            constraints: ResponsiveLayout.dialogConstraints(
+              dialogContext,
+              maxWidth: 420,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -120,6 +126,7 @@ class ScanQrDialogs {
                 ),
               ],
             ),
+            ),
           ),
         );
       },
@@ -138,6 +145,7 @@ class ScanQrDialogs {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.eventSurfaceDark,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

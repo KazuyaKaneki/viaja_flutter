@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/location_search_box.dart';
@@ -214,14 +215,17 @@ class _ContributorMapPickerPageState
             top: 12,
             left: 12,
             right: 12,
-            child:
-                widget.searchBar ??
-                LocationSearchBox(
-                  key: const ValueKey('contributor-map-picker-search'),
-                  near: _searchedPoint ?? picked ?? widget.startCenter,
-                  maxResultsHeight: 280,
-                  onPlaceSelected: _goToPlace,
-                ),
+            child: ResponsiveCenter(
+              maxWidth: 560,
+              child:
+                  widget.searchBar ??
+                  LocationSearchBox(
+                    key: const ValueKey('contributor-map-picker-search'),
+                    near: _searchedPoint ?? picked ?? widget.startCenter,
+                    maxResultsHeight: 280,
+                    onPlaceSelected: _goToPlace,
+                  ),
+            ),
           ),
           Positioned(
             right: 12,
@@ -257,7 +261,9 @@ class _ContributorMapPickerPageState
             left: 0,
             right: 0,
             bottom: 0,
-            child: ClippedSheetSurface(
+            child: ResponsiveCenter(
+              maxWidth: 520,
+              child: ClippedSheetSurface(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               color: AppColors.cardWhite,
               borderRadius: const BorderRadius.vertical(
@@ -310,6 +316,7 @@ class _ContributorMapPickerPageState
                   ],
                 ),
               ),
+            ),
             ),
           ),
         ],

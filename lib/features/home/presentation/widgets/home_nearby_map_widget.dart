@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart';
@@ -34,11 +35,13 @@ List<_NearbySpot> _spotsFor(WidgetRef ref, LatLng userLocation) {
   return [
     for (final (destination, _)
         in TravelFormatters.rank(
-          userLocation,
-          homeDestinationPool(
-            ref.watch(explorationRepositoryProvider).getAllDestinations(),
-          ),
-        ).where((entry) => entry.$2 <= _nearbyMaxDistanceMeters).take(_nearbySpotCount))
+              userLocation,
+              homeDestinationPool(
+                ref.watch(explorationRepositoryProvider).getAllDestinations(),
+              ),
+            )
+            .where((entry) => entry.$2 <= _nearbyMaxDistanceMeters)
+            .take(_nearbySpotCount))
       _NearbySpot(
         title: destination.name,
         imagePath: destination.assetPath,
@@ -63,9 +66,13 @@ class HomeNearbyMapWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userLocation = ref.watch(explorationUserLocationProvider);
     if (playful) return _buildPlayful(context, ref, userLocation);
+    final hPadding = ResponsiveLayout.horizontalPadding(context);
+    final mapHeight = ResponsiveLayout.mapPreviewHeight(
+      MediaQuery.sizeOf(context).width,
+    );
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      margin: EdgeInsets.symmetric(horizontal: hPadding, vertical: 8.0),
       child: Column(
         children: [
           Row(
@@ -103,7 +110,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Container(
-            height: 170,
+            height: mapHeight,
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
@@ -215,6 +222,11 @@ class HomeNearbyMapWidget extends ConsumerWidget {
     final spots = _spotsFor(ref, userLocation);
     const distance = Distance();
     void openMap() => ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+    final hPadding = ResponsiveLayout.horizontalPadding(context);
+    final mapHeight =
+        (ResponsiveLayout.mapPreviewHeight(MediaQuery.sizeOf(context).width) -
+                30)
+            .clamp(150.0, 260.0);
     return Padding(
       key: const ValueKey('home-nearby-map-playful'),
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -230,7 +242,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: Container(
               decoration: BoxDecoration(
                 color: AppColors.cardWhite,
@@ -240,7 +252,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
               child: Column(
                 children: [
                   SizedBox(
-                    height: 150,
+                    height: mapHeight,
                     child: ClipRRect(
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(21),
@@ -255,7 +267,9 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                               child: Material(
                                 color: Colors.transparent,
                                 child: InkWell(
-                                  key: const ValueKey('home-nearby-map-tap-area'),
+                                  key: const ValueKey(
+                                    'home-nearby-map-tap-area',
+                                  ),
                                   onTap: openMap,
                                 ),
                               ),
