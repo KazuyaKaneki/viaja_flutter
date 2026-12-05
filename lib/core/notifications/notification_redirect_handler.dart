@@ -12,6 +12,7 @@ import 'package:viaja_app/features/home/domain/models/notification_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_profile_view.dart';
+import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
 /// Unified redirect handler for all notification entry points:
@@ -200,11 +201,28 @@ class NotificationRedirectHandler {
       return;
     }
 
-    // 4. User interactions (like, follow, share) -> open notification page.
-    if (normalized == 'like' ||
-        normalized == 'follow' ||
-        normalized == 'share') {
+    // 4. Follow notifications -> open FollowersView.
+    if (normalized == 'follow') {
       popBeforePush?.call();
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const FollowersView(),
+        ),
+      );
+      return;
+    }
+
+    // 5. Like / share -> open post detail if postId is available, else notification page.
+    if (normalized == 'like' || normalized == 'share') {
+      popBeforePush?.call();
+      if (effectivePostId != null && effectivePostId.isNotEmpty) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => FeedPostDetailView(postId: effectivePostId),
+          ),
+        );
+        return;
+      }
       if (!alreadyOnNotificationPage) {
         navigator.push(
           MaterialPageRoute<void>(builder: (_) => const NotificationView()),
