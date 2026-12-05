@@ -5,6 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -488,12 +491,12 @@ Future<bool> confirmContributorAction(
       content: Text(message, style: GoogleFonts.poppins(fontSize: 13)),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
+          onPressed: () => AppNav.pop(ctx, false),
           child: const Text('Batal'),
         ),
         TextButton(
           key: const ValueKey('contributor-confirm-button'),
-          onPressed: () => Navigator.of(ctx).pop(true),
+          onPressed: () => AppNav.pop(ctx, true),
           child: Text(
             confirmLabel,
             style: const TextStyle(color: AppColors.badgeRed),
@@ -585,16 +588,24 @@ class _ContributorLocationPickerState
       contributorMapFallbackCenter;
 
   Future<void> _openPicker() async {
-    final picked = await Navigator.of(context).push<LatLng>(
-      MaterialPageRoute(
-        builder: (_) => ContributorMapPickerPage(
-          title: widget.title,
-          selected: widget.selected,
-          startCenter: _target,
-          otherPoints: widget.otherPoints,
-          radiusMeters: widget.radiusMeters,
-          searchBar: widget.searchBar,
-        ),
+    final picked = await AppNav.pushPage<LatLng>(
+      context,
+      AppRoutes.contributorMapPicker,
+      extra: ContributorMapPickerArgs(
+        title: widget.title,
+        selected: widget.selected,
+        startCenter: _target,
+        otherPoints: widget.otherPoints,
+        radiusMeters: widget.radiusMeters,
+        searchBar: widget.searchBar,
+      ),
+      builder: (_) => ContributorMapPickerPage(
+        title: widget.title,
+        selected: widget.selected,
+        startCenter: _target,
+        otherPoints: widget.otherPoints,
+        radiusMeters: widget.radiusMeters,
+        searchBar: widget.searchBar,
       ),
     );
     if (picked != null) widget.onPicked(picked);

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -107,9 +109,11 @@ class BadgesListView extends ConsumerWidget {
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final collection = state.badgeCollectionStats(BadgeCategory.all);
     final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
-    void openHistory() => Navigator.of(
+    void openHistory() => AppNav.push(
       context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const MissionHistoryView()));
+      AppRoutes.missionHistory,
+      builder: (_) => const MissionHistoryView(),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,

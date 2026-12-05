@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
@@ -133,7 +134,7 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
         buttonText: 'Kembali Masuk',
         readinessText: null,
         onContinue: () {
-          Navigator.of(context).pop();
+          AppNav.pop(context);
         },
       );
     }
@@ -145,13 +146,13 @@ class _ForgotPasswordViewState extends ConsumerState<ForgotPasswordView> {
       authNotifier.previousForgotPasswordStep();
     } else {
       authNotifier.resetForm();
-      Navigator.of(context).maybePop();
+      AppNav.maybePop(context);
     }
   }
 
   void _backToLogin() {
     ref.read(authViewModelProvider.notifier).resetForm();
-    Navigator.of(context).pop();
+    AppNav.pop(context);
   }
 
   Widget _buildStep1(AuthState authState, AuthNotifier authNotifier) {

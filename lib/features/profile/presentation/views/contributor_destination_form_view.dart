@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
@@ -637,7 +638,7 @@ class _ContributorDestinationFormViewState
                       ? 'Perubahan dikirim. Admin meninjaunya sebelum tampil.'
                       : 'Destinasi diajukan. Admin meninjaunya sebelum tampil.')),
     );
-    Navigator.of(context).pop();
+    AppNav.pop(context);
   }
 
   @override

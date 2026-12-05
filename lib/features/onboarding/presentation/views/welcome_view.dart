@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
@@ -152,15 +154,19 @@ class WelcomeView extends ConsumerWidget {
 
   void _goToLogin(BuildContext context, WidgetRef ref) {
     ref.read(authViewModelProvider.notifier).resetForm();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const LoginView()),
+    AppNav.push(
+      context,
+      AppRoutes.login,
+      builder: (_) => const LoginView(),
     );
   }
 
   void _goToRegister(BuildContext context, WidgetRef ref) {
     ref.read(authViewModelProvider.notifier).resetForm();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const RegisterView()),
+    AppNav.push(
+      context,
+      AppRoutes.register,
+      builder: (_) => const RegisterView(),
     );
   }
 

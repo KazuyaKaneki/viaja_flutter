@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/features/exploration/data/repositories/exploration_repository_impl.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
 
@@ -30,31 +31,37 @@ void main() {
         explorationRepositoryProvider.overrideWith((ref) {
           final toggled = ref.watch(_repoToggleProvider);
           final overlay = toggled
-              ? DestinationOverlay.build(
-                  const [
-                    RemoteDestination(
-                      id: 999,
-                      name: 'Museum Baru',
-                      slug: 'museum-baru',
-                      categoryName: 'Wisata Budaya',
-                      latitude: -7.6079,
-                      longitude: 110.2038,
-                      checkInRadiusMeters: 150,
-                      description: 'Deskripsi',
-                      address: 'Magelang, Jawa Tengah',
-                      rating: 4.8,
-                      reviewCount: 10,
-                    ),
-                  ],
-                )
+              ? DestinationOverlay.build(const [
+                  RemoteDestination(
+                    id: 999,
+                    name: 'Museum Baru',
+                    slug: 'museum-baru',
+                    categoryName: 'Wisata Budaya',
+                    latitude: -7.6079,
+                    longitude: 110.2038,
+                    checkInRadiusMeters: 150,
+                    description: 'Deskripsi',
+                    address: 'Magelang, Jawa Tengah',
+                    rating: 4.8,
+                    reviewCount: 10,
+                  ),
+                ])
               : const DestinationOverlay.empty();
           return ExplorationRepositoryImpl(overlay: overlay);
         }),
       ],
     );
 
-    final initial = container.read(explorationViewModelProvider);
-    final initialCount = initial.destinations.length;
+    // The default 50 km nearby filter is measured from the simulated user
+    // location, so Java fixtures would be filtered out. This test only cares
+    // about repository rebuild propagation, so lift the radius filter.
+    container
+        .read(explorationViewModelProvider.notifier)
+        .applyFilters(const ExplorationFilters());
+    final initialCount = container
+        .read(explorationViewModelProvider)
+        .destinations
+        .length;
 
     // Trigger repository rebuild: state update is deferred to a microtask.
     container.read(_repoToggleProvider.notifier).flip();
@@ -76,37 +83,38 @@ void main() {
     await Future<void>.delayed(Duration.zero);
   });
 
-  testWidgets('Consumer watching explorationViewModelProvider renders cleanly when repository updates', (
-    tester,
-  ) async {
-    final container = ProviderContainer(
-      overrides: [
-        explorationRepositoryProvider.overrideWith((ref) {
-          ref.watch(_repoToggleProvider);
-          return ExplorationRepositoryImpl(
-            overlay: const DestinationOverlay.empty(),
-          );
-        }),
-      ],
-    );
-    addTearDown(container.dispose);
+  testWidgets(
+    'Consumer watching explorationViewModelProvider renders cleanly when repository updates',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          explorationRepositoryProvider.overrideWith((ref) {
+            ref.watch(_repoToggleProvider);
+            return ExplorationRepositoryImpl(
+              overlay: const DestinationOverlay.empty(),
+            );
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          home: Consumer(
-            builder: (context, ref, _) {
-              final state = ref.watch(explorationViewModelProvider);
-              return Text('Count: ${state.destinations.length}');
-            },
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Consumer(
+              builder: (context, ref, _) {
+                final state = ref.watch(explorationViewModelProvider);
+                return Text('Count: ${state.destinations.length}');
+              },
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    container.read(_repoToggleProvider.notifier).flip();
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
+      container.read(_repoToggleProvider.notifier).flip();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 import 'package:viaja_app/features/home/presentation/view_models/scan_qr_view_model.dart';
@@ -28,7 +29,7 @@ class ScanQrView extends ConsumerWidget {
       context: context,
       posName: result.posName,
       xpAwarded: result.xpAwarded ?? 0,
-      onBack: () => Navigator.of(context).maybePop(true),
+      onBack: () => AppNav.maybePop(context, true),
     );
   }
 
@@ -115,7 +116,7 @@ class ScanQrView extends ConsumerWidget {
                       color: AppColors.transparent,
                       shape: const CircleBorder(),
                       child: InkWell(
-                        onTap: () => Navigator.of(context).maybePop(),
+                        onTap: () => AppNav.maybePop(context),
                         borderRadius: BorderRadius.circular(24),
                         child: const SizedBox(
                           width: 48,

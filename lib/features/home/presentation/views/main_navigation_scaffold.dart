@@ -3,6 +3,8 @@ import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
@@ -30,26 +32,43 @@ import 'package:viaja_app/features/home/presentation/views/hub_misi_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 
 class MainNavigationScaffold extends ConsumerWidget {
-  const MainNavigationScaffold({super.key});
+  final int? routeTabIndex;
+
+  const MainNavigationScaffold({super.key, this.routeTabIndex});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(accountSyncProvider);
     final homeState = ref.watch(homeViewModelProvider);
     final homeViewModel = ref.read(homeViewModelProvider.notifier);
+
+    final activeIndex = routeTabIndex ?? homeState.selectedNavIndex;
+
+    if (routeTabIndex != null && routeTabIndex != homeState.selectedNavIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          homeViewModel.setNavIndex(routeTabIndex!);
+        }
+      });
+    }
+
+    void selectTab(int index) {
+      homeViewModel.setNavIndex(index);
+      GoRouter.maybeOf(context)?.go(AppRoutes.tabPath(index));
+    }
     final isOnline = ref.watch(networkStatusProvider);
     final hideNavbar =
-        homeState.selectedNavIndex == 1 &&
+        activeIndex == 1 &&
         ref.watch(isExplorationNavbarHiddenProvider);
 
     Widget currentBody = const HomeMainView();
-    if (homeState.selectedNavIndex == 4) {
+    if (activeIndex == 4) {
       currentBody = const ProfileMainView();
-    } else if (homeState.selectedNavIndex == 3) {
+    } else if (activeIndex == 3) {
       currentBody = const FeedsMainView();
-    } else if (homeState.selectedNavIndex == 2) {
+    } else if (activeIndex == 2) {
       currentBody = const HubMisiView(showBackButton: false);
-    } else if (homeState.selectedNavIndex == 1) {
+    } else if (activeIndex == 1) {
       currentBody = const ExplorationMainView();
     } else {
       switch (homeState.variation) {
@@ -62,21 +81,21 @@ class MainNavigationScaffold extends ConsumerWidget {
       }
     }
 
-    final Widget refreshableBody = homeState.selectedNavIndex == 3
+    final Widget refreshableBody = activeIndex == 3
         // FeedsMainView already owns a RefreshIndicator; wrapping it again
         // shows two spinners on tablet/desktop.
         ? currentBody
         : RefreshIndicator(
             onRefresh: () =>
-                _refreshSelectedTab(ref, homeState.selectedNavIndex),
+                _refreshSelectedTab(ref, activeIndex),
             child: currentBody,
           );
 
     final Widget tabBody =
         (DemoConfig.isDemoMenuVisible &&
-            (homeState.selectedNavIndex == 0 ||
-                homeState.selectedNavIndex == 2 ||
-                homeState.selectedNavIndex == 4))
+            (activeIndex == 0 ||
+                activeIndex == 2 ||
+                activeIndex == 4))
         ? Stack(
             children: [
               Positioned.fill(child: refreshableBody),
@@ -87,7 +106,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (homeState.selectedNavIndex == 0)
+                    if (activeIndex == 0)
                       _buildStateSwitcher(
                         context,
                         ref,
@@ -95,12 +114,12 @@ class MainNavigationScaffold extends ConsumerWidget {
                         homeViewModel,
                       ),
                     const SizedBox(height: 6),
-                    if (homeState.selectedNavIndex == 4)
+                    if (activeIndex == 4)
                       _buildProfileStyleSwitcher(ref)
                     else
                       _buildHeroSwitcher(
                         ref,
-                        homeState.selectedNavIndex == 2
+                        activeIndex == 2
                             ? EventHeroPlacement.hubMisi
                             : EventHeroPlacement.home,
                       ),
@@ -114,21 +133,21 @@ class MainNavigationScaffold extends ConsumerWidget {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
-            homeViewModel.setNavIndex(0),
+            selectTab(0),
         const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
-            homeViewModel.setNavIndex(1),
+            selectTab(1),
         const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
-            homeViewModel.setNavIndex(2),
+            selectTab(2),
         const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
-            homeViewModel.setNavIndex(3),
+            selectTab(3),
         const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
-            homeViewModel.setNavIndex(4),
+            selectTab(4),
         const SingleActivator(LogicalKeyboardKey.f5): () =>
-            _refreshSelectedTab(ref, homeState.selectedNavIndex),
+            _refreshSelectedTab(ref, activeIndex),
         const SingleActivator(LogicalKeyboardKey.escape): () {
           if (_isEditingText()) return;
-          if (homeState.selectedNavIndex != 0) {
-            homeViewModel.setNavIndex(0);
+          if (activeIndex != 0) {
+            selectTab(0);
           }
         },
       },
@@ -138,23 +157,23 @@ class MainNavigationScaffold extends ConsumerWidget {
           value: SystemUiOverlayStyle(
             statusBarColor: AppColors.transparent,
             statusBarIconBrightness:
-                (homeState.selectedNavIndex == 0 ||
-                    homeState.selectedNavIndex == 2 ||
-                    homeState.selectedNavIndex == 3)
+                (activeIndex == 0 ||
+                    activeIndex == 2 ||
+                    activeIndex == 3)
                 ? Brightness.light
                 : Brightness.dark,
             statusBarBrightness:
-                (homeState.selectedNavIndex == 0 ||
-                    homeState.selectedNavIndex == 2 ||
-                    homeState.selectedNavIndex == 3)
+                (activeIndex == 0 ||
+                    activeIndex == 2 ||
+                    activeIndex == 3)
                 ? Brightness.dark
                 : Brightness.light,
           ),
           child: PopScope(
-            canPop: homeState.selectedNavIndex == 0,
+            canPop: activeIndex == 0,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop && homeState.selectedNavIndex != 0) {
-                homeViewModel.setNavIndex(0);
+              if (!didPop && activeIndex != 0) {
+                selectTab(0);
               }
             },
             child: LayoutBuilder(
@@ -176,12 +195,12 @@ class MainNavigationScaffold extends ConsumerWidget {
                             ? Row(
                                 children: [
                                   _MainSideNavigationRail(
-                                    selectedIndex: homeState.selectedNavIndex,
+                                    selectedIndex: activeIndex,
                                     extended: isDesktop,
-                                    onSelect: homeViewModel.setNavIndex,
+                                    onSelect: selectTab,
                                     onRefresh: () => _refreshSelectedTab(
                                       ref,
-                                      homeState.selectedNavIndex,
+                                      activeIndex,
                                     ),
                                   ),
                                   const VerticalDivider(
@@ -211,7 +230,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                               opacity: hideNavbar ? 0.0 : 1.0,
                               child: _buildBottomNavbar(
                                 homeState,
-                                homeViewModel,
+                                selectTab,
                               ),
                             ),
                           ),
@@ -643,10 +662,10 @@ class MainNavigationScaffold extends ConsumerWidget {
     ];
   }
 
-  Widget _buildBottomNavbar(HomeState state, HomeViewModel viewModel) {
+  Widget _buildBottomNavbar(HomeState state, ValueChanged<int> onSelect) {
     return MainBottomNavBar(
       selectedIndex: state.selectedNavIndex,
-      onSelect: viewModel.setNavIndex,
+      onSelect: onSelect,
     );
   }
 }

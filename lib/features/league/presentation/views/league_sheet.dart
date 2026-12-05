@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/league/domain/models/league_standing.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
@@ -86,7 +87,7 @@ class _LeagueSheetState extends ConsumerState<LeagueSheet> {
       child: Column(
         children: [
           LeagueSheetHeader(
-            onBack: () => Navigator.of(context).maybePop(),
+            onBack: () => AppNav.maybePop(context),
             onInfo: () => LeagueRulesSheet.show(context, state),
           ),
           Expanded(

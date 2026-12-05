@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
@@ -81,13 +83,12 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
             'Email kamu berhasil diverifikasi. Semua fitur ekspedisi dan misi Nusantara siap dijalankan.',
         buttonText: 'Lanjutkan',
         onContinue: () {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => showPermissions
-                  ? const LocationPermissionView()
-                  : const MainNavigationScaffold(),
-            ),
-            (route) => false,
+          AppNav.go(
+            context,
+            showPermissions ? AppRoutes.locationPermission : AppRoutes.home,
+            builder: (_) => showPermissions
+                ? const LocationPermissionView()
+                : const MainNavigationScaffold(),
           );
         },
       );
@@ -225,7 +226,7 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
                   borderRadius: BorderRadius.circular(99),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(99),
-                    onTap: () => Navigator.of(context).maybePop(),
+                    onTap: () => AppNav.maybePop(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,

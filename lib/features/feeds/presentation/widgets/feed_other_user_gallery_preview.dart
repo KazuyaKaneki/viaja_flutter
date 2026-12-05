@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
@@ -417,7 +418,7 @@ class _FeedOtherPhotoDetailSheetState
                 children: [
                   CategoryChip(label: widget.photo.categoryTag),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(
                       Icons.close_rounded,

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
@@ -51,19 +53,13 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
   }
 
   void _openUserProfile(BuildContext context, String authorId) {
-    if (authorId == 'kamu') {
-      Navigator.push(
-        context,
-        MaterialPageRoute<void>(builder: (context) => const ProfileMainView()),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (context) => FeedOtherUserProfileView(userId: authorId),
-        ),
-      );
-    }
+    AppNav.push(
+      context,
+      AppRoutes.userProfile(authorId),
+      builder: (context) => authorId == 'kamu'
+          ? const ProfileMainView()
+          : FeedOtherUserProfileView(userId: authorId),
+    );
   }
 
   void _selectSearchTarget(String target) {
@@ -130,7 +126,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                             ),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            onPressed: () => Navigator.of(context).pop(),
+                            onPressed: () => AppNav.pop(context),
                           ),
                         ],
                       ),
@@ -151,7 +147,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                               onFollow: () =>
                                   viewModel.toggleFollow(traveler.id),
                               onTap: () {
-                                Navigator.of(context).pop();
+                                AppNav.pop(context);
                                 _openUserProfile(context, traveler.id);
                               },
                             );
@@ -224,7 +220,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                             ),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            onPressed: () => Navigator.of(context).pop(),
+                            onPressed: () => AppNav.pop(context),
                           ),
                         ],
                       ),
@@ -249,7 +245,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                                 );
                               },
                               onTap: () {
-                                Navigator.of(context).pop();
+                                AppNav.pop(context);
                                 _selectSearchTarget(destination.name);
                               },
                             );
@@ -300,7 +296,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
             title: 'Pencarian Feeds',
             showBack: true,
             lightEditorialStyle: true,
-            onBack: () => Navigator.of(context).maybePop(),
+            onBack: () => AppNav.maybePop(context),
             searchBar: AppSearchBar(
               controller: _searchController,
               hintText: 'Cari destinasi, traveler, atau hashtag',

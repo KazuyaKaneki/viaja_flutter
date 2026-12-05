@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission_play_mode.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
-import 'package:viaja_app/features/exploration/presentation/views/exploration_active_mission_view.dart';
 
 abstract class ExplorationActiveMissionLauncher {
   Future<void> launchActiveMission(
@@ -23,7 +24,6 @@ class DefaultExplorationActiveMissionLauncher
     ExplorationDestination destination, {
     required ExplorationMissionPlayMode playMode,
   }) async {
-    final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final notifier = ProviderScope.containerOf(
       context,
@@ -40,8 +40,7 @@ class DefaultExplorationActiveMissionLauncher
       }
       return;
     }
-    navigator.push(
-      MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
-    );
+    if (!context.mounted) return;
+    AppNav.push(context, AppRoutes.explorationActiveMission);
   }
 }

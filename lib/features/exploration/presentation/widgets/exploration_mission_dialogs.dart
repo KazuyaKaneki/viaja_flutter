@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 Future<void> showExplorationPauseMissionDialog(
@@ -69,7 +70,7 @@ Future<void> showExplorationPauseMissionDialog(
               ElevatedButton.icon(
                 key: const ValueKey('resume-mission-button'),
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  AppNav.pop(dialogContext);
                   onResume();
                 },
                 icon: const Icon(
@@ -98,7 +99,7 @@ Future<void> showExplorationPauseMissionDialog(
               OutlinedButton(
                 key: const ValueKey('save-exit-mission-button'),
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  AppNav.pop(dialogContext);
                   onSaveAndExit();
                 },
                 style: OutlinedButton.styleFrom(
@@ -121,7 +122,7 @@ Future<void> showExplorationPauseMissionDialog(
               TextButton.icon(
                 key: const ValueKey('cancel-mission-button'),
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  AppNav.pop(dialogContext);
                   onCancelMission();
                 },
                 icon: const Icon(
@@ -247,7 +248,7 @@ Future<void> showExplorationCancelMissionDialog(
               ElevatedButton(
                 key: const ValueKey('confirm-cancel-mission-button'),
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  AppNav.pop(dialogContext);
                   onConfirmCancel();
                 },
                 style: ElevatedButton.styleFrom(
@@ -270,7 +271,7 @@ Future<void> showExplorationCancelMissionDialog(
               const SizedBox(height: 10),
               OutlinedButton(
                 key: const ValueKey('back-to-mission-button'),
-                onPressed: () => Navigator.of(dialogContext).pop(),
+                onPressed: () => AppNav.pop(dialogContext),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.slateTextMedium,
                   side: const BorderSide(color: AppColors.slateBorder),
@@ -394,7 +395,7 @@ Future<void> showExplorationTimeUpDialog(
               ElevatedButton(
                 key: const ValueKey('continue-without-timer-button'),
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  AppNav.pop(dialogContext);
                   onContinueWithoutTimer();
                 },
                 style: ElevatedButton.styleFrom(
@@ -418,7 +419,7 @@ Future<void> showExplorationTimeUpDialog(
               OutlinedButton(
                 key: const ValueKey('exit-mission-button'),
                 onPressed: () {
-                  Navigator.of(dialogContext).pop();
+                  AppNav.pop(dialogContext);
                   onExitMission();
                 },
                 style: OutlinedButton.styleFrom(

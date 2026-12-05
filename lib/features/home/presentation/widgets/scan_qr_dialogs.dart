@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 
@@ -104,7 +105,7 @@ class ScanQrDialogs {
                   height: 46,
                   child: ElevatedButton(
                     onPressed: () {
-                      Navigator.of(dialogContext).pop();
+                      AppNav.pop(dialogContext);
                       onBack();
                     },
                     style: ElevatedButton.styleFrom(
@@ -202,7 +203,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
       setState(() => _errorMessage = error);
       return;
     }
-    Navigator.of(context).pop(code);
+    AppNav.pop(context, code);
   }
 
   @override
@@ -245,7 +246,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   icon: const Icon(
                     Icons.close_rounded,
                     color: AppColors.slateTextLight,

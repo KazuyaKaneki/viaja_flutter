@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/daily_mission_reward_dialog.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -410,8 +412,10 @@ class DailyMissionSection extends ConsumerWidget {
         .posts
         .map((p) => p.id)
         .toSet();
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const FeedCreatePostView()),
+    await AppNav.pushPage<void>(
+      context,
+      AppRoutes.feedCreate,
+      builder: (_) => const FeedCreatePostView(),
     );
     if (!context.mounted) return;
     final postIdsAfter = ref

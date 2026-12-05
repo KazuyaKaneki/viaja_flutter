@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -254,7 +255,7 @@ class WriteReviewView extends ConsumerWidget {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => AppNav.pop(context),
                   child: Text(
                     'Batal',
                     style: GoogleFonts.poppins(
@@ -297,7 +298,7 @@ class WriteReviewView extends ConsumerWidget {
     await showReviewSuccessDialog(context);
     if (!context.mounted) return;
     ref.read(searchViewModelProvider.notifier).clearReviewDraft();
-    Navigator.of(context).pop(true);
+    AppNav.pop(context, true);
   }
 
   static void _showPhotoSheet(BuildContext context, WidgetRef ref) {
@@ -472,7 +473,7 @@ class WriteReviewView extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => AppNav.pop(context),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.brandBlue,
                         foregroundColor: AppColors.cardWhite,
@@ -708,7 +709,7 @@ Future<void> showReviewSuccessDialog(BuildContext context) {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 28),
                     child: _ReviewSuccessDialog(
-                      onContinue: () => Navigator.of(dialogContext).pop(),
+                      onContinue: () => AppNav.pop(dialogContext),
                     ),
                   ),
                 ),

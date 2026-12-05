@@ -6,6 +6,7 @@ import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/multipart_file_helper.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -84,7 +85,7 @@ class _FeedReportPostViewState extends ConsumerState<FeedReportPostView> {
             'Laporan untuk "$selectedReason" berhasil dikirim. Terima kasih telah menjaga kenyamanan komunitas.',
         buttonText: 'Selesai',
         onContinue: () {
-          Navigator.of(context).pop();
+          AppNav.pop(context);
         },
       );
     } on ApiException catch (e) {

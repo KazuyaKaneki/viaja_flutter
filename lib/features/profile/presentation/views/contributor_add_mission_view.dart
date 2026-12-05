@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -249,7 +250,7 @@ class _ContributorAddMissionViewState
       context,
       'Misi dikirim. Admin meninjaunya sebelum tampil.',
     );
-    Navigator.of(context).pop();
+    AppNav.pop(context);
   }
 
   @override

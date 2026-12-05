@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -375,7 +376,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                           );
                           if (!context.mounted) return;
                           if (deleted) {
-                            Navigator.of(context).pop();
+                            AppNav.pop(context);
                           }
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -485,7 +486,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                             ),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
-                            onPressed: () => Navigator.of(sheetContext).pop(),
+                            onPressed: () => AppNav.pop(sheetContext),
                           ),
                         ],
                       ),

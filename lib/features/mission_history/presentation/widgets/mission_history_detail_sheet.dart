@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -23,7 +24,7 @@ Future<void> showMissionHistoryDetail(
     builder: (sheetContext) => MissionHistoryDetailSheet(
       mission: mission,
       onShowOnMap: () {
-        Navigator.of(sheetContext).pop();
+        AppNav.pop(sheetContext);
         onShowOnMap();
       },
       onOpenBadge: onOpenBadge,

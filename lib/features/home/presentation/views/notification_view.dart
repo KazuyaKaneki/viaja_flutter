@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
@@ -53,7 +54,7 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
         body: Column(
           children: [
             NotificationHeader(
-              onBack: () => Navigator.of(context).maybePop(),
+              onBack: () => AppNav.maybePop(context),
               onMarkAllRead: () {
                 if (state.unreadCount == 0) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -143,6 +144,18 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
     NotificationItem item,
   ) {
     ref.read(notificationViewModelProvider.notifier).markAsRead(item.id);
+    final hasDirectTarget =
+        (item.postId != null && item.postId!.isNotEmpty) ||
+        (item.redirectUrl != null && item.redirectUrl!.isNotEmpty);
+    if (item.kind == NotificationKind.general && hasDirectTarget) {
+      NotificationRedirectHandler.handleNotificationItem(
+        context,
+        ref,
+        item,
+        popSheet: false,
+      );
+      return;
+    }
     NotificationDetailSheet.show(
       context,
       notificationId: item.id,

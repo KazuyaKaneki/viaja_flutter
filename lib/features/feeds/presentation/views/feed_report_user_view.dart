@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
@@ -66,7 +67,7 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
             'Laporan untuk "$selectedReason" terhadap ${widget.profile.name} berhasil dikirim. Terima kasih telah menjaga kenyamanan komunitas.',
         buttonText: 'Selesai',
         onContinue: () {
-          Navigator.of(context).pop();
+          AppNav.pop(context);
         },
       );
     } on ApiException catch (e) {

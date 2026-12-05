@@ -4,6 +4,8 @@ import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/location/location_service.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -254,10 +256,14 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       onScan: () async {
         if (!await ensureEventJoined(context)) return;
         if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => EventScanView(locationId: stop.location.id),
-          ),
+        final target = Uri(
+          path: AppRoutes.eventScan,
+          queryParameters: {'locationId': stop.location.id},
+        ).toString();
+        AppNav.push(
+          context,
+          target,
+          builder: (_) => EventScanView(locationId: stop.location.id),
         );
       },
       onOpenEvent: () => openEventView(context),
@@ -481,10 +487,10 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     BuildContext context,
     ExplorationDestination destination,
   ) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DestinationDetailView(destinationId: destination.id),
-      ),
+    AppNav.push(
+      context,
+      AppRoutes.destination(destination.id),
+      builder: (_) => DestinationDetailView(destinationId: destination.id),
     );
   }
 

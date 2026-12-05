@@ -161,7 +161,7 @@ class ResponsiveCenter extends StatelessWidget {
     if (padding != null) {
       content = Padding(padding: padding!, child: content);
     }
-    return Align(alignment: alignment, child: content);
+    return Align(alignment: alignment, heightFactor: 1, child: content);
   }
 }
 

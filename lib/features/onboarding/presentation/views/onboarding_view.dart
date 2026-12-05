@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/onboarding/presentation/view_models/onboarding_view_model.dart';
@@ -44,9 +46,11 @@ class _OnboardingViewState extends ConsumerState<OnboardingView> {
   void _finishOnboarding() {
     ref.read(sessionProvider.notifier).completeOnboarding();
     ref.read(onboardingViewModelProvider.notifier).setPage(0);
-    Navigator.of(
+    AppNav.pushReplacement(
       context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const WelcomeView()));
+      AppRoutes.welcome,
+      builder: (_) => const WelcomeView(),
+    );
   }
 
   @override

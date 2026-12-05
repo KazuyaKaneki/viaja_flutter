@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
@@ -73,23 +76,23 @@ class FeedsMainView extends ConsumerWidget {
                   maxWidth: 720,
                   child: _FeedsHeaderTopRow(
                     unreadCount: unreadCount,
-                    onCreatePost: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const FeedCreatePostView(),
-                      ),
+                    onCreatePost: () => AppNav.pushPage(
+                      context,
+                      AppRoutes.feedCreate,
+                      builder: (context) => const FeedCreatePostView(),
                     ),
                     onSearch: () {
                       viewModel.clearSearchQuery();
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (context) => const FeedsSearchView(),
-                        ),
+                      AppNav.push(
+                        context,
+                        AppRoutes.feedsSearch,
+                        builder: (context) => const FeedsSearchView(),
                       );
                     },
-                    onNotifications: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const FeedsNotificationsView(),
-                      ),
+                    onNotifications: () => AppNav.push(
+                      context,
+                      AppRoutes.feedsNotifications,
+                      builder: (context) => const FeedsNotificationsView(),
                     ),
                   ),
                 ),
@@ -120,10 +123,10 @@ class FeedsMainView extends ConsumerWidget {
                   onRetryStories: () => viewModel.refreshStories(),
                   onAddFriend: () {
                     viewModel.clearSearchQuery();
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => const FeedsSearchView(),
-                      ),
+                    AppNav.push(
+                      context,
+                      AppRoutes.feedsSearch,
+                      builder: (context) => const FeedsSearchView(),
                     );
                   },
                   onStoryTap: (index) {
@@ -132,10 +135,10 @@ class FeedsMainView extends ConsumerWidget {
                           ? state.sortedStories[0]
                           : null;
                       if (myStory == null || myStory.items.isEmpty) {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (context) => const FeedAddStoryView(),
-                          ),
+                        AppNav.pushPage(
+                          context,
+                          AppRoutes.feedAddStory,
+                          builder: (context) => const FeedAddStoryView(),
                         );
                       } else {
                         showModalBottomSheet<void>(
@@ -195,13 +198,17 @@ class FeedsMainView extends ConsumerWidget {
                                       ),
                                     ),
                                     onTap: () {
-                                      Navigator.of(sheetContext).pop();
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (context) => FeedStoryView(
-                                            initialIndex: 0,
-                                            stories: state.sortedStories,
-                                          ),
+                                      AppNav.pop(sheetContext);
+                                      AppNav.pushPage(
+                                        context,
+                                        AppRoutes.feedStory,
+                                        extra: FeedStoryArgs(
+                                          initialIndex: 0,
+                                          stories: state.sortedStories,
+                                        ),
+                                        builder: (context) => FeedStoryView(
+                                          initialIndex: 0,
+                                          stories: state.sortedStories,
                                         ),
                                       );
                                     },
@@ -237,12 +244,12 @@ class FeedsMainView extends ConsumerWidget {
                                       ),
                                     ),
                                     onTap: () {
-                                      Navigator.of(sheetContext).pop();
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (context) =>
-                                              const FeedAddStoryView(),
-                                        ),
+                                      AppNav.pop(sheetContext);
+                                      AppNav.pushPage(
+                                        context,
+                                        AppRoutes.feedAddStory,
+                                        builder: (context) =>
+                                            const FeedAddStoryView(),
                                       );
                                     },
                                   ),
@@ -253,12 +260,16 @@ class FeedsMainView extends ConsumerWidget {
                         );
                       }
                     } else {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (context) => FeedStoryView(
-                            initialIndex: index,
-                            stories: state.sortedStories,
-                          ),
+                      AppNav.pushPage(
+                        context,
+                        AppRoutes.feedStory,
+                        extra: FeedStoryArgs(
+                          initialIndex: index,
+                          stories: state.sortedStories,
+                        ),
+                        builder: (context) => FeedStoryView(
+                          initialIndex: index,
+                          stories: state.sortedStories,
                         ),
                       );
                     }
@@ -387,19 +398,13 @@ class FeedsMainView extends ConsumerWidget {
   }
 
   void _openUserProfile(BuildContext context, String authorId) {
-    if (authorId == 'kamu') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ProfileMainView()),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => FeedOtherUserProfileView(userId: authorId),
-        ),
-      );
-    }
+    AppNav.push(
+      context,
+      AppRoutes.userProfile(authorId),
+      builder: (_) => authorId == 'kamu'
+          ? const ProfileMainView()
+          : FeedOtherUserProfileView(userId: authorId),
+    );
   }
 }
 
@@ -434,7 +439,6 @@ class _FeedsHeaderTopRow extends StatelessWidget {
               child: AppLogo(
                 variant: AppLogoVariant.noBackground,
                 size: 30,
-                paddingFactor: 0.14,
               ),
             ),
           ),

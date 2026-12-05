@@ -11,6 +11,7 @@ import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
+import 'package:viaja_app/features/exploration/domain/models/exploration_filters.dart';
 import 'package:viaja_app/features/exploration/domain/services/exploration_regions.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
@@ -63,24 +64,21 @@ ExplorationDestination _sampleDestination({
 }
 
 void main() {
-  test(
-    'all 15 canonical categories resolve to distinct map pin icons',
-    () {
-      expect(_canonical15Categories.length, 15);
-      final resolvedIcons = <IconData>{};
-      for (final categoryName in _canonical15Categories) {
-        final style = ExplorationCategoryPinStyle.resolve(
-          _sampleDestination(categoryName: categoryName),
-        );
-        resolvedIcons.add(style.icon);
-      }
-      expect(
-        resolvedIcons.length,
-        _canonical15Categories.length,
-        reason: 'Every canonical category should have its own distinct pin icon',
+  test('all 15 canonical categories resolve to distinct map pin icons', () {
+    expect(_canonical15Categories.length, 15);
+    final resolvedIcons = <IconData>{};
+    for (final categoryName in _canonical15Categories) {
+      final style = ExplorationCategoryPinStyle.resolve(
+        _sampleDestination(categoryName: categoryName),
       );
-    },
-  );
+      resolvedIcons.add(style.icon);
+    }
+    expect(
+      resolvedIcons.length,
+      _canonical15Categories.length,
+      reason: 'Every canonical category should have its own distinct pin icon',
+    );
+  });
 
   test('RemoteDestination parses visited_by_users_count for check-ins', () {
     final remote = RemoteDestination.fromJson({
@@ -217,95 +215,96 @@ void main() {
     },
   );
 
-  test(
-    'ContributorViewModel.proposeDestination refreshes destinationDirectoryProvider so Exploration updates immediately',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final serverDestinations = <Map<String, dynamic>>[];
-      final mockClient = MockClient((request) async {
-        final path = request.url.path;
-        if (path == '/api/contributor/destinations' &&
-            request.method == 'POST') {
-          serverDestinations.add({
-            'id': 901,
-            'name': 'testing',
-            'city': 'semarang',
-            'province': 'jawa tengah',
-            'latitude': -7.0527,
-            'longitude': 110.4354,
-            'categories': [
-              {'id': 1, 'name': 'Gunung & Pendakian'},
-            ],
-          });
-          return http.Response(
-            jsonEncode({'message': 'Created successfully.', 'data': {}}),
-            201,
-          );
-        }
-        if (path == '/api/destinations') {
-          return http.Response(
-            jsonEncode({'data': serverDestinations, 'last_page': 1}),
-            200,
-          );
-        }
-        if (path == '/api/contributor/destinations' &&
-            request.method == 'GET') {
-          return http.Response(
-            jsonEncode({
-              'data': {'destinations': serverDestinations, 'submissions': []},
-            }),
-            200,
-          );
-        }
-        if (path == '/api/contributor/events' ||
-            path == '/api/contributor/missions' ||
-            path == '/api/categories') {
-          return http.Response(jsonEncode({'data': []}), 200);
-        }
-        return http.Response(jsonEncode({'data': {}}), 200);
-      });
+  test('ContributorViewModel.proposeDestination refreshes destinationDirectoryProvider so Exploration updates immediately', () async {
+    SharedPreferences.setMockInitialValues({});
+    final serverDestinations = <Map<String, dynamic>>[];
+    final mockClient = MockClient((request) async {
+      final path = request.url.path;
+      if (path == '/api/contributor/destinations' && request.method == 'POST') {
+        serverDestinations.add({
+          'id': 901,
+          'name': 'testing',
+          'city': 'semarang',
+          'province': 'jawa tengah',
+          'latitude': -7.0527,
+          'longitude': 110.4354,
+          'categories': [
+            {'id': 1, 'name': 'Gunung & Pendakian'},
+          ],
+        });
+        return http.Response(
+          jsonEncode({'message': 'Created successfully.', 'data': {}}),
+          201,
+        );
+      }
+      if (path == '/api/destinations') {
+        return http.Response(
+          jsonEncode({'data': serverDestinations, 'last_page': 1}),
+          200,
+        );
+      }
+      if (path == '/api/contributor/destinations' && request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'data': {'destinations': serverDestinations, 'submissions': []},
+          }),
+          200,
+        );
+      }
+      if (path == '/api/contributor/events' ||
+          path == '/api/contributor/missions' ||
+          path == '/api/categories') {
+        return http.Response(jsonEncode({'data': []}), 200);
+      }
+      return http.Response(jsonEncode({'data': {}}), 200);
+    });
 
-      final container = ProviderContainer(
-        overrides: [
-          apiClientProvider.overrideWithValue(ApiClient(client: mockClient)),
-        ],
-      );
-      addTearDown(container.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(ApiClient(client: mockClient)),
+      ],
+    );
+    addTearDown(container.dispose);
 
-      container.listen(destinationDirectoryProvider, (_, _) {});
-      final sub = container.listen(explorationViewModelProvider, (_, _) {});
-      addTearDown(sub.close);
+    container.listen(destinationDirectoryProvider, (_, _) {});
+    final sub = container.listen(explorationViewModelProvider, (_, _) {});
+    addTearDown(sub.close);
+    container
+        .read(explorationPickedRegionProvider.notifier)
+        .selectById(ExplorationRegions.allRegionId);
+    // Fixtures live in Java while the simulated fallback location is in
+    // Sulawesi; lift the default 50 km radius so the proposed destination
+    // can appear in the exploration list.
+    container
+        .read(explorationViewModelProvider.notifier)
+        .applyFilters(const ExplorationFilters());
+    await pumpEventQueue();
+    expect(
       container
-          .read(explorationPickedRegionProvider.notifier)
-          .selectById(ExplorationRegions.allRegionId);
-      await pumpEventQueue();
-      expect(
-        container
-            .read(explorationViewModelProvider)
-            .destinations
-            .any((d) => d.name == 'testing'),
-        isFalse,
-      );
+          .read(explorationViewModelProvider)
+          .destinations
+          .any((d) => d.name == 'testing'),
+      isFalse,
+    );
 
-      final error = await container
-          .read(contributorViewModelProvider.notifier)
-          .proposeDestination({
-            'category_id': 1,
-            'category_ids': [1],
-            'name': 'testing',
-            'latitude': -7.0527,
-            'longitude': 110.4354,
-          });
+    final error = await container
+        .read(contributorViewModelProvider.notifier)
+        .proposeDestination({
+          'category_id': 1,
+          'category_ids': [1],
+          'name': 'testing',
+          'latitude': -7.0527,
+          'longitude': 110.4354,
+        });
 
-      expect(error, isNull);
-      await pumpEventQueue();
-      expect(
-        container
-            .read(explorationViewModelProvider)
-            .destinations
-            .any((d) => d.name == 'testing'),
-        isTrue,
-      );
-    },
-  );
+    expect(error, isNull);
+    await pumpEventQueue();
+    expect(
+      container
+          .read(explorationViewModelProvider)
+          .destinations
+          .any((d) => d.name == 'testing'),
+      isTrue,
+    );
+  });
 }

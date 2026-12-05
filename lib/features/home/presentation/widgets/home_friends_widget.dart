@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/utils/home_tab_navigation.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_data.dart';
 
 class HomeFriendsWidget extends ConsumerWidget {
@@ -36,11 +39,14 @@ class HomeFriendsWidget extends ConsumerWidget {
               name: story.name,
               isViewed: feedsState.viewedStoryUserIds.contains(story.userId),
               onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => FeedStoryView(
-                      initialIndex: storyIndex >= 0 ? storyIndex : index,
-                    ),
+                AppNav.pushPage(
+                  context,
+                  AppRoutes.feedStory,
+                  extra: FeedStoryArgs(
+                    initialIndex: storyIndex >= 0 ? storyIndex : index,
+                  ),
+                  builder: (_) => FeedStoryView(
+                    initialIndex: storyIndex >= 0 ? storyIndex : index,
                   ),
                 );
               },
@@ -68,9 +74,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                   ),
                 ),
                 InkWell(
-                  onTap: () {
-                    ref.read(homeViewModelProvider.notifier).setNavIndex(3);
-                  },
+                  onTap: () => openHomeTab(context, ref, 3),
                   borderRadius: BorderRadius.circular(6),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -117,9 +121,7 @@ class HomeFriendsWidget extends ConsumerWidget {
                 color: AppColors.cardWhite,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
-                  onTap: () {
-                    ref.read(homeViewModelProvider.notifier).setNavIndex(3);
-                  },
+                  onTap: () => openHomeTab(context, ref, 3),
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
                     padding: const EdgeInsets.all(14.0),
@@ -133,10 +135,22 @@ class HomeFriendsWidget extends ConsumerWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundImage: AppImagePath.provider(
+                            ClipOval(
+                              child: AppImagePath.image(
                                 featuredPost.avatarPath,
+                                width: 36,
+                                height: 36,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => Container(
+                                  width: 36,
+                                  height: 36,
+                                  color: AppColors.brandBluePastel,
+                                  child: const Icon(
+                                    Icons.person_rounded,
+                                    size: 18,
+                                    color: AppColors.brandBlue,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 10),

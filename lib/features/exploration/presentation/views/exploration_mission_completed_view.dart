@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
@@ -116,19 +119,30 @@ class _ExplorationMissionCompletedViewState
         ? 'Baru saja menuntaskan $_missionTitle dan meraih lencana ${unlocked.name}!'
         : 'Baru saja menuntaskan misi $_missionTitle di $destinationName!';
 
-    final published = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => FeedCreatePostView(
-          initialDestinationName: destinationName,
-          initialLocation: mission.destination?.address.isNotEmpty == true
-              ? mission.destination!.address
-              : destinationName,
-          initialSpot: 'Spot: $destinationName',
-          initialCaption: caption,
-          initialBadge: _shareBadge(mission),
-          awardPostXp: false,
-          missionServerId: mission.serverMissionId,
-        ),
+    final published = await AppNav.pushPage<bool>(
+      context,
+      AppRoutes.feedCreate,
+      extra: FeedCreatePostArgs(
+        initialDestinationName: destinationName,
+        initialLocation: mission.destination?.address.isNotEmpty == true
+            ? mission.destination!.address
+            : destinationName,
+        initialSpot: 'Spot: $destinationName',
+        initialCaption: caption,
+        initialBadge: _shareBadge(mission),
+        awardPostXp: false,
+        missionServerId: mission.serverMissionId,
+      ),
+      builder: (_) => FeedCreatePostView(
+        initialDestinationName: destinationName,
+        initialLocation: mission.destination?.address.isNotEmpty == true
+            ? mission.destination!.address
+            : destinationName,
+        initialSpot: 'Spot: $destinationName',
+        initialCaption: caption,
+        initialBadge: _shareBadge(mission),
+        awardPostXp: false,
+        missionServerId: mission.serverMissionId,
       ),
     );
     _isComposingShare = false;
@@ -176,15 +190,15 @@ class _ExplorationMissionCompletedViewState
         .read(explorationActiveMissionViewModelProvider.notifier)
         .claimFinalMissionRewards();
     if (state.isPracticeReplay) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      AppNav.popToRoot(context);
       return;
     }
     final openBadges = state.unlockedBadge != null;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            openBadges ? const BadgesListView() : const MissionHistoryView(),
-      ),
+    AppNav.pushReplacement(
+      context,
+      openBadges ? AppRoutes.badges : AppRoutes.missionHistory,
+      builder: (_) =>
+          openBadges ? const BadgesListView() : const MissionHistoryView(),
     );
   }
 
@@ -192,7 +206,7 @@ class _ExplorationMissionCompletedViewState
     ref
         .read(explorationActiveMissionViewModelProvider.notifier)
         .claimFinalMissionRewards();
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    AppNav.popToRoot(context);
   }
 
   @override

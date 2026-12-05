@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -37,7 +38,7 @@ class _EventJoinDialogState extends ConsumerState<EventJoinDialog> {
     final error = await ref.read(eventViewModelProvider.notifier).joinEvent();
     if (!mounted) return;
     if (error == null) {
-      Navigator.of(context).pop(true);
+      AppNav.pop(context, true);
       return;
     }
     setState(() {
@@ -175,7 +176,7 @@ class _EventJoinDialogState extends ConsumerState<EventJoinDialog> {
                       child: OutlinedButton(
                         onPressed: _joining
                             ? null
-                            : () => Navigator.of(context).pop(false),
+                            : () => AppNav.pop(context, false),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.cardWhite,
                           side: BorderSide(

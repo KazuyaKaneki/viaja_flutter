@@ -7,10 +7,12 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/domain/utils/home_destination_pool.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/utils/home_tab_navigation.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_playful/home_playful_section_header.dart';
 
@@ -87,9 +89,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                 ),
               ),
               InkWell(
-                onTap: () {
-                  ref.read(homeViewModelProvider.notifier).setNavIndex(1);
-                },
+                onTap: () => openHomeTab(context, ref, 1),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -127,9 +127,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                         color: Colors.transparent,
                         child: InkWell(
                           key: const ValueKey('home-nearby-map-tap-area'),
-                          onTap: () => ref
-                              .read(homeViewModelProvider.notifier)
-                              .setNavIndex(1),
+                          onTap: () => openHomeTab(context, ref, 1),
                         ),
                       ),
                     )
@@ -221,7 +219,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
   ) {
     final spots = _spotsFor(ref, userLocation);
     const distance = Distance();
-    void openMap() => ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+    void openMap() => openHomeTab(context, ref, 1);
     final hPadding = ResponsiveLayout.horizontalPadding(context);
     final mapHeight =
         (ResponsiveLayout.mapPreviewHeight(MediaQuery.sizeOf(context).width) -
@@ -389,10 +387,10 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                 onPressed:
                     onEnableLocation ??
                     () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const LocationPermissionView(),
-                        ),
+                      AppNav.push(
+                        context,
+                        AppRoutes.locationPermission,
+                        builder: (_) => const LocationPermissionView(),
                       );
                     },
                 style: ElevatedButton.styleFrom(

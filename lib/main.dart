@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
@@ -11,24 +12,19 @@ import 'package:viaja_app/core/notifications/push_notification_banner.dart';
 import 'package:viaja_app/core/notifications/push_notification_service.dart';
 import 'package:viaja_app/core/responsive/app_scroll_behavior.dart';
 import 'package:viaja_app/core/routing/app_deep_link_handler.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/config_error_app.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
-import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
-import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
-import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
-import 'package:viaja_app/features/onboarding/presentation/views/splash_view.dart';
-import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
-import 'package:viaja_app/features/profile/presentation/views/admin_curation_queue_view.dart';
-import 'package:viaja_app/features/profile/presentation/views/admin_destination_review_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   if (!kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS)) {
@@ -65,15 +61,26 @@ class MyApp extends ConsumerStatefulWidget {
 
 class _MyAppState extends ConsumerState<MyApp> {
   final AppDeepLinkHandler _deepLinkHandler = AppDeepLinkHandler();
+  late final AppRouterController _routerController;
 
   @override
   void initState() {
     super.initState();
+    _routerController = AppRouterController(
+      container: ProviderScope.containerOf(context, listen: false),
+      navigatorKey: appNavigatorKey,
+    );
     Future.microtask(_setupPushNotifications);
     Future.microtask(
       () =>
           _deepLinkHandler.initialize(ref: ref, navigatorKey: appNavigatorKey),
     );
+  }
+
+  @override
+  void dispose() {
+    _routerController.dispose();
+    super.dispose();
   }
 
   bool _isAdminUser(UserSession session) {
@@ -104,37 +111,29 @@ class _MyAppState extends ConsumerState<MyApp> {
           final submission = await adminNotifier.fetchSubmissionById(refId);
           if (!mounted) return;
           if (submission != null) {
-            appNavigatorKey.currentState?.push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    AdminDestinationReviewView(submission: submission),
-              ),
+            _routerController.router.push<void>(
+              AppRoutes.adminDestinationReview,
+              extra: submission,
             );
             return;
           }
         }
-        appNavigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const AdminCurationQueueView(initialTab: 0),
-          ),
+        _routerController.router.push<void>(
+          AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '0'}),
         );
         return;
       }
       if (type == 'event_submission') {
         unawaited(ref.read(adminCurationViewModelProvider.notifier).load());
-        appNavigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const AdminCurationQueueView(initialTab: 1),
-          ),
+        _routerController.router.push<void>(
+          AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '1'}),
         );
         return;
       }
       if (type == 'mission_submission') {
         unawaited(ref.read(adminCurationViewModelProvider.notifier).load());
-        appNavigatorKey.currentState?.push(
-          MaterialPageRoute<void>(
-            builder: (_) => const AdminCurationQueueView(initialTab: 2),
-          ),
+        _routerController.router.push<void>(
+          AppRoutes.withQuery(AppRoutes.adminCuration, {'tab': '2'}),
         );
         return;
       }
@@ -213,37 +212,20 @@ class _MyAppState extends ConsumerState<MyApp> {
         });
       }
       if (!wasLoggedIn || session == null || !session.wasExpired) return;
-      appNavigatorKey.currentState?.pushAndRemoveUntil(
-        MaterialPageRoute<void>(builder: (_) => const LoginView()),
-        (route) => false,
-      );
+      _routerController.router.go(AppRoutes.login);
       appMessengerKey.currentState?.showSnackBar(
         const SnackBar(content: Text('Sesi berakhir, silakan masuk lagi')),
       );
       ref.read(sessionProvider.notifier).acknowledgeExpiry();
     });
 
-    final session = ref.watch(sessionProvider).value;
-
-    final Widget initialScreen;
-    if (session != null && session.isLoggedIn && session.hasAccessToken) {
-      initialScreen = session.hasCompletedPermissions
-          ? const MainNavigationScaffold()
-          : const LocationPermissionView();
-    } else if (session != null && session.hasSeenOnboarding) {
-      initialScreen = const WelcomeView();
-    } else {
-      initialScreen = const SplashView();
-    }
-
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Viaja',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       scrollBehavior: const AppScrollBehavior(),
-      navigatorKey: appNavigatorKey,
       scaffoldMessengerKey: appMessengerKey,
-      home: initialScreen,
+      routerConfig: _routerController.router,
     );
   }
 }

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -12,8 +14,6 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_post_detail_vie
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,7 +45,7 @@ class FeedsNotificationsView extends ConsumerWidget {
         body: Column(
           children: [
             _NotificationHeader(
-              onBack: () => Navigator.of(context).maybePop(),
+              onBack: () => AppNav.maybePop(context),
               onMarkAllRead: () {
                 final unreadCount = ref
                     .read(feedsViewModelProvider)
@@ -137,9 +137,7 @@ class FeedsNotificationsView extends ConsumerWidget {
         item.type == FeedNotificationType.share ||
         item.type == FeedNotificationType.comment ||
         item.type == FeedNotificationType.mention) {
-      if (item.type == FeedNotificationType.like ||
-          item.type == FeedNotificationType.share ||
-          (item.postId != null && item.postId!.isNotEmpty)) {
+      if (item.postId != null && item.postId!.isNotEmpty) {
         NotificationRedirectHandler.handleFeedNotification(context, ref, item);
         return;
       }
@@ -149,18 +147,10 @@ class FeedsNotificationsView extends ConsumerWidget {
     final posts = feedsState.posts;
 
     if (item.postId != null && item.postId!.isNotEmpty) {
-      final exactPost = posts.cast<FeedPost?>().firstWhere(
-        (p) => p!.id == item.postId,
-        orElse: () => null,
-      );
-      if (exactPost != null) {
-        _showPostDetailModal(context, exactPost);
-        return;
-      }
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => FeedPostDetailView(postId: item.postId!),
-        ),
+      AppNav.push(
+        context,
+        AppRoutes.feedPost(item.postId!),
+        builder: (_) => FeedPostDetailView(postId: item.postId!),
       );
       return;
     }
@@ -184,7 +174,12 @@ class FeedsNotificationsView extends ConsumerWidget {
     }
 
     if (matchingPost != null) {
-      _showPostDetailModal(context, matchingPost);
+      final postId = matchingPost.id;
+      AppNav.push(
+        context,
+        AppRoutes.feedPost(postId),
+        builder: (_) => FeedPostDetailView(postId: postId),
+      );
       return;
     }
 
@@ -200,118 +195,14 @@ class FeedsNotificationsView extends ConsumerWidget {
     );
 
     if (matchingUser != null) {
-      if (matchingUser.id == 'kamu') {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const ProfileMainView()),
-        );
-      } else {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => FeedOtherUserProfileView(userId: matchingUser.id),
-          ),
-        );
-      }
+      AppNav.push(
+        context,
+        AppRoutes.userProfile(matchingUser.id),
+        builder: (_) => matchingUser.id == 'kamu'
+            ? const ProfileMainView()
+            : FeedOtherUserProfileView(userId: matchingUser.id),
+      );
     }
-  }
-
-  void _showPostDetailModal(BuildContext context, FeedPost post) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 640),
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return Consumer(
-          builder: (context, ref, _) {
-            final feedsState = ref.watch(feedsViewModelProvider);
-            final viewModel = ref.read(feedsViewModelProvider.notifier);
-            final currentPost = feedsState.posts.firstWhere(
-              (p) => p.id == post.id,
-              orElse: () => post,
-            );
-
-            return SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.slateDivider,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    FeedPostCard(
-                      post: currentPost,
-                      isLiked: feedsState.likedPostIds.contains(currentPost.id),
-                      isSaved: feedsState.savedPostIds.contains(currentPost.id),
-                      commentCount: currentPost.commentsCount,
-                      onLike: () => viewModel.toggleLike(currentPost.id),
-                      onComment: () => FeedInteractionSheets.showComments(
-                        context: context,
-                        ref: ref,
-                        post: currentPost,
-                      ),
-                      onShare: () => FeedInteractionSheets.showShare(
-                        context: context,
-                        ref: ref,
-                        post: currentPost,
-                      ),
-                      onSave: () => viewModel.toggleSaved(currentPost.id),
-                      onDelete: () {
-                        () async {
-                          final deleted = await viewModel.deletePost(
-                            currentPost.id,
-                          );
-                          if (!context.mounted) return;
-                          if (deleted) {
-                            Navigator.of(context).pop();
-                          }
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                deleted
-                                    ? 'Postingan berhasil dihapus.'
-                                    : 'Gagal menghapus postingan. Coba lagi.',
-                              ),
-                            ),
-                          );
-                        }();
-                      },
-                      onAuthorTap: () {
-                        Navigator.of(context).pop();
-                        if (currentPost.authorId == 'kamu') {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const ProfileMainView(),
-                            ),
-                          );
-                        } else {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => FeedOtherUserProfileView(
-                                userId: currentPost.authorId,
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 }
 

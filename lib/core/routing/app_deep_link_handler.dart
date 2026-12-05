@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
@@ -125,8 +128,8 @@ class AppDeepLinkHandler {
     required WidgetRef ref,
     required GlobalKey<NavigatorState> navigatorKey,
   }) {
-    final navigator = navigatorKey.currentState;
-    if (navigator == null) {
+    final context = navigatorKey.currentContext;
+    if (context == null) {
       if (uri != null) {
         _pendingUri = uri;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -138,10 +141,10 @@ class AppDeepLinkHandler {
 
     switch (target.type) {
       case 'feeds':
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => FeedPostDetailView(postId: target.id),
-          ),
+        AppNav.push(
+          context,
+          AppRoutes.feedPost(target.id),
+          builder: (_) => FeedPostDetailView(postId: target.id),
         );
       case 'u':
         final sessionUserId = ref.read(sessionProvider).value?.userId;
@@ -156,23 +159,24 @@ class AppDeepLinkHandler {
             target.id == 'kamu' ||
             (sessionUserId != null && target.id == sessionUserId) ||
             (ownUsername.isNotEmpty && normalizedTarget == ownUsername);
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => isSelf
-                ? const ProfileMainView()
-                : FeedOtherUserProfileView(userId: target.id),
-          ),
+        AppNav.push(
+          context,
+          AppRoutes.userProfile(target.id),
+          builder: (_) => isSelf
+              ? const ProfileMainView()
+              : FeedOtherUserProfileView(userId: target.id),
         );
       case 'destinations':
-        navigator.push(
-          MaterialPageRoute<void>(
-            builder: (_) => DestinationDetailView(destinationId: target.id),
-          ),
+        AppNav.push(
+          context,
+          AppRoutes.destination(target.id),
+          builder: (_) => DestinationDetailView(destinationId: target.id),
         );
       case 'events':
-        ref.read(eventViewModelProvider.notifier).refreshFromServer();
-        final context = navigatorKey.currentContext;
-        if (context != null) {
+        if (GoRouter.maybeOf(context) != null) {
+          AppNav.push(context, AppRoutes.eventDetail(target.id));
+        } else {
+          ref.read(eventViewModelProvider.notifier).refreshFromServer();
           openEventView(context);
         }
     }

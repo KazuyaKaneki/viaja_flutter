@@ -11,6 +11,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
@@ -84,7 +86,7 @@ class FeedInteractionSheets {
             children: [
               Positioned.fill(
                 child: GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
+                  onTap: () => AppNav.pop(context),
                   child: BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
                     child: Container(
@@ -230,12 +232,12 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     final isSelf =
         trimmed == 'kamu' ||
         (sessionUserId != null && trimmed == sessionUserId);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => isSelf
-            ? const ProfileMainView()
-            : FeedOtherUserProfileView(userId: trimmed),
-      ),
+    AppNav.push(
+      context,
+      AppRoutes.userProfile(trimmed),
+      builder: (_) => isSelf
+          ? const ProfileMainView()
+          : FeedOtherUserProfileView(userId: trimmed),
     );
   }
 
@@ -267,7 +269,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
         }
         if (!_isClosing && notification.extent <= 0.30) {
           _isClosing = true;
-          Navigator.of(context).pop();
+          AppNav.pop(context);
         }
         return false;
       },
@@ -349,7 +351,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                             ),
                             const SizedBox(width: 8),
                             _PopupCloseButton(
-                              onPressed: () => Navigator.of(context).pop(),
+                              onPressed: () => AppNav.pop(context),
                             ),
                           ],
                         ),
@@ -646,7 +648,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => AppNav.pop(ctx, false),
             child: Text(
               'Batal',
               style: GoogleFonts.poppins(
@@ -657,7 +659,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => AppNav.pop(ctx, true),
             child: Text(
               'Hapus',
               style: GoogleFonts.poppins(
@@ -1191,7 +1193,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                     ),
                   ),
                   _PopupCloseButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                   ),
                 ],
               ),
@@ -1221,7 +1223,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                         ref
                             .read(feedsViewModelProvider.notifier)
                             .incrementShareCount(widget.post.id);
-                        Navigator.of(context).pop();
+                        AppNav.pop(context);
                         FeedDialogs.showSuccess(
                           context: context,
                           title: 'Sukses',
@@ -1270,7 +1272,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
             .read(feedsViewModelProvider.notifier)
             .incrementShareCount(widget.post.id);
       }
-      Navigator.of(context).pop();
+      AppNav.pop(context);
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1296,7 +1298,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
 
     switch (outcome) {
       case FeedGallerySaveOutcome.saved:
-        Navigator.of(context).pop();
+        AppNav.pop(context);
         FeedDialogs.showSuccess(
           context: context,
           title: 'Sukses',

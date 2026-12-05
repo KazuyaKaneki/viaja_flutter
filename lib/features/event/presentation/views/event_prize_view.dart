@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,7 +97,7 @@ class EventPrizeView extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         IconButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => AppNav.pop(context),
           icon: const Icon(
             Icons.arrow_back_rounded,
             color: AppColors.cardWhite,
@@ -304,7 +306,7 @@ class EventPrizeView extends ConsumerWidget {
     } else if (isNonParticipant) {
       buttonLabel = 'Mulai Berburu Kunci';
       isEnabled = true;
-      onPressed = () => Navigator.of(context).pop();
+      onPressed = () => AppNav.pop(context);
     } else {
       buttonLabel = 'Klaim XP';
       isEnabled = true;
@@ -444,7 +446,7 @@ class EventPrizeView extends ConsumerWidget {
                 width: double.infinity,
                 height: 42,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
+                  onPressed: () => AppNav.pop(ctx),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,
@@ -636,10 +638,10 @@ class EventPrizeView extends ConsumerWidget {
               const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => eventLeaderboardPage(context),
-                    ),
+                  AppNav.push(
+                    context,
+                    AppRoutes.eventLeaderboard,
+                    builder: (_) => eventLeaderboardPage(context),
                   );
                 },
                 style: ElevatedButton.styleFrom(
@@ -715,17 +717,14 @@ class EventPrizeView extends ConsumerWidget {
                 title: 'Tempat & Lokasi Event',
                 subtitle: '${state.totalDestinations} Titik Pos Event',
                 hasChevron: true,
-                onTap: () {
-                  final nav = Navigator.of(context);
-                  if (nav.canPop()) {
-                    nav.pop();
-                  } else {
-                    nav.pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const EventView(),
-                      ),
-                    );
-                  }
+                onTap: () async {
+                  if (await AppNav.maybePop(context)) return;
+                  if (!context.mounted) return;
+                  AppNav.pushReplacement(
+                    context,
+                    AppRoutes.events,
+                    builder: (_) => const EventView(),
+                  );
                 },
               ),
               Divider(
@@ -899,7 +898,7 @@ class EventPrizeView extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
+                  onPressed: () => AppNav.pop(ctx),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.cyanVibrant,
                     foregroundColor: AppColors.eventBackgroundDark,

@@ -303,6 +303,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   Timer? _searchDebounce;
 
+  /// Bumped whenever the query changes; an answer with an older number is
+  /// stale and must not replace newer results.
+  int _searchGeneration = 0;
+
   static const Duration searchDebounce = Duration(milliseconds: 350);
 
   @override
@@ -527,10 +531,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
           ...state.viewedStoryUserIds.difference(serverStoryUserIds),
           ...serverViewedUserIds,
         },
-        stories: [
-          ownEntry,
-          ...stories.where((story) => story.userId != myId),
-        ],
+        stories: [ownEntry, ...stories.where((story) => story.userId != myId)],
         clearStoriesError: true,
       );
     } catch (error) {
@@ -914,7 +915,8 @@ class FeedsViewModel extends Notifier<FeedsState> {
           ? (
               null,
               imageBytes,
-              imageFileName ?? 'story_${DateTime.now().millisecondsSinceEpoch}.jpg',
+              imageFileName ??
+                  'story_${DateTime.now().millisecondsSinceEpoch}.jpg',
             )
           : await _mediaFor(imagePath);
       await _remote.createStory(
@@ -964,7 +966,11 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
     if (kIsWeb || path.startsWith('blob:') || path.startsWith('data:')) {
       final bytes = await XFile(path).readAsBytes();
-      return (null, bytes, 'upload_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      return (
+        null,
+        bytes,
+        'upload_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
     }
     return (path.isEmpty ? null : path, null, null);
   }
@@ -1104,15 +1110,73 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   /// Valid minimal 1x1 PNG uploaded when publishing a badge-only post without photos.
   static const List<int> badgePlaceholderPngBytes = <int>[
-    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
-    0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
-    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-    0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
-    0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
-    0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
-    0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
-    0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
-    0x42, 0x60, 0x82,
+    0x89,
+    0x50,
+    0x4E,
+    0x47,
+    0x0D,
+    0x0A,
+    0x1A,
+    0x0A,
+    0x00,
+    0x00,
+    0x00,
+    0x0D,
+    0x49,
+    0x48,
+    0x44,
+    0x52,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x08,
+    0x06,
+    0x00,
+    0x00,
+    0x00,
+    0x1F,
+    0x15,
+    0xC4,
+    0x89,
+    0x00,
+    0x00,
+    0x00,
+    0x0A,
+    0x49,
+    0x44,
+    0x41,
+    0x54,
+    0x78,
+    0x9C,
+    0x63,
+    0x00,
+    0x01,
+    0x00,
+    0x00,
+    0x05,
+    0x00,
+    0x01,
+    0x0D,
+    0x0A,
+    0x2D,
+    0xB4,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x49,
+    0x45,
+    0x4E,
+    0x44,
+    0xAE,
+    0x42,
+    0x60,
+    0x82,
   ];
 
   /// Sentinel identifier resolved in-memory to [badgePlaceholderPngBytes].
@@ -1163,6 +1227,8 @@ class FeedsViewModel extends Notifier<FeedsState> {
   void setSearchQuery(String value) {
     state = state.copyWith(searchQuery: value);
     _searchDebounce?.cancel();
+    // An answer still in flight belongs to an older query.
+    _searchGeneration++;
     final query = value.trim();
     if (!_isOnline || query.isEmpty) return;
     _searchDebounce = Timer(searchDebounce, () => searchOnServer(query));
@@ -1170,6 +1236,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   void clearSearchQuery() {
     _searchDebounce?.cancel();
+    _searchGeneration++;
     state = state.copyWith(
       searchQuery: '',
       serverSearchQuery: '',
@@ -1183,6 +1250,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
   Future<void> searchOnServer(String query) async {
     final trimmed = query.trim();
     if (!_isOnline || trimmed.isEmpty) return;
+    final generation = ++_searchGeneration;
     final (page, users) = await (
       _remote
           .fetchPostPage(search: trimmed, perPage: 20)
@@ -1192,7 +1260,8 @@ class FeedsViewModel extends Notifier<FeedsState> {
           .searchUsers(trimmed)
           .catchError((Object _) => <(FeedTraveler, bool)>[]),
     ).wait;
-    if (!ref.mounted) return;
+    // A newer query started while this one was in flight.
+    if (!ref.mounted || generation != _searchGeneration) return;
     if (page != null) _mergePostFlags(page);
     final followed = {...state.followedTravelerIds};
     for (final (traveler, isFollowing) in users) {
@@ -1246,7 +1315,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
     final matches = local.values.where((t) {
       if (trimmed.isEmpty) return true;
-      final cleanHandle = t.handle.replaceFirst(RegExp(r'^@+'), '').toLowerCase();
+      final cleanHandle = t.handle
+          .replaceFirst(RegExp(r'^@+'), '')
+          .toLowerCase();
       return cleanHandle.contains(trimmed) ||
           t.name.toLowerCase().contains(trimmed);
     }).toList();
@@ -1482,7 +1553,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
   }
 
-  final Map<String, ({int firstPage, int lastLoadedPage, int totalPages, bool isLoading})>
+  final Map<
+    String,
+    ({int firstPage, int lastLoadedPage, int totalPages, bool isLoading})
+  >
   _commentPages = {};
 
   bool hasMoreComments(String postId) {
@@ -1536,7 +1610,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
   Future<void> loadMoreComments(String postId) async {
     if (!_isOnline || !isServerPostId(postId)) return;
     final meta = _commentPages[postId];
-    if (meta == null || meta.isLoading || meta.lastLoadedPage >= meta.totalPages) {
+    if (meta == null ||
+        meta.isLoading ||
+        meta.lastLoadedPage >= meta.totalPages) {
       return;
     }
     _commentPages[postId] = (
@@ -1557,7 +1633,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
       );
       final existing = state.commentsByPost[postId] ?? const <FeedComment>[];
       final existingIds = existing.map((c) => c.id).toSet();
-      final appended = result.comments.where((c) => !existingIds.contains(c.id));
+      final appended = result.comments.where(
+        (c) => !existingIds.contains(c.id),
+      );
       final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
         ..[postId] = [...existing, ...appended];
       state = state.copyWith(commentsByPost: comments);
@@ -1595,7 +1673,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
       );
       final existing = state.commentsByPost[postId] ?? const <FeedComment>[];
       final existingIds = existing.map((c) => c.id).toSet();
-      final prepended = result.comments.where((c) => !existingIds.contains(c.id));
+      final prepended = result.comments.where(
+        (c) => !existingIds.contains(c.id),
+      );
       final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
         ..[postId] = [...prepended, ...existing];
       state = state.copyWith(commentsByPost: comments);
@@ -1737,7 +1817,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
         await _remote.deleteComment(commentId);
       } catch (_) {
         if (ref.mounted) {
-          state = state.copyWith(commentsByPost: prevComments, posts: prevPosts);
+          state = state.copyWith(
+            commentsByPost: prevComments,
+            posts: prevPosts,
+          );
         }
       }
     }

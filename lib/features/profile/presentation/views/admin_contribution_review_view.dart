@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
@@ -102,8 +103,7 @@ class _AdminContributionReviewViewState
           ? 'Event disetujui & diterbitkan.'
           : 'Misi disetujui & diterbitkan.',
     );
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) navigator.pop(true);
+    AppNav.maybePop(context, true);
   }
 
   Widget _buildMissionBadgeLinkCard() {
@@ -221,8 +221,7 @@ class _AdminContributionReviewViewState
       return;
     }
     showContributorSnack(context, 'Usulan ditolak dan kontributor diberi tahu.');
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) navigator.pop(true);
+    AppNav.maybePop(context, true);
   }
 
   @override

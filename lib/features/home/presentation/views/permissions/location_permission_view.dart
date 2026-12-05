@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
@@ -13,15 +15,19 @@ class LocationPermissionView extends ConsumerWidget {
 
   void _skipAll(BuildContext context, WidgetRef ref) {
     ref.read(sessionProvider.notifier).completePermissions();
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainNavigationScaffold()),
-      (route) => false,
+    AppNav.go(
+      context,
+      AppRoutes.home,
+      builder: (_) => const MainNavigationScaffold(),
     );
   }
 
   void _nextStep(BuildContext context) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const CameraPermissionView()));
+    AppNav.push(
+      context,
+      AppRoutes.cameraPermission,
+      builder: (_) => const CameraPermissionView(),
+    );
   }
 
   Future<void> _allowLocation(BuildContext context, WidgetRef ref) async {

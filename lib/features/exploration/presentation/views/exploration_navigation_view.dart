@@ -2,6 +2,7 @@ import 'package:viaja_app/core/map/viaja_map_limits.dart';
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/features/exploration/domain/services/route_progress.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/check_in_gateway.dart';
 import 'package:flutter/material.dart';
@@ -296,7 +297,7 @@ class _ExplorationNavigationViewState
     ref
         .read(explorationViewModelProvider.notifier)
         .selectDestination(fresh, openSheet: true);
-    Navigator.of(context).pop();
+    AppNav.pop(context);
   }
 
   /// Urban driving at about 24 km/h, at least one minute.
@@ -814,7 +815,7 @@ class _ExplorationNavigationViewState
                                               'navigation-cancel-button',
                                             ),
                                             onPressed: () =>
-                                                Navigator.of(context).pop(),
+                                                AppNav.pop(context),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor:
                                                   AppColors.brandBlue,
@@ -1008,7 +1009,7 @@ class _ExplorationNavigationViewState
                       children: [
                         GestureDetector(
                           key: const ValueKey('navigation-back-button'),
-                          onTap: () => Navigator.of(context).pop(),
+                          onTap: () => AppNav.pop(context),
                           child: Container(
                             width: 38,
                             height: 38,
@@ -1326,7 +1327,7 @@ class _ExplorationNavigationViewState
                       size: 20,
                       color: AppColors.slateTextMuted,
                     ),
-                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    onPressed: () => AppNav.pop(sheetContext),
                   ),
                 ],
               ),

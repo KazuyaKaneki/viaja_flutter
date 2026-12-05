@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -215,10 +217,14 @@ class FeedPostCard extends StatelessWidget {
   }
 
   void _openSearch(BuildContext context, String query) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FeedsSearchView(initialQuery: query),
-      ),
+    final location = Uri(
+      path: AppRoutes.feedsSearch,
+      queryParameters: query.isEmpty ? null : {'q': query},
+    ).toString();
+    AppNav.push(
+      context,
+      location,
+      builder: (_) => FeedsSearchView(initialQuery: query),
     );
   }
 }
@@ -314,11 +320,14 @@ class _PostAuthor extends StatelessWidget {
                     child: InkWell(
                       onTap: () {
                         final query = post.location.split(',').first.trim();
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                FeedsSearchView(initialQuery: query),
-                          ),
+                        final location = Uri(
+                          path: AppRoutes.feedsSearch,
+                          queryParameters: query.isEmpty ? null : {'q': query},
+                        ).toString();
+                        AppNav.push(
+                          context,
+                          location,
+                          builder: (_) => FeedsSearchView(initialQuery: query),
                         );
                       },
                       borderRadius: BorderRadius.circular(999),
@@ -366,10 +375,11 @@ class _PostAuthor extends StatelessWidget {
               if (action == 'Hapus postingan') {
                 _confirmDelete(context);
               } else {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => FeedReportPostView(post: post),
-                  ),
+                AppNav.pushPage(
+                  context,
+                  AppRoutes.feedReportPost,
+                  extra: post,
+                  builder: (_) => FeedReportPostView(post: post),
                 );
               }
             },
@@ -460,7 +470,7 @@ class _PostAuthor extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => AppNav.pop(ctx, false),
             child: Text(
               'Batal',
               style: GoogleFonts.poppins(
@@ -471,7 +481,7 @@ class _PostAuthor extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () => AppNav.pop(ctx, true),
             child: Text(
               'Hapus',
               style: GoogleFonts.poppins(
@@ -807,15 +817,15 @@ void _showFeedPhotoViewer(
   List<String> images,
   int initialIndex,
 ) {
-  Navigator.of(context).push(
-    PageRouteBuilder<void>(
-      opaque: false,
-      barrierColor: Colors.black,
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          _FeedPhotoViewer(images: images, initialIndex: initialIndex),
-      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-          FadeTransition(opacity: animation, child: child),
-    ),
+  showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Tutup foto',
+    barrierColor: Colors.black,
+    pageBuilder: (context, animation, secondaryAnimation) =>
+        _FeedPhotoViewer(images: images, initialIndex: initialIndex),
+    transitionBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(opacity: animation, child: child),
   );
 }
 
@@ -871,7 +881,7 @@ class _FeedPhotoViewerState extends State<_FeedPhotoViewer> {
               alignment: Alignment.topRight,
               child: IconButton(
                 tooltip: 'Tutup foto',
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => AppNav.pop(context),
                 icon: const Icon(Icons.close_rounded, color: Colors.white),
               ),
             ),

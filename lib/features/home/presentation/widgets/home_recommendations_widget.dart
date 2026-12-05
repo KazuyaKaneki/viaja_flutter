@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -290,10 +292,10 @@ class HomeRecommendationsWidget extends ConsumerWidget {
       widthOverride: expanded ? double.infinity : null,
       heightOverride: expanded ? double.infinity : null,
       onFavoriteTap: () => viewModel.toggleFavorite(card.id),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => DestinationDetailView(destinationId: card.id),
-        ),
+      onTap: () => AppNav.push(
+        context,
+        AppRoutes.destination(card.id),
+        builder: (_) => DestinationDetailView(destinationId: card.id),
       ),
     );
   }

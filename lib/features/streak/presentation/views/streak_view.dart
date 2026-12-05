@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
@@ -31,7 +33,7 @@ class StreakView extends ConsumerWidget {
       body: Column(
         children: [
           StreakAppBar(
-            onBack: () => Navigator.of(context).maybePop(),
+            onBack: () => AppNav.maybePop(context),
             onShare: () => _share(context, state.shareText),
           ),
           Expanded(
@@ -155,7 +157,7 @@ class StreakView extends ConsumerWidget {
 
   void _goToTab(BuildContext context, WidgetRef ref, int index) {
     ref.read(homeViewModelProvider.notifier).setNavIndex(index);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    AppNav.popToRoot(context, goLocation: AppRoutes.tabPath(index));
   }
 
   Future<void> _share(BuildContext context, String text) async {

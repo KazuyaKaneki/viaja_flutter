@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class ProfileBackButton extends StatelessWidget {
@@ -13,7 +14,7 @@ class ProfileBackButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: onPressed ?? () => Navigator.of(context).maybePop(),
+        onTap: onPressed ?? () => AppNav.maybePop(context),
         child: const SizedBox(
           width: 38,
           height: 38,

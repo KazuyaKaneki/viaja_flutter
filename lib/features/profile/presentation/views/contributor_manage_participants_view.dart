@@ -148,24 +148,41 @@ class _ParticipantTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.brandBluePastel,
-            backgroundImage: avatar != null
-                ? NetworkImage(
+          ClipOval(
+            child: avatar != null
+                ? Image.network(
                     avatar,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
                     webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-                  )
-                : null,
-            child: avatar == null
-                ? Text(
-                    participant.name.characters.first.toUpperCase(),
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.brandBlue,
+                    errorBuilder: (_, _, _) => Container(
+                      width: 40,
+                      height: 40,
+                      color: AppColors.brandBluePastel,
+                      alignment: Alignment.center,
+                      child: Text(
+                        participant.name.characters.first.toUpperCase(),
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.brandBlue,
+                        ),
+                      ),
                     ),
                   )
-                : null,
+                : Container(
+                    width: 40,
+                    height: 40,
+                    color: AppColors.brandBluePastel,
+                    alignment: Alignment.center,
+                    child: Text(
+                      participant.name.characters.first.toUpperCase(),
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.brandBlue,
+                      ),
+                    ),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 
@@ -77,7 +78,7 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
       key: ValueKey('map-style-option-${style.name}'),
       onTap: () {
         ref.read(explorationMapStyleProvider.notifier).select(style);
-        Navigator.of(context).pop();
+        AppNav.pop(context);
       },
       borderRadius: BorderRadius.circular(12),
       child: Container(

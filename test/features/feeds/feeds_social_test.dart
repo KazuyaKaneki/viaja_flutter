@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -27,6 +28,10 @@ class _FakeServer {
 
   /// Follow toggles for these ids fail with a server error.
   final Set<int> failingFollows = {};
+
+  /// Search answers wait on these gates, to make responses finish out of
+  /// order in tests.
+  final Map<String, Completer<void>> searchGates = {};
 
   Map<String, dynamic> _post(int id, int userId, String caption) => {
     'id': id,
@@ -69,6 +74,8 @@ class _FakeServer {
         });
       }
       if ((query['search'] ?? '').isNotEmpty) {
+        final gate = searchGates[query['search']];
+        if (gate != null) await gate.future;
         return json({
           'data': [_post(31, 16, 'Sunrise di Bromo')],
         });
@@ -342,6 +349,25 @@ void main() {
     feeds.clearSearchQuery();
     expect(feeds.searchPosts('bromo').map((p) => p.id), isNot(contains('31')));
   });
+
+  test(
+    'a slower answer for an older query cannot overwrite newer results',
+    () async {
+      final (container, server) = await _signedIn();
+      final feeds = container.read(feedsViewModelProvider.notifier);
+      final gate = Completer<void>();
+      server.searchGates['bromo'] = gate;
+
+      final older = feeds.searchOnServer('bromo');
+      await Future<void>.delayed(Duration.zero);
+      await feeds.searchOnServer('candi');
+      expect(container.read(feedsViewModelProvider).serverSearchQuery, 'candi');
+
+      gate.complete();
+      await older;
+      expect(container.read(feedsViewModelProvider).serverSearchQuery, 'candi');
+    },
+  );
 
   test('another explorer profile loads from the server', () async {
     final (container, _) = await _signedIn();

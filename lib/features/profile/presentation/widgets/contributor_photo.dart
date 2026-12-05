@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 /// Rules for photos a contributor sends (destination cover and gallery,
@@ -137,7 +138,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
                   color: AppColors.slateTextMuted,
                 ),
               ),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              onTap: () => AppNav.pop(sheetContext, ImageSource.camera),
             ),
             const SizedBox(height: 6),
             ListTile(
@@ -171,7 +172,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
                   color: AppColors.slateTextMuted,
                 ),
               ),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+              onTap: () => AppNav.pop(sheetContext, ImageSource.gallery),
             ),
           ],
         ),

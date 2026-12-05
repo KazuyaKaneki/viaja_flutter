@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
@@ -13,10 +15,12 @@ import 'package:viaja_app/features/mission_history/data/repositories/mission_his
 import 'package:viaja_app/features/mission_history/presentation/widgets/mission_history_detail_sheet.dart';
 import 'package:viaja_app/features/mission_history/presentation/widgets/mission_history_parts.dart';
 
-Future<void> openMissionHistory(BuildContext context) {
-  return Navigator.of(
+void openMissionHistory(BuildContext context) {
+  AppNav.push(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const MissionHistoryView()));
+    AppRoutes.missionHistory,
+    builder: (_) => const MissionHistoryView(),
+  );
 }
 
 class MissionHistoryView extends ConsumerWidget {
@@ -35,7 +39,7 @@ class MissionHistoryView extends ConsumerWidget {
             .read(explorationFocusDestinationProvider.notifier)
             .focus(mission.destinationId);
         ref.read(homeViewModelProvider.notifier).setNavIndex(1);
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        AppNav.popToRoot(context, goLocation: AppRoutes.tabPath(1));
       },
       onOpenBadge: () {
         final badge = ref
@@ -67,7 +71,7 @@ class MissionHistoryView extends ConsumerWidget {
             SliverToBoxAdapter(
               child: MissionHistoryHeader(
                 state: state,
-                onBack: () => Navigator.of(context).maybePop(),
+                onBack: () => AppNav.maybePop(context),
               ),
             ),
             if (state.missions.isNotEmpty) ...[

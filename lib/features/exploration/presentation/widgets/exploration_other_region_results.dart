@@ -2,6 +2,8 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -86,11 +88,11 @@ class ExplorationOtherRegionResults extends ConsumerWidget {
                 destination: destination,
                 isFavorite: favorites.contains(destination.id),
                 onFavoriteTap: () => viewModel.toggleFavorite(destination.id),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        DestinationDetailView(destinationId: destination.id),
-                  ),
+                onTap: () => AppNav.push(
+                  context,
+                  AppRoutes.destination(destination.id),
+                  builder: (_) =>
+                      DestinationDetailView(destinationId: destination.id),
                 ),
               ),
             ),

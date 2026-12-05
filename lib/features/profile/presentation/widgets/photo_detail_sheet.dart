@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
@@ -117,8 +120,7 @@ class PhotoDetailSheet extends StatelessWidget {
                                 ),
                                 actions: [
                                   TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(ctx).pop(false),
+                                    onPressed: () => AppNav.pop(ctx, false),
                                     child: Text(
                                       'Batal',
                                       style: GoogleFonts.poppins(
@@ -128,8 +130,7 @@ class PhotoDetailSheet extends StatelessWidget {
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () =>
-                                        Navigator.of(ctx).pop(true),
+                                    onPressed: () => AppNav.pop(ctx, true),
                                     child: Text(
                                       'Hapus',
                                       style: GoogleFonts.poppins(
@@ -147,7 +148,7 @@ class PhotoDetailSheet extends StatelessWidget {
                               );
                               if (!context.mounted) return;
                               if (deleted) {
-                                Navigator.of(context).pop();
+                                AppNav.pop(context);
                               }
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -168,7 +169,7 @@ class PhotoDetailSheet extends StatelessWidget {
                           ),
                         ),
                       IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: () => AppNav.pop(context),
                         icon: const Icon(
                           Icons.close_rounded,
                           size: 22,
@@ -328,19 +329,27 @@ class PhotoDetailSheet extends StatelessWidget {
                 height: 46,
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    Navigator.of(context).pop();
                     final destName = photo.location.contains(',')
                         ? photo.location.split(',').first.trim()
                         : photo.title;
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => FeedCreatePostView(
-                          initialDestinationName: destName,
-                          initialLocation: photo.location,
-                          initialSpot: 'Spot: ${photo.title}',
-                          initialImagePath: photo.imagePath,
-                          initialCaption: photo.caption,
-                        ),
+                    final args = FeedCreatePostArgs(
+                      initialDestinationName: destName,
+                      initialLocation: photo.location,
+                      initialSpot: 'Spot: ${photo.title}',
+                      initialImagePath: photo.imagePath,
+                      initialCaption: photo.caption,
+                    );
+                    AppNav.pop(context);
+                    AppNav.push(
+                      context,
+                      AppRoutes.feedCreate,
+                      extra: args,
+                      builder: (_) => FeedCreatePostView(
+                        initialDestinationName: args.initialDestinationName,
+                        initialLocation: args.initialLocation,
+                        initialSpot: args.initialSpot,
+                        initialImagePath: args.initialImagePath,
+                        initialCaption: args.initialCaption,
                       ),
                     );
                   },
@@ -367,7 +376,7 @@ class PhotoDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 height: 44,
                 child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.navyDarkText,
                     side: const BorderSide(color: AppColors.slateBorder),

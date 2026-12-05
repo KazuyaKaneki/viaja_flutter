@@ -5,6 +5,8 @@ import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_reposito
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -303,12 +305,12 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                               viewModel.toggleFollow(user.id);
                             },
                             onCardTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => FeedOtherUserProfileView(
-                                    userId: user.id,
-                                    follower: user,
-                                  ),
+                              AppNav.push(
+                                context,
+                                AppRoutes.userProfile(user.id),
+                                builder: (_) => FeedOtherUserProfileView(
+                                  userId: user.id,
+                                  follower: user,
                                 ),
                               );
                             },
@@ -379,12 +381,12 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                       viewModel.toggleFollow(user.id);
                     },
                     onCardTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => FeedOtherUserProfileView(
-                            userId: user.id,
-                            follower: user,
-                          ),
+                      AppNav.push(
+                        context,
+                        AppRoutes.userProfile(user.id),
+                        builder: (_) => FeedOtherUserProfileView(
+                          userId: user.id,
+                          follower: user,
                         ),
                       );
                     },

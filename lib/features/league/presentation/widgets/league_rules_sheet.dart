@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
 
@@ -109,7 +110,7 @@ class LeagueRulesSheet extends StatelessWidget {
               height: 46,
               child: ElevatedButton(
                 key: const ValueKey('league-rules-close'),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => AppNav.pop(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.brandBlue,
                   foregroundColor: AppColors.cardWhite,

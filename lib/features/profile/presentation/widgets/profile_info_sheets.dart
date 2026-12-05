@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
@@ -82,7 +83,7 @@ class DestinationsSummarySheet extends StatelessWidget {
                     ],
                   ),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 22,
@@ -237,7 +238,7 @@ class RankInfoSheet extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   icon: const Icon(
                     Icons.close_rounded,
                     size: 22,
@@ -284,7 +285,7 @@ class RankInfoSheet extends StatelessWidget {
               width: double.infinity,
               height: 46,
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => AppNav.pop(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.brandBlue,
                   foregroundColor: AppColors.cardWhite,
@@ -365,7 +366,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 22,
@@ -560,7 +561,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,
@@ -742,7 +743,7 @@ class ProfileShareSheet extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   icon: const Icon(
                     Icons.close_rounded,
                     size: 22,
@@ -991,7 +992,7 @@ class ProfileShareSheet extends StatelessWidget {
                           'Ikuti petualangan ${profile.name} di Viaja! ${AppShareLinks.userProfile(profile.username)}',
                     ),
                   );
-                  Navigator.of(context).pop();
+                  AppNav.pop(context);
                   ProfileDialogs.showSuccess(
                     context: context,
                     title: 'Tautan Disalin',
@@ -1022,7 +1023,7 @@ class ProfileShareSheet extends StatelessWidget {
               width: double.infinity,
               height: 44,
               child: OutlinedButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => AppNav.pop(context),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.slateBorder),
                   shape: RoundedRectangleBorder(

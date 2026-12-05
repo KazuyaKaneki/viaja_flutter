@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
@@ -91,7 +94,7 @@ class BadgeDetailSheet extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => AppNav.pop(context),
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 20,
@@ -484,7 +487,7 @@ class BadgeDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => AppNav.pop(context),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.brandBlue,
                     foregroundColor: AppColors.cardWhite,
@@ -510,15 +513,19 @@ class BadgeDetailSheet extends StatelessWidget {
   }
 
   void _shareToFeeds(BuildContext context) {
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.push(
-      MaterialPageRoute<bool>(
-        builder: (_) => FeedCreatePostView(
-          initialBadge: feedBadgeFromProfileBadge(badge),
-          initialCaption:
-              'Baru saja meraih lencana ${badge.name} ${badge.subtitle} bersama Viaja!',
-        ),
+    final args = FeedCreatePostArgs(
+      initialBadge: feedBadgeFromProfileBadge(badge),
+      initialCaption:
+          'Baru saja meraih lencana ${badge.name} ${badge.subtitle} bersama Viaja!',
+    );
+    AppNav.pop(context);
+    AppNav.push(
+      context,
+      AppRoutes.feedCreate,
+      extra: args,
+      builder: (_) => FeedCreatePostView(
+        initialBadge: args.initialBadge,
+        initialCaption: args.initialCaption,
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -309,7 +310,7 @@ class _ContributorEventFormViewState
       context,
       'Event dikirim. Admin meninjau jadwal dan pos sebelum terbit.',
     );
-    Navigator.of(context).pop();
+    AppNav.pop(context);
   }
 
   @override
@@ -772,7 +773,7 @@ class _DestinationPickerSheetState extends State<_DestinationPickerSheet> {
                           ),
                           onTap: tooFar
                               ? null
-                              : () => Navigator.of(context).pop(option),
+                              : () => AppNav.pop(context, option),
                         );
                       },
                     ),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
@@ -35,36 +37,51 @@ class _SplashViewState extends ConsumerState<SplashView> {
 
   void _routeFromSession(UserSession session) {
     if (_hasRouted) return;
+    String? route;
     Widget? destination;
     if (session.isLoggedIn && session.hasAccessToken) {
-      destination = session.hasCompletedPermissions
-          ? const MainNavigationScaffold()
-          : const LocationPermissionView();
+      if (session.hasCompletedPermissions) {
+        route = AppRoutes.home;
+        destination = const MainNavigationScaffold();
+      } else {
+        route = AppRoutes.locationPermission;
+        destination = const LocationPermissionView();
+      }
     } else if (session.hasSeenOnboarding) {
+      route = AppRoutes.welcome;
       destination = const WelcomeView();
     }
-    if (destination == null) return;
+    if (route == null || destination == null) return;
     _hasRouted = true;
+    final targetRoute = route;
     final target = destination;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      Navigator.of(context)
-          .pushReplacement(MaterialPageRoute(builder: (_) => target));
+      AppNav.go(
+        context,
+        targetRoute,
+        builder: (_) => target,
+        clearStack: false,
+      );
     });
   }
 
   void _skipOnboarding() {
     _hasRouted = true;
     ref.read(sessionProvider.notifier).completeOnboarding();
-    Navigator.of(
+    AppNav.pushReplacement(
       context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const WelcomeView()));
+      AppRoutes.welcome,
+      builder: (_) => const WelcomeView(),
+    );
   }
 
   void _startOnboarding() {
     _hasRouted = true;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const OnboardingView()),
+    AppNav.pushReplacement(
+      context,
+      AppRoutes.onboarding,
+      builder: (_) => const OnboardingView(),
     );
   }
 

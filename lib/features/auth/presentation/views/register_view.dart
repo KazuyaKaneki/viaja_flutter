@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
@@ -49,7 +51,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => AppNav.pop(dialogContext),
             child: const Text('Tutup'),
           ),
         ],
@@ -68,8 +70,10 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
 
   void _goToLogin() {
     ref.read(authViewModelProvider.notifier).resetForm();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginView()),
+    AppNav.pushReplacement(
+      context,
+      AppRoutes.login,
+      builder: (_) => const LoginView(),
     );
   }
 
@@ -85,10 +89,11 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
     if (!mounted) return;
 
     if (result == AuthOutcome.needsVerification) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => VerifyEmailView(email: _emailController.text.trim()),
-        ),
+      final email = _emailController.text.trim();
+      AppNav.push(
+        context,
+        '${AppRoutes.verifyEmail}?email=${Uri.encodeQueryComponent(email)}',
+        builder: (_) => VerifyEmailView(email: email),
       );
     } else if (result == AuthOutcome.signedIn) {
       final showPermissions = authNotifier.shouldShowPermissionFlow;
@@ -99,13 +104,12 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
             'Akun anda telah terdaftar. Selamat datang di ekspedisi Nusantara!',
         buttonText: 'Mulai Menjelajah',
         onContinue: () {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => showPermissions
-                  ? const LocationPermissionView()
-                  : const MainNavigationScaffold(),
-            ),
-            (route) => false,
+          AppNav.go(
+            context,
+            showPermissions ? AppRoutes.locationPermission : AppRoutes.home,
+            builder: (_) => showPermissions
+                ? const LocationPermissionView()
+                : const MainNavigationScaffold(),
           );
         },
       );

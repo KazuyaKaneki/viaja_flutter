@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -9,7 +12,7 @@ import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_mod
 import 'package:viaja_app/features/feeds/presentation/views/feed_story_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
-import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/home/presentation/utils/home_tab_navigation.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_friends_data.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_playful/home_playful_section_header.dart';
 
@@ -27,7 +30,7 @@ class HomeFriendsPostcard extends ConsumerWidget {
         .where((s) => !feedsState.viewedStoryUserIds.contains(s.userId))
         .length;
 
-    void openFeeds() => ref.read(homeViewModelProvider.notifier).setNavIndex(3);
+    void openFeeds() => openHomeTab(context, ref, 3);
 
     return Padding(
       key: const ValueKey('home-friends-postcard'),
@@ -65,11 +68,14 @@ class HomeFriendsPostcard extends ConsumerWidget {
                     isViewed: feedsState.viewedStoryUserIds.contains(
                       story.userId,
                     ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => FeedStoryView(
-                          initialIndex: storyIndex >= 0 ? storyIndex : index,
-                        ),
+                    onTap: () => AppNav.pushPage(
+                      context,
+                      AppRoutes.feedStory,
+                      extra: FeedStoryArgs(
+                        initialIndex: storyIndex >= 0 ? storyIndex : index,
+                      ),
+                      builder: (_) => FeedStoryView(
+                        initialIndex: storyIndex >= 0 ? storyIndex : index,
                       ),
                     ),
                   );
@@ -188,10 +194,22 @@ class _Postcard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        CircleAvatar(
-                          radius: 11,
-                          backgroundImage: AppImagePath.provider(
+                        ClipOval(
+                          child: AppImagePath.image(
                             post.avatarPath,
+                            width: 22,
+                            height: 22,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 22,
+                              height: 22,
+                              color: AppColors.brandBluePastel,
+                              child: const Icon(
+                                Icons.person_rounded,
+                                size: 13,
+                                color: AppColors.brandBlue,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 6),

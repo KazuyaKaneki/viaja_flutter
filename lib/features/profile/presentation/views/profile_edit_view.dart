@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
@@ -118,7 +119,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     color: AppColors.slateTextMuted,
                   ),
                 ),
-                onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+                onTap: () => AppNav.pop(sheetContext, ImageSource.camera),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -150,8 +151,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     color: AppColors.slateTextMuted,
                   ),
                 ),
-                onTap: () =>
-                    Navigator.of(sheetContext).pop(ImageSource.gallery),
+                onTap: () => AppNav.pop(sheetContext, ImageSource.gallery),
               ),
             ],
           ),
@@ -649,7 +649,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                                     context: context,
                                     message: 'Profil Berhasil Di update',
                                     onContinue: () {
-                                      Navigator.of(context).pop();
+                                      AppNav.pop(context);
                                     },
                                   );
                                 } else {
@@ -702,7 +702,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                       width: double.infinity,
                       height: 44,
                       child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: () => AppNav.pop(context),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: AppColors.slateBorder),
                           shape: RoundedRectangleBorder(

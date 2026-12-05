@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
@@ -89,12 +91,12 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
     final isSelf =
         authorId == 'kamu' ||
         (sessionUserId != null && authorId == sessionUserId);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => isSelf
-            ? const ProfileMainView()
-            : FeedOtherUserProfileView(userId: authorId),
-      ),
+    AppNav.push(
+      context,
+      AppRoutes.userProfile(authorId),
+      builder: (_) => isSelf
+          ? const ProfileMainView()
+          : FeedOtherUserProfileView(userId: authorId),
     );
   }
 
@@ -205,7 +207,7 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
                         .deletePost(post.id);
                     if (!context.mounted) return;
                     if (deleted) {
-                      Navigator.of(context).pop(true);
+                      AppNav.pop(context, true);
                     }
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

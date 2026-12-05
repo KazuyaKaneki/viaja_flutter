@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -80,7 +81,6 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
   Future<void> _uploadToServer(PhotoFilesUploader upload) async {
     setState(() => _isUploading = true);
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     final error = await upload(List.of(_slotImagePaths));
     if (!mounted) return;
     setState(() => _isUploading = false);
@@ -88,7 +88,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
       messenger.showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    navigator.pop();
+    AppNav.pop(context);
     messenger.showSnackBar(
       const SnackBar(
         content: Text('Foto berhasil diunggah!'),
@@ -165,7 +165,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                   IconButton(
                     onPressed: _isUploading
                         ? null
-                        : () => Navigator.of(context).pop(),
+                        : () => AppNav.pop(context),
                     icon: const Icon(
                       Icons.close_rounded,
                       size: 20,
@@ -293,7 +293,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                               );
                             }
                           }
-                          Navigator.of(context).pop();
+                          AppNav.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Foto berhasil diunggah!'),
@@ -341,7 +341,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 child: TextButton(
                   onPressed: _isUploading
                       ? null
-                      : () => Navigator.of(context).pop(),
+                      : () => AppNav.pop(context),
                   child: Text(
                     'Batal',
                     style: GoogleFonts.poppins(

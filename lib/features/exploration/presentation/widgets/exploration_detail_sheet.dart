@@ -16,6 +16,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
+import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
@@ -454,11 +457,12 @@ class _ExplorationDetailSheetState
   }
 
   void _openGallery(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            ExplorationPhotoGalleryView(destination: widget.destination),
-      ),
+    AppNav.pushPage(
+      context,
+      AppRoutes.explorationPhotoGallery,
+      extra: widget.destination,
+      builder: (_) =>
+          ExplorationPhotoGalleryView(destination: widget.destination),
     );
   }
 
@@ -529,8 +533,10 @@ class _ExplorationDetailSheetState
       ref
           .read(explorationActiveMissionViewModelProvider.notifier)
           .resumeMission();
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      AppNav.pushPage(
+        context,
+        AppRoutes.explorationActiveMission,
+        builder: (_) => const ExplorationActiveMissionView(),
       );
       return;
     }
@@ -560,14 +566,18 @@ class _ExplorationDetailSheetState
         );
         return;
       }
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      AppNav.pushPage(
+        context,
+        AppRoutes.explorationActiveMission,
+        builder: (_) => const ExplorationActiveMissionView(),
       );
       return;
     }
     if (activeHere) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ExplorationActiveMissionView()),
+      AppNav.pushPage(
+        context,
+        AppRoutes.explorationActiveMission,
+        builder: (_) => const ExplorationActiveMissionView(),
       );
     } else {
       _handleStartMissionTap(context);
@@ -668,11 +678,11 @@ class _ExplorationDetailSheetState
           checkInTime: checkInTime,
           xpAwarded: xpAwarded,
           onStartMission: () {
-            Navigator.of(modalContext).pop();
+            AppNav.pop(modalContext);
             _handleStartMissionTap(context);
           },
           onLater: () {
-            Navigator.of(modalContext).pop();
+            AppNav.pop(modalContext);
           },
         );
       },
@@ -687,15 +697,22 @@ class _ExplorationDetailSheetState
     final location = destination.address.trim().isNotEmpty
         ? '${destination.name}, ${destination.address.trim()}'
         : destination.name;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FeedCreatePostView(
-          initialDestinationName: destination.name,
-          initialLocation: location,
-          initialMissionName: mission.title,
-          initialXp: mission.xpReward,
-          missionServerId: int.tryParse(mission.id),
-        ),
+    AppNav.pushPage(
+      context,
+      AppRoutes.feedCreate,
+      extra: FeedCreatePostArgs(
+        initialDestinationName: destination.name,
+        initialLocation: location,
+        initialMissionName: mission.title,
+        initialXp: mission.xpReward,
+        missionServerId: int.tryParse(mission.id),
+      ),
+      builder: (_) => FeedCreatePostView(
+        initialDestinationName: destination.name,
+        initialLocation: location,
+        initialMissionName: mission.title,
+        initialXp: mission.xpReward,
+        missionServerId: int.tryParse(mission.id),
       ),
     );
   }
@@ -1315,11 +1332,11 @@ class _ExplorationDetailSheetState
                             )
                             .startDebugSandboxMission(destination);
                         if (!started || !context.mounted) return;
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const ExplorationActiveMissionView(),
-                          ),
+                        AppNav.pushPage(
+                          context,
+                          AppRoutes.explorationActiveMission,
+                          builder: (_) =>
+                              const ExplorationActiveMissionView(),
                         );
                       },
                       style: OutlinedButton.styleFrom(
@@ -1875,11 +1892,12 @@ class _ExplorationDetailSheetState
             child: OutlinedButton.icon(
               key: const ValueKey('detail-sheet-report-issue-button'),
               onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        LaporanMasalahView(initialDestination: destination),
-                  ),
+                AppNav.pushPage(
+                  context,
+                  AppRoutes.laporanMasalah,
+                  extra: destination,
+                  builder: (_) =>
+                      LaporanMasalahView(initialDestination: destination),
                 );
               },
               icon: const Icon(Icons.flag_outlined, size: 18),
