@@ -889,6 +889,8 @@ class FeedsViewModel extends Notifier<FeedsState> {
   /// keeps it on the device only.
   Future<FeedPublishResult> publishStory({
     required String imagePath,
+    List<int>? imageBytes,
+    String? imageFileName,
     required String caption,
     String location = '',
     bool isVideo = false,
@@ -908,7 +910,13 @@ class FeedsViewModel extends Notifier<FeedsState> {
       final previousOwnCount = state.stories
           .where((s) => s.userId == 'kamu' || s.id == 'your-story')
           .fold<int>(0, (sum, s) => sum + s.items.length);
-      final media = await _mediaFor(imagePath);
+      final media = (imageBytes != null && imageBytes.isNotEmpty)
+          ? (
+              null,
+              imageBytes,
+              imageFileName ?? 'story_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            )
+          : await _mediaFor(imagePath);
       await _remote.createStory(
         caption: caption,
         location: location,
@@ -963,7 +971,13 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   static String _errorText(Object error) {
     if (error is ApiException) return error.message;
-    return 'Tidak dapat terhubung ke server. Coba lagi.';
+    if (error is TimeoutException) {
+      return 'Koneksi ke server habis waktu. Coba lagi.';
+    }
+    if (error is FormatException) {
+      return 'Format respons server tidak valid: ${error.message}';
+    }
+    return 'Tidak dapat terhubung ke server ($error). Coba lagi.';
   }
 
   void deleteStoryItem(String storyId, String itemId) {
