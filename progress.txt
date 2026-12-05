@@ -4,6 +4,24 @@
 COMPLETED
 
 ## Last Updated
+2026-12-05 18:11:00
+
+## Current Task
+Build Flutter Web release bundle (`--base-href /app/`) and embed it in `viaja_laravel/public/app`
+
+## Completed
+- Updated `AppDeepLinkHandler` (`lib/core/routing/app_deep_link_handler.dart`) to parse `/app/share/{type}/{id}` and `Uri.base` on `kIsWeb`.
+- Built Flutter Web release (`flutter build web --release --base-href /app/`) and copied output into `g:\Projects\viaja_laravel\public\app`.
+- Verified `flutter analyze --no-pub` (0 issues), `deep_link_handler_test.dart` (passed), and Laravel `ShareRedirectTest` (2 passed).
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-11-29 19:57:00
 
 ## Current Task
