@@ -4,6 +4,23 @@
 COMPLETED
 
 ## Last Updated
+2026-12-05 19:22:30
+
+## Current Task
+Fix notification detail CTA redirects (Lihat Pengikut, like/share post detail) and rebuild embedded Web bundle
+
+## Completed
+- Updated `NotificationRedirectHandler._dispatch` (`lib/core/notifications/notification_redirect_handler.dart`) so `follow` ("Lihat Pengikut") pops the detail sheet and navigates to `FollowersView`, and `like`/`share` navigate to `FeedPostDetailView` when `postId` is present.
+- Verified `flutter analyze --no-pub` (0 issues), `notification_remote_test.dart` (4/4 passed), and rebuilt `flutter build web --release --base-href /app/` into `viaja_laravel/public/app`.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-12-05 18:45:30
 
 ## Current Task
