@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -216,6 +217,7 @@ class _ContributorEventFormViewState
         .toList();
     final picked = await showModalBottomSheet<DestinationOption>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
@@ -327,9 +329,14 @@ class _ContributorEventFormViewState
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
+        child: ResponsiveCenter(
+          maxWidth: 760,
+          child: ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveLayout.horizontalPadding(context),
+              vertical: 16,
+            ),
+            children: [
             if (widget.event?.reviewNotes != null) ...[
               ContributorReviewNote(note: widget.event!.reviewNotes!),
               const SizedBox(height: 12),
@@ -343,6 +350,7 @@ class _ContributorEventFormViewState
             _prizeSection(),
             const SizedBox(height: 24),
           ],
+        ),
         ),
       ),
     );

@@ -9,8 +9,10 @@ import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/home/presentation/view_models/user_progress_view_model.dart';
@@ -951,6 +953,10 @@ class FeedsViewModel extends Notifier<FeedsState> {
     }
     if (path.startsWith('/storage/')) {
       return (null, badgePlaceholderPngBytes, 'badge-post.png');
+    }
+    if (kIsWeb || path.startsWith('blob:') || path.startsWith('data:')) {
+      final bytes = await XFile(path).readAsBytes();
+      return (null, bytes, 'upload_${DateTime.now().millisecondsSinceEpoch}.jpg');
     }
     return (path.isEmpty ? null : path, null, null);
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -26,6 +27,7 @@ class NotificationDetailSheet extends ConsumerWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),

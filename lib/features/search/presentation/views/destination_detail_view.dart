@@ -13,6 +13,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/destinatio
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -82,44 +83,119 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _HeroCard(destination: destination),
-                    _MainInfoCard(
-                      destination: destination,
-                      rating: currentRating,
-                      reviewCount: viewModel.reviewCountFor(destinationId),
-                    ),
-                    _MissionCard(
-                      destination: destination,
-                      explorationDestination: explorationDestination,
-                    ),
-                    _AboutCard(aboutText: destination.about),
-                    _FacilitiesCard(
-                      destination: destination,
-                      onWriteReview: () async {
-                        viewModel.beginReview(destination.id);
-                        await Navigator.of(context).push<bool>(
-                          MaterialPageRoute<bool>(
-                            builder: (context) =>
-                                WriteReviewView(destinationId: destination.id),
+                child: ResponsiveCenter(
+                  maxWidth: 1120,
+                  child: ResponsiveLayout.isDesktop(context)
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: 36),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _HeroCard(destination: destination),
+                                    _MainInfoCard(
+                                      destination: destination,
+                                      rating: currentRating,
+                                      reviewCount: viewModel.reviewCountFor(
+                                        destinationId,
+                                      ),
+                                    ),
+                                    _MissionCard(
+                                      destination: destination,
+                                      explorationDestination:
+                                          explorationDestination,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                flex: 6,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _AboutCard(aboutText: destination.about),
+                                    _FacilitiesCard(
+                                      destination: destination,
+                                      onWriteReview: () async {
+                                        viewModel.beginReview(destination.id);
+                                        await Navigator.of(context).push<bool>(
+                                          MaterialPageRoute<bool>(
+                                            builder: (context) =>
+                                                WriteReviewView(
+                                                  destinationId:
+                                                      destination.id,
+                                                ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    _ReviewsCard(
+                                      reviews: reviews,
+                                      onViewAll: () =>
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (context) =>
+                                                  DestinationReviewsView(
+                                                    destinationId:
+                                                        destination.id,
+                                                  ),
+                                            ),
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                        );
-                      },
-                    ),
-                    _ReviewsCard(
-                      reviews: reviews,
-                      onViewAll: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (context) => DestinationReviewsView(
-                            destinationId: destination.id,
-                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _HeroCard(destination: destination),
+                            _MainInfoCard(
+                              destination: destination,
+                              rating: currentRating,
+                              reviewCount: viewModel.reviewCountFor(
+                                destinationId,
+                              ),
+                            ),
+                            _MissionCard(
+                              destination: destination,
+                              explorationDestination: explorationDestination,
+                            ),
+                            _AboutCard(aboutText: destination.about),
+                            _FacilitiesCard(
+                              destination: destination,
+                              onWriteReview: () async {
+                                viewModel.beginReview(destination.id);
+                                await Navigator.of(context).push<bool>(
+                                  MaterialPageRoute<bool>(
+                                    builder: (context) => WriteReviewView(
+                                      destinationId: destination.id,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                            _ReviewsCard(
+                              reviews: reviews,
+                              onViewAll: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (context) => DestinationReviewsView(
+                                    destinationId: destination.id,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 36),
+                          ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 36),
-                  ],
                 ),
               ),
             ),
@@ -140,36 +216,39 @@ class _DestinationDetailViewState extends ConsumerState<DestinationDetailView> {
         ),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                ref
-                    .read(explorationFocusDestinationProvider.notifier)
-                    .focus(destination.id);
-                ref.read(homeViewModelProvider.notifier).setNavIndex(1);
-                Navigator.of(context).popUntil((route) => route.isFirst);
-              },
-              icon: const Icon(
-                Icons.navigation_rounded,
-                color: AppColors.cardWhite,
-                size: 20,
-              ),
-              label: Text(
-                'Mulai Eksplorasi',
-                style: GoogleFonts.poppins(
+          child: ResponsiveCenter(
+            maxWidth: 1120,
+            child: SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  ref
+                      .read(explorationFocusDestinationProvider.notifier)
+                      .focus(destination.id);
+                  ref.read(homeViewModelProvider.notifier).setNavIndex(1);
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                },
+                icon: const Icon(
+                  Icons.navigation_rounded,
                   color: AppColors.cardWhite,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                  size: 20,
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandBlue,
-                foregroundColor: AppColors.cardWhite,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                label: Text(
+                  'Mulai Eksplorasi',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.cardWhite,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.brandBlue,
+                  foregroundColor: AppColors.cardWhite,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
@@ -213,8 +292,10 @@ class _DetailHeader extends StatelessWidget {
         ),
         child: SafeArea(
           bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+          child: ResponsiveCenter(
+            maxWidth: 1120,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
             child: SizedBox(
               height: 44,
               child: Row(
@@ -295,6 +376,7 @@ class _DetailHeader extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           ),
         ),
       ),

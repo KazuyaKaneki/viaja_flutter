@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/dashed_border_container.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
@@ -67,288 +68,294 @@ class HubLeagueHeroCard extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: palette.border),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.slateTextMedium.withValues(alpha: 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-              decoration: BoxDecoration(
-                gradient: palette.headerGradient,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(23),
+              border: Border.all(color: palette.border),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.slateTextMedium.withValues(alpha: 0.08),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: AppColors.cardWhite, width: 2),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(11),
-                      child: AppPathImage(
-                        path: avatarPath,
-                        fallback: Image.asset(
-                          AvatarPaths.neutral,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          league.currentUserStanding.participant.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: palette.text,
-                          ),
-                        ),
-                        Text(
-                          'Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Material(
-                    color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(999),
-                    child: InkWell(
-                      key: const ValueKey('hub-streak-pill'),
-                      onTap: onStreakTap,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 16,
-                              color: AppColors.streakOrange,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              '${streak.currentStreak} hari streak',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.streakOrangeText,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                  decoration: BoxDecoration(
+                    gradient: palette.headerGradient,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(23),
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      LeagueTierBadge.fromTier(
-                        league.currentTier,
-                        key: const ValueKey('hub-league-badge'),
-                        size: 64,
-                        showGlow: false,
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(
+                            color: AppColors.cardWhite,
+                            width: 2,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: AppPathImage(
+                            path: avatarPath,
+                            fallback: Image.asset(
+                              AvatarPaths.neutral,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              league.currentTier.displayName.toUpperCase(),
+                              league.currentUserStanding.participant.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
-                                fontSize: 10,
-                                letterSpacing: 1.4,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w700,
                                 color: palette.text,
                               ),
                             ),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  '#${league.currentRank}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 32,
-                                    height: 1.1,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.slateTextDark,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(bottom: 5),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: deltaBg,
-                                        borderRadius: BorderRadius.circular(
-                                          999,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            deltaIcon,
-                                            size: 14,
-                                            color: deltaColor,
-                                          ),
-                                          const SizedBox(width: 3),
-                                          Flexible(
-                                            child: Text(
-                                              rankDeltaLabel,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: deltaColor,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
                             Text(
-                              '#${league.currentRank} dari ${league.totalParticipants} penjelajah',
+                              'Level ${userProgress.level} Wanderer · ${userProgress.formattedXpSummary}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.slateTextMuted,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.slateTextMedium,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      Material(
+                        color: AppColors.cardWhite,
+                        borderRadius: BorderRadius.circular(999),
+                        child: InkWell(
+                          key: const ValueKey('hub-streak-pill'),
+                          onTap: onStreakTap,
+                          borderRadius: BorderRadius.circular(999),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.local_fire_department_rounded,
+                                  size: 16,
+                                  color: AppColors.streakOrange,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${streak.currentStreak} hari streak',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.streakOrangeText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  _LeagueLadder(league: league),
-                  const SizedBox(height: 12),
-                  Row(
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                      Row(
+                        children: [
+                          LeagueTierBadge.fromTier(
+                            league.currentTier,
+                            key: const ValueKey('hub-league-badge'),
+                            size: 64,
+                            showGlow: false,
                           ),
-                          decoration: BoxDecoration(
-                            color: AppColors.rewardAmberPastel,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.bolt_rounded,
-                                size: 14,
-                                color: AppColors.rewardAmberDark,
-                              ),
-                              const SizedBox(width: 2),
-                              Flexible(
-                                child: Text(
-                                  '${AppNumberFormatter.formatThousands(league.userWeeklyXp)} XP minggu ini',
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  league.currentTier.displayName.toUpperCase(),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10,
+                                    letterSpacing: 1.4,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.text,
+                                  ),
+                                ),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '#${league.currentRank}',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 32,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.slateTextDark,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 5,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: deltaBg,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                deltaIcon,
+                                                size: 14,
+                                                color: deltaColor,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Flexible(
+                                                child: Text(
+                                                  rankDeltaLabel,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: GoogleFonts.poppins(
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: deltaColor,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  '#${league.currentRank} dari ${league.totalParticipants} penjelajah',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.poppins(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.rewardAmberText,
+                                    fontSize: 11,
+                                    color: AppColors.slateTextMuted,
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(height: 14),
+                      _LeagueLadder(league: league),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.rewardAmberPastel,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.bolt_rounded,
+                                    size: 14,
+                                    color: AppColors.rewardAmberDark,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Flexible(
+                                    child: Text(
+                                      '${AppNumberFormatter.formatThousands(league.userWeeklyXp)} XP minggu ini',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.rewardAmberText,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Lihat klasemen',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.brandBlue,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: AppColors.brandBlue,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
                       Text(
-                        'Lihat klasemen',
+                        league.promotionStatusLine,
+                        key: const ValueKey('hub-league-gap'),
                         style: GoogleFonts.poppins(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlue,
+                          fontSize: 11,
+                          height: 1.4,
+                          fontWeight: league.isInPromotionZone
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: league.isInPromotionZone
+                              ? AppColors.successGreenText
+                              : AppColors.slateTextMedium,
                         ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: AppColors.brandBlue,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    league.promotionStatusLine,
-                    key: const ValueKey('hub-league-gap'),
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      height: 1.4,
-                      fontWeight: league.isInPromotionZone
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: league.isInPromotionZone
-                          ? AppColors.successGreenText
-                          : AppColors.slateTextMedium,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    ),
-  ),
-);
+    );
   }
 }
 
@@ -520,6 +527,7 @@ class HubWeeklyStatCards extends StatelessWidget {
   final StreakState streak;
   final VoidCallback onJourneyTap;
   final VoidCallback onStreakTap;
+  final Axis axis;
 
   const HubWeeklyStatCards({
     super.key,
@@ -527,74 +535,86 @@ class HubWeeklyStatCards extends StatelessWidget {
     required this.streak,
     required this.onJourneyTap,
     required this.onStreakTap,
+    this.axis = Axis.horizontal,
   });
 
   @override
   Widget build(BuildContext context) {
+    final journeyCard = _HubHeroStatCard(
+      key: const ValueKey('hub-journey-card'),
+      iconWidget: const Icon(
+        Icons.hiking_rounded,
+        size: 16,
+        color: AppColors.streakPrimaryBlue,
+      ),
+      title: 'Jarak Tempuh',
+      titleColor: AppColors.coastalNavy,
+      value: journey.totalKmLabel,
+      valueColor: AppColors.coastalNavy,
+      caption: journey.weeklyGainLabel,
+      captionColor: AppColors.coastalTealText,
+      gradientColors: const [
+        AppColors.coastalSkyLight,
+        AppColors.coastalSkySoft,
+        AppColors.cardWhite,
+      ],
+      gradientStops: const [0.0, 0.45, 1.0],
+      borderColor: AppColors.coastalSkyStrongBorder,
+      shadowColor: AppColors.streakPrimaryBlue,
+      chevronColor: AppColors.streakPrimaryBlue,
+      onTap: onJourneyTap,
+      visual: _WeeklyBars(days: journey.weekDays),
+    );
+    final streakCard = _HubHeroStatCard(
+      key: const ValueKey('hub-streak-card'),
+      iconWidget: SvgPicture.asset(
+        'assets/svg/streak_flame_v1_campfire.svg',
+        width: 20,
+        height: 20,
+      ),
+      title: 'Streak',
+      titleColor: AppColors.statPeachText,
+      value: '${streak.currentStreak} hari',
+      valueColor: AppColors.slateTextDark,
+      caption: 'Rekor ${streak.recordStreak} hari',
+      captionColor: AppColors.statPeachText,
+      gradientColors: const [
+        AppColors.sunriseCream,
+        AppColors.streakOrangePastel,
+        AppColors.cardWhite,
+      ],
+      gradientStops: const [0.0, 0.4, 1.0],
+      borderColor: AppColors.streakFlameLight,
+      shadowColor: AppColors.streakOrangeDark,
+      chevronColor: AppColors.streakOrangeDark,
+      onTap: onStreakTap,
+      visual: _StreakWeekDots(days: streak.weekDays, today: streak.today),
+    );
+
+    final hPadding = ResponsiveLayout.horizontalPadding(context);
+
+    if (axis == Axis.vertical) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 6),
+        child: Column(
+          children: [
+            SizedBox(height: 170, child: journeyCard),
+            const SizedBox(height: 12),
+            SizedBox(height: 170, child: streakCard),
+          ],
+        ),
+      );
+    }
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 6),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: _HubHeroStatCard(
-                key: const ValueKey('hub-journey-card'),
-                iconWidget: const Icon(
-                  Icons.hiking_rounded,
-                  size: 16,
-                  color: AppColors.streakPrimaryBlue,
-                ),
-                title: 'Jarak Tempuh',
-                titleColor: AppColors.coastalNavy,
-                value: journey.totalKmLabel,
-                valueColor: AppColors.coastalNavy,
-                caption: journey.weeklyGainLabel,
-                captionColor: AppColors.coastalTealText,
-                gradientColors: const [
-                  AppColors.coastalSkyLight,
-                  AppColors.coastalSkySoft,
-                  AppColors.cardWhite,
-                ],
-                gradientStops: const [0.0, 0.45, 1.0],
-                borderColor: AppColors.coastalSkyStrongBorder,
-                shadowColor: AppColors.streakPrimaryBlue,
-                chevronColor: AppColors.streakPrimaryBlue,
-                onTap: onJourneyTap,
-                visual: _WeeklyBars(days: journey.weekDays),
-              ),
-            ),
+            Expanded(child: journeyCard),
             const SizedBox(width: 12),
-            Expanded(
-              child: _HubHeroStatCard(
-                key: const ValueKey('hub-streak-card'),
-                iconWidget: SvgPicture.asset(
-                  'assets/svg/streak_flame_v1_campfire.svg',
-                  width: 20,
-                  height: 20,
-                ),
-                title: 'Streak',
-                titleColor: AppColors.statPeachText,
-                value: '${streak.currentStreak} hari',
-                valueColor: AppColors.slateTextDark,
-                caption: 'Rekor ${streak.recordStreak} hari',
-                captionColor: AppColors.statPeachText,
-                gradientColors: const [
-                  AppColors.sunriseCream,
-                  AppColors.streakOrangePastel,
-                  AppColors.cardWhite,
-                ],
-                gradientStops: const [0.0, 0.4, 1.0],
-                borderColor: AppColors.streakFlameLight,
-                shadowColor: AppColors.streakOrangeDark,
-                chevronColor: AppColors.streakOrangeDark,
-                onTap: onStreakTap,
-                visual: _StreakWeekDots(
-                  days: streak.weekDays,
-                  today: streak.today,
-                ),
-              ),
-            ),
+            Expanded(child: streakCard),
           ],
         ),
       ),

@@ -10,6 +10,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -468,6 +469,11 @@ class _ExplorationNavigationViewState
 
     final subtitle = widget.destination.address;
 
+    final isWide = ResponsiveLayout.isTwoPane(context);
+    final sidePanelWidth = ResponsiveLayout.sidePanelWidth(
+      MediaQuery.sizeOf(context).width,
+    );
+
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
       body: Stack(
@@ -607,8 +613,13 @@ class _ExplorationNavigationViewState
             child: const ExplorationOsmAttribution(),
           ),
           if (!_hasArrivedInRoute)
-            Positioned.fill(
+            Positioned(
               key: const ValueKey('navigation-route-sheet-slot'),
+              left: isWide ? 16 : 0,
+              right: isWide ? null : 0,
+              top: 0,
+              bottom: 0,
+              width: isWide ? sidePanelWidth : null,
               child: DraggableScrollableSheet(
                 key: const ValueKey('navigation-route-sheet'),
                 controller: _sheetController,
@@ -635,9 +646,7 @@ class _ExplorationNavigationViewState
                       child: Column(
                         children: [
                           ExplorationSheetDragRegion(
-                            key: const ValueKey(
-                              'navigation-sheet-drag-region',
-                            ),
+                            key: const ValueKey('navigation-sheet-drag-region'),
                             controller: _sheetController,
                             snapSizes: _routeSheetSnapSizes,
                             minSize: _collapsedSnap,
@@ -665,12 +674,7 @@ class _ExplorationNavigationViewState
                           Expanded(
                             child: ListView(
                               controller: scrollController,
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                0,
-                                20,
-                                16,
-                              ),
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                               children: [
                                 _ProfileSwitch(
                                   profile: _profile,
@@ -894,9 +898,10 @@ class _ExplorationNavigationViewState
             )
           else if (_hasArrivedInRoute && _stayOnRoute)
             Positioned(
-              left: 24,
-              right: 24,
+              left: isWide ? 16 : 24,
+              right: isWide ? null : 24,
               bottom: 24,
+              width: isWide ? sidePanelWidth : null,
               child: GestureDetector(
                 key: const ValueKey('navigation-floating-checkin-pill'),
                 onTap: () {
@@ -941,9 +946,10 @@ class _ExplorationNavigationViewState
             )
           else
             Positioned(
-              left: 0,
-              right: 0,
+              left: isWide ? 16 : 0,
+              right: isWide ? null : 0,
               bottom: 0,
+              width: isWide ? sidePanelWidth : null,
               child: ClippedSheetSurface(
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.sizeOf(context).height * 0.48,
@@ -972,7 +978,7 @@ class _ExplorationNavigationViewState
             ),
           Positioned(
             left: 0,
-            right: 0,
+            right: isWide ? null : 0,
             top: 0,
             child: SafeArea(
               bottom: false,
@@ -981,71 +987,76 @@ class _ExplorationNavigationViewState
                   horizontal: 16,
                   vertical: 8,
                 ),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.shadowLight,
-                        blurRadius: 10,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: isWide ? 480 : double.infinity,
                   ),
-                  child: Row(
-                    children: [
-                      GestureDetector(
-                        key: const ValueKey('navigation-back-button'),
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.slateBorder,
-                              width: 1.5,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardWhite,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadowLight,
+                          blurRadius: 10,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          key: const ValueKey('navigation-back-button'),
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.slateBorder,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.chevron_left_rounded,
+                              size: 24,
+                              color: AppColors.brandBlue,
                             ),
                           ),
-                          child: const Icon(
-                            Icons.chevron_left_rounded,
-                            size: 24,
-                            color: AppColors.brandBlue,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Menuju ${widget.destination.name}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.slateTextDark,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.slateTextMuted,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Menuju ${widget.destination.name}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitle,
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.slateTextMuted,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1246,6 +1257,7 @@ class _ExplorationNavigationViewState
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       builder: (sheetContext) {
         return ClippedSheetSurface(
           constraints: BoxConstraints(

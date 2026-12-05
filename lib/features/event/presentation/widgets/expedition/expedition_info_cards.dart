@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
@@ -655,9 +656,11 @@ class ExpeditionBottomBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: ResponsiveCenter(
+        maxWidth: 720,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           if (caption != null) ...[
             Text(
               caption!,
@@ -694,6 +697,7 @@ class ExpeditionBottomBar extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

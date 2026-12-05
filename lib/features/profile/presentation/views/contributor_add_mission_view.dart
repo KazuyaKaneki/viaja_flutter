@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -275,9 +276,14 @@ class _ContributorAddMissionViewState
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
+        child: ResponsiveCenter(
+          maxWidth: 760,
+          child: ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveLayout.horizontalPadding(context),
+              vertical: 16,
+            ),
+            children: [
             if (widget.mission?.reviewNotes != null) ...[
               ContributorReviewNote(note: widget.mission!.reviewNotes!),
               const SizedBox(height: 12),
@@ -308,6 +314,7 @@ class _ContributorAddMissionViewState
             ),
             const SizedBox(height: 24),
           ],
+        ),
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
@@ -73,7 +74,9 @@ class _ExplorationHeaderWidgetState
         ],
       ),
       padding: EdgeInsets.fromLTRB(20, topInset + 10, 20, 16),
-      child: Column(
+      child: ResponsiveCenter(
+        maxWidth: 1200,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -196,6 +199,7 @@ class _ExplorationHeaderWidgetState
             ),
           ],
         ],
+      ),
       ),
     );
   }

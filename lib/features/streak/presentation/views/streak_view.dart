@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
@@ -46,29 +47,26 @@ class StreakView extends ConsumerWidget {
                     decoration: const BoxDecoration(
                       gradient: AppColors.coastalSkyHeaderGradient,
                     ),
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                    child: StreakHeroCard(state: state),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-                    child: Column(
-                      children: [
-                        StreakWeekCard(state: state),
-                        const SizedBox(height: 16),
-                        StreakTargetCard(state: state),
-                        const SizedBox(height: 16),
-                        StreakShieldCard(
-                          state: state,
-                          onShowInfo: () => showStreakShieldInfo(context, state),
-                        ),
-                        const SizedBox(height: 16),
-                        StreakCalendarCard(
-                          state: state,
-                          onPreviousMonth: viewModel.showPreviousMonth,
-                          onNextMonth: viewModel.showNextMonth,
-                        ),
-                      ],
+                    padding: EdgeInsets.fromLTRB(
+                      ResponsiveLayout.horizontalPadding(context),
+                      4,
+                      ResponsiveLayout.horizontalPadding(context),
+                      10,
                     ),
+                    child: ResponsiveCenter(
+                      maxWidth: 1080,
+                      child: StreakHeroCard(state: state),
+                    ),
+                  ),
+                  ResponsiveCenter(
+                    maxWidth: 1080,
+                    padding: EdgeInsets.fromLTRB(
+                      ResponsiveLayout.horizontalPadding(context),
+                      6,
+                      ResponsiveLayout.horizontalPadding(context),
+                      20,
+                    ),
+                    child: _buildBodyContent(context, state, viewModel),
                   ),
                 ],
               ),
@@ -80,6 +78,78 @@ class StreakView extends ConsumerWidget {
         onCompleteMission: () => _goToTab(context, ref, _hubMisiTabIndex),
         onFindDestination: () => _goToTab(context, ref, _explorationTabIndex),
       ),
+    );
+  }
+
+  Widget _buildBodyContent(
+    BuildContext context,
+    StreakState state,
+    StreakViewModel viewModel,
+  ) {
+    final screenType = ResponsiveLayout.of(context);
+    final weekCard = StreakWeekCard(state: state);
+    final targetCard = StreakTargetCard(state: state);
+    final shieldCard = StreakShieldCard(
+      state: state,
+      onShowInfo: () => showStreakShieldInfo(context, state),
+    );
+    final calendarCard = StreakCalendarCard(
+      state: state,
+      onPreviousMonth: viewModel.showPreviousMonth,
+      onNextMonth: viewModel.showNextMonth,
+    );
+
+    if (screenType == ScreenType.desktop) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 6,
+            child: Column(
+              children: [
+                weekCard,
+                const SizedBox(height: 16),
+                targetCard,
+                const SizedBox(height: 16),
+                shieldCard,
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(flex: 5, child: calendarCard),
+        ],
+      );
+    }
+
+    if (screenType == ScreenType.tablet) {
+      return Column(
+        children: [
+          weekCard,
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: targetCard),
+              const SizedBox(width: 16),
+              Expanded(child: shieldCard),
+            ],
+          ),
+          const SizedBox(height: 16),
+          calendarCard,
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        weekCard,
+        const SizedBox(height: 16),
+        targetCard,
+        const SizedBox(height: 16),
+        shieldCard,
+        const SizedBox(height: 16),
+        calendarCard,
+      ],
     );
   }
 

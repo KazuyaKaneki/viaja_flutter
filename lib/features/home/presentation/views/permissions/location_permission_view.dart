@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
@@ -33,9 +34,11 @@ class LocationPermissionView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
+        child: ResponsiveCenter(
+          maxWidth: 560,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Column(
             children: [
               const SizedBox(height: 12),
               Row(
@@ -349,6 +352,7 @@ class LocationPermissionView extends ConsumerWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_directory.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/geo/searched_place.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
@@ -72,23 +73,75 @@ class HubMisiView extends ConsumerWidget {
       ),
       body: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          children: [
-            _buildMergedLeagueCard(
-              context,
-              userProgress,
-              leagueState,
-              streakState,
-              avatarPath,
-            ),
-            _buildTwoWeeklyStatCards(context, journeyState, streakState),
-            const EventHeroCard(placement: EventHeroPlacement.hubMisi),
-            _buildOngoingMissionCard(context, ref, state),
-            const DailyMissionSection(),
-            _buildRegionalMissionsSection(context, state, viewModel, ref),
-            _buildCompletedMissionsSection(context, ref),
-            const SizedBox(height: 120),
-          ],
+        child: ResponsiveCenter(
+          maxWidth: 1200,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide =
+                  constraints.maxWidth >= ResponsiveLayout.twoPaneBreakpoint;
+              final leagueCard = _buildMergedLeagueCard(
+                context,
+                userProgress,
+                leagueState,
+                streakState,
+                avatarPath,
+              );
+              final statCards = _buildTwoWeeklyStatCards(
+                context,
+                journeyState,
+                streakState,
+                vertical: isWide,
+              );
+              return Column(
+                children: [
+                  if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 3, child: leagueCard),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 2, child: statCards),
+                      ],
+                    )
+                  else ...[
+                    leagueCard,
+                    statCards,
+                  ],
+                  const EventHeroCard(placement: EventHeroPlacement.hubMisi),
+                  _buildOngoingMissionCard(context, ref, state),
+                  if (isWide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Expanded(child: DailyMissionSection()),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: _buildCompletedMissionsSection(context, ref),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    const DailyMissionSection(),
+                    _buildRegionalMissionsSection(
+                      context,
+                      state,
+                      viewModel,
+                      ref,
+                    ),
+                    _buildCompletedMissionsSection(context, ref),
+                  ],
+                  if (isWide)
+                    _buildRegionalMissionsSection(
+                      context,
+                      state,
+                      viewModel,
+                      ref,
+                    ),
+                  const SizedBox(height: 120),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -132,11 +185,13 @@ class HubMisiView extends ConsumerWidget {
   Widget _buildTwoWeeklyStatCards(
     BuildContext context,
     JourneyState journey,
-    StreakState streak,
-  ) {
+    StreakState streak, {
+    bool vertical = false,
+  }) {
     return HubWeeklyStatCards(
       journey: journey,
       streak: streak,
+      axis: vertical ? Axis.vertical : Axis.horizontal,
       onJourneyTap: () => _openJourney(context),
       onStreakTap: () => _openStreak(context),
     );
@@ -170,9 +225,7 @@ class HubMisiView extends ConsumerWidget {
           .read(destinationDirectoryProvider)
           .localIdForServerId(serverId);
       if (localId == null ||
-          ref
-                  .read(explorationRepositoryProvider)
-                  .getDestinationById(localId) ==
+          ref.read(explorationRepositoryProvider).getDestinationById(localId) ==
               null) {
         _showMissionNotReadySnackBar(context);
         return;
@@ -222,7 +275,10 @@ class HubMisiView extends ConsumerWidget {
     final percent = (quest.progressRatio * 100).round();
     return Container(
       key: const ValueKey('hub-misi-ongoing-card'),
-      margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+      margin: EdgeInsets.symmetric(
+        horizontal: ResponsiveLayout.horizontalPadding(context),
+        vertical: 8.0,
+      ),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
@@ -351,7 +407,6 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
-
   Widget _buildRegionalMissionsSection(
     BuildContext context,
     HubMisiState state,
@@ -366,7 +421,9 @@ class HubMisiView extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveLayout.horizontalPadding(context),
+            ),
             child: Text(
               'Misi di Wilayah Ini',
               style: GoogleFonts.poppins(
@@ -378,7 +435,9 @@ class HubMisiView extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveLayout.horizontalPadding(context),
+            ),
             child: RegionDropdownSelector(
               triggerKey: const ValueKey('hub-misi-wilayah'),
               keyPrefix: 'hub-region',
@@ -406,16 +465,15 @@ class HubMisiView extends ConsumerWidget {
                 backgroundColor: AppColors.brandBluePastel,
                 textColor: AppColors.brandBlue,
                 fontSize: 11,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
             ),
           ),
           const SizedBox(height: 8),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveLayout.horizontalPadding(context),
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -469,17 +527,64 @@ class HubMisiView extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           if (place != null && quests.isEmpty)
-            _buildNearPlaceEmpty()
+            _buildNearPlaceEmpty(context)
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              itemCount: quests.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final quest = quests[index];
-                return _buildQuestCard(context, quest, state, viewModel, ref);
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = ResponsiveLayout.gridColumnsFor(
+                  constraints.maxWidth,
+                  mobile: 1,
+                  tablet: 2,
+                  desktop: 3,
+                );
+                if (columns == 1) {
+                  return ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ResponsiveLayout.horizontalPadding(context),
+                    ),
+                    itemCount: quests.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final quest = quests[index];
+                      return _buildQuestCard(
+                        context,
+                        quest,
+                        state,
+                        viewModel,
+                        ref,
+                      );
+                    },
+                  );
+                }
+                const spacing = 12.0;
+                final availableWidth = constraints.maxWidth - 40.0;
+                final itemWidth =
+                    (availableWidth - spacing * (columns - 1)) / columns;
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ResponsiveLayout.horizontalPadding(context),
+                  ),
+                  child: Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (final quest in quests)
+                        SizedBox(
+                          width: itemWidth,
+                          child: _buildQuestCard(
+                            context,
+                            quest,
+                            state,
+                            viewModel,
+                            ref,
+                          ),
+                        ),
+                    ],
+                  ),
+                );
               },
             ),
         ],
@@ -487,11 +592,13 @@ class HubMisiView extends ConsumerWidget {
     );
   }
 
-  Widget _buildNearPlaceEmpty() {
+  Widget _buildNearPlaceEmpty(BuildContext context) {
     return Container(
       key: const ValueKey('hub-misi-empty'),
       width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 20.0),
+      margin: EdgeInsets.symmetric(
+        horizontal: ResponsiveLayout.horizontalPadding(context),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
@@ -535,6 +642,7 @@ class HubMisiView extends ConsumerWidget {
   ) {
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

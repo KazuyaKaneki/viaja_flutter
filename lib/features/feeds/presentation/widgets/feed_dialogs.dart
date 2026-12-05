@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 
@@ -19,8 +20,10 @@ class FeedDialogs {
         backgroundColor: AppColors.transparent,
         elevation: 0,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Container(
-          width: 348,
+        child: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(ctx, maxWidth: 380),
+          child: Container(
+            width: 348,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           decoration: BoxDecoration(
             color: AppColors.cardWhite,
@@ -97,6 +100,7 @@ class FeedDialogs {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

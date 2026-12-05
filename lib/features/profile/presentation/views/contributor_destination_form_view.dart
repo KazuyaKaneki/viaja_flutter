@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
@@ -678,9 +679,14 @@ class _ContributorDestinationFormViewState
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveLayout.horizontalPadding(context),
+            vertical: 16,
+          ),
+          child: ResponsiveCenter(
+            maxWidth: 760,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (widget.entry?.reviewNotes != null) ...[
                 ContributorReviewNote(note: widget.entry!.reviewNotes!),
@@ -703,6 +709,7 @@ class _ContributorDestinationFormViewState
               _routeSection(),
               const SizedBox(height: 24),
             ],
+          ),
           ),
         ),
       ),

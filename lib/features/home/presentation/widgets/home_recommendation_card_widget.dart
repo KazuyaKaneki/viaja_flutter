@@ -14,12 +14,18 @@ class HomeRecommendationCardWidget extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onFavoriteTap;
 
+  /// When set, the card fills its parent width (used by the desktop grid).
+  final double? widthOverride;
+  final double? heightOverride;
+
   const HomeRecommendationCardWidget({
     super.key,
     required this.card,
     required this.isFavorite,
     required this.onTap,
     required this.onFavoriteTap,
+    this.widthOverride,
+    this.heightOverride,
   });
 
   @override
@@ -33,8 +39,8 @@ class HomeRecommendationCardWidget extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: SizedBox(
-          width: width,
-          height: height,
+          width: widthOverride ?? width,
+          height: heightOverride ?? height,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(22),
             child: Stack(

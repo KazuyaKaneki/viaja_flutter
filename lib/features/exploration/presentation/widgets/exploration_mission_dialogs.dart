@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 Future<void> showExplorationPauseMissionDialog(
@@ -17,9 +18,14 @@ Future<void> showExplorationPauseMissionDialog(
         backgroundColor: AppColors.cardWhite,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+        child: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(
+            dialogContext,
+            maxWidth: 440,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -135,6 +141,7 @@ Future<void> showExplorationPauseMissionDialog(
             ],
           ),
         ),
+        ),
       );
     },
   );
@@ -156,9 +163,14 @@ Future<void> showExplorationCancelMissionDialog(
         backgroundColor: AppColors.cardWhite,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+        child: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(
+            dialogContext,
+            maxWidth: 440,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -278,6 +290,7 @@ Future<void> showExplorationCancelMissionDialog(
             ],
           ),
         ),
+        ),
       );
     },
   );
@@ -298,9 +311,14 @@ Future<void> showExplorationTimeUpDialog(
         backgroundColor: AppColors.cardWhite,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+        child: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(
+            dialogContext,
+            maxWidth: 440,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -421,6 +439,7 @@ Future<void> showExplorationTimeUpDialog(
               ),
             ],
           ),
+        ),
         ),
       );
     },

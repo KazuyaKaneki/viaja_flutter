@@ -36,10 +36,15 @@ class AppDeepLinkHandler {
       return ShareDeepLinkTarget(type: segments[0], id: segments[1]);
     }
 
-    if ((uri.scheme == 'https' || uri.scheme == 'http') &&
-        segments.length >= 3 &&
-        segments[0] == 'share') {
-      return ShareDeepLinkTarget(type: segments[1], id: segments[2]);
+    if ((uri.scheme == 'https' || uri.scheme == 'http') && segments.isNotEmpty) {
+      if (segments.length >= 3 && segments[0] == 'share') {
+        return ShareDeepLinkTarget(type: segments[1], id: segments[2]);
+      }
+      if (segments.length >= 4 &&
+          segments[0] == 'app' &&
+          segments[1] == 'share') {
+        return ShareDeepLinkTarget(type: segments[2], id: segments[3]);
+      }
     }
 
     return null;
@@ -49,8 +54,16 @@ class AppDeepLinkHandler {
     required WidgetRef ref,
     required GlobalKey<NavigatorState> navigatorKey,
   }) async {
-    if (_initialized || kIsWeb) return;
+    if (_initialized) return;
     _initialized = true;
+
+    if (kIsWeb) {
+      final current = Uri.base;
+      if (parseUri(current) != null) {
+        handleRawLink(current.toString(), ref: ref, navigatorKey: navigatorKey);
+      }
+      return;
+    }
 
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'onDeepLink') {

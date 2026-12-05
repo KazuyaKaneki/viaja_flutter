@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
@@ -12,6 +13,7 @@ class EventClueSheet extends StatelessWidget {
   static Future<void> show(BuildContext context, EventLocation location) {
     return showModalBottomSheet(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.transparent,
       isScrollControlled: true,
       builder: (context) => EventClueSheet(location: location),

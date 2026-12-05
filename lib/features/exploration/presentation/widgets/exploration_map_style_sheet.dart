@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 
@@ -11,6 +12,7 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.cardWhite,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

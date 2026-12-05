@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/multipart_file_helper.dart';
 import 'package:viaja_app/core/network/server_url.dart';
 
 class FeedPostImageUpload {
@@ -64,7 +65,7 @@ class FeedsApiService {
       );
     }
     if (filePath != null && filePath.isNotEmpty) {
-      return http.MultipartFile.fromPath(field, filePath);
+      return multipartFileFromPathOrWeb(field, filePath, filename: fileName);
     }
     return null;
   }

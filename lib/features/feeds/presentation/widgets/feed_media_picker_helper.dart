@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 
@@ -100,6 +101,7 @@ class FeedMediaPickerHelper {
   }) async {
     final ImageSource? selectedSource = await showModalBottomSheet<ImageSource>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

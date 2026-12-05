@@ -3,6 +3,7 @@ import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/notifications/notification_redirect_handler.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -74,11 +75,13 @@ class FeedsNotificationsView extends ConsumerWidget {
               },
             ),
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: () async {
-                  await ref.read(serverNotificationsProvider.notifier).refresh();
-                },
-                child: ListView(
+              child: ResponsiveCenter(
+                maxWidth: 720,
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    await ref.read(serverNotificationsProvider.notifier).refresh();
+                  },
+                  child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                   children: [
@@ -114,6 +117,7 @@ class FeedsNotificationsView extends ConsumerWidget {
                     ],
                   ],
                 ),
+              ),
               ),
             ),
           ],
@@ -214,6 +218,7 @@ class FeedsNotificationsView extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 640),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -330,7 +335,9 @@ class _NotificationHeader extends StatelessWidget {
         border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
       ),
       padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 14),
-      child: Row(
+      child: ResponsiveCenter(
+        maxWidth: 720,
+        child: Row(
         children: [
           FeedBackButton(
             onPressed: onBack,
@@ -368,6 +375,7 @@ class _NotificationHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -141,9 +142,16 @@ class _ContributorDestinationDetailViewState
       title: 'Detail Pengajuan',
       bottomBar: _buildBottomBar(entry),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: EdgeInsets.fromLTRB(
+          ResponsiveLayout.horizontalPadding(context),
+          16,
+          ResponsiveLayout.horizontalPadding(context),
+          28,
+        ),
+        child: ResponsiveCenter(
+          maxWidth: 960,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SubmissionHeroPhoto(
               imageUrl: entry.coverImageUrl,
@@ -392,6 +400,7 @@ class _ContributorDestinationDetailViewState
               ),
             ),
           ],
+        ),
         ),
       ),
     );

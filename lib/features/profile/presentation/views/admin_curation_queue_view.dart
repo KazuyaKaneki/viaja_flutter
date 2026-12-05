@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
@@ -56,9 +57,16 @@ class _AdminCurationQueueViewState
     } else {
       body = RefreshIndicator(
         onRefresh: _refresh,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
+        child: ResponsiveCenter(
+          maxWidth: 1120,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveLayout.horizontalPadding(context),
+              16,
+              ResponsiveLayout.horizontalPadding(context),
+              32,
+            ),
+            children: [
             _buildTabChips(state),
             const SizedBox(height: 16),
             if (_selectedTab == 0)
@@ -68,6 +76,7 @@ class _AdminCurationQueueViewState
             else
               _buildMissionsTab(state.pendingMissions),
           ],
+        ),
         ),
       );
     }
@@ -127,9 +136,10 @@ class _AdminCurationQueueViewState
             'Semua pengajuan destinasi baru, perubahan, maupun penghapusan sudah ditinjau.',
       );
     }
-    return Column(
+    return _responsiveQueueGrid(
+      context,
       children: [
-        for (final item in items) ...[
+        for (final item in items)
           _QueueCard(
             key: ValueKey('admin-submission-card-${item.id}'),
             coverUrl: item.coverImageUrl,
@@ -144,8 +154,6 @@ class _AdminCurationQueueViewState
               ),
             ),
           ),
-          const SizedBox(height: 10),
-        ],
       ],
     );
   }
@@ -158,9 +166,10 @@ class _AdminCurationQueueViewState
         message: 'Belum ada usulan event baru dari kontributor.',
       );
     }
-    return Column(
+    return _responsiveQueueGrid(
+      context,
       children: [
-        for (final item in items) ...[
+        for (final item in items)
           _QueueCard(
             key: ValueKey('admin-event-card-${item.id}'),
             coverUrl: item.coverImageUrl,
@@ -176,8 +185,6 @@ class _AdminCurationQueueViewState
               ),
             ),
           ),
-          const SizedBox(height: 10),
-        ],
       ],
     );
   }
@@ -190,9 +197,10 @@ class _AdminCurationQueueViewState
         message: 'Belum ada usulan misi baru dari kontributor.',
       );
     }
-    return Column(
+    return _responsiveQueueGrid(
+      context,
       children: [
-        for (final item in items) ...[
+        for (final item in items)
           _QueueCard(
             key: ValueKey('admin-mission-card-${item.id}'),
             fallbackIcon: Icons.flag_rounded,
@@ -207,9 +215,40 @@ class _AdminCurationQueueViewState
               ),
             ),
           ),
-          const SizedBox(height: 10),
-        ],
       ],
+    );
+  }
+
+  Widget _responsiveQueueGrid(
+    BuildContext context, {
+    required List<Widget> children,
+  }) {
+    if (!ResponsiveLayout.isTabletOrDesktop(context)) {
+      return Column(
+        children: [
+          for (final child in children) ...[child, const SizedBox(height: 10)],
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = ResponsiveLayout.gridColumns(
+          context,
+          mobile: 1,
+          tablet: 2,
+          desktop: 3,
+        );
+        const spacing = 12.0;
+        final itemWidth = (constraints.maxWidth - spacing * (cols - 1)) / cols;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final child in children)
+              SizedBox(width: itemWidth, child: child),
+          ],
+        );
+      },
     );
   }
 }

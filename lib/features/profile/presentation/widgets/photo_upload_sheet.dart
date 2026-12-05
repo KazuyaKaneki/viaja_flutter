@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -35,6 +36,7 @@ class PhotoUploadSheet extends StatefulWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(

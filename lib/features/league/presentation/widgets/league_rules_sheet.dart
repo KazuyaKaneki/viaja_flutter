@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
 
@@ -13,6 +14,7 @@ class LeagueRulesSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       barrierColor: AppColors.leagueSheetBarrier,
       shape: const RoundedRectangleBorder(

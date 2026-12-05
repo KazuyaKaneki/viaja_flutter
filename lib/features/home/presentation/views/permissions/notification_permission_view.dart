@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/notifications/push_notification_service.dart';
+import 'package:viaja_app/core/permissions/web_permissions.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
@@ -13,7 +16,11 @@ class NotificationPermissionView extends ConsumerWidget {
   const NotificationPermissionView({super.key});
 
   Future<void> _requestAndFinish(BuildContext context, WidgetRef ref) async {
-    await PushNotificationService.instance.requestPermission();
+    if (kIsWeb) {
+      await requestWebNotificationPermission();
+    } else {
+      await PushNotificationService.instance.requestPermission();
+    }
     final session = ref.read(sessionProvider).value;
     if (session != null && session.isLoggedIn && session.hasAccessToken) {
       unawaited(
@@ -40,9 +47,11 @@ class NotificationPermissionView extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
+        child: ResponsiveCenter(
+          maxWidth: 560,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            child: Column(
             children: [
               const SizedBox(height: 12),
               Row(
@@ -356,6 +365,7 @@ class NotificationPermissionView extends ConsumerWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

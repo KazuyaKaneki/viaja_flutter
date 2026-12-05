@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/network/api_client.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/data/repositories/contributor_application_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_application.dart';
@@ -171,9 +172,14 @@ class _ContributorApplicationViewState
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
+          : ResponsiveCenter(
+              maxWidth: 720,
+              child: ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveLayout.horizontalPadding(context),
+                  vertical: 20,
+                ),
+                children: [
                 if (_application != null)
                   _statusCard(_application!)
                 else
@@ -303,6 +309,7 @@ class _ContributorApplicationViewState
                   ),
                 ],
               ],
+            ),
             ),
     );
   }

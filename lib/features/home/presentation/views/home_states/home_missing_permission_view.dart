@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,32 +21,62 @@ class HomeMissingPermissionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isWide = ResponsiveLayout.isTabletOrDesktop(context);
+    final nearbyMap = HomeNearbyMapWidget(
+      isLocationEnabled: false,
+      onEnableLocation: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const LocationPermissionView(),
+          ),
+        );
+      },
+    );
+
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         children: [
           const HomeHeaderWidget(),
-          _buildWarningBanner(context),
-          HomeEventBannerWidget(onAction: () => openEventView(context)),
-          const HomeStreakWidget(),
-          const HomeDailyQuestsWidget(),
-          HomeNearbyMapWidget(
-            isLocationEnabled: false,
-            onEnableLocation: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const LocationPermissionView(),
+          ResponsiveCenter(
+            maxWidth: 1200,
+            child: Column(
+              children: [
+                _buildWarningBanner(context),
+                HomeEventBannerWidget(onAction: () => openEventView(context)),
+                if (isWide)
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: HomeStreakWidget()),
+                      Expanded(child: HomeAlmostUnlockedWidget()),
+                    ],
+                  )
+                else
+                  const HomeStreakWidget(),
+                const HomeDailyQuestsWidget(),
+                if (isWide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: nearbyMap),
+                      const Expanded(child: HomeFriendsWidget()),
+                    ],
+                  )
+                else
+                  nearbyMap,
+                HomeRecommendationsWidget(
+                  title: 'Terpopuler Nasional',
+                  items: _nationalDestinations,
                 ),
-              );
-            },
+                if (!isWide) ...[
+                  const HomeFriendsWidget(),
+                  const HomeAlmostUnlockedWidget(),
+                ],
+                const SizedBox(height: 120),
+              ],
+            ),
           ),
-          HomeRecommendationsWidget(
-            title: 'Terpopuler Nasional',
-            items: _nationalDestinations,
-          ),
-          const HomeFriendsWidget(),
-          const HomeAlmostUnlockedWidget(),
-          const SizedBox(height: 120),
         ],
       ),
     );

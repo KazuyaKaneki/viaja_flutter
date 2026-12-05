@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/avatar_paths.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -70,14 +71,16 @@ class HomeHeaderWidget extends ConsumerWidget {
                 ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                20.0,
-                MediaQuery.paddingOf(context).top + 8.0,
-                20.0,
-                20.0,
-              ),
-              child: Column(
+            ResponsiveCenter(
+              maxWidth: 1200,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20.0,
+                  MediaQuery.paddingOf(context).top + 8.0,
+                  20.0,
+                  20.0,
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(
@@ -352,6 +355,7 @@ class HomeHeaderWidget extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
             ),
           ],
         ),

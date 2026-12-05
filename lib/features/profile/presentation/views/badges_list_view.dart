@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -138,9 +139,14 @@ class BadgesListView extends ConsumerWidget {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: EdgeInsets.symmetric(
+          horizontal: ResponsiveLayout.horizontalPadding(context),
+          vertical: 16,
+        ),
+        child: ResponsiveCenter(
+          maxWidth: 1120,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -298,6 +304,7 @@ class BadgesListView extends ConsumerWidget {
               ],
             const SizedBox(height: 40),
           ],
+        ),
         ),
       ),
       ),
@@ -483,11 +490,17 @@ class BadgesListView extends ConsumerWidget {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: ResponsiveLayout.gridColumns(
+                context,
+                mobile: 3,
+                tablet: 4,
+                desktop: 6,
+              ),
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.58,
+              childAspectRatio:
+                  ResponsiveLayout.isTabletOrDesktop(context) ? 0.68 : 0.58,
             ),
             itemCount: filtered.length,
             itemBuilder: (context, index) {

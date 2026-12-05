@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
@@ -20,6 +21,7 @@ class DestinationsSummarySheet extends StatelessWidget {
   ) {
     return showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
@@ -195,6 +197,7 @@ class RankInfoSheet extends StatelessWidget {
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
@@ -314,6 +317,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
@@ -660,6 +664,7 @@ class ProfileShareSheet extends StatelessWidget {
   static Future<void> show(BuildContext context, UserProfile profile) {
     return showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(

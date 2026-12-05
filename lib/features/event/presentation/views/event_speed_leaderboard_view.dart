@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
@@ -90,11 +91,19 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
                 ),
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              sliver: SliverList.list(
-                children: [
-                  _RuleNote(total: total, finishedCount: finishedCount),
+            SliverToBoxAdapter(
+              child: ResponsiveCenter(
+                maxWidth: 960,
+                padding: EdgeInsets.fromLTRB(
+                  ResponsiveLayout.horizontalPadding(context),
+                  16,
+                  ResponsiveLayout.horizontalPadding(context),
+                  24,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _RuleNote(total: total, finishedCount: finishedCount),
                   const SizedBox(height: 18),
                   Wrap(
                     spacing: 8,
@@ -159,6 +168,7 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
                           ),
                   ),
                 ],
+                ),
               ),
             ),
           ],
@@ -194,10 +204,17 @@ class _BoardHeader extends StatelessWidget {
         gradient: AppColors.eventHeroNavyGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
-      padding: EdgeInsets.fromLTRB(16, top + 10, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      padding: EdgeInsets.fromLTRB(
+        ResponsiveLayout.horizontalPadding(context),
+        top + 10,
+        ResponsiveLayout.horizontalPadding(context),
+        0,
+      ),
+      child: ResponsiveCenter(
+        maxWidth: 960,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Row(
             children: [
               _HeaderButton(
@@ -247,6 +264,7 @@ class _BoardHeader extends StatelessWidget {
           const SizedBox(height: 18),
           SpeedBoardPodium(topThree: podium, total: total),
         ],
+        ),
       ),
     );
   }
@@ -452,8 +470,10 @@ class _MyStandingBar extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        children: [
+      child: ResponsiveCenter(
+        maxWidth: 720,
+        child: Row(
+          children: [
           Expanded(
             child: SpeedBoardRow(
               key: const ValueKey('speed-row-me-sticky'),
@@ -484,6 +504,7 @@ class _MyStandingBar extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

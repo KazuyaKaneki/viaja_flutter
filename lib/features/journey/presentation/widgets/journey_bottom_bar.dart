@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class JourneyBottomBar extends StatelessWidget {
@@ -16,8 +17,14 @@ class JourneyBottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: ResponsiveCenter(
+          maxWidth: 560,
+          padding: EdgeInsets.fromLTRB(
+            ResponsiveLayout.horizontalPadding(context),
+            12,
+            ResponsiveLayout.horizontalPadding(context),
+            16,
+          ),
           child: SizedBox(
             width: double.infinity,
             height: 50,

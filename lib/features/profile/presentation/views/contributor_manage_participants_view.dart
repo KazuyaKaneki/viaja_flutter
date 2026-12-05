@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -60,9 +61,11 @@ class _ContributorManageParticipantsViewState
     return RefreshIndicator(
       onRefresh: () async =>
           ref.invalidate(contributorEventParticipantsProvider(widget.event.id)),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      child: ResponsiveCenter(
+        maxWidth: 960,
+        child: ListView(
+          padding: EdgeInsets.all(ResponsiveLayout.horizontalPadding(context)),
+          children: [
           Text(
             widget.event.title,
             style: GoogleFonts.poppins(
@@ -99,9 +102,28 @@ class _ContributorManageParticipantsViewState
               title: 'Tidak ditemukan',
               message: 'Coba nama lain.',
             )
+          else if (ResponsiveLayout.isTabletOrDesktop(context))
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const spacing = 10.0;
+                final itemWidth = (constraints.maxWidth - spacing) / 2;
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: 2,
+                  children: [
+                    for (final participant in list)
+                      SizedBox(
+                        width: itemWidth,
+                        child: _ParticipantTile(participant),
+                      ),
+                  ],
+                );
+              },
+            )
           else
             for (final participant in list) _ParticipantTile(participant),
         ],
+      ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
@@ -55,6 +56,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     final picker = ImagePicker();
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -246,8 +248,10 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
         ),
       ),
       body: SingleChildScrollView(
-        child: Column(
-          children: [
+        child: ResponsiveCenter(
+          maxWidth: 720,
+          child: Column(
+            children: [
             if (isExplorer) ...[
               ProfileExplorerIdCard(
                 name: _nameController.text.trim().isEmpty
@@ -721,6 +725,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
             ),
             const SizedBox(height: 40),
           ],
+        ),
         ),
       ),
     );

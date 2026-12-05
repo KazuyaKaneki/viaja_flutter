@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 
@@ -93,7 +94,9 @@ class DailyMissionRewardDialog extends StatelessWidget {
       backgroundColor: AppColors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 326),
+        constraints: BoxConstraints(
+          maxWidth: ResponsiveLayout.isTabletOrDesktop(context) ? 420 : 326,
+        ),
         child: Container(
           padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
           decoration: BoxDecoration(

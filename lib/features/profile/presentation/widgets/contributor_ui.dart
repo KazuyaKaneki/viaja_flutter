@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -465,7 +466,7 @@ class ContributorBottomBar extends StatelessWidget {
           color: AppColors.cardWhite,
           border: Border(top: BorderSide(color: AppColors.slateBorder)),
         ),
-        child: child,
+        child: ResponsiveCenter(maxWidth: 760, child: child),
       ),
     );
   }

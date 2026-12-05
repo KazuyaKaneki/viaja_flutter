@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/league/domain/models/league_standing.dart';
 import 'package:viaja_app/features/league/domain/models/league_state.dart';
@@ -23,6 +24,7 @@ class LeagueSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       useRootNavigator: true,
       useSafeArea: true,
+      constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 680),
       backgroundColor: AppColors.transparent,
       elevation: 0,
       barrierColor: AppColors.leagueSheetBarrier,

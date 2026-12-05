@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
@@ -34,10 +35,16 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
           'Syarat & Kebijakan Privasi',
           style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 16),
         ),
-        content: SingleChildScrollView(
-          child: Text(
-            'Dengan mendaftar di Viaja, Anda menyetujui untuk menjaga kejujuran check-in lokasi, tidak mengunggah konten melanggar hukum atau ujaran kebencian, serta mengizinkan penggunaan data lokasi & aktivitas perjalanan untuk fitur misi, statistik eksplorasi, dan notifikasi aplikasi.',
-            style: GoogleFonts.poppins(fontSize: 13, height: 1.5),
+        content: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(
+            dialogContext,
+            maxWidth: 460,
+          ),
+          child: SingleChildScrollView(
+            child: Text(
+              'Dengan mendaftar di Viaja, Anda menyetujui untuk menjaga kejujuran check-in lokasi, tidak mengunggah konten melanggar hukum atau ujaran kebencian, serta mengizinkan penggunaan data lokasi & aktivitas perjalanan untuk fitur misi, statistik eksplorasi, dan notifikasi aplikasi.',
+              style: GoogleFonts.poppins(fontSize: 13, height: 1.5),
+            ),
           ),
         ),
         actions: [

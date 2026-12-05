@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
@@ -91,78 +92,86 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
             ),
           ),
           Expanded(
-            child: ListView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.searchHorizontalPadding,
-                20,
-                AppDimensions.searchHorizontalPadding,
-                24,
+            child: ResponsiveCenter(
+              maxWidth: 860,
+              child: ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimensions.searchHorizontalPadding,
+                  20,
+                  AppDimensions.searchHorizontalPadding,
+                  24,
+                ),
+                children: [
+                  SearchSectionHeader(
+                    title: 'Pencarian Terakhir',
+                    trailing: state.searchHistory.isEmpty
+                        ? null
+                        : 'Hapus Semua',
+                    onTrailingTap: viewModel.clearSearchHistory,
+                  ),
+                  const SizedBox(height: 12),
+                  if (state.searchHistory.isEmpty)
+                    const _EmptySectionCard(
+                      text: 'Belum ada riwayat pencarian.',
+                    )
+                  else
+                    ...state.searchHistory.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: SearchHistoryTile(
+                          item: item,
+                          onTap: () => _submitSearch(item),
+                          onRemove: () => viewModel.removeSearchHistory(item),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 14),
+                  const SearchSectionHeader(title: 'Sedang Tren'),
+                  const SizedBox(height: 12),
+                  if (trending.isEmpty)
+                    const _EmptySectionCard(
+                      text: 'Belum ada destinasi untuk ditampilkan.',
+                    )
+                  else
+                    ...List.generate(trending.length, (index) {
+                      final destination = trending[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TrendingDestinationTile(
+                          rank: index + 1,
+                          destination: destination,
+                          onTap: () => _openDestination(destination),
+                        ),
+                      );
+                    }),
+                  const SizedBox(height: 14),
+                  SearchSectionHeader(
+                    title: 'Destinasi Populer',
+                    trailing: 'Lihat Semua',
+                    onTrailingTap: _openAllDestinations,
+                  ),
+                  const SizedBox(height: 12),
+                  if (popular.isEmpty)
+                    const _EmptySectionCard(
+                      text: 'Belum ada destinasi untuk ditampilkan.',
+                    )
+                  else
+                    ...popular.map(
+                      (destination) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: PopularDestinationCard(
+                          destination: destination,
+                          isFavorite: state.favorites.contains(destination.id),
+                          onTap: () => _openDestination(destination),
+                          onFavoriteTap: () =>
+                              viewModel.toggleFavorite(destination.id),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              children: [
-                SearchSectionHeader(
-                  title: 'Pencarian Terakhir',
-                  trailing: state.searchHistory.isEmpty ? null : 'Hapus Semua',
-                  onTrailingTap: viewModel.clearSearchHistory,
-                ),
-                const SizedBox(height: 12),
-                if (state.searchHistory.isEmpty)
-                  const _EmptySectionCard(text: 'Belum ada riwayat pencarian.')
-                else
-                  ...state.searchHistory.map(
-                    (item) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SearchHistoryTile(
-                        item: item,
-                        onTap: () => _submitSearch(item),
-                        onRemove: () => viewModel.removeSearchHistory(item),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 14),
-                const SearchSectionHeader(title: 'Sedang Tren'),
-                const SizedBox(height: 12),
-                if (trending.isEmpty)
-                  const _EmptySectionCard(
-                    text: 'Belum ada destinasi untuk ditampilkan.',
-                  )
-                else
-                  ...List.generate(trending.length, (index) {
-                    final destination = trending[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: TrendingDestinationTile(
-                        rank: index + 1,
-                        destination: destination,
-                        onTap: () => _openDestination(destination),
-                      ),
-                    );
-                  }),
-                const SizedBox(height: 14),
-                SearchSectionHeader(
-                  title: 'Destinasi Populer',
-                  trailing: 'Lihat Semua',
-                  onTrailingTap: _openAllDestinations,
-                ),
-                const SizedBox(height: 12),
-                if (popular.isEmpty)
-                  const _EmptySectionCard(
-                    text: 'Belum ada destinasi untuk ditampilkan.',
-                  )
-                else
-                  ...popular.map(
-                    (destination) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: PopularDestinationCard(
-                        destination: destination,
-                        isFavorite: state.favorites.contains(destination.id),
-                        onTap: () => _openDestination(destination),
-                        onFavoriteTap: () =>
-                            viewModel.toggleFavorite(destination.id),
-                      ),
-                    ),
-                  ),
-              ],
             ),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/destination_info.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 
@@ -271,8 +272,10 @@ class AdminContributorStrip extends StatelessWidget {
         color: AppColors.brandBluePastel,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
-        children: [
+      child: ResponsiveCenter(
+        maxWidth: 960,
+        child: Row(
+          children: [
           Container(
             width: 34,
             height: 34,
@@ -333,6 +336,7 @@ class AdminContributorStrip extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -476,8 +480,10 @@ class AdminReviewBottomBar extends StatelessWidget {
         color: AppColors.cardWhite,
         border: Border(top: BorderSide(color: AppColors.slateBorder)),
       ),
-      child: Row(
-        children: [
+      child: ResponsiveCenter(
+        maxWidth: 960,
+        child: Row(
+          children: [
           Expanded(
             flex: 4,
             child: SizedBox(
@@ -538,6 +544,7 @@ class AdminReviewBottomBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -10,6 +10,7 @@ import 'package:viaja_app/core/geo/geo_search_service.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
@@ -240,6 +241,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -479,6 +481,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final options = ['Publik', 'Teman Saja', 'Hanya Saya'];
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -596,6 +599,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   void _changeLocation() {
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
@@ -633,6 +637,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -823,6 +828,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     final badges = ref.read(feedEarnedBadgesProvider);
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -1006,7 +1012,12 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       builder: (dialogContext) => Dialog(
         backgroundColor: AppColors.cardWhite,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
+        child: ConstrainedBox(
+          constraints: ResponsiveLayout.dialogConstraints(
+            dialogContext,
+            maxWidth: 420,
+          ),
+          child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1063,6 +1074,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -1155,16 +1167,19 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                child: Column(
-                  children: [
-                    _buildUserCard(),
-                    const SizedBox(height: 14),
-                    _buildMediaCard(),
-                    const SizedBox(height: 14),
-                    _buildMetadataCard(),
-                    const SizedBox(height: 20),
-                    _buildPublishButton(),
-                  ],
+                child: ResponsiveCenter(
+                  maxWidth: 720,
+                  child: Column(
+                    children: [
+                      _buildUserCard(),
+                      const SizedBox(height: 14),
+                      _buildMediaCard(),
+                      const SizedBox(height: 14),
+                      _buildMetadataCard(),
+                      const SizedBox(height: 20),
+                      _buildPublishButton(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1190,7 +1205,9 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
       ),
       padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 14),
-      child: Row(
+      child: ResponsiveCenter(
+        maxWidth: 720,
+        child: Row(
         children: [
           FeedBackButton(
             backgroundColor: AppColors.pageBackground,
@@ -1263,6 +1280,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -535,6 +536,7 @@ class ProfileFeedSection extends ConsumerWidget {
   void _openPostDetail(BuildContext context, FeedPost post) {
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.pageBackground,
       shape: const RoundedRectangleBorder(

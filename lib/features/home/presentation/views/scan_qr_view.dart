@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
 import 'package:viaja_app/features/home/presentation/view_models/scan_qr_view_model.dart';
@@ -101,8 +102,10 @@ class ScanQrView extends ConsumerWidget {
               ),
             ),
           ),
-          Column(
-            children: [
+          ResponsiveCenter(
+            maxWidth: 680,
+            child: Column(
+              children: [
               SizedBox(height: mediaQuery.padding.top + 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -246,6 +249,7 @@ class ScanQrView extends ConsumerWidget {
                 onRescan: viewModel.rescan,
               ),
             ],
+            ),
           ),
         ],
       ),

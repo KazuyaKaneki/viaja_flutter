@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/event/presentation/views/event_leaderboard_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,27 +49,30 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
                 270.0,
               );
 
-              return Column(
-                children: [
-                  _buildHeader(context),
-                  Expanded(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: EventScannerOverlay(size: scannerSize),
+              return ResponsiveCenter(
+                maxWidth: 640,
+                child: Column(
+                  children: [
+                    _buildHeader(context),
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: EventScannerOverlay(size: scannerSize),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  _buildBottomPanel(
-                    context,
-                    ref,
-                    location: location,
-                    isClaimed: isClaimed,
-                    viewModel: viewModel,
-                  ),
-                ],
+                    _buildBottomPanel(
+                      context,
+                      ref,
+                      location: location,
+                      isClaimed: isClaimed,
+                      viewModel: viewModel,
+                    ),
+                  ],
+                ),
               );
             },
           ),
@@ -94,24 +99,25 @@ class _EventScannerViewState extends ConsumerState<EventScannerView> {
               shape: const CircleBorder(),
             ),
           ),
-          IconButton(
-            onPressed: () {
-              setState(() {
-                _isFlashOn = !_isFlashOn;
-              });
-            },
-            icon: Icon(
-              Icons.flash_on_rounded,
-              color: _isFlashOn ? AppColors.rewardAmber : AppColors.cardWhite,
-              size: 20,
+          if (!kIsWeb)
+            IconButton(
+              onPressed: () {
+                setState(() {
+                  _isFlashOn = !_isFlashOn;
+                });
+              },
+              icon: Icon(
+                Icons.flash_on_rounded,
+                color: _isFlashOn ? AppColors.rewardAmber : AppColors.cardWhite,
+                size: 20,
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: _isFlashOn
+                    ? AppColors.rewardAmberPastel
+                    : AppColors.cardWhite.withValues(alpha: 0.1),
+                shape: const CircleBorder(),
+              ),
             ),
-            style: IconButton.styleFrom(
-              backgroundColor: _isFlashOn
-                  ? AppColors.rewardAmberPastel
-                  : AppColors.cardWhite.withValues(alpha: 0.1),
-              shape: const CircleBorder(),
-            ),
-          ),
         ],
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -147,40 +148,58 @@ class _ProfileFeedActivityViewState
         children: [
           Container(
             color: AppColors.cardWhite,
-            child: Row(
-              children: [
-                _buildTabButton(
-                  title: 'Disukai',
-                  count: likedPosts.length,
-                  type: ProfileFeedActivityType.liked,
-                ),
-                _buildTabButton(
-                  title: 'Disimpan',
-                  count: savedPosts.length,
-                  type: ProfileFeedActivityType.saved,
-                ),
-                _buildTabButton(
-                  title: 'Postingan',
-                  count: myPosts.length,
-                  type: ProfileFeedActivityType.myPosts,
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-            child: Text(
-              _getPageSubtitle(),
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                color: AppColors.slateTextMuted,
+            child: ResponsiveCenter(
+              maxWidth: 840,
+              child: Row(
+                children: [
+                  _buildTabButton(
+                    title: 'Disukai',
+                    count: likedPosts.length,
+                    type: ProfileFeedActivityType.liked,
+                  ),
+                  _buildTabButton(
+                    title: 'Disimpan',
+                    count: savedPosts.length,
+                    type: ProfileFeedActivityType.saved,
+                  ),
+                  _buildTabButton(
+                    title: 'Postingan',
+                    count: myPosts.length,
+                    type: ProfileFeedActivityType.myPosts,
+                  ),
+                ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            child: Container(
+          Expanded(
+            child: ResponsiveCenter(
+              maxWidth: 840,
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(
+                      ResponsiveLayout.horizontalPadding(context),
+                      10,
+                      ResponsiveLayout.horizontalPadding(context),
+                      4,
+                    ),
+                    child: Text(
+                      _getPageSubtitle(),
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: AppColors.slateTextMuted,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      ResponsiveLayout.horizontalPadding(context),
+                      14,
+                      ResponsiveLayout.horizontalPadding(context),
+                      8,
+                    ),
+                    child: Container(
               height: 44,
               decoration: BoxDecoration(
                 color: AppColors.cardWhite,
@@ -232,7 +251,10 @@ class _ProfileFeedActivityViewState
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveLayout.horizontalPadding(context),
+              vertical: 4,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -282,7 +304,12 @@ class _ProfileFeedActivityViewState
                     )
                   : ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                    padding: EdgeInsets.fromLTRB(
+                      ResponsiveLayout.horizontalPadding(context),
+                      6,
+                      ResponsiveLayout.horizontalPadding(context),
+                      24,
+                    ),
                     itemCount: filteredPosts.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
@@ -309,6 +336,10 @@ class _ProfileFeedActivityViewState
                       );
                   },
                 ),
+            ),
+          ),
+                ],
+              ),
             ),
           ),
         ],
@@ -746,6 +777,7 @@ class _ProfileFeedActivityViewState
   void _openPostDetail(BuildContext context, FeedPost post) {
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
       backgroundColor: AppColors.pageBackground,
       shape: const RoundedRectangleBorder(

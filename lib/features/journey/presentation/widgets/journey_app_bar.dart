@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class JourneyAppBar extends StatelessWidget {
@@ -19,8 +20,14 @@ class JourneyAppBar extends StatelessWidget {
         color: AppColors.coastalSkyDeep,
         child: SafeArea(
           bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+          child: ResponsiveCenter(
+            maxWidth: 1080,
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveLayout.horizontalPadding(context),
+              6,
+              ResponsiveLayout.horizontalPadding(context),
+              12,
+            ),
             child: Row(
               children: [
                 _JourneyAppBarButton(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -144,207 +145,258 @@ class ProfileMainView extends ConsumerWidget {
       ),
       body: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          children: [
-            if (isExplorer)
-              ProfileExplorerIdCard.fromProfile(
-                state.userProfile,
-                onLevelTap: onLevelTap,
-              )
-            else
-              ProfileHeaderWidget(
-                profile: state.userProfile,
-                onLevelTap: onLevelTap,
-                onRankTap: enableInteractiveDetails
-                    ? () => RankInfoSheet.show(context, state.userProfile)
-                    : null,
-              ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: [
-                  if (isExplorer)
-                    ProfileTravelOdometer.fromProfile(
-                      state.userProfile,
-                      onDistanceTap: onDistanceTap,
-                      onDestinationsTap: onDestinationsTap,
-                      onFollowersTap: onFollowersTap,
-                      onPhotosTap: onPhotosTap,
-                    )
-                  else
-                    ProfileStatsCard(
-                      profile: state.userProfile,
-                      onDestinationsTap: onDestinationsTap,
-                      onFollowersTap: onFollowersTap,
-                      onDistanceTap: onDistanceTap,
-                      onPhotosTap: onPhotosTap,
-                      onExpeditionTap: enableInteractiveDetails
-                          ? () {
-                              _showInfoSheet(
-                                context,
-                                title: 'Ekspedisi Aktif',
-                                emoji: '🌋',
-                                badge: state.userProfile.activeExpeditionName,
-                                badgeColor: AppColors.statMintIcon,
-                                description:
-                                    'Ekspedisi "${state.userProfile.activeExpeditionName}" sedang berjalan dengan progres +${state.userProfile.activeExpeditionKm} km. Selesaikan misi destinasi untuk klaim lencana ekspedisi.',
-                              );
-                            }
-                          : null,
-                    ),
-                  const SizedBox(height: 16),
-                  ProfileBadgesShowcase(
-                    badges: state.featuredBadges,
-                    onViewAllTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const BadgesListView(),
-                        ),
-                      );
-                    },
-                    onBadgeTap: (badge) {
-                      BadgeDetailSheet.show(context, badge);
-                    },
-                    onAddTap: () {
-                      BadgeSelectionSheet.show(
-                        context,
-                        allBadges: viewModel.selectableFeaturedBadges(),
-                        currentSelectedIds: state.selectedBadgeIds,
-                        onSave: (newIds) async {
-                          final saved = await viewModel.saveFeaturedBadges(
-                            newIds,
-                          );
-                          if (saved || !context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                viewModel.errorMessage ??
-                                    'Gagal menyimpan lencana terpilih',
-                              ),
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  ProfileGalleryPreview(
-                    photos: state.photos,
-                    categories: ref.watch(categoryNamesProvider),
-                    selectedFilter: state.selectedPhotoFilter,
-                    onFilterSelected: viewModel.setSelectedPhotoFilter,
-                    onViewAllTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const GalleryView(),
-                        ),
-                      );
-                    },
-                    onUploadTap: () {
-                      PhotoUploadSheet.showForProfile(context, viewModel);
-                    },
-                    onPhotoTap: (photo) {
-                      PhotoDetailSheet.show(
-                        context,
-                        photo: photo,
-                        onLikeToggle: () {
-                          viewModel.togglePhotoLike(photo.id);
-                        },
-                        onDelete: () => viewModel.deletePhoto(photo.id),
-                      );
-                    },
-                  ),
-                  if (isUserContributor) ...[
-                    const SizedBox(height: 16),
-                    ..._contributorTools(
-                      context,
-                      ref,
-                      isAdmin: isUserAdmin,
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  const ProfileFeedSection(),
-                  const SizedBox(height: 16),
-                  ProfileAccountSection(
-                    onEditProfileTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ProfileEditView(),
-                        ),
-                      );
-                    },
-                    onContributorApplicationTap: isUserContributor
-                        ? null
-                        : () {
-                            Navigator.push(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide =
+                constraints.maxWidth >= ResponsiveLayout.twoPaneBreakpoint;
+            final hPadding = ResponsiveLayout.horizontalPaddingFor(
+              constraints.maxWidth,
+            );
+            final headerWidget = isExplorer
+                ? ProfileExplorerIdCard.fromProfile(
+                    state.userProfile,
+                    onLevelTap: onLevelTap,
+                  )
+                : ProfileHeaderWidget(
+                    profile: state.userProfile,
+                    onLevelTap: onLevelTap,
+                    onRankTap: enableInteractiveDetails
+                        ? () => RankInfoSheet.show(context, state.userProfile)
+                        : null,
+                  );
+
+            final statsWidget = isExplorer
+                ? ProfileTravelOdometer.fromProfile(
+                    state.userProfile,
+                    onDistanceTap: onDistanceTap,
+                    onDestinationsTap: onDestinationsTap,
+                    onFollowersTap: onFollowersTap,
+                    onPhotosTap: onPhotosTap,
+                  )
+                : ProfileStatsCard(
+                    profile: state.userProfile,
+                    onDestinationsTap: onDestinationsTap,
+                    onFollowersTap: onFollowersTap,
+                    onDistanceTap: onDistanceTap,
+                    onPhotosTap: onPhotosTap,
+                    onExpeditionTap: enableInteractiveDetails
+                        ? () {
+                            _showInfoSheet(
                               context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    ContributorApplicationView(
-                                      initialName: state.userProfile.name,
-                                      initialLocation:
-                                          state.userProfile.domicile,
-                                    ),
-                              ),
+                              title: 'Ekspedisi Aktif',
+                              emoji: '🌋',
+                              badge: state.userProfile.activeExpeditionName,
+                              badgeColor: AppColors.statMintIcon,
+                              description:
+                                  'Ekspedisi "${state.userProfile.activeExpeditionName}" sedang berjalan dengan progres +${state.userProfile.activeExpeditionKm} km. Selesaikan misi destinasi untuk klaim lencana ekspedisi.',
                             );
-                          },
-                    onChangePasswordTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ChangePasswordView(),
-                        ),
-                      );
-                    },
-                    onReportIssueTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const LaporanMasalahView(),
-                        ),
-                      );
-                    },
-                    onDeleteAccountTap: () async {
-                      final navigator = Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      );
-                      final deleted = await ProfileDialogs.showDeleteAccount(
-                        context: context,
-                        onConfirm: (password) =>
-                            viewModel.deleteAccount(password: password),
-                      );
-                      if (deleted != true || !context.mounted) return;
-                      navigator.pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const WelcomeView()),
-                        (route) => false,
-                      );
-                    },
-                    onLogoutTap: () async {
-                      final confirmed = await ProfileDialogs.showConfirmLogout(
-                        context: context,
-                      );
-                      if (confirmed != true || !context.mounted) return;
-                      final navigator = Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      );
-                      await viewModel.logout();
-                      navigator.pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const WelcomeView()),
-                        (route) => false,
-                      );
-                    },
+                          }
+                        : null,
+                  );
+
+            final badgesWidget = ProfileBadgesShowcase(
+              badges: state.featuredBadges,
+              onViewAllTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const BadgesListView(),
                   ),
-                  const SizedBox(height: 100),
-                ],
-              ),
-            ),
-          ],
+                );
+              },
+              onBadgeTap: (badge) {
+                BadgeDetailSheet.show(context, badge);
+              },
+              onAddTap: () {
+                BadgeSelectionSheet.show(
+                  context,
+                  allBadges: viewModel.selectableFeaturedBadges(),
+                  currentSelectedIds: state.selectedBadgeIds,
+                  onSave: (newIds) async {
+                    final saved = await viewModel.saveFeaturedBadges(newIds);
+                    if (saved || !context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          viewModel.errorMessage ??
+                              'Gagal menyimpan lencana terpilih',
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            );
+
+            final galleryWidget = ProfileGalleryPreview(
+              photos: state.photos,
+              categories: ref.watch(categoryNamesProvider),
+              selectedFilter: state.selectedPhotoFilter,
+              onFilterSelected: viewModel.setSelectedPhotoFilter,
+              onViewAllTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const GalleryView()),
+                );
+              },
+              onUploadTap: () {
+                PhotoUploadSheet.showForProfile(context, viewModel);
+              },
+              onPhotoTap: (photo) {
+                PhotoDetailSheet.show(
+                  context,
+                  photo: photo,
+                  onLikeToggle: () {
+                    viewModel.togglePhotoLike(photo.id);
+                  },
+                  onDelete: () => viewModel.deletePhoto(photo.id),
+                );
+              },
+            );
+
+            final accountWidget = ProfileAccountSection(
+              onEditProfileTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ProfileEditView(),
+                  ),
+                );
+              },
+              onContributorApplicationTap: isUserContributor
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ContributorApplicationView(
+                            initialName: state.userProfile.name,
+                            initialLocation: state.userProfile.domicile,
+                          ),
+                        ),
+                      );
+                    },
+              onChangePasswordTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ChangePasswordView(),
+                  ),
+                );
+              },
+              onReportIssueTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LaporanMasalahView(),
+                  ),
+                );
+              },
+              onDeleteAccountTap: () async {
+                final navigator = Navigator.of(context, rootNavigator: true);
+                final deleted = await ProfileDialogs.showDeleteAccount(
+                  context: context,
+                  onConfirm: (password) =>
+                      viewModel.deleteAccount(password: password),
+                );
+                if (deleted != true || !context.mounted) return;
+                navigator.pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const WelcomeView()),
+                  (route) => false,
+                );
+              },
+              onLogoutTap: () async {
+                final confirmed = await ProfileDialogs.showConfirmLogout(
+                  context: context,
+                );
+                if (confirmed != true || !context.mounted) return;
+                final navigator = Navigator.of(context, rootNavigator: true);
+                await viewModel.logout();
+                navigator.pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const WelcomeView()),
+                  (route) => false,
+                );
+              },
+            );
+
+            return Column(
+              children: [
+                if (isWide)
+                  ResponsiveCenter(maxWidth: 1120, child: headerWidget)
+                else
+                  headerWidget,
+                const SizedBox(height: 16),
+                ResponsiveCenter(
+                  maxWidth: 1120,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isWide ? hPadding : 20,
+                  ),
+                  child: isWide
+                      ? Column(
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      statsWidget,
+                                      const SizedBox(height: 16),
+                                      badgesWidget,
+                                      const SizedBox(height: 16),
+                                      galleryWidget,
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 20),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      if (isUserContributor) ...[
+                                        ..._contributorTools(
+                                          context,
+                                          ref,
+                                          isAdmin: isUserAdmin,
+                                        ),
+                                        const SizedBox(height: 16),
+                                      ],
+                                      const ProfileFeedSection(),
+                                      const SizedBox(height: 16),
+                                      accountWidget,
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 100),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            statsWidget,
+                            const SizedBox(height: 16),
+                            badgesWidget,
+                            const SizedBox(height: 16),
+                            galleryWidget,
+                            if (isUserContributor) ...[
+                              const SizedBox(height: 16),
+                              ..._contributorTools(
+                                context,
+                                ref,
+                                isAdmin: isUserAdmin,
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            const ProfileFeedSection(),
+                            const SizedBox(height: 16),
+                            accountWidget,
+                            const SizedBox(height: 100),
+                          ],
+                        ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -415,6 +467,7 @@ class ProfileMainView extends ConsumerWidget {
   }) {
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

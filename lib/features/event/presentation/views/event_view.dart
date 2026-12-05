@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/event/presentation/views/event_empty_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_expedition_view.dart';
 import 'package:viaja_app/features/event/presentation/views/event_speed_leaderboard_view.dart';
@@ -114,69 +115,74 @@ class EventView extends ConsumerWidget {
                 },
               ),
               Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () async {
-                    await viewModel.refreshFromServer();
-                  },
-                  child: state.isListView
-                      ? EventListSection(
-                          locations: state.locations,
-                          currentUserEntry: state.currentUserEntry,
-                          isEventCompleted:
-                              state.activeBabak.status ==
-                              EventStatus.completed,
-                          onScan: (loc) async {
-                            if (!await ensureEventJoined(context)) return;
-                            if (!context.mounted) return;
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    EventScannerView(locationId: loc.id),
-                              ),
-                            );
-                          },
-                          onOpenLeaderboard: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const EventLeaderboardView(),
-                              ),
-                            );
-                          },
-                        )
-                      : CustomScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          slivers: [
-                            SliverFillRemaining(
-                              hasScrollBody: true,
-                              child: EventCarouselSection(
-                                locations: state.locations,
-                                initialIndex: state.selectedLocationIndex,
-                                isEventCompleted:
-                                    state.activeBabak.status ==
-                                    EventStatus.completed,
-                                onPageChanged: (idx) {
-                                  if (idx >= 0 &&
-                                      idx < state.locations.length) {
-                                    viewModel.selectLocation(
-                                      state.locations[idx].id,
-                                    );
-                                  }
-                                },
-                                onScan: (loc) async {
-                                  if (!await ensureEventJoined(context)) return;
-                                  if (!context.mounted) return;
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => EventScannerView(
-                                        locationId: loc.id,
+                child: ResponsiveCenter(
+                  maxWidth: state.isListView ? 1120 : 760,
+                  child: RefreshIndicator(
+                    onRefresh: () async {
+                      await viewModel.refreshFromServer();
+                    },
+                    child: state.isListView
+                        ? EventListSection(
+                            locations: state.locations,
+                            currentUserEntry: state.currentUserEntry,
+                            isEventCompleted:
+                                state.activeBabak.status ==
+                                EventStatus.completed,
+                            onScan: (loc) async {
+                              if (!await ensureEventJoined(context)) return;
+                              if (!context.mounted) return;
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      EventScannerView(locationId: loc.id),
+                                ),
+                              );
+                            },
+                            onOpenLeaderboard: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const EventLeaderboardView(),
+                                ),
+                              );
+                            },
+                          )
+                        : CustomScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            slivers: [
+                              SliverFillRemaining(
+                                hasScrollBody: true,
+                                child: EventCarouselSection(
+                                  locations: state.locations,
+                                  initialIndex: state.selectedLocationIndex,
+                                  isEventCompleted:
+                                      state.activeBabak.status ==
+                                      EventStatus.completed,
+                                  onPageChanged: (idx) {
+                                    if (idx >= 0 &&
+                                        idx < state.locations.length) {
+                                      viewModel.selectLocation(
+                                        state.locations[idx].id,
+                                      );
+                                    }
+                                  },
+                                  onScan: (loc) async {
+                                    if (!await ensureEventJoined(context)) {
+                                      return;
+                                    }
+                                    if (!context.mounted) return;
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => EventScannerView(
+                                          locationId: loc.id,
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
+                                    );
+                                  },
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                  ),
                 ),
               ),
             ],

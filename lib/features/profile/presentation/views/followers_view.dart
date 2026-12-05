@@ -4,6 +4,7 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_prof
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -119,8 +120,10 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
         children: [
           Container(
             color: AppColors.cardWhite,
-            child: Row(
-              children: [
+            child: ResponsiveCenter(
+              maxWidth: 1120,
+              child: Row(
+                children: [
                 Expanded(
                   child: InkWell(
                     onTap: () => viewModel.setFollowTab(FollowTab.followers),
@@ -187,9 +190,16 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                 ),
               ],
             ),
+            ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          ResponsiveCenter(
+            maxWidth: 1120,
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveLayout.horizontalPadding(context),
+              14,
+              ResponsiveLayout.horizontalPadding(context),
+              6,
+            ),
             child: Container(
               height: 44,
               decoration: BoxDecoration(
@@ -247,12 +257,75 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                   );
                 }
               },
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
+              child: Builder(
+                builder: (context) {
+                  final isLoadingOther =
+                      widget.profileUserId != null && otherUserLists!.isLoading;
+                  final isErrorOther =
+                      widget.profileUserId != null && otherUserLists!.hasError;
+                  final isWide = ResponsiveLayout.isTabletOrDesktop(context);
+                  final hPad = ResponsiveLayout.horizontalPadding(context);
+
+                  if (isWide &&
+                      !isLoadingOther &&
+                      !isErrorOther &&
+                      filteredUsers.isNotEmpty) {
+                    return ResponsiveCenter(
+                      maxWidth: 1120,
+                      child: GridView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: hPad,
+                          vertical: 8,
+                        ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: ResponsiveLayout.gridColumns(
+                            context,
+                            mobile: 1,
+                            tablet: 2,
+                            desktop: 3,
+                          ),
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          mainAxisExtent: 86,
+                        ),
+                        itemCount: filteredUsers.length,
+                        itemBuilder: (context, index) {
+                          final user = filteredUsers[index];
+                          return _buildUserCard(
+                            user,
+                            isCurrentUser: _isCurrentUser(
+                              user,
+                              myId,
+                              myUsername,
+                            ),
+                            onFollowToggle: () {
+                              viewModel.toggleFollow(user.id);
+                            },
+                            onCardTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => FeedOtherUserProfileView(
+                                    userId: user.id,
+                                    follower: user,
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    );
+                  }
+
+                  return ResponsiveCenter(
+                    maxWidth: 1120,
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: hPad,
+                        vertical: 8,
+                      ),
                 itemCount:
                     widget.profileUserId != null && otherUserLists!.isLoading
                     ? 1
@@ -315,6 +388,9 @@ class _FollowersViewState extends ConsumerState<FollowersView> {
                         ),
                       );
                     },
+                  );
+                },
+                  ),
                   );
                 },
               ),

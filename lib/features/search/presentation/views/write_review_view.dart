@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -40,8 +41,10 @@ class WriteReviewView extends ConsumerWidget {
           style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+      body: ResponsiveCenter(
+        maxWidth: 720,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
         children: [
           _ReviewDestinationCard(
             name: destination.name,
@@ -202,6 +205,7 @@ class WriteReviewView extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
         ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -211,53 +215,56 @@ class WriteReviewView extends ConsumerWidget {
             color: AppColors.cardWhite,
             border: Border(top: BorderSide(color: AppColors.slateBorder)),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: FilledButton.icon(
-                  onPressed: state.isSubmittingReview
-                      ? null
-                      : () => _submit(context, ref),
-                  icon: state.isSubmittingReview
-                      ? const SizedBox(
-                          width: 17,
-                          height: 17,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.cardWhite,
-                          ),
-                        )
-                      : const Icon(Icons.send_rounded, size: 17),
-                  label: Text(
-                    'Kirim Ulasan',
+          child: ResponsiveCenter(
+            maxWidth: 720,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: FilledButton.icon(
+                    onPressed: state.isSubmittingReview
+                        ? null
+                        : () => _submit(context, ref),
+                    icon: state.isSubmittingReview
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.cardWhite,
+                            ),
+                          )
+                        : const Icon(Icons.send_rounded, size: 17),
+                    label: Text(
+                      'Kirim Ulasan',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.brandBlue,
+                      foregroundColor: AppColors.cardWhite,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'Batal',
                     style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandBlue,
-                    foregroundColor: AppColors.cardWhite,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(13),
+                      color: AppColors.slateTextMuted,
+                      fontSize: 11,
                     ),
                   ),
                 ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  'Batal',
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -298,6 +305,7 @@ class WriteReviewView extends ConsumerWidget {
       context: context,
       backgroundColor: AppColors.cardWhite,
       isScrollControlled: true,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

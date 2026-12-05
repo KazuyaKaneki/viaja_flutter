@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 
@@ -16,10 +17,11 @@ class EventEmptyView extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Event')),
       body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
+        child: ResponsiveCenter(
+          maxWidth: 560,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(24),
+          child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
@@ -64,7 +66,6 @@ class EventEmptyView extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
         ),
       ),
     );

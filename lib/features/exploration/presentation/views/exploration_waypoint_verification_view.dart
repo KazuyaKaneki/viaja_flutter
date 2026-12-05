@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/server_url.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
@@ -147,9 +148,12 @@ class _ExplorationWaypointVerificationViewState
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              child: _waypoint.isPhotoCheck
-                  ? _buildPhotoFlow()
-                  : _buildCodeFlow(),
+              child: ResponsiveCenter(
+                maxWidth: 640,
+                child: _waypoint.isPhotoCheck
+                    ? _buildPhotoFlow()
+                    : _buildCodeFlow(),
+              ),
             ),
           ),
         ],
@@ -162,9 +166,11 @@ class _ExplorationWaypointVerificationViewState
       color: AppColors.brandBlue,
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
+        child: ResponsiveCenter(
+          maxWidth: 640,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
             children: [
               IconButton(
                 key: const ValueKey('verification-back-button'),
@@ -207,6 +213,7 @@ class _ExplorationWaypointVerificationViewState
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -809,33 +816,39 @@ class _ExplorationWaypointVerificationViewState
                   color: AppColors.slateTextDark,
                 ),
               ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Masukkan kode unik yang tertera pada plakat fisik '
-                      'Waypoint #${_waypoint.number}.',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.slateTextDark,
+              content: ConstrainedBox(
+                constraints: ResponsiveLayout.dialogConstraints(
+                  context,
+                  maxWidth: 440,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Masukkan kode unik yang tertera pada plakat fisik '
+                        'Waypoint #${_waypoint.number}.',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: AppColors.slateTextDark,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const ValueKey('plaque-code-input-field'),
-                      controller: codeController,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        hintText: isServerBacked
-                            ? 'Kode pada plakat'
-                            : 'WP-0${_waypoint.number}',
-                        errorText: errorMessage,
-                        border: const OutlineInputBorder(),
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: const ValueKey('plaque-code-input-field'),
+                        controller: codeController,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: InputDecoration(
+                          hintText: isServerBacked
+                              ? 'Kode pada plakat'
+                              : 'WP-0${_waypoint.number}',
+                          errorText: errorMessage,
+                          border: const OutlineInputBorder(),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               actions: [

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -128,9 +129,11 @@ class _ExplorationMissionBriefingViewState
         ),
         SafeArea(
           bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
-            child: Column(
+          child: ResponsiveCenter(
+            maxWidth: 960,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 44),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -272,6 +275,7 @@ class _ExplorationMissionBriefingViewState
                 ),
               ],
             ),
+            ),
           ),
         ),
         Positioned(
@@ -294,27 +298,30 @@ class _ExplorationMissionBriefingViewState
     List<ExplorationWaypointTask> waypoints, {
     int bonusXp = 0,
   }) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildUnifiedReadinessBanner(),
-          const SizedBox(height: 14),
-          _buildModeSelectionCard(),
-          const SizedBox(height: 14),
-          _buildActionStepsCard(
-            briefingSteps(
-              widget.destination.name,
-              waypoints,
-              bonusXp: bonusXp,
-            ),
-          ),
-          if (widget.destination.safetyRules.isNotEmpty) ...[
+    return ResponsiveCenter(
+      maxWidth: 960,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildUnifiedReadinessBanner(),
             const SizedBox(height: 14),
-            _buildSafetyRulesCard(widget.destination.safetyRules),
+            _buildModeSelectionCard(),
+            const SizedBox(height: 14),
+            _buildActionStepsCard(
+              briefingSteps(
+                widget.destination.name,
+                waypoints,
+                bonusXp: bonusXp,
+              ),
+            ),
+            if (widget.destination.safetyRules.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              _buildSafetyRulesCard(widget.destination.safetyRules),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -786,7 +793,9 @@ class _ExplorationMissionBriefingViewState
       ),
       child: SafeArea(
         top: false,
-        child: Column(
+        child: ResponsiveCenter(
+          maxWidth: 960,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -892,6 +901,7 @@ class _ExplorationMissionBriefingViewState
               ),
             ),
           ],
+        ),
         ),
       ),
     );

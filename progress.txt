@@ -4,6 +4,63 @@
 COMPLETED
 
 ## Last Updated
+2026-12-05 18:45:30
+
+## Current Task
+Fix Flutter Web multipart file uploads (stories, posts, reports, profile, contributor, reviews) and contributor photo blob validation
+
+## Completed
+- Created `lib/core/network/multipart_file_helper.dart` (`multipartFileFromPathOrWeb`) to read `XFile(path).readAsBytes()` on `kIsWeb` / `blob:` / `data:` URLs instead of calling `http.MultipartFile.fromPath(...)`.
+- Updated `FeedsViewModel._mediaFor`, `FeedsApiService._file`, `FeedReportPostView`, `LaporanMasalahView`, `AccountRemoteRepository`, `ContributorApiService`, and `DestinationReviewRemoteRepository` to use `multipartFileFromPathOrWeb`.
+- Fixed `validateContributorPhoto` and `contributorPhotoBytes` in `contributor_photo.dart` to accept `blob:`/`data:` URLs on Web and read byte length via `XFile.length()`.
+- Rebuilt `flutter build web --release --base-href /app/` and synced to `viaja_laravel/public/app`.
+- Verified `flutter analyze --no-pub` (0 issues).
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-12-05 18:25:30
+
+## Current Task
+Fix Web favicons and post-login camera & notification permissions (Web + Android)
+
+## Completed
+- Web Favicons: replaced Flutter default `web/favicon.png` and `web/icons/Icon-*.png` with `assets/images/logo.png`, updated `<title>Viaja</title>` in `web/index.html`, and updated `viaja_laravel/resources/views/layouts/app.blade.php` favicon to `assets/icons/viaja_logo.png`.
+- Post-Login Camera & Notification Permissions: added `lib/core/permissions/web_permissions.dart` (`web_permissions_web.dart` using `dart:js_interop` for `navigator.mediaDevices.getUserMedia` and `Notification.requestPermission`), wired into `CameraPermissionView` and `NotificationPermissionView`, and updated `PushNotificationService.requestPermission` for Android 13+ (`authorizationStatus != AuthorizationStatus.authorized`).
+- Rebuilt Flutter Web (`flutter build web --release --base-href /app/`) and synced to `viaja_laravel/public/app`.
+- Verification: `flutter analyze --no-pub` (0 issues), Laravel `view:cache` succeeded.
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
+2026-12-05 18:11:00
+
+## Current Task
+Build Flutter Web release bundle (`--base-href /app/`) and embed it in `viaja_laravel/public/app`
+
+## Completed
+- Updated `AppDeepLinkHandler` (`lib/core/routing/app_deep_link_handler.dart`) to parse `/app/share/{type}/{id}` and `Uri.base` on `kIsWeb`.
+- Built Flutter Web release (`flutter build web --release --base-href /app/`) and copied output into `g:\Projects\viaja_laravel\public\app`.
+- Verified `flutter analyze --no-pub` (0 issues), `deep_link_handler_test.dart` (passed), and Laravel `ShareRedirectTest` (2 passed).
+
+---
+
+# Project Progress
+
+## Status
+COMPLETED
+
+## Last Updated
 2026-11-29 19:57:00
 
 ## Current Task

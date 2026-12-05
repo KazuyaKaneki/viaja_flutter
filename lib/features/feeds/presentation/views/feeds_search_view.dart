@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
@@ -78,6 +79,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -171,6 +173,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
       backgroundColor: AppColors.cardWhite,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -314,15 +317,17 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
             ),
           ),
             Expanded(
-              child: RefreshIndicator(
-                onRefresh: () async {
-                  if (query.trim().isNotEmpty) {
-                    await viewModel.searchOnServer(query);
-                  } else {
-                    await viewModel.refreshFromServer();
-                  }
-                },
-                child: ListView(
+              child: ResponsiveCenter(
+                maxWidth: 760,
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    if (query.trim().isNotEmpty) {
+                      await viewModel.searchOnServer(query);
+                    } else {
+                      await viewModel.refreshFromServer();
+                    }
+                  },
+                  child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                   children: [
@@ -572,6 +577,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ],

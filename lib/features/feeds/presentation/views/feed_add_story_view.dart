@@ -1,9 +1,11 @@
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
@@ -250,6 +252,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
     const emojis = ['🌊', '✨', '🏔️', '🎒', '📸', '🌅', '🌴', '🔥', '📍', '⭐'];
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.eventSurfaceDark,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -326,6 +329,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
 
     showModalBottomSheet<void>(
       context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.eventSurfaceDark,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -540,24 +544,25 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: [
-                  ElevatedButton.icon(
-                    onPressed: Geolocator.openAppSettings,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandBlue,
-                      foregroundColor: AppColors.cardWhite,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                  if (!kIsWeb)
+                    ElevatedButton.icon(
+                      onPressed: Geolocator.openAppSettings,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.brandBlue,
+                        foregroundColor: AppColors.cardWhite,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                      icon: const Icon(Icons.settings_rounded, size: 16),
+                      label: Text(
+                        'Buka Pengaturan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    icon: const Icon(Icons.settings_rounded, size: 16),
-                    label: Text(
-                      'Buka Pengaturan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
                   OutlinedButton.icon(
                     onPressed: _openCamera,
                     style: OutlinedButton.styleFrom(
@@ -601,11 +606,9 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final bottomInset = mediaQuery.viewInsets.bottom;
+    final isWide = ResponsiveLayout.isTabletOrDesktop(context);
 
-    return Scaffold(
-      backgroundColor: AppColors.eventSurfaceDark,
-      resizeToAvoidBottomInset: false,
-      body: Stack(
+    final composerContent = Stack(
         children: [
           Positioned.fill(child: _buildStoryBackground()),
           Positioned.fill(
@@ -994,7 +997,32 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
             ),
           ),
         ],
-      ),
+      );
+
+    return Scaffold(
+      backgroundColor: isWide ? AppColors.black : AppColors.eventSurfaceDark,
+      resizeToAvoidBottomInset: false,
+      body: isWide
+          ? Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 540,
+                  maxHeight: mediaQuery.size.height * 0.94,
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.eventSurfaceDark,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppColors.cardWhite.withValues(alpha: 0.14),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: composerContent,
+                ),
+              ),
+            )
+          : composerContent,
     );
   }
 

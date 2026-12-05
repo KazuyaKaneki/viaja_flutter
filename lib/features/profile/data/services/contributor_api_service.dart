@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
+import 'package:viaja_app/core/network/multipart_file_helper.dart';
 
 /// HTTP calls of the contributor workspace (`/api/contributor/*`).
 /// Returns the `data` part of each response; errors surface as
@@ -59,7 +59,7 @@ class ContributorApiService {
 
   /// Uploads a photo and returns its `/storage/...` URL.
   Future<String> uploadImage(String filePath) async {
-    final file = await http.MultipartFile.fromPath('image', filePath);
+    final file = await multipartFileFromPathOrWeb('image', filePath);
     final data = _data(
       await _client.postMultipart(
         ApiConstants.contributorUploads,

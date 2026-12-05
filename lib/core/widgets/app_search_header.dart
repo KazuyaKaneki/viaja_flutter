@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
@@ -37,7 +38,8 @@ class AppSearchHeader extends StatelessWidget {
           ),
           child: SafeArea(
             bottom: false,
-            child: Padding(
+            child: ResponsiveCenter(
+              maxWidth: 1040,
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -86,7 +88,8 @@ class AppSearchHeader extends StatelessWidget {
         color: AppColors.brandBlue,
         child: SafeArea(
           bottom: false,
-          child: Padding(
+          child: ResponsiveCenter(
+            maxWidth: 1040,
             padding: const EdgeInsets.fromLTRB(
               AppDimensions.searchHorizontalPadding,
               10,

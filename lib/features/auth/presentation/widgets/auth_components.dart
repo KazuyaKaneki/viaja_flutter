@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 class AuthSkyScaffold extends StatelessWidget {
@@ -10,6 +11,8 @@ class AuthSkyScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenType = ResponsiveLayout.of(context);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: AppColors.transparent,
@@ -19,16 +22,182 @@ class AuthSkyScaffold extends StatelessWidget {
           width: double.infinity,
           height: double.infinity,
           decoration: const BoxDecoration(gradient: AppColors.authSkyGradient),
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const ClampingScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
-            ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (screenType == ScreenType.desktop && children.length >= 2) {
+                return SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  physics: const ClampingScrollPhysics(),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Center(
+                      child: ResponsiveCenter(
+                        maxWidth: 1080,
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 28,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  children.first,
+                                  const SizedBox(height: 24),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    child: _AuthDesktopHighlights(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 40),
+                            SizedBox(
+                              width: 500,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: children.sublist(1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              final content = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              );
+
+              return SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const ClampingScrollPhysics(),
+                child: screenType == ScreenType.tablet
+                    ? ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: ResponsiveCenter(
+                          maxWidth: 540,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: content,
+                        ),
+                      )
+                    : content,
+              );
+            },
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AuthDesktopHighlights extends StatelessWidget {
+  const _AuthDesktopHighlights();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.white.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: const [
+          _DesktopHighlightRow(
+            icon: Icons.explore_outlined,
+            title: 'Peta & Misi GPS Nusantara',
+            subtitle: 'Check-in di destinasi nyata dan kumpulkan XP.',
+          ),
+          SizedBox(height: 14),
+          _DesktopHighlightRow(
+            icon: Icons.verified_user_outlined,
+            title: 'Paspor & Lencana Penjelajah',
+            subtitle: 'Catat rekam jejak perjalanan dan raih lencana eksklusif.',
+          ),
+          SizedBox(height: 14),
+          _DesktopHighlightRow(
+            icon: Icons.photo_camera_outlined,
+            title: 'Cerita & Ulasan Terkurasi',
+            subtitle: 'Bagikan spot tersembunyi untuk sesama petualang.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DesktopHighlightRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _DesktopHighlightRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.white.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: AppColors.white),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.white,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  color: AppColors.coastalSkyLight,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

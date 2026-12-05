@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 
 /// Rules for photos a contributor sends (destination cover and gallery,
@@ -14,10 +16,14 @@ const Set<String> contributorPhotoExtensions = {'jpg', 'jpeg', 'png', 'webp'};
 
 /// Null when the photo may be uploaded, else the message to show.
 String? validateContributorPhoto({required String path, required int bytes}) {
-  final dot = path.lastIndexOf('.');
-  final extension = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
-  if (!contributorPhotoExtensions.contains(extension)) {
-    return 'Foto harus berformat JPG, PNG, atau WebP.';
+  final isWebBlob =
+      kIsWeb || path.startsWith('blob:') || path.startsWith('data:');
+  if (!isWebBlob) {
+    final dot = path.lastIndexOf('.');
+    final extension = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
+    if (!contributorPhotoExtensions.contains(extension)) {
+      return 'Foto harus berformat JPG, PNG, atau WebP.';
+    }
   }
   if (bytes > contributorPhotoMaxBytes) {
     return 'Ukuran foto maksimal 5 MB.';
@@ -68,6 +74,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
 }) {
   return showModalBottomSheet<ImageSource>(
     context: context,
+    constraints: ResponsiveLayout.sheetConstraints(context),
     backgroundColor: AppColors.cardWhite,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -176,6 +183,9 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
 /// Size of the file at [path] in bytes; 0 when it cannot be read.
 Future<int> contributorPhotoBytes(String path) async {
   try {
+    if (kIsWeb || path.startsWith('blob:') || path.startsWith('data:')) {
+      return await XFile(path).length();
+    }
     return await File(path).length();
   } catch (_) {
     return 0;

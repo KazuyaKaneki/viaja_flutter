@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/home/domain/models/destination_item.dart';
 import 'package:viaja_app/features/home/domain/models/home_section_style.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_section_style_view_model.dart';
@@ -27,33 +28,67 @@ class HomeMainView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final playful =
         ref.watch(homeSectionStyleProvider) == HomeSectionStyle.playful;
+    final isWide = ResponsiveLayout.isTwoPane(context);
+    final weatherCard = playful
+        ? const HomeWeatherSkyCard()
+        : const HomeWeatherWidget();
+    final friendsCard = playful
+        ? const HomeFriendsPostcard()
+        : const HomeFriendsWidget();
+    final unlockCard = playful
+        ? const HomeUnlockRingCard()
+        : const HomeAlmostUnlockedWidget();
+
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         children: [
           const HomeHeaderWidget(),
-          HomeEventBannerWidget(onAction: () => openEventView(context)),
-          const HomeCheckInCard(),
-          const HomeStreakWidget(),
-          const HomeDailyQuestsWidget(),
-          if (playful)
-            const HomeWeatherSkyCard()
-          else
-            const HomeWeatherWidget(),
-          HomeNearbyMapWidget(playful: playful),
-          HomeRecommendationsWidget(
-            title: 'Rekomendasi Wisata',
-            items: _destinations,
+          ResponsiveCenter(
+            maxWidth: 1200,
+            child: Column(
+              children: [
+                HomeEventBannerWidget(onAction: () => openEventView(context)),
+                if (isWide) ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Expanded(child: HomeCheckInCard()),
+                      Expanded(child: weatherCard),
+                    ],
+                  ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Expanded(child: HomeStreakWidget()),
+                      Expanded(child: unlockCard),
+                    ],
+                  ),
+                ] else ...[
+                  const HomeCheckInCard(),
+                  const HomeStreakWidget(),
+                ],
+                const HomeDailyQuestsWidget(),
+                if (!isWide) weatherCard,
+                if (isWide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: HomeNearbyMapWidget(playful: playful)),
+                      Expanded(child: friendsCard),
+                    ],
+                  )
+                else
+                  HomeNearbyMapWidget(playful: playful),
+                HomeRecommendationsWidget(
+                  title: 'Rekomendasi Wisata',
+                  items: _destinations,
+                ),
+                if (!isWide) ...[friendsCard, unlockCard],
+                const SizedBox(height: 120),
+              ],
+            ),
           ),
-          if (playful)
-            const HomeFriendsPostcard()
-          else
-            const HomeFriendsWidget(),
-          if (playful)
-            const HomeUnlockRingCard()
-          else
-            const HomeAlmostUnlockedWidget(),
-          const SizedBox(height: 120),
         ],
       ),
     );

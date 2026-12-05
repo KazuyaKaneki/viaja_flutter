@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
@@ -109,9 +110,16 @@ class _ContributorMyDestinationsViewState
     } else {
       body = RefreshIndicator(
         onRefresh: () => ref.read(contributorViewModelProvider.notifier).load(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: [
+        child: ResponsiveCenter(
+          maxWidth: 1120,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveLayout.horizontalPadding(context),
+              16,
+              ResponsiveLayout.horizontalPadding(context),
+              96,
+            ),
+            children: [
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -149,6 +157,45 @@ class _ContributorMyDestinationsViewState
                           'pengajuan sebelum tampil untuk penjelajah.'
                     : 'Pilih filter lain untuk melihat destinasimu.',
               )
+            else if (ResponsiveLayout.isTabletOrDesktop(context))
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cols = ResponsiveLayout.gridColumns(
+                    context,
+                    mobile: 1,
+                    tablet: 2,
+                    desktop: 3,
+                  );
+                  const spacing = 12.0;
+                  final itemWidth =
+                      (constraints.maxWidth - spacing * (cols - 1)) / cols;
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (final entry in entries)
+                        SizedBox(
+                          width: itemWidth,
+                          child: _DestinationCard(
+                            entry: entry,
+                            onTap: () => _openDetail(entry),
+                            onEdit: entry.canEdit
+                                ? () => _openForm(entry: entry)
+                                : null,
+                            onRemove: entry.status == DestinationEntryStatus.active
+                                ? () => _proposeRemoval(entry)
+                                : null,
+                            onWithdraw:
+                                entry.status.isPending &&
+                                    entry.submissionId != null
+                                ? () => _withdraw(entry)
+                                : null,
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              )
             else
               for (final entry in entries) ...[
                 _DestinationCard(
@@ -166,6 +213,7 @@ class _ContributorMyDestinationsViewState
                 const SizedBox(height: 12),
               ],
           ],
+        ),
         ),
       );
     }

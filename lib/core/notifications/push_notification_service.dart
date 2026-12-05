@@ -138,7 +138,7 @@ class PushNotificationService {
       );
 
       if (defaultTargetPlatform == TargetPlatform.android &&
-          settings.authorizationStatus == AuthorizationStatus.notDetermined) {
+          settings.authorizationStatus != AuthorizationStatus.authorized) {
         await _localNotifications
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin

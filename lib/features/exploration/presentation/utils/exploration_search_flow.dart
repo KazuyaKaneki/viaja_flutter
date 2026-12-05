@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_view_model.dart';
@@ -33,6 +34,7 @@ Future<bool> showExplorationFilter(BuildContext context) async {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.transparent,
+    constraints: ResponsiveLayout.sheetConstraints(context),
     builder: (context) => const ExplorationFilterModal(),
   );
   return applied ?? false;

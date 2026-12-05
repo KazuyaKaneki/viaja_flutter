@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:gal/gal.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
@@ -99,7 +101,11 @@ class FeedInteractionSheets {
                       top: MediaQuery.paddingOf(context).top,
                       bottom: MediaQuery.viewInsetsOf(context).bottom,
                     ),
-                    child: child,
+                    child: ResponsiveCenter(
+                      maxWidth: 600,
+                      alignment: Alignment.bottomCenter,
+                      child: child,
+                    ),
                   ),
                 )
               else
@@ -112,7 +118,11 @@ class FeedInteractionSheets {
                     padding: EdgeInsets.only(
                       bottom: MediaQuery.viewInsetsOf(context).bottom,
                     ),
-                    child: child,
+                    child: ResponsiveCenter(
+                      maxWidth: 600,
+                      alignment: Alignment.bottomCenter,
+                      child: child,
+                    ),
                   ),
                 ),
             ],
@@ -1060,6 +1070,7 @@ final feedGallerySaverProvider =
     );
 
 Future<FeedGallerySaveOutcome> _saveImageToGallery(String photoPath) async {
+  if (kIsWeb) return FeedGallerySaveOutcome.failed;
   final trimmed = photoPath.trim();
   if (trimmed.isEmpty) return FeedGallerySaveOutcome.noImage;
 

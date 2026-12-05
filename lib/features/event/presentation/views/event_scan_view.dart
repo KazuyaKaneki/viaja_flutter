@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -128,9 +130,11 @@ class EventScanView extends ConsumerWidget {
               ),
             ),
           ),
-          Column(
-            children: [
-              SizedBox(height: mediaQuery.padding.top + 8),
+          ResponsiveCenter(
+            maxWidth: 640,
+            child: Column(
+              children: [
+                SizedBox(height: mediaQuery.padding.top + 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
@@ -201,7 +205,7 @@ class EventScanView extends ConsumerWidget {
                           ? 'Matikan flash'
                           : 'Nyalakan flash',
                       isActive: state.isTorchOn,
-                      onTap: controlsEnabled && state.isTorchAvailable
+                      onTap: !kIsWeb && controlsEnabled && state.isTorchAvailable
                           ? viewModel.toggleTorch
                           : null,
                     ),
@@ -209,7 +213,9 @@ class EventScanView extends ConsumerWidget {
                     ScanQrRoundIconButton(
                       icon: Icons.flip_camera_ios_rounded,
                       tooltip: 'Ganti kamera',
-                      onTap: controlsEnabled ? viewModel.switchCamera : null,
+                      onTap: !kIsWeb && controlsEnabled
+                          ? viewModel.switchCamera
+                          : null,
                     ),
                   ],
                 ),
@@ -289,6 +295,7 @@ class EventScanView extends ConsumerWidget {
                       ),
               ),
             ],
+            ),
           ),
         ],
       ),
