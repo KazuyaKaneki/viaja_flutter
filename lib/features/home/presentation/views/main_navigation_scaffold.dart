@@ -905,17 +905,14 @@ class _MainSideNavigationRail extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
+                        SizedBox(
                           width: 38,
                           height: 38,
-                          decoration: BoxDecoration(
-                            color: AppColors.brandBlue,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.explore_rounded,
-                            color: AppColors.cardWhite,
-                            size: 22,
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            width: 24,
+                            height: 24,
+                            fit: BoxFit.contain,
                           ),
                         ),
                         if (extended) ...[

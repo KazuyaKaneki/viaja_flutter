@@ -289,6 +289,12 @@ class FeedMediaPickerHelper {
   static ImageProvider getImageProvider(String path) {
     return AppImagePath.provider(path) ?? AssetImage(path);
   }
+
+  /// Provider for reading an image's natural size without sharing the image
+  /// stream used for display (see [AppImagePath.providerForMeasurement]).
+  static ImageProvider getImageProviderForMeasurement(String path) {
+    return AppImagePath.providerForMeasurement(path) ?? AssetImage(path);
+  }
 }
 
 /// An asset, network URL or file image; [fallback] when the path is empty

@@ -40,6 +40,33 @@ class AppImagePath {
     return FileImage(File(value));
   }
 
+  /// Provider used only to measure the image's natural size.
+  ///
+  /// On the web, [provider] draws remote images in an `<img>` platform view
+  /// ([WebImageInfo]), which has no `dart:ui.Image`; reading `image.width`
+  /// from it throws and poisons every listener on the shared image stream.
+  /// Measuring therefore decodes the bytes instead, so the natural size is
+  /// available whenever the bytes can be fetched (same-origin or CORS).
+  static ImageProvider? providerForMeasurement(String path) {
+    final value = path.trim();
+    if (!kIsWeb || !isRemote(value)) return provider(value);
+    final url = resolveServerUrl(value, ApiConstants.baseUrl);
+    if (!_isSameOrigin(url)) return provider(value);
+    return NetworkImage(
+      url,
+      webHtmlElementStrategy: WebHtmlElementStrategy.never,
+    );
+  }
+
+  /// Whether the web build can fetch [url]'s bytes (same origin, no CORS).
+  static bool _isSameOrigin(String url) {
+    try {
+      return Uri.parse(url).origin == Uri.base.origin;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Image widget for an asset, a server or remote URL, or a local file.
   /// [errorBuilder] runs when the image cannot be loaded.
   static Widget image(
