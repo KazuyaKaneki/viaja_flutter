@@ -41,6 +41,19 @@ void main() {
         expect(AppImagePath.provider('   '), isNull);
       },
     );
+
+    test('providerForMeasurement resolves the same server URL off the web', () {
+      final display = AppImagePath.provider('/storage/avatars/a.jpg');
+      final measure = AppImagePath.providerForMeasurement(
+        '/storage/avatars/a.jpg',
+      );
+
+      expect(measure, isA<NetworkImage>());
+      expect(
+        (measure! as NetworkImage).url,
+        (display! as NetworkImage).url,
+      );
+    });
   });
 
   group('AppImagePath.image', () {
