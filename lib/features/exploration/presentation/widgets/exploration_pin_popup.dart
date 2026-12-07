@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
+import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
 
 class ExplorationPinPopup extends StatelessWidget {
   final ExplorationDestination destination;
@@ -66,7 +67,7 @@ class ExplorationPinPopup extends StatelessWidget {
                 ),
                 const SizedBox(width: 2),
                 Text(
-                  destination.rating.toStringAsFixed(1).replaceAll('.', ','),
+                  destination.ratingText,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

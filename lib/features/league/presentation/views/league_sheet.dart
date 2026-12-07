@@ -101,11 +101,13 @@ class _LeagueSheetState extends ConsumerState<LeagueSheet> {
                   podium: state.podium,
                   onTap: (standing) => _openParticipant(state, standing),
                 ),
-                LeagueLeaderboardCard(
-                  rows: state.leaderboardRows,
-                  promotionCutoff: state.promotionCutoff,
-                  onTap: (standing) => _openParticipant(state, standing),
-                ),
+                // With three players or fewer the podium already lists all.
+                if (state.leaderboardRows.isNotEmpty)
+                  LeagueLeaderboardCard(
+                    rows: state.leaderboardRows,
+                    promotionCutoff: state.promotionCutoff,
+                    onTap: (standing) => _openParticipant(state, standing),
+                  ),
               ],
             ),
           ),

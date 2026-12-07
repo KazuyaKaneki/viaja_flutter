@@ -235,7 +235,9 @@ class StreakWeekCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Selesaikan 1 misi harian lagi atau check-in di destinasi agar streak tidak padam.',
+                  state.currentStreak > 0
+                      ? 'Selesaikan 1 misi harian lagi atau check-in di destinasi agar streak tidak padam.'
+                      : 'Selesaikan 1 misi harian atau check-in di destinasi untuk memulai streak.',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

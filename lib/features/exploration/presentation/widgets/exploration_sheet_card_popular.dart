@@ -32,7 +32,7 @@ class ExplorationSheetCardPopular extends StatelessWidget {
       destination.distanceMeters ?? 0.0,
     );
     final ratingText =
-        '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
+        '★ ${destination.ratingSummary}';
     final xpText = '+${destination.xpReward} XP';
 
     final (LinearGradient gradient, String badgeText)? badgeConfig =

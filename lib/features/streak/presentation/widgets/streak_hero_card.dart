@@ -10,7 +10,8 @@ class StreakHeroCard extends StatelessWidget {
 
   const StreakHeroCard({super.key, required this.state});
 
-  static const String _campfireAsset = 'assets/svg/streak_flame_v1_campfire.svg';
+  static const String _campfireAsset =
+      'assets/svg/streak_flame_v1_campfire.svg';
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +132,11 @@ class StreakHeroCard extends StatelessWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    isSafe ? 'Aman hari ini' : 'Perlu dijaga',
+                    isSafe
+                        ? 'Aman hari ini'
+                        : state.currentStreak > 0
+                        ? 'Perlu dijaga'
+                        : 'Belum mulai',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.poppins(
@@ -164,7 +169,9 @@ class StreakHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Aktif sejak ${StreakFormatters.shortDate(state.activeSince)}',
+                  state.currentStreak > 0
+                      ? 'Aktif sejak ${StreakFormatters.shortDate(state.activeSince)}'
+                      : 'Belum ada streak berjalan',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
@@ -214,6 +221,8 @@ class StreakHeroCard extends StatelessWidget {
   Widget _buildFloatingMessageStrip() {
     final copy = state.currentStreak > 0
         ? 'Kamu sudah menjaga api selama ${state.currentStreak} hari berturut-turut. Hebat!'
+        : state.recordStreak > 0
+        ? 'Mulai petualangan hari ini untuk menyalakan lagi api streak-mu!'
         : 'Mulai petualangan hari ini untuk menyalakan api streak pertamamu!';
     return Container(
       width: double.infinity,
