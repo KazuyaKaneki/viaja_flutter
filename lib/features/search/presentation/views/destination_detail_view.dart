@@ -1162,8 +1162,6 @@ class _FacilitiesCard extends StatelessWidget {
               )
               .toList();
 
-    final shortName = destination.name.split(' ').first;
-
     return Container(
       margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
       padding: const EdgeInsets.all(16),
@@ -1261,7 +1259,7 @@ class _FacilitiesCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Pernah ke $shortName?',
+                        'Pernah ke sini?',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
