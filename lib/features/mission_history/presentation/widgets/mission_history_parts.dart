@@ -788,7 +788,9 @@ class MissionHistoryEmpty extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Belum ada cap $filterLabel',
+            filterLabel == missionHistoryFilterLabel(MissionHistoryFilter.all)
+                ? 'Belum ada cap misi'
+                : 'Belum ada cap $filterLabel',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 15,
@@ -798,7 +800,9 @@ class MissionHistoryEmpty extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Tuntaskan misi di destinasi kategori ini untuk mengisi halaman paspormu.',
+            filterLabel == missionHistoryFilterLabel(MissionHistoryFilter.all)
+                ? 'Tuntaskan misi pertamamu untuk mengisi halaman paspormu.'
+                : 'Tuntaskan misi di destinasi kategori ini untuk mengisi halaman paspormu.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 12,

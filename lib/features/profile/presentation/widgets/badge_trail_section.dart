@@ -246,6 +246,9 @@ class BadgePatch extends StatelessWidget {
               clipper: const _RibbonClipper(),
               child: Container(
                 width: double.infinity,
+                // Room for two lines, so every ribbon in a row is as tall.
+                constraints: const BoxConstraints(minHeight: 36),
+                alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 3,
@@ -253,10 +256,11 @@ class BadgePatch extends StatelessWidget {
                 color: unlocked ? AppColors.brandBlue : AppColors.slateDivider,
                 child: Text(
                   badge.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
+                    height: 1.25,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: unlocked
