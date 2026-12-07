@@ -274,10 +274,12 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
-                  onPressed: () {
-                    widget.onSave(_selectedIds);
-                    AppNav.pop(context);
-                  },
+                  onPressed: unlockedBadges.isEmpty
+                      ? null
+                      : () {
+                          widget.onSave(_selectedIds);
+                          AppNav.pop(context);
+                        },
                   child: Text(
                     'Simpan Lencana Terpilih',
                     style: GoogleFonts.poppins(

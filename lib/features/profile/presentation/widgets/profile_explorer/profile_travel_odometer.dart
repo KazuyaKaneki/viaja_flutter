@@ -90,11 +90,12 @@ class ProfileTravelOdometer extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: AppColors.cardWhite,
-                      ),
+                      if (onDistanceTap != null)
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: AppColors.cardWhite,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 10),
