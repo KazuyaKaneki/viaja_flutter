@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
+import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/data/remote_destination.dart';
 import 'package:viaja_app/core/data/destination_overlay.dart';
 import 'package:viaja_app/core/utils/travel_formatters.dart';
@@ -23,8 +24,9 @@ abstract class HomeArrivalRepository {
   /// when the list is empty.
   HomeArrival? nearestAmong(
     LatLng user,
-    Iterable<ExplorationDestination> destinations,
-  );
+    Iterable<ExplorationDestination> destinations, {
+    DateTime? now,
+  });
 }
 
 class MockHomeArrivalRepository implements HomeArrivalRepository {
@@ -48,8 +50,21 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
   static String travelLabelFor(double meters) =>
       TravelFormatters.travelLabelFor(meters);
 
-  static String _openUntil(CatalogDestination destination) =>
-      'Buka sampai ${destination.openingHours.split('–').last}';
+  /// "Buka sampai 17.00" while open, "Tutup · Buka besok 08.00" while
+  /// closed; [fallback] when [schedule] cannot tell.
+  static String openLabel(
+    WeeklySchedule? schedule,
+    DateTime now, {
+    String fallback = '',
+  }) {
+    final isOpen = schedule?.isOpenAt(now);
+    if (schedule == null || isOpen == null) return fallback;
+    final next = schedule.nextChangeText(now);
+    if (!isOpen) return next == null ? 'Tutup' : 'Tutup · $next';
+    return next!.startsWith('Tutup ')
+        ? next.replaceFirst('Tutup', 'Buka sampai')
+        : next;
+  }
 
   @override
   HomeArrival getCurrentArrival() {
@@ -92,7 +107,7 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       xpReward: destination.xpReward,
       distanceLabel: formatDistance(meters),
       travelLabel: travelLabelFor(meters),
-      openUntilLabel: destination.info?.hoursText(DateTime.now()) ?? '',
+      openUntilLabel: openLabel(destination.info?.schedule, DateTime.now()),
       categoryLabel: destination.categoryName,
       isAtDestination: false,
     );
@@ -101,8 +116,9 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
   @override
   HomeArrival? nearestAmong(
     LatLng user,
-    Iterable<ExplorationDestination> destinations,
-  ) {
+    Iterable<ExplorationDestination> destinations, {
+    DateTime? now,
+  }) {
     final ranked = rank(user, destinations);
     if (ranked.isEmpty) return null;
     final (destination, meters) = ranked.first;
@@ -114,9 +130,11 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       xpReward: destination.xpReward,
       distanceLabel: formatDistance(meters),
       travelLabel: travelLabelFor(meters),
-      openUntilLabel: destination.openingHours.contains('–')
-          ? 'Buka sampai ${destination.openingHours.split('–').last}'
-          : destination.openingHours,
+      openUntilLabel: openLabel(
+        destination.schedule,
+        now ?? DateTime.now(),
+        fallback: destination.openingHours,
+      ),
       categoryLabel: categoryName.isNotEmpty
           ? categoryName
           : destination.category.trim(),
@@ -131,7 +149,11 @@ class MockHomeArrivalRepository implements HomeArrivalRepository {
       destinationName: destination.name,
       photoAsset: destination.imagePath,
       xpReward: destination.xpReward,
-      openUntilLabel: _openUntil(destination),
+      openUntilLabel: openLabel(
+        WeeklySchedule.parseText(destination.openingHours),
+        DateTime.now(),
+        fallback: destination.openingHours,
+      ),
       categoryLabel: destination.category,
     );
   }

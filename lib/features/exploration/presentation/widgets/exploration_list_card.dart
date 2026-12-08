@@ -215,7 +215,7 @@ class ExplorationListCard extends StatelessWidget {
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
-                                        '${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})',
+                                        destination.ratingSummary,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.poppins(
                                           fontSize: 11,

@@ -727,6 +727,16 @@ class _OtherUserBadgesShowcase extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          if (displayBadges.isEmpty)
+            Center(
+              child: Text(
+                'Belum ada lencana',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppColors.slateTextMuted,
+                ),
+              ),
+            ),
           Row(
             children: [
               for (int i = 0; i < displayBadges.length; i++) ...[

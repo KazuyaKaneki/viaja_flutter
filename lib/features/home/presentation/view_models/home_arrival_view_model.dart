@@ -27,7 +27,13 @@ class HomeArrivalViewModel extends Notifier<HomeArrival> {
   @override
   HomeArrival build() {
     if (_hasWidgetsBinding) {
-      final lifecycle = AppLifecycleListener(onResume: _endIfNewDay);
+      final lifecycle = AppLifecycleListener(
+        onResume: () {
+          _endIfNewDay();
+          // The open/closed text depends on the time of day.
+          if (ref.mounted) _refreshNearest();
+        },
+      );
       ref.onDispose(lifecycle.dispose);
     }
     ref.listen<LatLng>(

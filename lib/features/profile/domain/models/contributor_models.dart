@@ -714,7 +714,7 @@ enum MissionDifficulty {
   String get label {
     switch (this) {
       case MissionDifficulty.easy:
-        return 'Santai';
+        return 'Mudah';
       case MissionDifficulty.medium:
         return 'Sedang';
       case MissionDifficulty.hard:

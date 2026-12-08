@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:viaja_app/core/network/api_client.dart';
@@ -223,6 +224,9 @@ class _MyAppState extends ConsumerState<MyApp> {
       title: 'Viaja',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      // Teks bawaan Flutter (kalender, tombol dialog) ikut bahasa aplikasi.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('id')],
       scrollBehavior: const AppScrollBehavior(),
       scaffoldMessengerKey: appMessengerKey,
       routerConfig: _routerController.router,

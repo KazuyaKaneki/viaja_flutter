@@ -32,14 +32,13 @@ class FeedOtherUserGalleryPreview extends ConsumerStatefulWidget {
 
 class _FeedOtherUserGalleryPreviewState
     extends ConsumerState<FeedOtherUserGalleryPreview> {
-  late String _selectedFilter;
+  List<String> _selectedFilters = const [];
   late List<FeedOtherUserPhoto> _currentPhotos;
 
   @override
   void initState() {
     super.initState();
     _currentPhotos = List.from(widget.photos);
-    _selectedFilter = 'Semua Foto (${_currentPhotos.length})';
   }
 
   @override
@@ -47,7 +46,7 @@ class _FeedOtherUserGalleryPreviewState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.photos != widget.photos) {
       _currentPhotos = List.from(widget.photos);
-      _selectedFilter = 'Semua Foto (${_currentPhotos.length})';
+      _selectedFilters = const [];
     }
   }
 
@@ -76,12 +75,10 @@ class _FeedOtherUserGalleryPreviewState
 
   @override
   Widget build(BuildContext context) {
-    final isAllSelected =
-        _selectedFilter.startsWith('Semua') || _selectedFilter == 'Semua';
-    final displayedPhotos = isAllSelected
+    final displayedPhotos = _selectedFilters.isEmpty
         ? _currentPhotos
         : _currentPhotos
-              .where((p) => p.categoryTag == _selectedFilter)
+              .where((p) => _selectedFilters.contains(p.categoryTag))
               .toList();
 
     return Container(
@@ -181,10 +178,6 @@ class _FeedOtherUserGalleryPreviewState
                 return CategoryPopupSelector<String>(
                   key: const ValueKey('feed-gallery-category-selector'),
                   options: [
-                    CategoryPopupOption(
-                      value: 'Semua',
-                      label: 'Semua Foto (${_currentPhotos.length})',
-                    ),
                     if (categories.isEmpty)
                       const CategoryPopupOption(
                         value: '__empty__',
@@ -201,14 +194,11 @@ class _FeedOtherUserGalleryPreviewState
                               byName[category.trim().toLowerCase()]?.hexColor,
                         ),
                   ],
-              selectedValues: [isAllSelected ? 'Semua' : _selectedFilter],
-              allLabel: 'Semua Foto (${_currentPhotos.length})',
-              onChanged: (values) => setState(() {
-                final value = values.firstOrNull ?? 'Semua';
-                _selectedFilter = value == 'Semua'
-                    ? 'Semua Foto (${_currentPhotos.length})'
-                    : value;
-              }),
+                  selectedValues: _selectedFilters,
+                  allLabel: 'Semua Foto (${_currentPhotos.length})',
+                  multiSelect: true,
+                  onChanged: (values) =>
+                      setState(() => _selectedFilters = values),
                 );
               },
             ),

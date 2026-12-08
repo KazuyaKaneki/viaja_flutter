@@ -200,7 +200,7 @@ class AdminPanelSection extends StatelessWidget {
                 Expanded(
                   child: _buildActionCard(
                     title: '+ Buat Event',
-                    subtitle: 'Open Trip',
+                    subtitle: 'Berburu Kode',
                     icon: Icons.calendar_month_rounded,
                     iconColor: AppColors.infoCyan,
                     onTap: onCreateEvent,

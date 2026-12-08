@@ -543,11 +543,18 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
             ),
           ),
           const SizedBox(width: 10),
-          Image.asset(
-            'assets/images/laporan_banner.png',
-            width: 76,
-            height: 76,
-            fit: BoxFit.contain,
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.buttonBlue,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.verified_user_rounded,
+              size: 28,
+              color: AppColors.white,
+            ),
           ),
         ],
       ),

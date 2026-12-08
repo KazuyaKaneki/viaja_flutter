@@ -99,11 +99,38 @@ class _ContributorAddMissionViewState
   bool _submitted = false;
   bool _isSaving = false;
 
+  late final String _initialSnapshot;
+
   bool get _isEdit => widget.mission != null;
 
   @override
   void initState() {
     super.initState();
+    _loadMission();
+    _initialSnapshot = _snapshot();
+  }
+
+  /// Semua isian form jadi satu teks, untuk tahu apakah ada yang diubah.
+  String _snapshot() => [
+    _destinationId,
+    _title.text,
+    _description.text,
+    _duration.text,
+    _difficulty,
+    for (final s in _steps)
+      [
+        s.title.text,
+        s.description.text,
+        s.location.text,
+        s.targetTitle.text,
+        s.targetHint.text,
+        s.xp.text,
+        s.point,
+        s.radius,
+      ],
+  ].join('|');
+
+  void _loadMission() {
     final mission = widget.mission;
     _destinationId = mission?.destinationId ?? widget.initialDestinationId;
     if (mission == null) {
@@ -264,7 +291,9 @@ class _ContributorAddMissionViewState
       0,
       (sum, step) => sum + (int.tryParse(step.xp.text.trim()) ?? 100),
     );
-    return ContributorScaffold(
+    return ContributorDiscardGuard(
+      hasChanges: () => _snapshot() != _initialSnapshot,
+      child: ContributorScaffold(
       title: _isEdit ? 'Ubah Usulan Misi' : 'Ajukan Misi',
       bottomBar: ContributorBottomBar(
         child: ContributorPrimaryButton(
@@ -277,6 +306,9 @@ class _ContributorAddMissionViewState
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: _submitted
+            ? AutovalidateMode.always
+            : AutovalidateMode.disabled,
         child: ResponsiveCenter(
           maxWidth: 760,
           child: ListView(
@@ -317,6 +349,7 @@ class _ContributorAddMissionViewState
           ],
         ),
         ),
+      ),
       ),
     );
   }

@@ -105,15 +105,18 @@ class ProfileMainView extends ConsumerWidget {
       );
     }
 
+    final distanceText = state.userProfile.distanceKm
+        .toStringAsFixed(1)
+        .replaceAll('.', ',');
     final onDistanceTap = enableInteractiveDetails
         ? () => _showInfoSheet(
             context,
             title: 'Akumulasi Jarak Penjelajahan',
             emoji: '🚶‍♂️',
-            badge: '${state.userProfile.distanceKm.toStringAsFixed(1)} km',
+            badge: '$distanceText km',
             badgeColor: AppColors.infoCyanDark,
             description:
-                'Total ${state.userProfile.distanceKm.toStringAsFixed(1)} km tercatat secara otomatis melalui sinkronisasi GPS dan verifikasi titik check-in.',
+                'Total $distanceText km tercatat secara otomatis melalui sinkronisasi GPS dan verifikasi titik check-in.',
           )
         : null;
 
@@ -234,8 +237,8 @@ class ProfileMainView extends ConsumerWidget {
             final galleryWidget = ProfileGalleryPreview(
               photos: state.photos,
               categories: ref.watch(categoryNamesProvider),
-              selectedFilter: state.selectedPhotoFilter,
-              onFilterSelected: viewModel.setSelectedPhotoFilter,
+              selectedFilters: state.selectedPhotoFilters,
+              onFiltersChanged: viewModel.setSelectedPhotoFilters,
               onViewAllTap: () {
                 AppNav.pushPage(
                   context,

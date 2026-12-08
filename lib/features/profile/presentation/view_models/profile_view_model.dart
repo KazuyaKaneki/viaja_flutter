@@ -34,7 +34,8 @@ class ProfileState {
   final BadgeCategory selectedBadgeCategory;
   final String selectedBadgeStatusFilter;
   final GalleryLayoutMode galleryLayoutMode;
-  final String selectedPhotoFilter;
+  /// Kategori galeri yang dicentang; kosong berarti semua foto.
+  final List<String> selectedPhotoFilters;
   final String selectedSort;
   final FollowTab activeFollowTab;
   final String searchQuery;
@@ -55,7 +56,7 @@ class ProfileState {
     this.selectedBadgeCategory = BadgeCategory.all,
     this.selectedBadgeStatusFilter = 'Semua',
     this.galleryLayoutMode = GalleryLayoutMode.twoColumn,
-    this.selectedPhotoFilter = 'Semua',
+    this.selectedPhotoFilters = const [],
     this.selectedSort = 'Terbaru',
     this.activeFollowTab = FollowTab.following,
     this.searchQuery = '',
@@ -137,7 +138,7 @@ class ProfileState {
     BadgeCategory? selectedBadgeCategory,
     String? selectedBadgeStatusFilter,
     GalleryLayoutMode? galleryLayoutMode,
-    String? selectedPhotoFilter,
+    List<String>? selectedPhotoFilters,
     String? selectedSort,
     FollowTab? activeFollowTab,
     String? searchQuery,
@@ -160,7 +161,7 @@ class ProfileState {
       selectedBadgeStatusFilter:
           selectedBadgeStatusFilter ?? this.selectedBadgeStatusFilter,
       galleryLayoutMode: galleryLayoutMode ?? this.galleryLayoutMode,
-      selectedPhotoFilter: selectedPhotoFilter ?? this.selectedPhotoFilter,
+      selectedPhotoFilters: selectedPhotoFilters ?? this.selectedPhotoFilters,
       selectedSort: selectedSort ?? this.selectedSort,
       activeFollowTab: activeFollowTab ?? this.activeFollowTab,
       searchQuery: searchQuery ?? this.searchQuery,
@@ -536,8 +537,8 @@ class ProfileViewModel extends Notifier<ProfileState> {
     state = state.copyWith(selectedBadgeStatusFilter: status);
   }
 
-  void setSelectedPhotoFilter(String filter) {
-    state = state.copyWith(selectedPhotoFilter: filter);
+  void setSelectedPhotoFilters(List<String> filters) {
+    state = state.copyWith(selectedPhotoFilters: filters);
   }
 
   List<ProfilePhoto> _applySort(List<ProfilePhoto> source, String sort) {

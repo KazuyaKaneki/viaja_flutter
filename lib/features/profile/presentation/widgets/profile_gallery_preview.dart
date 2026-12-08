@@ -10,8 +10,8 @@ import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 class ProfileGalleryPreview extends ConsumerWidget {
   final List<ProfilePhoto> photos;
   final List<String> categories;
-  final String selectedFilter;
-  final ValueChanged<String> onFilterSelected;
+  final List<String> selectedFilters;
+  final ValueChanged<List<String>> onFiltersChanged;
   final VoidCallback onViewAllTap;
   final VoidCallback onUploadTap;
   final ValueChanged<ProfilePhoto>? onPhotoTap;
@@ -20,8 +20,8 @@ class ProfileGalleryPreview extends ConsumerWidget {
     super.key,
     required this.photos,
     this.categories = const [],
-    required this.selectedFilter,
-    required this.onFilterSelected,
+    required this.selectedFilters,
+    required this.onFiltersChanged,
     required this.onViewAllTap,
     required this.onUploadTap,
     this.onPhotoTap,
@@ -48,11 +48,11 @@ class ProfileGalleryPreview extends ConsumerWidget {
     final categoryByName = {
       for (final c in publicCategories) c.name.trim().toLowerCase(): c,
     };
-    final isAllSelected =
-        selectedFilter.startsWith('Semua') || selectedFilter == 'Semua';
-    final displayedPhotos = isAllSelected
+    final displayedPhotos = selectedFilters.isEmpty
         ? photos
-        : photos.where((p) => p.categoryTag == selectedFilter).toList();
+        : photos
+              .where((p) => selectedFilters.contains(p.categoryTag))
+              .toList();
 
     return Container(
       width: double.infinity,
@@ -150,10 +150,6 @@ class ProfileGalleryPreview extends ConsumerWidget {
           CategoryPopupSelector<String>(
             key: const ValueKey('profile-gallery-preview-category-selector'),
             options: [
-              CategoryPopupOption(
-                value: 'Semua',
-                label: 'Semua Foto (${photos.length})',
-              ),
               if (categories.isEmpty)
                 const CategoryPopupOption(
                   value: '__empty__',
@@ -170,13 +166,10 @@ class ProfileGalleryPreview extends ConsumerWidget {
                         categoryByName[category.trim().toLowerCase()]?.hexColor,
                   ),
             ],
-            selectedValues: [isAllSelected ? 'Semua' : selectedFilter],
+            selectedValues: selectedFilters,
             allLabel: 'Semua Foto (${photos.length})',
-            onChanged: (values) => onFilterSelected(
-              values.firstOrNull == 'Semua'
-                  ? 'Semua Foto (${photos.length})'
-                  : values.firstOrNull ?? 'Semua Foto (${photos.length})',
-            ),
+            multiSelect: true,
+            onChanged: onFiltersChanged,
           ),
           const SizedBox(height: 14),
           _buildGrid(displayedPhotos),

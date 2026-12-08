@@ -56,6 +56,15 @@ class ExplorationGrayscaleFilter {
 }
 
 extension ExplorationDestinationPresentation on ExplorationDestination {
+  /// "4,6", or "Baru" while nobody has reviewed the destination.
+  String get ratingText => reviewCount == 0
+      ? 'Baru'
+      : rating.toStringAsFixed(1).replaceAll('.', ',');
+
+  /// [ratingText] with the number of reviews, e.g. "4,6 (12)".
+  String get ratingSummary =>
+      reviewCount == 0 ? ratingText : '$ratingText ($reviewCountFormatted)';
+
   String get reviewCountFormatted {
     if (reviewCount >= 1000) {
       final formatted = (reviewCount / 1000)

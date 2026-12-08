@@ -462,6 +462,32 @@ void main() {
     });
   });
 
+  group('Bottom bar tidak menutupi isi layar', () {
+    final screens = <String, (Widget, String)>{
+      'Jarak Tempuh': (const JourneyView(), 'journey-explore-button'),
+      'Streak': (const StreakView(), 'streak-find-destination-button'),
+    };
+    for (final MapEntry(key: name, value: (screen, buttonKey))
+        in screens.entries) {
+      testWidgets('$name tetap menampilkan isi di layar ponsel', (
+        tester,
+      ) async {
+        useViewport(tester, const Size(412, 915));
+        await tester.pumpWidget(
+          ProviderScope(child: MaterialApp(home: screen)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(find.byType(ListView)).height, greaterThan(500));
+        expect(
+          tester.getTopLeft(find.byKey(ValueKey(buttonKey))).dy,
+          greaterThan(700),
+        );
+      });
+    }
+  });
+
   group('Card Streak jarak tempuh (HubWeeklyStatCards)', () {
     for (final width in [360.0, 430.0]) {
       testWidgets(

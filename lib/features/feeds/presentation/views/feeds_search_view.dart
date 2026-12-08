@@ -909,7 +909,7 @@ class _TravelerSearchTile extends StatelessWidget {
                         const SizedBox(width: 5),
                       ],
                       Text(
-                        isFollowing ? 'Mengikuti' : 'Follow',
+                        isFollowing ? 'Mengikuti' : 'Ikuti',
                         style: GoogleFonts.poppins(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,

@@ -136,6 +136,9 @@ class RemoteDestination {
 
   factory RemoteDestination.fromJson(Map<String, dynamic> json) {
     final categoryMap = _readCategoryMap(json);
+    final reviewCount = _readInt(
+      json['reviews_count'] ?? json['review_count'],
+    );
     return RemoteDestination(
       id: _readInt(json['id']) ?? 0,
       name: _readText(json['name']) ?? '',
@@ -159,8 +162,11 @@ class RemoteDestination {
       xpReward: _readInt(json['xp_reward']) ?? 0,
       coverImageUrl: _readText(json['cover_image_url']),
       galleryUrls: _readGallery(json['visual_spots']),
-      rating: _readDouble(json['reviews_avg_rating'] ?? json['rating']),
-      reviewCount: _readInt(json['reviews_count'] ?? json['review_count']),
+      // With no reviews the `rating` column only holds its database default.
+      rating: reviewCount == 0
+          ? null
+          : _readDouble(json['reviews_avg_rating'] ?? json['rating']),
+      reviewCount: reviewCount,
       visitsCount:
           _readInt(json['visited_by_users_count']) ??
           _readInt(json['check_ins_count']) ??

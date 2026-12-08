@@ -138,6 +138,7 @@ class _ContributorDestinationDetailViewState
     final checkInLabel = entry.fields['checkin_label']?.toString().trim();
     final description = entry.fields['description']?.toString().trim();
     final categoryName = _categoryLabel(entry, state.categories);
+    final address = entry.fields['address']?.toString().trim() ?? '';
     final xpReward = _parseInt(entry.fields['xp_reward']) ?? 150;
 
     return ContributorScaffold(
@@ -185,6 +186,16 @@ class _ContributorDestinationDetailViewState
                           color: AppColors.slateTextMuted,
                         ),
                       ),
+                      if (address.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          address,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

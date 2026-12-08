@@ -180,6 +180,8 @@ class _ContributorDestinationFormViewState
   String? _difficulty;
   bool _isUploading = false;
   bool _isSaving = false;
+  bool _submitted = false;
+  late final String _initialSnapshot;
 
   static double? _parseDouble(dynamic value) {
     if (value is num) return value.toDouble();
@@ -204,6 +206,53 @@ class _ContributorDestinationFormViewState
   @override
   void initState() {
     super.initState();
+    _loadEntry();
+    _initialSnapshot = _snapshot();
+  }
+
+  /// Semua isian form jadi satu teks, untuk tahu apakah ada yang diubah.
+  String _snapshot() {
+    String day(_DayHours d) => '${d.mode.name}/${d.start}/${d.end}';
+    return [
+      for (final c in [
+        _name,
+        _address,
+        _city,
+        _province,
+        _description,
+        _checkInLabel,
+        _hoursNote,
+        _accessNote,
+        _emergency,
+        _bestTime,
+        _visitDuration,
+        _routeTime,
+        _elevation,
+        _newRule,
+      ])
+        c.text,
+      _categoryIds.toList()..sort(),
+      _coverUrl,
+      _gallery.map((g) => g.url).toList(),
+      _center,
+      _checkIn,
+      _checkInRadius,
+      _timezone,
+      _sameEveryDay,
+      day(_everyDay),
+      _days.map(day).toList(),
+      for (final p in _prices)
+        [p.type, p.days, p.label.text, p.amount.text],
+      _vehicleSet.toList()..sort(),
+      _facilities.toList()..sort(),
+      for (final t in _transport)
+        [t.mode, t.route.text, t.stop.text, t.walk.text],
+      _rules,
+      _difficulty,
+    ].join('|');
+  }
+
+  void _loadEntry() {
     final fields = widget.entry?.fields ?? const <String, dynamic>{};
     _name.text = fields['name']?.toString() ?? '';
     _address.text = fields['address']?.toString() ?? '';
@@ -542,6 +591,7 @@ class _ContributorDestinationFormViewState
   }
 
   Future<void> _submit() async {
+    setState(() => _submitted = true);
     final formValid = _formKey.currentState?.validate() ?? false;
     final coverMissing = _coverUrl == null || _coverUrl!.isEmpty;
     final centerMissing = _center == null;
@@ -658,7 +708,9 @@ class _ContributorDestinationFormViewState
     final availableFacilities = ref.watch(
       contributorViewModelProvider.select((s) => s.facilities),
     );
-    return ContributorScaffold(
+    return ContributorDiscardGuard(
+      hasChanges: () => _snapshot() != _initialSnapshot,
+      child: ContributorScaffold(
       title: _isEditingPending
           ? 'Edit Pengajuan'
           : (_isEdit
@@ -679,6 +731,10 @@ class _ContributorDestinationFormViewState
       ),
       body: Form(
         key: _formKey,
+        // Setelah sekali dikirim, pesan merah ikut hilang saat diisi.
+        autovalidateMode: _submitted
+            ? AutovalidateMode.always
+            : AutovalidateMode.disabled,
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(
             horizontal: ResponsiveLayout.horizontalPadding(context),
@@ -713,6 +769,7 @@ class _ContributorDestinationFormViewState
           ),
           ),
         ),
+      ),
       ),
     );
   }

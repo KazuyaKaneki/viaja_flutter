@@ -46,13 +46,10 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
       (sum, photo) => sum + photo.likesCount,
     );
 
-    final displayedPhotos = state.photos.where((p) {
-      if (state.selectedPhotoFilter.startsWith('Semua') ||
-          state.selectedPhotoFilter == 'Semua') {
-        return true;
-      }
-      return p.categoryTag == state.selectedPhotoFilter;
-    }).toList();
+    final filters = state.selectedPhotoFilters;
+    final displayedPhotos = filters.isEmpty
+        ? state.photos
+        : state.photos.where((p) => filters.contains(p.categoryTag)).toList();
 
     return Scaffold(
       backgroundColor: AppColors.pageBackground,
@@ -361,49 +358,35 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      CategoryPopupSelector<String>(
-                        key: const ValueKey(
-                          'profile-gallery-category-selector',
-                        ),
-                        compact: true,
-                        options: [
-                          CategoryPopupOption(
-                            value: 'Semua',
-                            label: 'Semua Foto (${state.photos.length})',
-                          ),
-                          if (categories.isEmpty)
-                            const CategoryPopupOption(
-                              value: '__empty__',
-                              label: 'Tidak ada kategori',
-                              enabled: false,
-                            )
-                          else
-                            for (final category in categories)
-                              CategoryPopupOption(
-                                value: category,
-                                label: category,
-                                icon: categoryByName[
-                                        category.trim().toLowerCase()]
-                                    ?.icon,
-                                hexColor: categoryByName[
-                                        category.trim().toLowerCase()]
-                                    ?.hexColor,
-                              ),
-                        ],
-                        selectedValues: [
-                          state.selectedPhotoFilter.startsWith('Semua')
-                              ? 'Semua'
-                              : state.selectedPhotoFilter,
-                        ],
-                        allLabel: 'Semua Foto (${state.photos.length})',
-                        onChanged: (values) => viewModel.setSelectedPhotoFilter(
-                          values.firstOrNull ?? 'Semua',
-                        ),
-                      ),
                     ],
                   ),
                 ],
+              ),
+              const SizedBox(height: 10),
+              CategoryPopupSelector<String>(
+                key: const ValueKey('profile-gallery-category-selector'),
+                options: [
+                  if (categories.isEmpty)
+                    const CategoryPopupOption(
+                      value: '__empty__',
+                      label: 'Tidak ada kategori',
+                      enabled: false,
+                    )
+                  else
+                    for (final category in categories)
+                      CategoryPopupOption(
+                        value: category,
+                        label: category,
+                        icon: categoryByName[category.trim().toLowerCase()]
+                            ?.icon,
+                        hexColor: categoryByName[category.trim().toLowerCase()]
+                            ?.hexColor,
+                      ),
+                ],
+                selectedValues: filters,
+                allLabel: 'Semua Foto (${state.photos.length})',
+                multiSelect: true,
+                onChanged: viewModel.setSelectedPhotoFilters,
               ),
               const SizedBox(height: 14),
               if (displayedPhotos.isEmpty)
@@ -413,7 +396,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                     child: Text(
                       state.photos.isEmpty
                           ? 'Tidak ada foto'
-                          : 'Tidak ada foto ${state.selectedPhotoFilter}',
+                          : 'Tidak ada foto ${filters.join(', ')}',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         fontSize: 13,

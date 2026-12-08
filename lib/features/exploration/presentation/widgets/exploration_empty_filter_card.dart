@@ -10,7 +10,13 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
     this.currentRadiusKm,
     required this.onRecommendationTap,
     this.recommendationName,
+    this.searchQuery = '',
+    this.onClearSearchTap,
   });
+
+  /// Kata yang sedang dicari; bila terisi, pesannya soal pencarian.
+  final String searchQuery;
+  final VoidCallback? onClearSearchTap;
 
   final VoidCallback onResetTap;
   final VoidCallback? onExpandRadiusTap;
@@ -26,6 +32,8 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
         ? 0
         : (20.0 - currentRadiusKm!).round();
     final canExpand = radiusDiff > 0 && onExpandRadiusTap != null;
+    final query = searchQuery.trim();
+    final isSearch = query.isNotEmpty && onClearSearchTap != null;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -94,7 +102,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'Tidak ada destinasi untuk filter ini',
+                isSearch
+                    ? 'Tidak ada hasil untuk "$query"'
+                    : 'Tidak ada destinasi untuk filter ini',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 18,
@@ -104,7 +114,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Coba ubah filter kategori, perluas radius pencarian, atau reset filter untuk menjelajahi keajaiban budaya di sekitarmu.',
+                isSearch
+                    ? 'Periksa ejaan atau coba kata kunci lain. Filter yang aktif juga bisa menyembunyikan hasil.'
+                    : 'Coba ubah filter kategori, perluas radius pencarian, atau reset filter untuk menjelajahi keajaiban budaya di sekitarmu.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
@@ -119,14 +131,14 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                 height: 44,
                 child: ElevatedButton.icon(
                   key: const ValueKey('empty-filter-reset-button'),
-                  onPressed: onResetTap,
-                  icon: const Icon(
-                    Icons.restart_alt_rounded,
+                  onPressed: isSearch ? onClearSearchTap : onResetTap,
+                  icon: Icon(
+                    isSearch ? Icons.close_rounded : Icons.restart_alt_rounded,
                     size: 16,
                     color: AppColors.cardWhite,
                   ),
                   label: Text(
-                    'Reset Semua Filter',
+                    isSearch ? 'Hapus Pencarian' : 'Reset Semua Filter',
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

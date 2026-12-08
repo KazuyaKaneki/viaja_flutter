@@ -825,7 +825,7 @@ class _ExplorationDetailSheetState
       destination.distanceMeters ?? 0.0,
     );
     final ratingText =
-        '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
+        '★ ${destination.ratingSummary}';
     final mission = ref.watch(destinationMissionProvider(destination));
     final isCheckedIn = ref.watch(
       isDestinationCheckedInProvider(destination.id),
@@ -1932,7 +1932,7 @@ class _ExplorationDetailSheetState
     double inset = 12,
   }) {
     final ratingText =
-        '★ ${destination.rating.toStringAsFixed(1).replaceAll('.', ',')} (${destination.reviewCountFormatted})';
+        '★ ${destination.ratingSummary}';
 
     return [
       Positioned(

@@ -71,8 +71,12 @@ class StreakState {
 
   DateTime? get targetDate {
     if (daysToTarget <= 0) return null;
-    final last = data.lastActiveDate;
-    return DateTime(last.year, last.month, last.day + daysToTarget);
+    // A running streak counts on from its last active day; a broken one has
+    // to start again, today at the earliest.
+    final from = currentStreak > 0
+        ? data.lastActiveDate
+        : DateTime(today.year, today.month, today.day - 1);
+    return DateTime(from.year, from.month, from.day + daysToTarget);
   }
 
   int get activeDaysThisMonth => data.activeDays

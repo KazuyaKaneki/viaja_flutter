@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/league/domain/models/league_participant.dart';
 
 class LeagueAvatar extends StatelessWidget {
@@ -58,7 +59,7 @@ class LeagueAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final innerSize = size - borderWidth * 2;
     final image = participant.hasAvatar
-        ? Image.asset(
+        ? AppImagePath.image(
             participant.avatarPath,
             width: innerSize,
             height: innerSize,

@@ -33,8 +33,9 @@ class DashedBorderContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Di depan child: kalau di belakang, garisnya tertutup warna latar.
     return CustomPaint(
-      painter: _DashedBorderPainter(
+      foregroundPainter: _DashedBorderPainter(
         color: color,
         strokeWidth: strokeWidth,
         borderRadius: borderRadius,
