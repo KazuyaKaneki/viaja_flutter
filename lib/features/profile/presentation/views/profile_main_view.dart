@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
@@ -127,6 +128,10 @@ class ProfileMainView extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
+        // Sebagai tab tidak ada tombol; kalau dibuka dari halaman lain, ada.
+        leading: (ModalRoute.of(context)?.canPop ?? false)
+            ? const Center(child: ProfileBackButton())
+            : null,
         title: Text(
           'Profil',
           style: GoogleFonts.poppins(

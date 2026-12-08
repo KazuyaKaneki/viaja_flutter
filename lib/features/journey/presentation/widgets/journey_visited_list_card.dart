@@ -129,7 +129,9 @@ class _JourneyTimelineRow extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '${visit.dateLabel} · $_shortDistance',
+                      visit.distanceFromUserKm > 0
+                          ? '${visit.dateLabel} · $_shortDistance'
+                          : visit.dateLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(

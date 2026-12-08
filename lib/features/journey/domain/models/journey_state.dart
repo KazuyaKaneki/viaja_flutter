@@ -51,7 +51,7 @@ class JourneyState {
   String get totalKmLabel => '$totalKmValue km';
 
   String get weeklyGainLabel =>
-      '+${JourneyFormatters.decimal(weeklyDistanceKm)} km minggu ini';
+      '+${JourneyFormatters.decimal(weeklyDistanceKm)} km · 7 hari';
 
   String get weeklyTotalLabel =>
       '${JourneyFormatters.decimal(weeklyDistanceKm)} km';

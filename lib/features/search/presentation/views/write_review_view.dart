@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'dart:ui' show ImageFilter;
 
@@ -28,243 +29,254 @@ class WriteReviewView extends ConsumerWidget {
       return const _ReviewDraftUnavailableView();
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.brandBlue,
-        foregroundColor: AppColors.cardWhite,
-        elevation: 0,
-        centerTitle: true,
-        leadingWidth: 64,
-        leading: const SearchBackButton(),
-        title: Text(
-          'Tulis Ulasan',
-          style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+    return DiscardChangesGuard(
+      hasChanges: () {
+        final current = ref.read(searchViewModelProvider).reviewDraft;
+        return current != null &&
+            (current.rating > 0 ||
+                current.message.trim().isNotEmpty ||
+                current.photos.isNotEmpty);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.pageBackground,
+        appBar: AppBar(
+          backgroundColor: AppColors.brandBlue,
+          foregroundColor: AppColors.cardWhite,
+          elevation: 0,
+          centerTitle: true,
+          leadingWidth: 64,
+          leading: SearchBackButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          title: Text(
+            'Tulis Ulasan',
+            style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
         ),
-      ),
-      body: ResponsiveCenter(
-        maxWidth: 720,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
-        children: [
-          _ReviewDestinationCard(
-            name: destination.name,
-            location: destination.location,
-            imagePath: destination.imagePath,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Bagaimana pengalamanmu?',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextDark,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
+        body: ResponsiveCenter(
+          maxWidth: 720,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+          children: [
+            _ReviewDestinationCard(
+              name: destination.name,
+              location: destination.location,
+              imagePath: destination.imagePath,
             ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            'Berikan rating untuk destinasi ini',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextMuted,
-              fontSize: 11,
-            ),
-          ),
-          const SizedBox(height: 13),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(5, (index) {
-              final value = index + 1.0;
-              return IconButton(
-                onPressed: () => viewModel.setDraftRating(value),
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  draft.rating >= value
-                      ? Icons.star_rounded
-                      : Icons.star_outline_rounded,
-                  color: AppColors.rewardAmber,
-                  size: 36,
-                ),
-              );
-            }),
-          ),
-          if (draft.rating > 0)
+            const SizedBox(height: 24),
             Text(
-              _ratingLabel(draft.rating),
+              'Bagaimana pengalamanmu?',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                color: AppColors.rewardAmberText,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+                color: AppColors.slateTextDark,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          const SizedBox(height: 21),
-          Row(
-            children: [
+            const SizedBox(height: 5),
+            Text(
+              'Berikan rating untuk destinasi ini',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                color: AppColors.slateTextMuted,
+                fontSize: 11,
+              ),
+            ),
+            const SizedBox(height: 13),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(5, (index) {
+                final value = index + 1.0;
+                return IconButton(
+                  onPressed: () => viewModel.setDraftRating(value),
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    draft.rating >= value
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: AppColors.rewardAmber,
+                    size: 36,
+                  ),
+                );
+              }),
+            ),
+            if (draft.rating > 0)
               Text(
-                'Ulasan Anda',
+                _ratingLabel(draft.rating),
+                textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
-                  color: AppColors.slateTextDark,
-                  fontSize: 13,
+                  color: AppColors.rewardAmberText,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const Spacer(),
-              Text(
-                'Wajib diisi',
-                style: GoogleFonts.poppins(
-                  color: AppColors.slateTextMuted,
-                  fontSize: 9,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          TextFormField(
-            key: ValueKey('review-${draft.destinationId}'),
-            initialValue: draft.message,
-            onChanged: viewModel.setDraftMessage,
-            maxLines: 5,
-            minLines: 5,
-            maxLength: 1000,
-            textCapitalization: TextCapitalization.sentences,
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextDark,
-              fontSize: 12,
-              height: 1.5,
-            ),
-            decoration: InputDecoration(
-              hintText: 'Tulis ulasan atau pengalamanmu berkunjung ke sini...',
-              hintStyle: GoogleFonts.poppins(
-                color: AppColors.slateTextLight,
-                fontSize: 11,
-              ),
-              counterText: '',
-              filled: true,
-              fillColor: AppColors.cardWhite,
-              contentPadding: const EdgeInsets.all(14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppColors.brandBlue),
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '${draft.message.length} / 1000',
-              style: GoogleFonts.poppins(
-                color: AppColors.slateTextMuted,
-                fontSize: 9,
-              ),
-            ),
-          ),
-          const SizedBox(height: 21),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Foto Dokumentasi',
+            const SizedBox(height: 21),
+            Row(
+              children: [
+                Text(
+                  'Ulasan Anda',
                   style: GoogleFonts.poppins(
                     color: AppColors.slateTextDark,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-              Text(
-                '${draft.photos.length} / 4',
-                style: GoogleFonts.poppins(
-                  color: AppColors.slateTextMuted,
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 9),
-          _PhotoAttachments(
-            photos: draft.photos,
-            onAdd: () => _showPhotoSheet(context, ref),
-            onRemove: viewModel.removeDraftPhoto,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Tambahkan hingga 4 foto untuk melengkapi ceritamu.',
-            style: GoogleFonts.poppins(
-              color: AppColors.slateTextMuted,
-              fontSize: 9,
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-          decoration: const BoxDecoration(
-            color: AppColors.cardWhite,
-            border: Border(top: BorderSide(color: AppColors.slateBorder)),
-          ),
-          child: ResponsiveCenter(
-            maxWidth: 720,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: FilledButton.icon(
-                    onPressed: state.isSubmittingReview
-                        ? null
-                        : () => _submit(context, ref),
-                    icon: state.isSubmittingReview
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.cardWhite,
-                            ),
-                          )
-                        : const Icon(Icons.send_rounded, size: 17),
-                    label: Text(
-                      'Kirim Ulasan',
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.brandBlue,
-                      foregroundColor: AppColors.cardWhite,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => AppNav.pop(context),
-                  child: Text(
-                    'Batal',
-                    style: GoogleFonts.poppins(
-                      color: AppColors.slateTextMuted,
-                      fontSize: 11,
-                    ),
+                const Spacer(),
+                Text(
+                  'Wajib diisi',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextMuted,
+                    fontSize: 9,
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              key: ValueKey('review-${draft.destinationId}'),
+              initialValue: draft.message,
+              onChanged: viewModel.setDraftMessage,
+              maxLines: 5,
+              minLines: 5,
+              maxLength: 1000,
+              textCapitalization: TextCapitalization.sentences,
+              style: GoogleFonts.poppins(
+                color: AppColors.slateTextDark,
+                fontSize: 12,
+                height: 1.5,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Tulis ulasan atau pengalamanmu berkunjung ke sini...',
+                hintStyle: GoogleFonts.poppins(
+                  color: AppColors.slateTextLight,
+                  fontSize: 11,
+                ),
+                counterText: '',
+                filled: true,
+                fillColor: AppColors.cardWhite,
+                contentPadding: const EdgeInsets.all(14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppColors.slateBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppColors.slateBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppColors.brandBlue),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                '${draft.message.length} / 1000',
+                style: GoogleFonts.poppins(
+                  color: AppColors.slateTextMuted,
+                  fontSize: 9,
+                ),
+              ),
+            ),
+            const SizedBox(height: 21),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Foto Dokumentasi',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.slateTextDark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${draft.photos.length} / 4',
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextMuted,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            _PhotoAttachments(
+              photos: draft.photos,
+              onAdd: () => _showPhotoSheet(context, ref),
+              onRemove: viewModel.removeDraftPhoto,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Tambahkan hingga 4 foto untuk melengkapi ceritamu.',
+              style: GoogleFonts.poppins(
+                color: AppColors.slateTextMuted,
+                fontSize: 9,
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+            decoration: const BoxDecoration(
+              color: AppColors.cardWhite,
+              border: Border(top: BorderSide(color: AppColors.slateBorder)),
+            ),
+            child: ResponsiveCenter(
+              maxWidth: 720,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: FilledButton.icon(
+                      onPressed: state.isSubmittingReview
+                          ? null
+                          : () => _submit(context, ref),
+                      icon: state.isSubmittingReview
+                          ? const SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.cardWhite,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 17),
+                      label: Text(
+                        'Kirim Ulasan',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.brandBlue,
+                        foregroundColor: AppColors.cardWhite,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: Text(
+                      'Batal',
+                      style: GoogleFonts.poppins(
+                        color: AppColors.slateTextMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

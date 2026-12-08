@@ -63,6 +63,7 @@ class ApiConstants {
   static const String meAvatar = '/api/me/avatar';
   static const String meCover = '/api/me/cover';
   static const String mePhotos = '/api/me/photos';
+  static const String meVisitedDestinations = '/api/me/visited-destinations';
   static String photoLike(String photoId) => '/api/photos/$photoId/like';
   static const String gamificationProgress = '/api/gamification/progress';
   static const String gamificationCheckIn = '/api/gamification/check-in';

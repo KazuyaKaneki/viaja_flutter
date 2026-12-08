@@ -26,7 +26,8 @@ class ProfileRepository {
 
   final List<FollowerUser> _followers = [];
 
-  final List<VisitedDestinationItem> _destinations = const [];
+  /// GET /api/me/visited-destinations; empty offline.
+  List<VisitedDestinationItem> _destinations = const [];
 
   bool get hasServerProfile => _hasServerProfile;
 
@@ -113,10 +114,15 @@ class ProfileRepository {
     _userProfile = _userProfile.copyWith(photosCount: photos.length);
   }
 
+  void applyServerDestinations(List<VisitedDestinationItem> destinations) {
+    _destinations = List.of(destinations);
+  }
+
   /// Reset to a blank profile after signing out.
   void clearServerData() {
     _hasServerProfile = false;
     _serverPhotos = null;
+    _destinations = const [];
     _userProfile = UserProfile.blank;
   }
 

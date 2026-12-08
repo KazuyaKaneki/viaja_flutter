@@ -75,6 +75,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       ref.read(explorationFavoritesProvider.notifier).restoreFromServer(),
       ref.read(serverNotificationsProvider.notifier).refresh(),
       ref.read(profileViewModelProvider.notifier).refreshServerPhotos(),
+      ref.read(profileViewModelProvider.notifier).refreshServerDestinations(),
     ).wait;
   }
 
@@ -96,6 +97,7 @@ class AccountSyncNotifier extends Notifier<AccountSyncStatus> {
       ref.read(serverBadgesProvider.notifier).refresh();
       ref.read(serverMissionHistoryProvider.notifier).refresh();
       ref.read(serverNotificationsProvider.notifier).refresh();
+      ref.read(profileViewModelProvider.notifier).refreshServerDestinations();
       return math.max(0, progress.totalXp - before);
     } catch (_) {
       return 0;

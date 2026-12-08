@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -34,6 +35,22 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
   String? _newAvatarPath;
   String? _newCoverPath;
   String? _serverUsernameError;
+  late final String _initialFields;
+  bool _saved = false;
+
+  String _fields() => [
+    _nameController.text.trim(),
+    _usernameController.text.trim(),
+    _bioController.text.trim(),
+    _phoneController.text.trim(),
+    _domicileController.text.trim(),
+  ].join('\n');
+
+  bool _hasChanges() =>
+      !_saved &&
+      (_newAvatarPath != null ||
+          _newCoverPath != null ||
+          _fields() != _initialFields);
 
   /// Same limit as the server (`bio` max 150).
   static const int _bioMaxLength = 150;
@@ -198,6 +215,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     ]) {
       controller.addListener(_refreshPreview);
     }
+    _initialFields = _fields();
   }
 
   void _refreshPreview() {
@@ -225,507 +243,515 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     final currentAvatarPath = _newAvatarPath ?? profile.avatarPath;
     final isExplorer = ref.watch(profileStyleProvider) == ProfileStyle.explorer;
 
-    return Scaffold(
-      backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
-        backgroundColor: AppColors.brandBlue,
-        elevation: 0,
-        centerTitle: true,
-        leadingWidth: 56,
-        leading: const Center(
-          child: Padding(
-            padding: EdgeInsets.only(left: 14),
-            child: ProfileBackButton(),
-          ),
-        ),
-        title: Text(
-          'Edit Profil',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.cardWhite,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        child: ResponsiveCenter(
-          maxWidth: 720,
-          child: Column(
-            children: [
-            if (isExplorer) ...[
-              ProfileExplorerIdCard(
-                name: _nameController.text.trim().isEmpty
-                    ? profile.name
-                    : _nameController.text.trim(),
-                username: _usernameController.text.trim().isEmpty
-                    ? profile.username
-                    : _usernameController.text.trim(),
-                levelTitle: profile.levelTitle,
-                domicile: _domicileController.text.trim(),
-                bio: _bioController.text.trim(),
-                avatarPath: currentAvatarPath,
-                coverPath: currentCoverPath,
-                onCoverEdit: () => _pickImage(isAvatar: false),
-                onAvatarEdit: () => _pickImage(isAvatar: true),
+    return DiscardChangesGuard(
+      hasChanges: _hasChanges,
+      title: 'Buang perubahan?',
+      message: 'Perubahan yang belum disimpan akan hilang.',
+      child: Scaffold(
+        backgroundColor: AppColors.pageBackground,
+        appBar: AppBar(
+          backgroundColor: AppColors.brandBlue,
+          elevation: 0,
+          centerTitle: true,
+          leadingWidth: 56,
+          leading: Center(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 14),
+              child: ProfileBackButton(
+                onPressed: () => Navigator.of(context).maybePop(),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.visibility_outlined,
-                      size: 14,
-                      color: AppColors.slateTextMuted,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Pratinjau paspor berubah saat kamu mengetik',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
-                    ),
-                  ],
+            ),
+          ),
+          title: Text(
+            'Edit Profil',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.cardWhite,
+            ),
+          ),
+        ),
+        body: SingleChildScrollView(
+          child: ResponsiveCenter(
+            maxWidth: 720,
+            child: Column(
+              children: [
+              if (isExplorer) ...[
+                ProfileExplorerIdCard(
+                  name: _nameController.text.trim().isEmpty
+                      ? profile.name
+                      : _nameController.text.trim(),
+                  username: _usernameController.text.trim().isEmpty
+                      ? profile.username
+                      : _usernameController.text.trim(),
+                  levelTitle: profile.levelTitle,
+                  domicile: _domicileController.text.trim(),
+                  bio: _bioController.text.trim(),
+                  avatarPath: currentAvatarPath,
+                  coverPath: currentCoverPath,
+                  onCoverEdit: () => _pickImage(isAvatar: false),
+                  onAvatarEdit: () => _pickImage(isAvatar: true),
                 ),
-              ),
-            ] else ...[
-              SizedBox(
-                height: 200,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.topCenter,
-                  children: [
-                    SizedBox(
-                      height: 120,
-                      width: double.infinity,
-                      child: _buildCoverImage(currentCoverPath),
-                    ),
-                    Positioned(
-                      top: 10,
-                      right: 12,
-                      child: Material(
-                        color: AppColors.cardWhite.withValues(alpha: 0.9),
-                        shape: const CircleBorder(),
-                        elevation: 2,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => _pickImage(isAvatar: false),
-                          child: const Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Icon(
-                              Icons.camera_alt_rounded,
-                              size: 18,
-                              color: AppColors.brandBlueDark,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.visibility_outlined,
+                        size: 14,
+                        color: AppColors.slateTextMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Pratinjau paspor berubah saat kamu mengetik',
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            color: AppColors.slateTextMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                SizedBox(
+                  height: 200,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.topCenter,
+                    children: [
+                      SizedBox(
+                        height: 120,
+                        width: double.infinity,
+                        child: _buildCoverImage(currentCoverPath),
+                      ),
+                      Positioned(
+                        top: 10,
+                        right: 12,
+                        child: Material(
+                          color: AppColors.cardWhite.withValues(alpha: 0.9),
+                          shape: const CircleBorder(),
+                          elevation: 2,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _pickImage(isAvatar: false),
+                            child: const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Icon(
+                                Icons.camera_alt_rounded,
+                                size: 18,
+                                color: AppColors.brandBlueDark,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      top: 60,
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 120,
-                            height: 120,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.cardWhite,
-                              border: Border.all(
-                                color: AppColors.brandBlue,
-                                width: 4,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: AppColors.shadowMedium,
-                                  blurRadius: 10,
-                                  offset: Offset(0, 4),
+                      Positioned(
+                        top: 60,
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 120,
+                              height: 120,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.cardWhite,
+                                border: Border.all(
+                                  color: AppColors.brandBlue,
+                                  width: 4,
                                 ),
-                              ],
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: AppColors.shadowMedium,
+                                    blurRadius: 10,
+                                    offset: Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: ClipOval(
+                                child: _buildAvatarImage(currentAvatarPath),
+                              ),
                             ),
-                            child: ClipOval(
-                              child: _buildAvatarImage(currentAvatarPath),
-                            ),
-                          ),
-                          Positioned(
-                            right: 2,
-                            bottom: 2,
-                            child: Material(
-                              color: AppColors.brandBlue,
-                              shape: const CircleBorder(),
-                              elevation: 3,
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () => _pickImage(isAvatar: true),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(7),
-                                  child: Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 16,
-                                    color: AppColors.cardWhite,
+                            Positioned(
+                              right: 2,
+                              bottom: 2,
+                              child: Material(
+                                color: AppColors.brandBlue,
+                                shape: const CircleBorder(),
+                                elevation: 3,
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => _pickImage(isAvatar: true),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(7),
+                                    child: Icon(
+                                      Icons.camera_alt_rounded,
+                                      size: 16,
+                                      color: AppColors.cardWhite,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  profile.name,
+                  style: GoogleFonts.poppins(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '@${profile.username}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: AppColors.slateTextMuted,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    height: 26,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBluePastel,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AppColors.brandBluePastel),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.explore,
+                          size: 12,
+                          color: AppColors.brandBlueDark,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          profile.levelTitle,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.brandBlueDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardWhite,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.slateDivider),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.shadowLight,
+                        blurRadius: 4,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildFieldLabel(label: 'Nama Lengkap'),
+                      const SizedBox(height: 6),
+                      _buildTextInput(
+                        controller: _nameController,
+                        icon: Icons.person_outline_rounded,
+                        hint: 'Masukkan nama lengkap',
+                      ),
+                      const SizedBox(height: 16),
+                      _buildUsernameHeader(profile.username),
+                      const SizedBox(height: 6),
+                      _buildTextInput(
+                        key: const ValueKey('profile-edit-username'),
+                        controller: _usernameController,
+                        icon: Icons.alternate_email_rounded,
+                        hint: 'username',
+                        onChanged: (_) {
+                          if (_serverUsernameError != null) {
+                            setState(() => _serverUsernameError = null);
+                          }
+                        },
+                      ),
+                      _buildUsernameError(),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildFieldLabel(label: 'Bio Petualang'),
+                          Text(
+                            '${_bioController.text.length}/$_bioMaxLength',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: AppColors.slateTextLight,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                profile.name,
-                style: GoogleFonts.poppins(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '@${profile.username}',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: AppColors.slateTextMuted,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Center(
-                child: Container(
-                  height: 26,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.brandBluePastel,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppColors.brandBluePastel),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.explore,
-                        size: 12,
-                        color: AppColors.brandBlueDark,
+                      const SizedBox(height: 6),
+                      _buildTextInput(
+                        controller: _bioController,
+                        icon: Icons.edit_note_rounded,
+                        hint: 'Tulis bio petualang Anda...',
+                        maxLines: 3,
+                        maxLength: _bioMaxLength,
+                        onChanged: (val) => setState(() {}),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        profile.levelTitle,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlueDark,
+                      const SizedBox(height: 16),
+                      _buildFieldLabel(label: 'Email'),
+                      const SizedBox(height: 6),
+                      _buildTextInput(
+                        controller: _emailController,
+                        icon: Icons.mail_outline_rounded,
+                        hint: 'email@example.com',
+                        readOnly: true,
+                        suffixIcon: const Icon(
+                          Icons.verified_rounded,
+                          color: AppColors.successGreen,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFieldLabel(label: 'Nomor Telp'),
+                      const SizedBox(height: 6),
+                      _buildTextInput(
+                        controller: _phoneController,
+                        icon: Icons.phone_outlined,
+                        hint: '+62 812 xxxx xxxx',
+                        keyboardType: TextInputType.phone,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFieldLabel(label: 'Alamat Domisili'),
+                      const SizedBox(height: 6),
+                      _buildTextInput(
+                        key: const ValueKey('profile-edit-domicile'),
+                        controller: _domicileController,
+                        icon: Icons.location_on_outlined,
+                        hint: 'Kota atau alamat domisili',
+                        maxLines: 2,
+                      ),
+                      const SizedBox(height: 20),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.pageBackground,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.slateBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: isContributor
+                                    ? AppColors.brandBluePastel
+                                    : AppColors.slateDivider,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.verified_user_rounded,
+                                size: 20,
+                                color: isContributor
+                                    ? AppColors.brandBlue
+                                    : AppColors.slateTextLight,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Peran Akun Kontributor',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.slateTextDark,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Akses Pusat Kreator & Manajemen Konten',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 10,
+                                      color: AppColors.slateTextMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Read-only: the role is decided by the server.
+                            Container(
+                              key: const ValueKey('profile-edit-contributor-status'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isContributor
+                                    ? AppColors.brandBluePastel
+                                    : AppColors.slateDivider,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                isContributor ? 'Aktif' : 'Penjelajah',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: isContributor
+                                      ? AppColors.brandBlueDark
+                                      : AppColors.slateTextMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: state.isLoading
+                              ? null
+                              : () async {
+                                  final candidateUsername =
+                                      _usernameController.text.trim();
+                                  if (!_usernamePattern.hasMatch(
+                                    candidateUsername,
+                                  )) {
+                                    setState(() => _serverUsernameError = null);
+                                    return;
+                                  }
+                                  setState(() => _serverUsernameError = null);
+                                  final viewModel = ref.read(
+                                    profileViewModelProvider.notifier,
+                                  );
+                                  final updated = profile.copyWith(
+                                    name: _nameController.text.trim(),
+                                    username: candidateUsername,
+                                    bio: _bioController.text.trim(),
+                                    phone: _phoneController.text.trim(),
+                                    domicile: _domicileController.text.trim(),
+                                    avatarPath:
+                                        _newAvatarPath ?? profile.avatarPath,
+                                    coverPath: _newCoverPath ?? profile.coverPath,
+                                  );
+                                  final success = await viewModel.updateProfile(
+                                    updated,
+                                  );
+                                  if (!context.mounted) return;
+                                  if (success && viewModel.isServerAccount) {
+                                    unawaited(
+                                      ref
+                                          .read(accountSyncProvider.notifier)
+                                          .refresh(),
+                                    );
+                                  }
+                                  if (success) {
+                                    _saved = true;
+                                    await ProfileDialogs.showSuccess(
+                                      context: context,
+                                      message: 'Profil Berhasil Di update',
+                                      onContinue: () {
+                                        AppNav.pop(context);
+                                      },
+                                    );
+                                  } else {
+                                    final nextState = ref.read(
+                                      profileViewModelProvider,
+                                    );
+                                    if (nextState.usernameError != null) {
+                                      setState(
+                                        () => _serverUsernameError =
+                                            nextState.usernameError,
+                                      );
+                                      return;
+                                    }
+                                    ProfileDialogs.showError(
+                                      context: context,
+                                      message:
+                                          nextState.errorMessage ??
+                                          'Profil Gagal Di update',
+                                    );
+                                  }
+                                },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.brandBlue,
+                            foregroundColor: AppColors.cardWhite,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: state.isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                )
+                              : Text(
+                                  'Simpan Perubahan',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 44,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: AppColors.slateBorder),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            'Batal',
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+              const SizedBox(height: 40),
             ],
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.slateDivider),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowLight,
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildFieldLabel(label: 'Nama Lengkap'),
-                    const SizedBox(height: 6),
-                    _buildTextInput(
-                      controller: _nameController,
-                      icon: Icons.person_outline_rounded,
-                      hint: 'Masukkan nama lengkap',
-                    ),
-                    const SizedBox(height: 16),
-                    _buildUsernameHeader(profile.username),
-                    const SizedBox(height: 6),
-                    _buildTextInput(
-                      key: const ValueKey('profile-edit-username'),
-                      controller: _usernameController,
-                      icon: Icons.alternate_email_rounded,
-                      hint: 'username',
-                      onChanged: (_) {
-                        if (_serverUsernameError != null) {
-                          setState(() => _serverUsernameError = null);
-                        }
-                      },
-                    ),
-                    _buildUsernameError(),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildFieldLabel(label: 'Bio Petualang'),
-                        Text(
-                          '${_bioController.text.length}/$_bioMaxLength',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            color: AppColors.slateTextLight,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    _buildTextInput(
-                      controller: _bioController,
-                      icon: Icons.edit_note_rounded,
-                      hint: 'Tulis bio petualang Anda...',
-                      maxLines: 3,
-                      maxLength: _bioMaxLength,
-                      onChanged: (val) => setState(() {}),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildFieldLabel(label: 'Email'),
-                    const SizedBox(height: 6),
-                    _buildTextInput(
-                      controller: _emailController,
-                      icon: Icons.mail_outline_rounded,
-                      hint: 'email@example.com',
-                      readOnly: true,
-                      suffixIcon: const Icon(
-                        Icons.verified_rounded,
-                        color: AppColors.successGreen,
-                        size: 18,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _buildFieldLabel(label: 'Nomor Telp'),
-                    const SizedBox(height: 6),
-                    _buildTextInput(
-                      controller: _phoneController,
-                      icon: Icons.phone_outlined,
-                      hint: '+62 812 xxxx xxxx',
-                      keyboardType: TextInputType.phone,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildFieldLabel(label: 'Alamat Domisili'),
-                    const SizedBox(height: 6),
-                    _buildTextInput(
-                      key: const ValueKey('profile-edit-domicile'),
-                      controller: _domicileController,
-                      icon: Icons.location_on_outlined,
-                      hint: 'Kota atau alamat domisili',
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.pageBackground,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.slateBorder),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: isContributor
-                                  ? AppColors.brandBluePastel
-                                  : AppColors.slateDivider,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              Icons.verified_user_rounded,
-                              size: 20,
-                              color: isContributor
-                                  ? AppColors.brandBlue
-                                  : AppColors.slateTextLight,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Peran Akun Kontributor',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.slateTextDark,
-                                  ),
-                                ),
-                                Text(
-                                  'Akses Pusat Kreator & Manajemen Konten',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10,
-                                    color: AppColors.slateTextMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Read-only: the role is decided by the server.
-                          Container(
-                            key: const ValueKey('profile-edit-contributor-status'),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isContributor
-                                  ? AppColors.brandBluePastel
-                                  : AppColors.slateDivider,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              isContributor ? 'Aktif' : 'Penjelajah',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: isContributor
-                                    ? AppColors.brandBlueDark
-                                    : AppColors.slateTextMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: ElevatedButton(
-                        onPressed: state.isLoading
-                            ? null
-                            : () async {
-                                final candidateUsername =
-                                    _usernameController.text.trim();
-                                if (!_usernamePattern.hasMatch(
-                                  candidateUsername,
-                                )) {
-                                  setState(() => _serverUsernameError = null);
-                                  return;
-                                }
-                                setState(() => _serverUsernameError = null);
-                                final viewModel = ref.read(
-                                  profileViewModelProvider.notifier,
-                                );
-                                final updated = profile.copyWith(
-                                  name: _nameController.text.trim(),
-                                  username: candidateUsername,
-                                  bio: _bioController.text.trim(),
-                                  phone: _phoneController.text.trim(),
-                                  domicile: _domicileController.text.trim(),
-                                  avatarPath:
-                                      _newAvatarPath ?? profile.avatarPath,
-                                  coverPath: _newCoverPath ?? profile.coverPath,
-                                );
-                                final success = await viewModel.updateProfile(
-                                  updated,
-                                );
-                                if (!context.mounted) return;
-                                if (success && viewModel.isServerAccount) {
-                                  unawaited(
-                                    ref
-                                        .read(accountSyncProvider.notifier)
-                                        .refresh(),
-                                  );
-                                }
-                                if (success) {
-                                  await ProfileDialogs.showSuccess(
-                                    context: context,
-                                    message: 'Profil Berhasil Di update',
-                                    onContinue: () {
-                                      AppNav.pop(context);
-                                    },
-                                  );
-                                } else {
-                                  final nextState = ref.read(
-                                    profileViewModelProvider,
-                                  );
-                                  if (nextState.usernameError != null) {
-                                    setState(
-                                      () => _serverUsernameError =
-                                          nextState.usernameError,
-                                    );
-                                    return;
-                                  }
-                                  ProfileDialogs.showError(
-                                    context: context,
-                                    message:
-                                        nextState.errorMessage ??
-                                        'Profil Gagal Di update',
-                                  );
-                                }
-                              },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.brandBlue,
-                          foregroundColor: AppColors.cardWhite,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: state.isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.cardWhite,
-                                ),
-                              )
-                            : Text(
-                                'Simpan Perubahan',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 44,
-                      child: OutlinedButton(
-                        onPressed: () => AppNav.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.slateBorder),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          'Batal',
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
+          ),
+          ),
         ),
       ),
     );

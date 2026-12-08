@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -291,7 +292,7 @@ class _ContributorAddMissionViewState
       0,
       (sum, step) => sum + (int.tryParse(step.xp.text.trim()) ?? 100),
     );
-    return ContributorDiscardGuard(
+    return DiscardChangesGuard(
       hasChanges: () => _snapshot() != _initialSnapshot,
       child: ContributorScaffold(
       title: _isEdit ? 'Ubah Usulan Misi' : 'Ajukan Misi',

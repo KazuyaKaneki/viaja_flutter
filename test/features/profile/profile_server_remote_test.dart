@@ -114,6 +114,20 @@ class _Server {
       photos = photos.where((p) => p['id'] != id).toList();
       return _json({'data': null, 'message': 'ok'});
     }
+    if (path == '/api/me/visited-destinations') {
+      return _json({
+        'data': [
+          {
+            'name': 'Candi Borobudur',
+            'region': 'Magelang, Jawa Tengah',
+            'date': '05 Dec 2026',
+            'category': null,
+            'image_path': '/storage/destinations/b.jpg',
+          },
+        ],
+        'message': 'ok',
+      });
+    }
     if (path == '/api/me/badges/featured') {
       if (featuredError != null) return featuredError!;
       final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -240,6 +254,28 @@ void main() {
   });
 
   group('signed in', () {
+    test('photo dates use Indonesian month names', () async {
+      final container = _container(_Server());
+      await _signInAndSync(container);
+
+      final photos = container.read(profileViewModelProvider).photos;
+      expect(photos.first.date, '23 Okt 2026');
+    });
+
+    test('sync fills the visited destinations', () async {
+      final container = _container(_Server());
+      await _signInAndSync(container);
+
+      final item = container
+          .read(profileViewModelProvider)
+          .destinations
+          .single;
+      expect(item.name, 'Candi Borobudur');
+      expect(item.date, '05 Des 2026');
+      expect(item.category, 'Destinasi');
+      expect(item.imagePath, '$_base/storage/destinations/b.jpg');
+    });
+
     test('sync fills profile, gallery and featured badges', () async {
       final server = _Server();
       final container = _container(server);

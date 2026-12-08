@@ -1,3 +1,4 @@
+import 'package:viaja_app/core/utils/server_date_label.dart';
 import 'package:viaja_app/core/utils/level_formula.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_repository.dart';
@@ -522,7 +523,7 @@ class FeedsRemoteRepository implements FeedsRepository {
             id: '${photo['id']}',
             title: photo['title']?.toString() ?? 'Tidak ada judul',
             location: photo['location']?.toString() ?? 'Tidak ada lokasi',
-            date: photo['date']?.toString() ?? '',
+            date: serverDateLabel(photo['date']?.toString() ?? ''),
             likesCount: _readInt(photo['likes_count']),
             imagePath: _apiService.resolveUrl(
               photo['image_path']?.toString() ?? '',

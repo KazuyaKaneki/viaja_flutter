@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
@@ -29,6 +30,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
   final List<String> _attachments = [];
   bool _showDescError = false;
   bool _isSubmitting = false;
+  bool _isSent = false;
 
   ExplorationDestination? _selectedDestination;
   bool _hasPickedDestinationManually = false;
@@ -44,6 +46,14 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
       Future.microtask(_resolveNearestDestination);
     }
   }
+
+  /// Destinasi terdekat yang terisi otomatis tidak dihitung sebagai isian.
+  bool _hasChanges() =>
+      !_isSent &&
+      (_descController.text.trim().isNotEmpty ||
+          _attachments.isNotEmpty ||
+          _selectedPriority != 1 ||
+          _hasPickedDestinationManually);
 
   void _resolveNearestDestination() {
     if (!mounted || _hasPickedDestinationManually) return;
@@ -355,6 +365,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
 
       if (!mounted) return;
       setState(() => _isSubmitting = false);
+      _isSent = true;
       final serverMessage = response is Map<String, dynamic>
           ? response['message']?.toString()
           : null;
@@ -385,103 +396,106 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      appBar: AppBar(
+    return DiscardChangesGuard(
+      hasChanges: _hasChanges,
+      child: Scaffold(
         backgroundColor: AppColors.white,
-        elevation: 0,
-        surfaceTintColor: AppColors.transparent,
-        leading: IconButton(
-          onPressed: () => AppNav.pop(context),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppColors.slateTextDark,
-            size: 20,
+        appBar: AppBar(
+          backgroundColor: AppColors.white,
+          elevation: 0,
+          surfaceTintColor: AppColors.transparent,
+          leading: IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: AppColors.slateTextDark,
+              size: 20,
+            ),
           ),
-        ),
-        title: Text(
-          'Lapor Masalah',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+          title: Text(
+            'Lapor Masalah',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.slateTextDark,
+            ),
           ),
+          centerTitle: true,
         ),
-        centerTitle: true,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-        child: ResponsiveCenter(
-          maxWidth: 680,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildBanner(),
-              const SizedBox(height: 18),
-              _buildDestinationField(),
-              const SizedBox(height: 18),
-              _buildDescriptionField(),
-              const SizedBox(height: 18),
-              _buildUploadSection(),
-              const SizedBox(height: 18),
-              _buildPrioritySection(),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  key: const ValueKey('laporan-submit-button'),
-                  onPressed: _isSubmitting ? null : _submitReport,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.buttonBlue,
-                    foregroundColor: AppColors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: AppColors.white,
-                          ),
-                        )
-                      : Text(
-                          'Kirim Laporan',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.access_time_rounded,
-                    size: 14,
-                    color: AppColors.slateTextLight,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Laporanmu akan ditinjau tim kurator Viaja! dalam waktu maks. 1x24 jam.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: AppColors.slateTextLight,
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+          child: ResponsiveCenter(
+            maxWidth: 680,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildBanner(),
+                const SizedBox(height: 18),
+                _buildDestinationField(),
+                const SizedBox(height: 18),
+                _buildDescriptionField(),
+                const SizedBox(height: 18),
+                _buildUploadSection(),
+                const SizedBox(height: 18),
+                _buildPrioritySection(),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    key: const ValueKey('laporan-submit-button'),
+                    onPressed: _isSubmitting ? null : _submitReport,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.buttonBlue,
+                      foregroundColor: AppColors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
                     ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: AppColors.white,
+                            ),
+                          )
+                        : Text(
+                            'Kirim Laporan',
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 30),
-            ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.access_time_rounded,
+                      size: 14,
+                      color: AppColors.slateTextLight,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Laporanmu akan ditinjau tim kurator Viaja! dalam waktu maks. 1x24 jam.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: AppColors.slateTextLight,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 30),
+              ],
+            ),
           ),
         ),
       ),
