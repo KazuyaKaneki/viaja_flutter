@@ -185,14 +185,22 @@ class ProfileBadgesShowcase extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              badge.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: AppColors.slateTextMedium,
+            // Tinggi tiga baris, supaya semua kotak sama tinggi.
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 39),
+              child: Center(
+                child: Text(
+                  badge.name,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.slateTextMedium,
+                  ),
+                ),
               ),
             ),
           ],

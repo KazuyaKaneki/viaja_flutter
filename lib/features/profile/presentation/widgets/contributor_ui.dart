@@ -68,10 +68,13 @@ class ContributorScaffold extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         leadingWidth: 56,
-        leading: const Center(
+        leading: Center(
           child: Padding(
-            padding: EdgeInsets.only(left: 14),
-            child: ProfileBackButton(),
+            padding: const EdgeInsets.only(left: 14),
+            // maybePop, supaya form bisa bertanya sebelum isian dibuang.
+            child: ProfileBackButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
           ),
         ),
         title: Text(
@@ -88,6 +91,53 @@ class ContributorScaffold extends ConsumerWidget {
       body: effectiveBody,
       floatingActionButton: isBlocked ? null : floatingActionButton,
       bottomNavigationBar: isBlocked ? null : bottomBar,
+    );
+  }
+}
+
+/// Bertanya dulu sebelum form yang sudah diubah ditinggalkan. Menutup lewat
+/// [AppNav.pop] (setelah terkirim) tidak ditanya.
+class ContributorDiscardGuard extends StatelessWidget {
+  final bool Function() hasChanges;
+  final Widget child;
+
+  const ContributorDiscardGuard({
+    super.key,
+    required this.hasChanges,
+    required this.child,
+  });
+
+  Future<bool> _confirm(BuildContext context) async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Buang isian?'),
+        content: const Text('Isian yang belum dikirim akan hilang.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Lanjut Mengisi'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Buang'),
+          ),
+        ],
+      ),
+    );
+    return discard ?? false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (hasChanges() && !await _confirm(context)) return;
+        if (context.mounted) AppNav.pop(context);
+      },
+      child: child,
     );
   }
 }

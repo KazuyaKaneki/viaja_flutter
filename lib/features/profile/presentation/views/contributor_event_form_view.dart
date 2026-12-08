@@ -95,12 +95,31 @@ class _ContributorEventFormViewState
   bool _submitted = false;
   bool _isUploading = false;
   bool _isSaving = false;
+  late final String _initialSnapshot;
 
   bool get _isEdit => widget.event != null;
 
   @override
   void initState() {
     super.initState();
+    _loadEvent();
+    _initialSnapshot = _snapshot();
+  }
+
+  /// Semua isian form jadi satu teks, untuk tahu apakah ada yang diubah.
+  String _snapshot() => [
+    _title.text,
+    _description.text,
+    _prizeName.text,
+    _prizeDescription.text,
+    _prizeImageUrl,
+    _start,
+    _end,
+    for (final p in _posts)
+      [p.destination.id, p.clue.text, p.code.text, p.points.text],
+  ].join('|');
+
+  void _loadEvent() {
     final event = widget.event;
     if (event == null) return;
     _title.text = event.title;
@@ -317,7 +336,9 @@ class _ContributorEventFormViewState
   Widget build(BuildContext context) {
     // Keeps the workspace loaded so the post picker has destinations.
     ref.watch(contributorViewModelProvider.select((s) => s.destinationOptions));
-    return ContributorScaffold(
+    return ContributorDiscardGuard(
+      hasChanges: () => _snapshot() != _initialSnapshot,
+      child: ContributorScaffold(
       title: _isEdit ? 'Ubah Usulan Event' : 'Ajukan Event',
       bottomBar: ContributorBottomBar(
         child: ContributorPrimaryButton(
@@ -330,6 +351,9 @@ class _ContributorEventFormViewState
       ),
       body: Form(
         key: _formKey,
+        autovalidateMode: _submitted
+            ? AutovalidateMode.always
+            : AutovalidateMode.disabled,
         child: ResponsiveCenter(
           maxWidth: 760,
           child: ListView(
@@ -353,6 +377,7 @@ class _ContributorEventFormViewState
           ],
         ),
         ),
+      ),
       ),
     );
   }

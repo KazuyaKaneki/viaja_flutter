@@ -230,7 +230,7 @@ void main() {
       },
     );
 
-    testWidgets('the profile menu describes photo steps', (tester) async {
+    testWidgets('the profile menu describes GPS check-in steps', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -248,8 +248,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Langkah foto objek di destinasi'), findsOneWidget);
-      expect(find.textContaining('GPS'), findsNothing);
+      expect(find.text('Check-in GPS di destinasi'), findsOneWidget);
+      expect(find.textContaining('foto objek'), findsNothing);
     });
   });
 
