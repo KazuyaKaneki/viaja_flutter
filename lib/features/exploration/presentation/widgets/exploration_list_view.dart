@@ -582,6 +582,9 @@ class ExplorationListView extends ConsumerWidget {
                             child: ExplorationEmptyFilterCard(
                               currentRadiusKm: state.filters.maxRadiusKm,
                               onResetTap: viewModel.resetFilters,
+                              searchQuery: query,
+                              onClearSearchTap: () =>
+                                  viewModel.setSearchQuery(''),
                               onExpandRadiusTap: viewModel.expandRadius,
                               recommendationName: viewModel
                                   .recommendedDestination()

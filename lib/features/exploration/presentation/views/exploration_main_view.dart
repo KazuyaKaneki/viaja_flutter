@@ -902,6 +902,9 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           child: ExplorationEmptyFilterCard(
                             currentRadiusKm: state.filters.maxRadiusKm,
                             onResetTap: viewModel.resetFilters,
+                            searchQuery: state.searchQuery,
+                            onClearSearchTap: () =>
+                                viewModel.setSearchQuery(''),
                             onExpandRadiusTap: viewModel.expandRadius,
                             recommendationName: viewModel
                                 .recommendedDestination()
