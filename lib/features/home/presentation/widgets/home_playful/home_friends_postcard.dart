@@ -41,7 +41,9 @@ class HomeFriendsPostcard extends ConsumerWidget {
           HomePlayfulSectionHeader(
             title: 'Dari Teman',
             caption: !friends.hasStories
-                ? 'Ikuti teman untuk melihat cerita mereka'
+                ? friends.followsAnyone
+                      ? 'Belum ada cerita baru'
+                      : 'Ikuti teman untuk melihat cerita mereka'
                 : unseen > 0
                 ? '$unseen cerita baru menunggumu'
                 : 'Semua cerita sudah kamu lihat',
@@ -50,7 +52,7 @@ class HomeFriendsPostcard extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (!friends.hasStories)
-            const HomeFriendsEmptyStories()
+            HomeFriendsEmptyStories(followsAnyone: friends.followsAnyone)
           else
             SizedBox(
               height: 106,

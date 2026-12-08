@@ -442,7 +442,7 @@ void main() {
     );
 
     testWidgets(
-      'quest with zero waypoints shows snackbar and stays on Hub Misi',
+      'quest with zero waypoints is not listed',
       (tester) async {
         final zeroWaypointClient = MockClient((request) async {
           final path = request.url.path;
@@ -518,11 +518,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const ValueKey('hub-quest-7')));
-        await tester.pump();
-
-        expect(find.text('Misi ini belum siap dimainkan'), findsOneWidget);
-        expect(container.read(homeViewModelProvider).selectedNavIndex, 0);
+        expect(find.byKey(const ValueKey('hub-quest-7')), findsNothing);
+        expect(find.text('Misi Kosong'), findsNothing);
+        expect(tester.takeException(), isNull);
       },
     );
   });

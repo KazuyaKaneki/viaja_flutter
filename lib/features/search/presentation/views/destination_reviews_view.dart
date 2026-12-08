@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/routing/app_nav.dart';
+import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
+import 'package:viaja_app/features/search/presentation/views/write_review_view.dart';
 import 'package:viaja_app/features/search/presentation/widgets/destination_review_card.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 
@@ -95,6 +98,22 @@ class _DestinationReviewsViewState
                     ),
                   ),
                 ),
+                if (reviews.isEmpty && total == 0)
+                  SliverToBoxAdapter(
+                    child: _EmptyReviews(
+                      onWrite: () {
+                        viewModel.beginReview(destinationId);
+                        AppNav.pushPage<bool>(
+                          context,
+                          AppRoutes.withQuery(AppRoutes.writeReview, {
+                            'destinationId': destinationId,
+                          }),
+                          builder: (_) =>
+                              WriteReviewView(destinationId: destinationId),
+                        );
+                      },
+                    ),
+                  ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
                   sliver: SliverList.separated(
@@ -144,6 +163,53 @@ class _DestinationReviewsViewState
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EmptyReviews extends StatelessWidget {
+  final VoidCallback onWrite;
+
+  const _EmptyReviews({required this.onWrite});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 20),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.rate_review_outlined,
+            size: 34,
+            color: AppColors.brandBlue,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Belum ada ulasan untuk destinasi ini.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: AppColors.slateTextMuted,
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onWrite,
+            icon: const Icon(Icons.edit_note_rounded, size: 18),
+            label: Text(
+              'Tulis Ulasan',
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.brandBlue,
+              foregroundColor: AppColors.cardWhite,
+            ),
+          ),
+        ],
       ),
     );
   }

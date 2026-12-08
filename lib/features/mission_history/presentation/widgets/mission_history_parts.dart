@@ -171,15 +171,17 @@ class MissionHistoryHeader extends StatelessWidget {
                         label: 'Lencana',
                         accent: AppColors.cardWhite,
                       ),
-                      const SizedBox(width: 8),
-                      _HeaderStat(
-                        icon: Icons.route_rounded,
-                        value: AppNumberFormatter.formatDistanceKm(
-                          state.totalKm,
+                      if (state.totalKm > 0) ...[
+                        const SizedBox(width: 8),
+                        _HeaderStat(
+                          icon: Icons.route_rounded,
+                          value: AppNumberFormatter.formatDistanceKm(
+                            state.totalKm,
+                          ),
+                          label: 'Ditempuh',
+                          accent: AppColors.cardWhite,
                         ),
-                        label: 'Ditempuh',
-                        accent: AppColors.cardWhite,
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -275,17 +277,22 @@ class MissionPassportStamp extends StatelessWidget {
               children: [
                 MissionBadgeMedallion(
                   badge: mission.badge,
-                  size: size * 0.4,
+                  size: size * 0.32,
                   ringColor: AppColors.cardWhite,
                 ),
-                SizedBox(height: size * 0.03),
+                SizedBox(height: size * 0.02),
+                // Nama destinasi, supaya tiap cap bisa dibedakan.
                 Text(
-                  mission.badge.name.toUpperCase(),
-                  maxLines: 1,
+                  (mission.destinationName.trim().isEmpty
+                          ? mission.badge.name
+                          : mission.destinationName)
+                      .toUpperCase(),
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    fontSize: size * 0.085,
+                    fontSize: size * 0.08,
+                    height: 1.15,
                     letterSpacing: 0.4,
                     fontWeight: FontWeight.w800,
                     color: ink,
@@ -672,13 +679,14 @@ class MissionHistoryEntry extends StatelessWidget {
                                         spacing: 4,
                                         runSpacing: 4,
                                         children: [
-                                          _MiniFact(
-                                            icon: Icons.timer_outlined,
-                                            label:
-                                                MissionHistoryFormatters.duration(
-                                                  mission.duration,
-                                                ),
-                                          ),
+                                          if (mission.duration > Duration.zero)
+                                            _MiniFact(
+                                              icon: Icons.timer_outlined,
+                                              label:
+                                                  MissionHistoryFormatters.duration(
+                                                    mission.duration,
+                                                  ),
+                                            ),
                                           _MiniFact(
                                             icon: Icons.flag_rounded,
                                             label:

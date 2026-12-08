@@ -94,6 +94,13 @@ class HubMisiState {
 class HubMisiViewModel extends Notifier<HubMisiState> {
   late MissionRepository _repository;
 
+  static const RegionItem _noMissionRegion = RegionItem(
+    id: '',
+    name: 'Belum ada misi',
+    shortName: 'Wilayah',
+    missionCount: 0,
+  );
+
   /// A region is the user's own when its nearest quest is this close.
   static const double _ownRegionMaxKm = 50;
 
@@ -108,17 +115,11 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
     ref.listen<int>(userProgressProvider.select((p) => p.level), (_, level) {
       state = state.copyWith(userLevel: level);
     });
-    const initialRegion = RegionItem(
-      id: '',
-      name: 'Belum ada misi',
-      shortName: 'Wilayah',
-      missionCount: 0,
-    );
     _load();
     return HubMisiState(
       userLevel: ref.read(userProgressProvider).level,
-      selectedRegion: initialRegion,
-      regions: [initialRegion],
+      selectedRegion: _noMissionRegion,
+      regions: [_noMissionRegion],
       selectedSort: MissionSortOption.nearest,
       regionalQuests: const [],
     );
@@ -175,7 +176,8 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
     final expRegions = ExplorationRegions.build(destinations);
     final destRegionIdMap = ExplorationRegions.regionIdMap(destinations);
     final quests = [
-      for (final quest in fetched)
+      // Misi tanpa waypoint belum bisa dimainkan, jadi tidak ditampilkan.
+      for (final quest in fetched.where((q) => q.waypointCount > 0))
         QuestRemoteRepository.reconcileRegion(
           _withDistance(quest, position),
           destinations: destinations,
@@ -192,12 +194,15 @@ class HubMisiViewModel extends Notifier<HubMisiState> {
                     .firstOrNull)
         : null;
     final selected =
-        previous ?? _ownRegion(quests, regions) ?? regions.first;
+        previous ??
+        _ownRegion(quests, regions) ??
+        regions.firstOrNull ??
+        _noMissionRegion;
     final visible = selected.id == RegionDropdownItem.allId
         ? quests
         : quests.where((q) => q.regionId == selected.id).toList();
     state = state.copyWith(
-      regions: regions,
+      regions: regions.isEmpty ? const [_noMissionRegion] : regions,
       selectedRegion: selected,
       regionalQuests: sortQuests(visible, state.selectedSort),
       isServerBacked: true,
