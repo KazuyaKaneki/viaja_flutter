@@ -17,6 +17,8 @@ class HomeUnlockRingCard extends ConsumerWidget {
     );
     if (badge == null || !badge.hasProgress) return const SizedBox.shrink();
     final remaining = badge.remainingProgress;
+    // Nothing collected yet is not "almost" unlocked.
+    final started = (badge.progressCurrent ?? 0) > 0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -49,7 +51,7 @@ class HomeUnlockRingCard extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'HAMPIR TERBUKA',
+                            started ? 'HAMPIR TERBUKA' : 'LENCANA BERIKUTNYA',
                             style: GoogleFonts.poppins(
                               fontSize: 9.5,
                               letterSpacing: 1.2,
@@ -58,11 +60,11 @@ class HomeUnlockRingCard extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            remaining == 1
-                                ? 'Tinggal 1 lagi!'
-                                : 'Tinggal $remaining lagi!',
+                            started ? 'Tinggal $remaining lagi!' : badge.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
-                              fontSize: 20,
+                              fontSize: started ? 20 : 15,
                               height: 1.2,
                               fontWeight: FontWeight.w800,
                               color: AppColors.slateTextDark,
@@ -70,7 +72,9 @@ class HomeUnlockRingCard extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Kunjungi $remaining ${badge.progressUnit} lagi untuk lencana ${badge.subtitle} ${badge.name}.',
+                            started
+                                ? 'Kunjungi $remaining ${badge.progressUnit} lagi untuk lencana ${badge.name}.'
+                                : 'Kunjungi $remaining ${badge.progressUnit} untuk membuka lencana ini.',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(

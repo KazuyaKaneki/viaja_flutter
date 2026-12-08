@@ -374,7 +374,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
         title: 'Laporan Terkirim',
         message: (serverMessage != null && serverMessage.trim().isNotEmpty)
             ? serverMessage
-            : 'Laporan Anda berhasil dikirim dan akan ditinjau tim Viaja.',
+            : 'Laporan kamu berhasil dikirim dan akan ditinjau tim Viaja.',
         buttonText: 'Tutup',
         onContinue: () {
           if (mounted) AppNav.pop(context);
@@ -388,7 +388,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       _showSnack(
-        'Gagal mengirim laporan. Periksa koneksi internet Anda.',
+        'Gagal mengirim laporan. Periksa koneksi internet kamu.',
         background: AppColors.badgeRed,
       );
     }

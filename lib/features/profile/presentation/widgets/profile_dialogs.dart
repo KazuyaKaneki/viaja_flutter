@@ -258,7 +258,7 @@ class ProfileDialogs {
               ),
               const SizedBox(height: 8),
               Text(
-                'Anda perlu masuk kembali untuk melanjutkan petualangan.',
+                'Kamu perlu masuk kembali untuk melanjutkan petualangan.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
@@ -476,7 +476,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                   color: AppColors.slateTextDark,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Masukkan kata sandi Anda',
+                  hintText: 'Masukkan kata sandi kamu',
                   hintStyle: GoogleFonts.poppins(
                     fontSize: 12,
                     color: AppColors.slateTextLight,

@@ -37,6 +37,8 @@ class RemoteDestination {
   /// does not send structured info.
   final DestinationInfo? info;
 
+  final bool isHiddenGem;
+
   const RemoteDestination({
     required this.id,
     required this.name,
@@ -61,6 +63,7 @@ class RemoteDestination {
     this.reviewCount,
     this.visitsCount,
     this.info,
+    this.isHiddenGem = false,
   });
 
   /// Cover plus gallery, without repeats.
@@ -172,6 +175,7 @@ class RemoteDestination {
           _readInt(json['check_ins_count']) ??
           _readInt(json['visits_count']),
       info: _hasStructuredInfo(json) ? DestinationInfo.fromJson(json) : null,
+      isHiddenGem: json['is_hidden_gem'] == true || json['is_hidden_gem'] == 1,
     );
   }
 

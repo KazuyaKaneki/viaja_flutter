@@ -445,7 +445,7 @@ class _ExplorationBottomSheetState
                       } else {
                         return ExplorationSheetCardPopular(
                           destination: destination,
-                          rank: index + 1,
+                          rank: destination.trendingRank ?? 0,
                           isFavorite: favorites.contains(destination.id),
                           onTap: () {
                             viewModel.selectDestination(destination);

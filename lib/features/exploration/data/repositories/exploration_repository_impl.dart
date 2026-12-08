@@ -89,6 +89,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         longitude: remote.longitude,
         xpReward: remote.xpReward,
         serverId: remote.id,
+        isHiddenGem: remote.isHiddenGem,
         checkInRadiusMeters: remote.checkInRadiusMeters,
         checkInCount: remote.visitsCount ?? destination.checkInCount,
         regionLabel: remote.city == null ? null : remote.locationLabel,
@@ -172,6 +173,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
       regionLabel: remote.city == null ? null : remote.locationLabel,
       description: remote.description ?? '',
       serverId: remote.id,
+      isHiddenGem: remote.isHiddenGem,
       checkInRadiusMeters: remote.checkInRadiusMeters,
       checkInCount: remote.visitsCount ?? 0,
       assetPath: resolvedAsset.isEmpty ? null : resolvedAsset,
@@ -390,6 +392,7 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
     final now = currentTime ?? DateTime.now();
     final effLat = userLatitude ?? this.userLatitude;
     final effLon = userLongitude ?? this.userLongitude;
+    final ranks = _trendingRanks(destinations);
 
     return destinations.map((d) {
       final distance = HaversineDistanceCalculator.calculateDistanceMeters(
@@ -405,8 +408,24 @@ class ExplorationRepositoryImpl implements ExplorationRepository {
         distanceMeters: distance,
         isOpen: isOpen,
         isVisited: isVisited,
+        trendingRank: ranks[d.id],
       );
     }).toList();
+  }
+
+  /// "#1 Trending" is the destination with the most check-ins; places nobody
+  /// has visited get no rank.
+  static Map<String, int> _trendingRanks(
+    List<ExplorationDestination> destinations,
+  ) {
+    final busy = destinations.where((d) => d.checkInCount > 0).toList()
+      ..sort((a, b) {
+        final byCheckIns = b.checkInCount.compareTo(a.checkInCount);
+        if (byCheckIns != 0) return byCheckIns;
+        final byRating = b.rating.compareTo(a.rating);
+        return byRating != 0 ? byRating : a.name.compareTo(b.name);
+      });
+    return {for (var i = 0; i < busy.length; i++) busy[i].id: i + 1};
   }
 
   @override

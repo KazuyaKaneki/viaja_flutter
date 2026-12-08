@@ -162,7 +162,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                   ),
                 ),
                 subtitle: Text(
-                  'Pilih foto dari penyimpanan perangkat Anda',
+                  'Pilih foto dari penyimpanan perangkat kamu',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     color: AppColors.slateTextMuted,
@@ -509,7 +509,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                       _buildTextInput(
                         controller: _bioController,
                         icon: Icons.edit_note_rounded,
-                        hint: 'Tulis bio petualang Anda...',
+                        hint: 'Tulis bio petualang kamu...',
                         maxLines: 3,
                         maxLength: _bioMaxLength,
                         onChanged: (val) => setState(() {}),

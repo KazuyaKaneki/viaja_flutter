@@ -804,35 +804,6 @@ class ProfileShareSheet extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardWhite.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 12,
-                              color: AppColors.cardWhite,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'VERIFIED',
-                              style: GoogleFonts.poppins(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.cardWhite,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -920,7 +891,8 @@ class ProfileShareSheet extends StatelessWidget {
                       children: [
                         _buildStatColumn(
                           label: 'Jarak',
-                          value: '${profile.distanceKm.toStringAsFixed(1)} km',
+                          value:
+                              '${profile.distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km',
                         ),
                         Container(
                           width: 1,
@@ -946,19 +918,6 @@ class ProfileShareSheet extends StatelessWidget {
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.qr_code_2_rounded,
-                          size: 48,
-                          color: AppColors.brandBlueDark,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -973,7 +932,7 @@ class ProfileShareSheet extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Pindai kode QR atau buka tautan untuk mengunjungi profil ini di Viaja.',
+                              'Buka tautan profil untuk mengunjungi profil ini di Viaja.',
                               style: GoogleFonts.poppins(
                                 fontSize: 9,
                                 color: AppColors.brandBluePastel,

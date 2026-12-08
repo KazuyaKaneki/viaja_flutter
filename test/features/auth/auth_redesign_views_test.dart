@@ -210,7 +210,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Konfirmasi Akun'), findsOneWidget);
         expect(find.text('VERIFIKASI 6-DIGIT'), findsOneWidget);
-        expect(find.text('Verifikasi Email Anda'), findsOneWidget);
+        expect(find.text('Verifikasi Email Kamu'), findsOneWidget);
         expect(find.text('Ganti alamat email'), findsOneWidget);
         expect(find.byType(TextField), findsNWidgets(6));
         expect(find.text('Verifikasi Email'), findsOneWidget);

@@ -112,7 +112,7 @@ class PhotoDetailSheet extends StatelessWidget {
                                   ),
                                 ),
                                 content: Text(
-                                  'Foto "${photo.title}" akan dihapus dari galeri profil Anda.',
+                                  'Foto "${photo.title}" akan dihapus dari galeri profil kamu.',
                                   style: GoogleFonts.poppins(
                                     fontSize: 12,
                                     color: AppColors.slateTextMedium,

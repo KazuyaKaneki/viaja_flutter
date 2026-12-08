@@ -15,8 +15,26 @@ import 'package:viaja_app/features/exploration/presentation/providers/exploratio
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_state.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
+import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+
+/// Destinations the user has visited: the check-ins of this session plus the
+/// visits on the profile (the server sends those by name).
+final explorationVisitedIdsProvider = Provider<Set<String>>((ref) {
+  final visits = ref.watch(
+    profileViewModelProvider.select((s) => s.destinations),
+  );
+  final names = {for (final v in visits) v.name.trim().toLowerCase()};
+  return {
+    ...ref.watch(checkedInDestinationsProvider).keys,
+    for (final d in ref.watch(explorationRepositoryProvider).getAllDestinations())
+      if (names.contains(d.name.trim().toLowerCase())) d.id,
+  };
+});
 
 class ExplorationViewModel extends Notifier<ExplorationState> {
+  /// True while "Semua Destinasi" has switched the default radius off.
+  bool _radiusLiftedForAll = false;
+
   @override
   ExplorationState build() {
     final repository = ref.read(explorationRepositoryProvider);
@@ -56,8 +74,18 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
 
     ref.listen<String>(
       explorationSelectedRegionProvider.select((r) => r.id),
-      (previous, next) => _refresh(),
+      _onRegionChanged,
     );
+    _radiusLiftedForAll = false;
+
+    ref.listen(profileViewModelProvider.select((s) => s.destinations), (
+      previous,
+      next,
+    ) {
+      Future.microtask(() {
+        if (ref.mounted) _refresh();
+      });
+    });
 
     ref.listen<Map<String, String>>(checkedInDestinationsProvider, (
       previous,
@@ -92,7 +120,6 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
         searchedPlace?.latLng ??
         ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
-    final checkedInMap = ref.read(checkedInDestinationsProvider);
 
     final destinations = repository.queryDestinations(
       filters: _withSearchedPlaceRadius(initialFilters, searchedPlace != null),
@@ -101,7 +128,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       query: '',
       favoriteIds: favorites,
       subFilters: const {},
-      checkedInIds: checkedInMap.keys.toSet(),
+      checkedInIds: ref.read(explorationVisitedIdsProvider),
       userLatitude: user.latitude,
       userLongitude: user.longitude,
       currentTime: clock(),
@@ -127,6 +154,26 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       isCompactSheetOpen: false,
       isListSheetOpen: false,
     );
+  }
+
+  /// "Semua Destinasi" means every destination, so the default nearby radius
+  /// is lifted there and put back on leaving. A radius the user chose stays.
+  void _onRegionChanged(String? previous, String next) {
+    var filters = state.filters;
+    if (next == ExplorationRegions.allRegionId &&
+        filters.maxRadiusKm == ExplorationFilters.defaultNearbyRadiusKm) {
+      _radiusLiftedForAll = true;
+      filters = filters.copyWith(maxRadiusKm: null);
+    } else if (previous == ExplorationRegions.allRegionId &&
+        _radiusLiftedForAll) {
+      _radiusLiftedForAll = false;
+      if (filters.maxRadiusKm == null) {
+        filters = filters.copyWith(
+          maxRadiusKm: ExplorationFilters.defaultNearbyRadiusKm,
+        );
+      }
+    }
+    _refresh(filters: filters);
   }
 
   String? _activeRegionId({
@@ -271,7 +318,7 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
       currentTime: ref.read(currentTimeProvider)(),
       userLatitude: user.latitude,
       userLongitude: user.longitude,
-      checkedInIds: ref.read(checkedInDestinationsProvider).keys.toSet(),
+      checkedInIds: ref.read(explorationVisitedIdsProvider),
     );
     if (all.isEmpty) return null;
     return all.reduce(
@@ -330,8 +377,8 @@ class ExplorationViewModel extends Notifier<ExplorationState> {
         searchedPlace?.latLng ??
         ref.read(userLocationProvider).effectiveFix.latLng;
     final center = ref.read(explorationSearchCenterProvider);
-    final effectiveCheckedInIds =
-        checkedInIds ?? ref.read(checkedInDestinationsProvider).keys.toSet();
+    final Set<String> effectiveCheckedInIds =
+        checkedInIds ?? ref.read(explorationVisitedIdsProvider);
 
     final newDestinations = repository.queryDestinations(
       filters: _withSearchedPlaceRadius(effectiveFilters, searchedPlace != null),

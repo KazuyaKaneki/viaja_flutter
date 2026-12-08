@@ -114,7 +114,7 @@ class WriteReviewView extends ConsumerWidget {
             Row(
               children: [
                 Text(
-                  'Ulasan Anda',
+                  'Ulasan Kamu',
                   style: GoogleFonts.poppins(
                     color: AppColors.slateTextDark,
                     fontSize: 13,

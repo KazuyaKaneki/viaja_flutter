@@ -50,7 +50,9 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Hampir Terbuka',
+                  (badge.progressCurrent ?? 0) > 0
+                      ? 'Hampir Terbuka'
+                      : 'Lencana Berikutnya',
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -90,7 +92,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              '${badge.subtitle} ${badge.name}',
+                              badge.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
@@ -123,7 +125,7 @@ class HomeAlmostUnlockedWidget extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Kunjungi ${badge.remainingProgress} ${badge.progressUnit} lagi untuk membuka lencana ini.',
+                        'Kunjungi ${badge.remainingProgress} ${badge.progressUnit}${(badge.progressCurrent ?? 0) > 0 ? ' lagi' : ''} untuk membuka lencana ini.',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           color: AppColors.slateTextMuted,

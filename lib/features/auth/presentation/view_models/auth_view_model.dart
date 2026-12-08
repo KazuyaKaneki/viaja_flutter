@@ -263,7 +263,7 @@ class AuthNotifier extends Notifier<AuthState> {
       ),
       AuthField.registerTerms: state.isAgreeTerms
           ? null
-          : 'Anda harus menyetujui Syarat Layanan dan Kebijakan Privasi',
+          : 'Kamu harus menyetujui Syarat Layanan dan Kebijakan Privasi',
     });
     if (!isValid) return AuthOutcome.failed;
 

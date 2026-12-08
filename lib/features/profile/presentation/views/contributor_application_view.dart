@@ -255,7 +255,7 @@ class _ContributorApplicationViewState
                           const SizedBox(height: 16),
                           _label('Titik lokasi'),
                           Text(
-                            'Pilih lokasi Anda pada peta. Koordinat akan terisi otomatis.',
+                            'Pilih lokasi kamu pada peta. Koordinat akan terisi otomatis.',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               color: AppColors.slateTextMedium,
@@ -324,8 +324,8 @@ class _ContributorApplicationViewState
 
   Widget _introCard() => _card(
     icon: Icons.volunteer_activism_rounded,
-    title: 'Bagikan pengetahuan lokal Anda',
-    body: 'Lengkapi data berikut untuk meminta akses sebagai kontributor. Admin akan meninjau permintaan Anda.',
+    title: 'Bagikan pengetahuan lokal kamu',
+    body: 'Lengkapi data berikut untuk meminta akses sebagai kontributor. Admin akan meninjau permintaan kamu.',
     color: AppColors.brandBlue,
   );
 
@@ -344,11 +344,11 @@ class _ContributorApplicationViewState
           ? 'Menunggu persetujuan'
           : 'Permintaan ditolak',
       body: approved
-          ? 'Akun Anda telah mendapatkan akses kontributor.'
+          ? 'Akun kamu telah mendapatkan akses kontributor.'
           : pending
-          ? 'Admin sedang meninjau data yang Anda kirim.'
+          ? 'Admin sedang meninjau data yang kamu kirim.'
           : application.reviewNotes ??
-                'Anda dapat memperbarui data dan mengirim ulang permintaan.',
+                'Kamu dapat memperbarui data dan mengirim ulang permintaan.',
       color: approved
           ? AppColors.statMintIcon
           : pending
