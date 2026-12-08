@@ -375,7 +375,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return 'Gagal menghapus akun. Periksa koneksi internet Anda.';
+      return 'Gagal menghapus akun. Periksa koneksi internet kamu.';
     }
   }
 

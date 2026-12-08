@@ -148,13 +148,13 @@ class FeedsRemoteRepository implements FeedsRepository {
       return 'Baru saja';
     }
     if (diff.inMinutes < 60) {
-      return '${diff.inMinutes}m lalu';
+      return '${diff.inMinutes} menit lalu';
     }
     if (diff.inHours < 24) {
-      return '${diff.inHours}j lalu';
+      return '${diff.inHours} jam lalu';
     }
     if (diff.inDays < 7) {
-      return '${diff.inDays}h lalu';
+      return '${diff.inDays} hari lalu';
     }
     return shortDateLabel(date.toLocal());
   }

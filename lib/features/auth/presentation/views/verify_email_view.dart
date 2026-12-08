@@ -201,7 +201,7 @@ class _VerifyEmailViewState extends ConsumerState<VerifyEmailView> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Verifikasi Email Anda',
+                'Verifikasi Email Kamu',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 22,

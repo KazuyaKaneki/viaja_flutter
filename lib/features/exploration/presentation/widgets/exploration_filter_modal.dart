@@ -148,7 +148,7 @@ class _ExplorationFilterModalState
         searchedPlace?.latLng ??
         ref.watch(userLocationProvider).effectiveFix.latLng;
     final center = ref.watch(explorationSearchCenterProvider);
-    final checkedInIds = ref.watch(checkedInDestinationsProvider).keys.toSet();
+    final checkedInIds = ref.watch(explorationVisitedIdsProvider);
     final draftRadius = _draftFilters.maxRadiusKm;
     final effectiveFilters =
         searchedPlace == null ||

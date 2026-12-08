@@ -374,15 +374,23 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                       controller: scrollController,
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                            child: _CommentPostPreview(
-                              post: post,
-                              onUserTap: () => _openUserProfile(post.authorId),
+                        // Without a caption the preview is an empty box.
+                        if (post.caption.trim().isNotEmpty)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                14,
+                                16,
+                                10,
+                              ),
+                              child: _CommentPostPreview(
+                                post: post,
+                                onUserTap: () =>
+                                    _openUserProfile(post.authorId),
+                              ),
                             ),
                           ),
-                        ),
                         if (feedsNotifier.hasNewerComments(post.id))
                           SliverToBoxAdapter(
                             child: Center(

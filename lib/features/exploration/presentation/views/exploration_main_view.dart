@@ -1004,11 +1004,21 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                                     headerHeight: headerHeight,
                                     defaultFraction: activeDefaultFraction,
                                   );
-                            return Padding(
-                              padding: EdgeInsets.only(
-                                bottom: attributionBottom,
+                            // A sheet up to the header hides the map, so the
+                            // map credit goes with it.
+                            final covered =
+                                !isWide &&
+                                activeSheetController.isAttached &&
+                                screenHeight * activeSheetController.size + 8 >
+                                    screenHeight - headerHeight - 24;
+                            return Visibility(
+                              visible: !covered,
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  bottom: attributionBottom,
+                                ),
+                                child: child,
                               ),
-                              child: child,
                             );
                           },
                           child: ExplorationOsmAttribution(
@@ -1047,7 +1057,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       ),
                     ),
                     Positioned(
-                      bottom: 114,
+                      // Above the "Lihat Destinasi terdekat" pill.
+                      bottom: 166,
                       right: 8,
                       child: IgnorePointer(
                         child: ExplorationOsmAttribution(

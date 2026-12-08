@@ -217,7 +217,10 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
       final destination = destinations[i];
       final isSelected = selected?.id == destination.id;
 
-      if (state.tab == ExplorationTab.popular && i < 3) {
+      final trendingRank = destination.trendingRank;
+      if (state.tab == ExplorationTab.popular &&
+          trendingRank != null &&
+          trendingRank <= 3) {
         markers.add(
           Marker(
             point: LatLng(destination.latitude, destination.longitude),
@@ -227,7 +230,7 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
             child: ExplorationZoomScaledPin(
               child: ExplorationTrendingMarker(
                 destination: destination,
-                rank: i + 1,
+                rank: trendingRank,
                 isSelected: isSelected,
                 onTap: () => _handlePinTap(viewModel, destination),
               ),

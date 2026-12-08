@@ -161,17 +161,19 @@ class FeedPostCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                MentionRichText(
-                  post.caption,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: AppColors.slateTextDark,
+                if (post.caption.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  MentionRichText(
+                    post.caption,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      height: 1.45,
+                      color: AppColors.slateTextDark,
+                    ),
                   ),
-                ),
+                ],
                 if (post.hashtags.isNotEmpty) ...[
                   const SizedBox(height: 5),
                   Wrap(

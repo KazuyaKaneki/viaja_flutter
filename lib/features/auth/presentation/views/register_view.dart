@@ -44,7 +44,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
           ),
           child: SingleChildScrollView(
             child: Text(
-              'Dengan mendaftar di Viaja, Anda menyetujui untuk menjaga kejujuran check-in lokasi, tidak mengunggah konten melanggar hukum atau ujaran kebencian, serta mengizinkan penggunaan data lokasi & aktivitas perjalanan untuk fitur misi, statistik eksplorasi, dan notifikasi aplikasi.',
+              'Dengan mendaftar di Viaja, kamu menyetujui untuk menjaga kejujuran check-in lokasi, tidak mengunggah konten melanggar hukum atau ujaran kebencian, serta mengizinkan penggunaan data lokasi & aktivitas perjalanan untuk fitur misi, statistik eksplorasi, dan notifikasi aplikasi.',
               style: GoogleFonts.poppins(fontSize: 13, height: 1.5),
             ),
           ),
@@ -147,7 +147,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
               const SizedBox(height: 11),
               CustomTextField(
                 label: 'Nama Lengkap',
-                hintText: 'Nama lengkap Anda',
+                hintText: 'Nama lengkap kamu',
                 height: 44,
                 borderRadius: 13,
                 controller: _nameController,

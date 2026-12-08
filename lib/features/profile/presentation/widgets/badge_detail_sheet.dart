@@ -182,7 +182,7 @@ class BadgeDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                '${badge.name} ${badge.subtitle}',
+                badge.name,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 18,
@@ -410,7 +410,7 @@ class BadgeDetailSheet extends StatelessWidget {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            '${badge.requirements.where((r) => r.isCompleted).length}/${badge.requirements.length} Selesai',
+                            '${_requirementCount(badge)} Selesai',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
@@ -517,7 +517,7 @@ class BadgeDetailSheet extends StatelessWidget {
     final args = FeedCreatePostArgs(
       initialBadge: feedBadgeFromProfileBadge(badge),
       initialCaption:
-          'Baru saja meraih lencana ${badge.name} ${badge.subtitle} bersama Viaja!',
+          'Baru saja meraih lencana ${badge.name} bersama Viaja!',
     );
     AppNav.pop(context);
     AppNav.push(
@@ -776,14 +776,28 @@ class BadgeDetailSheet extends StatelessWidget {
     }
   }
 
+  /// A single counted requirement ("3 destinasi") shows its own progress, so
+  /// the sheet agrees with the card that opened it.
+  String _requirementCount(ProfileBadge badge) {
+    if (badge.hasProgress && badge.requirements.length == 1) {
+      final target = badge.progressTarget!;
+      final current = badge.isUnlocked
+          ? target
+          : badge.progressCurrent!.clamp(0, target);
+      return '$current/$target';
+    }
+    final done = badge.requirements.where((r) => r.isCompleted).length;
+    return '$done/${badge.requirements.length}';
+  }
+
   String _getDifficultyLabel(BadgeDifficulty diff) {
     switch (diff) {
       case BadgeDifficulty.easy:
-        return 'Mudah (Easy)';
+        return 'Mudah';
       case BadgeDifficulty.medium:
-        return 'Sedang (Medium)';
+        return 'Sedang';
       case BadgeDifficulty.hard:
-        return 'Sulit (Hard)';
+        return 'Sulit';
     }
   }
 

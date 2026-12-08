@@ -705,7 +705,9 @@ class ExplorationListView extends ConsumerWidget {
                     context,
                     ref: ref,
                     destination: destinations[start + col],
-                    rank: showPopularRank ? start + col + 1 : null,
+                    rank: showPopularRank
+                        ? destinations[start + col].trendingRank
+                        : null,
                     favorites: favorites,
                   )
                 : const SizedBox.shrink(),

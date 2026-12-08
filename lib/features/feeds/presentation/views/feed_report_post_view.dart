@@ -103,7 +103,7 @@ class _FeedReportPostViewState extends ConsumerState<FeedReportPostView> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Gagal mengirim laporan. Periksa koneksi Anda lalu coba lagi.',
+            'Gagal mengirim laporan. Periksa koneksi kamu lalu coba lagi.',
             style: GoogleFonts.poppins(fontSize: 12),
           ),
           backgroundColor: AppColors.badgeRed,

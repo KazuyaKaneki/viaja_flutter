@@ -111,7 +111,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Amankan Akun Anda',
+              'Amankan Akun Kamu',
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -122,7 +122,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Perbarui kata sandi Anda secara berkala untuk menjaga keamanan data akun penjelajah Anda.',
+                'Perbarui kata sandi kamu secara berkala untuk menjaga keamanan data akun penjelajah kamu.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
