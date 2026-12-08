@@ -6,15 +6,19 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
+import 'package:viaja_app/features/exploration/presentation/providers/favorite_destinations_provider.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
+import 'package:viaja_app/features/feeds/presentation/providers/feed_destinations_provider.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
+import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
 class FeedsSearchView extends ConsumerStatefulWidget {
   final String? initialQuery;
@@ -177,9 +181,8 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
       builder: (ctx) {
         return Consumer(
           builder: (context, ref, child) {
-            final state = ref.watch(feedsViewModelProvider);
-            final viewModel = ref.read(feedsViewModelProvider.notifier);
-            final allDestinations = state.popularDestinations;
+            final favorites = ref.watch(explorationFavoritesProvider);
+            final allDestinations = ref.watch(feedDestinationsProvider);
 
             return SafeArea(
               top: false,
@@ -233,20 +236,17 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                               const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             final destination = allDestinations[index];
-                            final isBookmarked = state.bookmarkedDestinationIds
-                                .contains(destination.id);
+                            final isBookmarked = favorites.contains(destination.id);
                             return _DestinationSearchTile(
                               destination: destination,
                               isBookmarked: isBookmarked,
                               onBookmark: () {
                                 HapticFeedback.lightImpact();
-                                viewModel.toggleBookmarkDestination(
-                                  destination.id,
-                                );
+                                _toggleFavorite(destination.id);
                               },
                               onTap: () {
                                 AppNav.pop(context);
-                                _selectSearchTarget(destination.name);
+                                _openDestination(destination.id);
                               },
                             );
                           },
@@ -263,12 +263,27 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
     );
   }
 
+  void _toggleFavorite(String destinationId) {
+    ref.read(explorationFavoritesProvider.notifier).toggle(destinationId);
+  }
+
+  void _openDestination(String destinationId) {
+    FocusScope.of(context).unfocus();
+    AppNav.push(
+      context,
+      AppRoutes.destination(destinationId),
+      builder: (_) => DestinationDetailView(destinationId: destinationId),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(feedsViewModelProvider);
     final viewModel = ref.read(feedsViewModelProvider.notifier);
     final query = state.searchQuery;
     final matchingPosts = viewModel.searchPosts(query);
+    final favorites = ref.watch(explorationFavoritesProvider);
+    final popularDestinations = ref.watch(feedDestinationsProvider);
     final destinations = viewModel.searchDestinations(query);
     final normalizedQuery = query.trim().toLowerCase();
     final cleanTag = normalizedQuery.startsWith('#')
@@ -427,16 +442,14 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                               padding: const EdgeInsets.only(bottom: 12),
                               child: _DestinationSearchTile(
                                 destination: destination,
-                                isBookmarked: state.bookmarkedDestinationIds
-                                    .contains(destination.id),
+                                isBookmarked: favorites.contains(
+                                  destination.id,
+                                ),
                                 onBookmark: () {
                                   HapticFeedback.lightImpact();
-                                  viewModel.toggleBookmarkDestination(
-                                    destination.id,
-                                  );
+                                  _toggleFavorite(destination.id);
                                 },
-                                onTap: () =>
-                                    _selectSearchTarget(destination.name),
+                                onTap: () => _openDestination(destination.id),
                               ),
                             ),
                           ),
@@ -555,19 +568,17 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                       onTrailingTap: () => _showAllDestinationsSheet(context),
                     ),
                     const SizedBox(height: 10),
-                    ...state.popularDestinations.map(
+                    ...popularDestinations.take(5).map(
                       (destination) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _DestinationSearchTile(
                           destination: destination,
-                          isBookmarked: state.bookmarkedDestinationIds.contains(
-                            destination.id,
-                          ),
+                          isBookmarked: favorites.contains(destination.id),
                           onBookmark: () {
                             HapticFeedback.lightImpact();
-                            viewModel.toggleBookmarkDestination(destination.id);
+                            _toggleFavorite(destination.id);
                           },
-                          onTap: () => _selectSearchTarget(destination.name),
+                          onTap: () => _openDestination(destination.id),
                         ),
                       ),
                     ),
@@ -966,18 +977,18 @@ class _DestinationSearchTile extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    destination.imagePath,
+                  child: SizedBox(
                     width: 68,
                     height: 68,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 68,
-                      height: 68,
-                      color: AppColors.brandBluePastel,
-                      child: const Icon(
-                        Icons.landscape_rounded,
-                        color: AppColors.brandBlue,
+                    child: AppPathImage(
+                      path: destination.imagePath,
+                      fit: BoxFit.cover,
+                      fallback: Container(
+                        color: AppColors.brandBluePastel,
+                        child: const Icon(
+                          Icons.landscape_rounded,
+                          color: AppColors.brandBlue,
+                        ),
                       ),
                     ),
                   ),

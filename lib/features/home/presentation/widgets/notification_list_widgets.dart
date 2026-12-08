@@ -245,7 +245,10 @@ class NotificationLeadingVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (item.kind == NotificationKind.follower) {
+    final fromPerson =
+        item.category == NotificationCategory.sosialMedia &&
+        item.actorName != null;
+    if (item.kind == NotificationKind.follower || fromPerson) {
       return NotificationActorAvatar(item: item, size: size);
     }
     final style = NotificationVisualStyle.of(item);

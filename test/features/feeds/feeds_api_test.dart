@@ -663,7 +663,6 @@ void main() {
       expect(repository.getSearchHistory(), isEmpty);
       expect(repository.getPopularHashtags(), isEmpty);
       expect(repository.getRecommendedTravelers(), isEmpty);
-      expect(repository.getPopularDestinations(), isEmpty);
       expect(repository.getNotifications(), isEmpty);
       expect(repository.getTravelerProfile('bahrul'), isNull);
     });

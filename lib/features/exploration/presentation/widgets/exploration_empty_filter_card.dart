@@ -12,7 +12,13 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
     this.recommendationName,
     this.searchQuery = '',
     this.onClearSearchTap,
+    this.otherRegionCount = 0,
+    this.onShowOtherRegionTap,
   });
+
+  /// Matches of [searchQuery] outside the current region.
+  final int otherRegionCount;
+  final VoidCallback? onShowOtherRegionTap;
 
   /// Kata yang sedang dicari; bila terisi, pesannya soal pencarian.
   final String searchQuery;
@@ -34,6 +40,8 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
     final canExpand = radiusDiff > 0 && onExpandRadiusTap != null;
     final query = searchQuery.trim();
     final isSearch = query.isNotEmpty && onClearSearchTap != null;
+    final isElsewhere =
+        isSearch && otherRegionCount > 0 && onShowOtherRegionTap != null;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -102,7 +110,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                isSearch
+                isElsewhere
+                    ? 'Tidak ada "$query" di sekitar sini'
+                    : isSearch
                     ? 'Tidak ada hasil untuk "$query"'
                     : 'Tidak ada destinasi untuk filter ini',
                 textAlign: TextAlign.center,
@@ -114,7 +124,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                isSearch
+                isElsewhere
+                    ? '$otherRegionCount tempat yang cocok ada di wilayah lain.'
+                    : isSearch
                     ? 'Periksa ejaan atau coba kata kunci lain. Filter yang aktif juga bisa menyembunyikan hasil.'
                     : 'Coba ubah filter kategori, perluas radius pencarian, atau reset filter untuk menjelajahi keajaiban budaya di sekitarmu.',
                 textAlign: TextAlign.center,
@@ -131,14 +143,26 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                 height: 44,
                 child: ElevatedButton.icon(
                   key: const ValueKey('empty-filter-reset-button'),
-                  onPressed: isSearch ? onClearSearchTap : onResetTap,
+                  onPressed: isElsewhere
+                      ? onShowOtherRegionTap
+                      : isSearch
+                      ? onClearSearchTap
+                      : onResetTap,
                   icon: Icon(
-                    isSearch ? Icons.close_rounded : Icons.restart_alt_rounded,
+                    isElsewhere
+                        ? Icons.list_rounded
+                        : isSearch
+                        ? Icons.close_rounded
+                        : Icons.restart_alt_rounded,
                     size: 16,
                     color: AppColors.cardWhite,
                   ),
                   label: Text(
-                    isSearch ? 'Hapus Pencarian' : 'Reset Semua Filter',
+                    isElsewhere
+                        ? 'Lihat di Wilayah Lain'
+                        : isSearch
+                        ? 'Hapus Pencarian'
+                        : 'Reset Semua Filter',
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

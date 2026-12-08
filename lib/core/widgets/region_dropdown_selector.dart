@@ -689,7 +689,15 @@ class _RegionDropdownPanel extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
               child: _buildSearchField(),
             ),
-            Flexible(child: _buildBody()),
+            // Its own clipped Material, or the rows' Ink paints over the
+            // search field while scrolling.
+            Flexible(
+              child: Material(
+                color: AppColors.transparent,
+                clipBehavior: Clip.hardEdge,
+                child: _buildBody(),
+              ),
+            ),
             if (_showOsmAttribution)
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),

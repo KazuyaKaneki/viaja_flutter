@@ -7,7 +7,6 @@ abstract class FeedsRepository {
   List<String> getSearchHistory();
   List<String> getPopularHashtags();
   List<FeedTraveler> getRecommendedTravelers();
-  List<FeedDestination> getPopularDestinations();
   Map<String, List<FeedComment>> getInitialComments();
   List<FeedNotification> getNotifications();
   FeedOtherUserProfile? getTravelerProfile(String id);
@@ -97,9 +96,6 @@ class EmptyFeedsRepository implements FeedsRepository {
 
   @override
   List<FeedTraveler> getRecommendedTravelers() => const [];
-
-  @override
-  List<FeedDestination> getPopularDestinations() => const [];
 
   @override
   Map<String, List<FeedComment>> getInitialComments() => const {};

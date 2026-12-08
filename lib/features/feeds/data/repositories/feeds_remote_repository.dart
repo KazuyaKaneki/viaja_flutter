@@ -58,10 +58,6 @@ class FeedsRemoteRepository implements FeedsRepository {
       _fallback.getRecommendedTravelers();
 
   @override
-  List<FeedDestination> getPopularDestinations() =>
-      _fallback.getPopularDestinations();
-
-  @override
   Map<String, List<FeedComment>> getInitialComments() =>
       Map.unmodifiable(_cachedComments);
 
@@ -160,7 +156,7 @@ class FeedsRemoteRepository implements FeedsRepository {
     if (diff.inDays < 7) {
       return '${diff.inDays}h lalu';
     }
-    return '${date.day}/${date.month}/${date.year}';
+    return shortDateLabel(date.toLocal());
   }
 
   FeedPost _parsePost(dynamic raw) {

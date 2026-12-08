@@ -19,6 +19,7 @@ import 'package:viaja_app/features/event/presentation/views/event_scan_view.dart
 import 'package:viaja_app/features/event/presentation/widgets/event_join_dialog.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_event_pin_provider.dart';
+import 'package:viaja_app/features/exploration/presentation/widgets/exploration_other_region_results.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_event_pins.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_view_mode.dart';
@@ -386,7 +387,8 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
       hasMission: destination.mission != null,
     );
     final compactSheetHeight = screenHeight * compactSnap;
-    final pixelOffsetY = (compactSheetHeight - headerHeight) / 2.0;
+    // 6 px low so the label above the pin clears the header.
+    final pixelOffsetY = (compactSheetHeight - headerHeight) / 2.0 - 6;
     try {
       final camera = _mapController.camera;
       final currentZoom = camera.zoom;
@@ -515,6 +517,11 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
     final userLocation = ref.watch(userLocationProvider);
     final isDemoPosition = userLocation.isDemo || isAtLocation;
     final selected = state.selectedDestination;
+    final otherRegionCount = state.searchQuery.isEmpty
+        ? 0
+        : ref
+              .watch(explorationOtherRegionResultsProvider(state.searchQuery))
+              .length;
 
     if (selected == null && _pendingCheckInSuccess != null) {
       _pendingCheckInSuccess = null;
@@ -707,8 +714,12 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // The chip would cover the pin label above an
+                        // open detail sheet.
                         Flexible(
-                          child: ExplorationGpsStatusChip(
+                          child: isDetailOpen && !isWide
+                              ? const SizedBox.shrink()
+                              : ExplorationGpsStatusChip(
                             isGpsEnabled: state.isGpsEnabled,
                             isAtLocation: isAtLocation,
                             radiusKm: state.filters.maxRadiusKm,
@@ -903,6 +914,10 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                             currentRadiusKm: state.filters.maxRadiusKm,
                             onResetTap: viewModel.resetFilters,
                             searchQuery: state.searchQuery,
+                            otherRegionCount: otherRegionCount,
+                            onShowOtherRegionTap: () => viewModel.setViewMode(
+                              ExplorationViewMode.list,
+                            ),
                             onClearSearchTap: () =>
                                 viewModel.setSearchQuery(''),
                             onExpandRadiusTap: viewModel.expandRadius,
