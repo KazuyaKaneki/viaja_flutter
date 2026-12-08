@@ -34,6 +34,10 @@ class JourneyViewModel extends Notifier<JourneyState> {
       profileViewModelProvider.select((state) => state.destinations),
     );
     final liveCheckIns = ref.watch(checkedInDestinationsProvider);
+    final idByName = {
+      for (final d in ref.watch(searchRepositoryProvider).getDestinations())
+        d.name.trim().toLowerCase(): d.id,
+    };
     final now = ref.watch(journeyClockProvider)();
     final data = repository.getJourney();
     final server = ref.watch(serverJourneyProvider);
@@ -42,7 +46,7 @@ class JourneyViewModel extends Notifier<JourneyState> {
       repository: repository,
       data: data,
       visited: visited,
-      liveCheckIns: liveCheckIns,
+      idByName: idByName,
     );
 
     if (server != null) {
@@ -118,14 +122,15 @@ class JourneyViewModel extends Notifier<JourneyState> {
     required JourneyRepository repository,
     required JourneyData data,
     required List<VisitedDestinationItem> visited,
-    required Map<String, String> liveCheckIns,
+    required Map<String, String> idByName,
   }) {
     final visits = <JourneyVisit>[];
     final seenIds = <String>{};
 
     for (final item in visited) {
       final place = repository.placeFor(item.name);
-      final id = place?.catalogId;
+      // Server visits carry only the name, not an id.
+      final id = place?.catalogId ?? idByName[item.name.trim().toLowerCase()];
       if (id != null && seenIds.contains(id)) continue;
       if (id != null) seenIds.add(id);
       visits.add(

@@ -1180,70 +1180,72 @@ class _FacilitiesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Fasilitas & Akses',
-                  style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+          if (items.isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Fasilitas & Akses',
+                    style: GoogleFonts.poppins(
+                      color: AppColors.slateTextDark,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                destination.facilityStatus,
-                style: GoogleFonts.poppins(
-                  color: AppColors.slateTextLight,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
+                Text(
+                  destination.facilityStatus,
+                  style: GoogleFonts.poppins(
+                    color: AppColors.slateTextLight,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final double tileWidth = (constraints.maxWidth - 16) / 3;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: items.take(6).map((item) {
-                  return Container(
-                    width: tileWidth,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                      horizontal: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.skyBlueBadge,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(item.icon, color: AppColors.brandBlue, size: 21),
-                        const SizedBox(height: 5),
-                        Text(
-                          item.name,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            color: AppColors.slateTextMedium,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w500,
+              ],
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final double tileWidth = (constraints.maxWidth - 16) / 3;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: items.take(6).map((item) {
+                    return Container(
+                      width: tileWidth,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.skyBlueBadge,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(item.icon, color: AppColors.brandBlue, size: 21),
+                          const SizedBox(height: 5),
+                          Text(
+                            item.name,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              color: AppColors.slateTextMedium,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-          const SizedBox(height: 14),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+          ],
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(

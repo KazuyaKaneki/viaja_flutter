@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/geo_search_history.dart';
 import 'package:viaja_app/core/geo/geo_search_service.dart';
@@ -1082,6 +1084,22 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   bool _isPublishing = false;
+  bool _isPublished = false;
+
+  /// Isian bawaan (dari misi, lencana, atau lokasi otomatis) tidak dihitung.
+  bool _hasChanges() {
+    final initialImage = widget.initialImagePath ?? '';
+    return !_isPublished &&
+        (_captionController.text.trim() !=
+                (widget.initialCaption ?? '').trim() ||
+            !listEquals(_photos, [
+              if (initialImage.isNotEmpty) initialImage,
+            ]) ||
+            _selectedAudience != 'Publik' ||
+            _userEditedLocation ||
+            _selectedBadge?.id != widget.initialBadge?.id ||
+            _selectedMissionServerId != widget.missionServerId);
+  }
 
   static const String _postLimitNote =
       'Postingan terbit. Batas XP posting hari ini (3x) sudah tercapai.';
@@ -1139,6 +1157,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       return;
     }
 
+    _isPublished = true;
     FeedDialogs.showSuccess(
       context: context,
       title: 'Postingan Terbit!',
@@ -1154,37 +1173,40 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.cardWhite,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-      child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
-        body: Column(
-          children: [
-            _buildHeader(context),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                child: ResponsiveCenter(
-                  maxWidth: 720,
-                  child: Column(
-                    children: [
-                      _buildUserCard(),
-                      const SizedBox(height: 14),
-                      _buildMediaCard(),
-                      const SizedBox(height: 14),
-                      _buildMetadataCard(),
-                      const SizedBox(height: 20),
-                      _buildPublishButton(),
-                    ],
+    return DiscardChangesGuard(
+      hasChanges: _hasChanges,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: AppColors.cardWhite,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+        child: Scaffold(
+          backgroundColor: AppColors.pageBackground,
+          body: Column(
+            children: [
+              _buildHeader(context),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  child: ResponsiveCenter(
+                    maxWidth: 720,
+                    child: Column(
+                      children: [
+                        _buildUserCard(),
+                        const SizedBox(height: 14),
+                        _buildMediaCard(),
+                        const SizedBox(height: 14),
+                        _buildMetadataCard(),
+                        const SizedBox(height: 20),
+                        _buildPublishButton(),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1211,6 +1233,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
         child: Row(
         children: [
           FeedBackButton(
+            onPressed: () => Navigator.of(context).maybePop(),
             backgroundColor: AppColors.pageBackground,
             iconColor: AppColors.slateTextDark,
             isCircle: true,

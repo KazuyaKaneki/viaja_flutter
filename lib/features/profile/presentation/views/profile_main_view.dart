@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
@@ -46,6 +47,8 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_header_w
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
 import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
+import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
+import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
 
 class ProfileMainView extends ConsumerWidget {
   final bool enableInteractiveDetails;
@@ -58,6 +61,32 @@ class ProfileMainView extends ConsumerWidget {
     this.isContributor,
     this.isAdmin,
   });
+
+  /// Visits carry only the place name, so the detail is found by it.
+  void _openVisited(
+    BuildContext context,
+    WidgetRef ref,
+    VisitedDestinationItem visit,
+  ) {
+    final name = visit.name.trim().toLowerCase();
+    final id = ref
+        .read(searchRepositoryProvider)
+        .getDestinations()
+        .where((d) => d.name.trim().toLowerCase() == name)
+        .map((d) => d.id)
+        .firstOrNull;
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Detail destinasi ini belum tersedia.')),
+      );
+      return;
+    }
+    AppNav.push(
+      context,
+      AppRoutes.destination(id),
+      builder: (_) => DestinationDetailView(destinationId: id),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,7 +115,14 @@ class ProfileMainView extends ConsumerWidget {
         ? () => ProfileLevelDetailSheet.show(context, state.userProfile)
         : null;
     final onDestinationsTap = enableInteractiveDetails
-        ? () => DestinationsSummarySheet.show(context, state.destinations)
+        ? () async {
+            final picked = await DestinationsSummarySheet.show(
+              context,
+              state.destinations,
+            );
+            if (picked == null || !context.mounted) return;
+            _openVisited(context, ref, picked);
+          }
         : null;
     void onFollowersTap() {
       viewModel.setFollowTab(FollowTab.followers);
@@ -127,6 +163,10 @@ class ProfileMainView extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
+        // Sebagai tab tidak ada tombol; kalau dibuka dari halaman lain, ada.
+        leading: (ModalRoute.of(context)?.canPop ?? false)
+            ? const Center(child: ProfileBackButton())
+            : null,
         title: Text(
           'Profil',
           style: GoogleFonts.poppins(

@@ -4,6 +4,7 @@ import 'package:viaja_app/features/home/presentation/view_models/notification_vi
 import 'dart:async';
 
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
+import 'package:viaja_app/features/feeds/presentation/providers/feed_destinations_provider.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/feeds/data/services/feeds_api_service.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -61,7 +62,6 @@ class FeedsState {
   final List<String> searchHistory;
   final List<String> popularHashtags;
   final List<FeedTraveler> recommendedTravelers;
-  final List<FeedDestination> popularDestinations;
   final List<FeedNotification> notifications;
   final Map<String, List<FeedComment>> commentsByPost;
   final String searchQuery;
@@ -71,7 +71,6 @@ class FeedsState {
   final Set<String> followedTravelerIds;
   final Set<String> selectedShareTargetIds;
   final Set<String> viewedStoryUserIds;
-  final Set<String> bookmarkedDestinationIds;
   final Set<String> blockedUserIds;
 
   /// Signed in: posts of followed travelers from the server (Following tab);
@@ -106,7 +105,6 @@ class FeedsState {
     this.searchHistory = const [],
     this.popularHashtags = const [],
     this.recommendedTravelers = const [],
-    this.popularDestinations = const [],
     this.notifications = const [],
     this.commentsByPost = const {},
     this.searchQuery = '',
@@ -116,7 +114,6 @@ class FeedsState {
     this.followedTravelerIds = const {},
     this.selectedShareTargetIds = const {},
     this.viewedStoryUserIds = const {},
-    this.bookmarkedDestinationIds = const {},
     this.blockedUserIds = const {},
     this.followingPosts,
     this.serverSearchQuery = '',
@@ -141,7 +138,6 @@ class FeedsState {
     List<String>? searchHistory,
     List<String>? popularHashtags,
     List<FeedTraveler>? recommendedTravelers,
-    List<FeedDestination>? popularDestinations,
     List<FeedNotification>? notifications,
     Map<String, List<FeedComment>>? commentsByPost,
     String? searchQuery,
@@ -151,7 +147,6 @@ class FeedsState {
     Set<String>? followedTravelerIds,
     Set<String>? selectedShareTargetIds,
     Set<String>? viewedStoryUserIds,
-    Set<String>? bookmarkedDestinationIds,
     Set<String>? blockedUserIds,
     List<FeedPost>? followingPosts,
     bool clearFollowingPosts = false,
@@ -179,7 +174,6 @@ class FeedsState {
       searchHistory: searchHistory ?? this.searchHistory,
       popularHashtags: popularHashtags ?? this.popularHashtags,
       recommendedTravelers: recommendedTravelers ?? this.recommendedTravelers,
-      popularDestinations: popularDestinations ?? this.popularDestinations,
       notifications: notifications ?? this.notifications,
       commentsByPost: commentsByPost ?? this.commentsByPost,
       searchQuery: searchQuery ?? this.searchQuery,
@@ -190,8 +184,6 @@ class FeedsState {
       selectedShareTargetIds:
           selectedShareTargetIds ?? this.selectedShareTargetIds,
       viewedStoryUserIds: viewedStoryUserIds ?? this.viewedStoryUserIds,
-      bookmarkedDestinationIds:
-          bookmarkedDestinationIds ?? this.bookmarkedDestinationIds,
       blockedUserIds: blockedUserIds ?? this.blockedUserIds,
       followingPosts: clearFollowingPosts
           ? null
@@ -399,7 +391,6 @@ class FeedsViewModel extends Notifier<FeedsState> {
       searchHistory: _repository.getSearchHistory(),
       popularHashtags: _repository.getPopularHashtags(),
       recommendedTravelers: _repository.getRecommendedTravelers(),
-      popularDestinations: _repository.getPopularDestinations(),
       commentsByPost: _repository.getInitialComments(),
       notifications:
           _serverNotifications(
@@ -1726,8 +1717,9 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
   List<FeedDestination> searchDestinations(String query) {
     final normalizedQuery = query.trim().toLowerCase();
-    if (normalizedQuery.isEmpty) return state.popularDestinations;
-    return state.popularDestinations.where((destination) {
+    final destinations = ref.read(feedDestinationsProvider);
+    if (normalizedQuery.isEmpty) return destinations;
+    return destinations.where((destination) {
       return '${destination.name} ${destination.location}'
           .toLowerCase()
           .contains(normalizedQuery);
@@ -1917,12 +1909,6 @@ class FeedsViewModel extends Notifier<FeedsState> {
         }
       }
     }
-  }
-
-  void toggleBookmarkDestination(String destinationId) {
-    final bookmarked = {...state.bookmarkedDestinationIds};
-    if (!bookmarked.add(destinationId)) bookmarked.remove(destinationId);
-    state = state.copyWith(bookmarkedDestinationIds: bookmarked);
   }
 }
 

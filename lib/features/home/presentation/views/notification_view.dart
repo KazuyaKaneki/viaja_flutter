@@ -37,7 +37,7 @@ class _NotificationViewState extends ConsumerState<NotificationView> {
     final older = state.olderItems;
 
     final categories = [
-      'Semua (${state.unreadCount})',
+      state.unreadCount > 0 ? 'Semua (${state.unreadCount})' : 'Semua',
       'Destinasi & Event',
       'Sosial Media',
       'Misi & XP',

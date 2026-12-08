@@ -217,7 +217,7 @@ void main() {
         expect(find.byKey(const ValueKey('journey-hero-total')), findsOneWidget);
         expect(find.text('3.491'), findsOneWidget);
         expect(find.text('km'), findsOneWidget);
-        expect(find.text('+66,8 km minggu ini'), findsOneWidget);
+        expect(find.text('+66,8 km · 7 hari'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('journey-route-illustration')),
           findsOneWidget,
@@ -521,7 +521,7 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(find.text('Jarak Tempuh'), findsOneWidget);
           expect(find.text('3.491 km'), findsOneWidget);
-          expect(find.text('+66,8 km minggu ini'), findsOneWidget);
+          expect(find.text('+66,8 km · 7 hari'), findsOneWidget);
           expect(find.text('Streak'), findsOneWidget);
           expect(find.text('1 hari'), findsOneWidget);
           expect(find.text('Rekor 2 hari'), findsOneWidget);

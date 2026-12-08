@@ -354,20 +354,22 @@ class _StatGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (
-        Icons.timer_outlined,
-        MissionHistoryFormatters.duration(mission.duration),
-        'Durasi',
-        AppColors.durationPastel,
-        AppColors.durationText,
-      ),
-      (
-        Icons.route_rounded,
-        AppNumberFormatter.formatDistanceKm(mission.distanceKm),
-        'Jarak',
-        AppColors.statMintPastel,
-        AppColors.statMintText,
-      ),
+      if (mission.duration > Duration.zero)
+        (
+          Icons.timer_outlined,
+          MissionHistoryFormatters.duration(mission.duration),
+          'Durasi',
+          AppColors.durationPastel,
+          AppColors.durationText,
+        ),
+      if (mission.distanceKm > 0)
+        (
+          Icons.route_rounded,
+          AppNumberFormatter.formatDistanceKm(mission.distanceKm),
+          'Jarak',
+          AppColors.statMintPastel,
+          AppColors.statMintText,
+        ),
       (
         Icons.flag_rounded,
         '${mission.waypointCount}',

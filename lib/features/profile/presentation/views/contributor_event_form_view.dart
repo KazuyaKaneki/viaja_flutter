@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
@@ -336,7 +337,7 @@ class _ContributorEventFormViewState
   Widget build(BuildContext context) {
     // Keeps the workspace loaded so the post picker has destinations.
     ref.watch(contributorViewModelProvider.select((s) => s.destinationOptions));
-    return ContributorDiscardGuard(
+    return DiscardChangesGuard(
       hasChanges: () => _snapshot() != _initialSnapshot,
       child: ContributorScaffold(
       title: _isEdit ? 'Ubah Usulan Event' : 'Ajukan Event',

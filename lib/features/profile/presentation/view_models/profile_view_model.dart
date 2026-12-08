@@ -208,6 +208,7 @@ class ProfileViewModel extends Notifier<ProfileState> {
         _repository.clearServerData();
         state = state.copyWith(
           photos: _repository.getPhotos(),
+          destinations: _repository.getVisitedDestinations(),
           selectedBadgeIds: ProfileState.initialSelectedBadgeIds,
         );
       }
@@ -293,6 +294,22 @@ class ProfileViewModel extends Notifier<ProfileState> {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Signed in: loads the places checked in at, for the passport list and
+  /// the journey timeline.
+  Future<void> refreshServerDestinations() async {
+    if (!_isSignedIn) return;
+    try {
+      final destinations = await _remote.fetchVisitedDestinations();
+      if (!ref.mounted) return;
+      _repository.applyServerDestinations(destinations);
+      state = state.copyWith(
+        destinations: _repository.getVisitedDestinations(),
+      );
+    } catch (_) {
+      // Offline: keep the list already shown.
     }
   }
 

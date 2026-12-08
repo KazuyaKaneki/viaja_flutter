@@ -328,13 +328,14 @@ class BadgeDetailSheet extends StatelessWidget {
                           for (final init in badge.collectorInitials)
                             _buildAvatarCircle(init, _getCollectorColor(init)),
                           const SizedBox(width: 4),
-                          Text(
-                            '+${badge.collectorsCount}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 9,
-                              color: AppColors.slateTextLight,
+                          if (badge.collectorsCount > 0)
+                            Text(
+                              '+${badge.collectorsCount}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 9,
+                                color: AppColors.slateTextLight,
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -346,7 +347,7 @@ class BadgeDetailSheet extends StatelessWidget {
                       icon: Icons.verified_rounded,
                       value: badge.isUnlocked
                           ? 'Terverifikasi'
-                          : 'Menunggu Validasi',
+                          : 'Belum diraih',
                       valueColor: badge.isUnlocked
                           ? AppColors.successGreenText
                           : AppColors.slateTextMuted,

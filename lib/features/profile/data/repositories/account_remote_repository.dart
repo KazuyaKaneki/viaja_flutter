@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:viaja_app/core/utils/server_date_label.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/multipart_file_helper.dart';
@@ -144,7 +145,7 @@ class AccountRemoteRepository {
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? 'Tidak ada judul',
       location: json['location']?.toString() ?? 'Tidak ada lokasi',
-      date: json['date']?.toString() ?? '',
+      date: serverDateLabel(json['date']?.toString() ?? ''),
       likesCount: likes is num ? likes.toInt() : int.tryParse('$likes') ?? 0,
       imagePath: resolveUrl(image),
       categoryTag: json['category_tag']?.toString() ?? 'Tidak ada kategori',
@@ -178,6 +179,30 @@ class AccountRemoteRepository {
     return [
       for (var i = 0; i < photos.length; i++)
         i == 0 ? photos[i].copyWith(isMain: true) : photos[i],
+    ];
+  }
+
+  /// GET /api/me/visited-destinations, newest first.
+  Future<List<VisitedDestinationItem>> fetchVisitedDestinations() async {
+    final response = await _client.get(ApiConstants.meVisitedDestinations);
+    final list = response is Map<String, dynamic> && response['data'] is List
+        ? response['data'] as List
+        : const [];
+    String text(Object? value) => value?.toString().trim() ?? '';
+    return [
+      for (final item in list.whereType<Map<String, dynamic>>())
+        if (text(item['name']).isNotEmpty)
+          VisitedDestinationItem(
+            name: text(item['name']),
+            region: text(item['region']),
+            date: serverDateLabel(text(item['date'])),
+            category: text(item['category']).isEmpty
+                ? 'Destinasi'
+                : text(item['category']),
+            imagePath: text(item['image_path']).isEmpty
+                ? ''
+                : resolveUrl(text(item['image_path'])),
+          ),
     ];
   }
 

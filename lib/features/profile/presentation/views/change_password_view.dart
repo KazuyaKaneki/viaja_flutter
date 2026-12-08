@@ -68,7 +68,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
           ),
         ),
         title: Text(
-          'Ubah Password',
+          'Ubah Kata Sandi',
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -210,26 +210,27 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Kekuatan: ',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              color: AppColors.slateTextLight,
+                      if (_newPasswordController.text.isNotEmpty)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Kekuatan: ',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.slateTextLight,
+                              ),
                             ),
-                          ),
-                          Text(
-                            _getStrengthLabel(_strength),
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: _getStrengthColor(_strength),
+                            Text(
+                              _getStrengthLabel(_strength),
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: _getStrengthColor(_strength),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -242,46 +243,48 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                       setState(() => _obscureNew = !_obscureNew);
                     },
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: _getStrengthColor(_strength),
-                            borderRadius: BorderRadius.circular(2),
+                  if (_newPasswordController.text.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: _getStrengthColor(_strength),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Container(
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color:
-                                _strength == PasswordStrength.medium ||
-                                    _strength == PasswordStrength.strong
-                                ? _getStrengthColor(_strength)
-                                : AppColors.slateBorder,
-                            borderRadius: BorderRadius.circular(2),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color:
+                                  _strength == PasswordStrength.medium ||
+                                      _strength == PasswordStrength.strong
+                                  ? _getStrengthColor(_strength)
+                                  : AppColors.slateBorder,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Container(
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: _strength == PasswordStrength.strong
-                                ? AppColors.successGreen
-                                : AppColors.slateBorder,
-                            borderRadius: BorderRadius.circular(2),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Container(
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: _strength == PasswordStrength.strong
+                                  ? AppColors.successGreen
+                                  : AppColors.slateBorder,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Text(
                     'Konfirmasi Kata Sandi Baru',

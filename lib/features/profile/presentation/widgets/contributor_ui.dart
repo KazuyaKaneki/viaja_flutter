@@ -95,53 +95,6 @@ class ContributorScaffold extends ConsumerWidget {
   }
 }
 
-/// Bertanya dulu sebelum form yang sudah diubah ditinggalkan. Menutup lewat
-/// [AppNav.pop] (setelah terkirim) tidak ditanya.
-class ContributorDiscardGuard extends StatelessWidget {
-  final bool Function() hasChanges;
-  final Widget child;
-
-  const ContributorDiscardGuard({
-    super.key,
-    required this.hasChanges,
-    required this.child,
-  });
-
-  Future<bool> _confirm(BuildContext context) async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Buang isian?'),
-        content: const Text('Isian yang belum dikirim akan hilang.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Lanjut Mengisi'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Buang'),
-          ),
-        ],
-      ),
-    );
-    return discard ?? false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope<Object?>(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        if (hasChanges() && !await _confirm(context)) return;
-        if (context.mounted) AppNav.pop(context);
-      },
-      child: child,
-    );
-  }
-}
-
 class ContributorSectionCard extends StatelessWidget {
   final String title;
   final IconData icon;

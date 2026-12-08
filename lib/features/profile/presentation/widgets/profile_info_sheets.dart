@@ -16,11 +16,12 @@ class DestinationsSummarySheet extends StatelessWidget {
 
   const DestinationsSummarySheet({super.key, required this.destinations});
 
-  static Future<void> show(
+  /// Completes with the destination the user tapped, if any.
+  static Future<VisitedDestinationItem?> show(
     BuildContext context,
     List<VisitedDestinationItem> destinations,
   ) {
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<VisitedDestinationItem>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -110,73 +111,80 @@ class DestinationsSummarySheet extends StatelessWidget {
                             const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final item = destinations[index];
-                          return Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.pageBackgroundAlt,
+                          return Material(
+                            color: AppColors.pageBackgroundAlt,
+                            borderRadius: BorderRadius.circular(12),
+                            child: InkWell(
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: AppColors.slateDivider,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: SizedBox(
-                                    width: 52,
-                                    height: 52,
-                                    child: AppPathImage(
-                                      path: item.imagePath,
-                                      fit: BoxFit.cover,
-                                      filterQuality: FilterQuality.high,
-                                      fallback: Container(
-                                        color: AppColors.slateDivider,
-                                        child: const Icon(
-                                          Icons.location_on,
-                                          color: AppColors.brandBlue,
+                              onTap: () => Navigator.of(context).pop(item),
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.slateDivider,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: SizedBox(
+                                        width: 52,
+                                        height: 52,
+                                        child: AppPathImage(
+                                          path: item.imagePath,
+                                          fit: BoxFit.cover,
+                                          filterQuality: FilterQuality.high,
+                                          fallback: Container(
+                                            color: AppColors.slateDivider,
+                                            child: const Icon(
+                                              Icons.location_on,
+                                              color: AppColors.brandBlue,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.name,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.slateTextDark,
-                                        ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.name,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.slateTextDark,
+                                            ),
+                                          ),
+                                          Text(
+                                            item.region,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 11,
+                                              color: AppColors.slateTextMuted,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Dikunjungi: ${item.date}',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 10,
+                                              color: AppColors.slateTextLight,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      Text(
-                                        item.region,
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 11,
-                                          color: AppColors.slateTextMuted,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'Dikunjungi: ${item.date}',
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 10,
-                                          color: AppColors.slateTextLight,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                    CategoryChip(
+                                      label: item.category,
+                                      compact: true,
+                                    ),
+                                  ],
                                 ),
-                                CategoryChip(
-                                  label: item.category,
-                                  compact: true,
-                                ),
-                              ],
+                              ),
                             ),
                           );
                         },

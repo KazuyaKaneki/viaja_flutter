@@ -17,7 +17,14 @@ class HomeFriendsData {
   final List<FeedStory> stories;
   final FeedPost? postcard;
 
-  const HomeFriendsData({required this.stories, required this.postcard});
+  /// Whether the user already follows anyone.
+  final bool followsAnyone;
+
+  const HomeFriendsData({
+    required this.stories,
+    required this.postcard,
+    this.followsAnyone = false,
+  });
 
   bool get hasStories => stories.isNotEmpty;
 
@@ -41,7 +48,11 @@ class HomeFriendsData {
             (p) => p.completedMission != null,
             orElse: () => friendPosts.first,
           );
-    return HomeFriendsData(stories: stories, postcard: postcard);
+    return HomeFriendsData(
+      stories: stories,
+      postcard: postcard,
+      followsAnyone: state.followedTravelerIds.isNotEmpty,
+    );
   }
 }
 
@@ -57,7 +68,9 @@ void openFindFriends(BuildContext context, WidgetRef ref) {
 
 /// Shown instead of the story row while no friend has a story.
 class HomeFriendsEmptyStories extends ConsumerWidget {
-  const HomeFriendsEmptyStories({super.key});
+  final bool followsAnyone;
+
+  const HomeFriendsEmptyStories({super.key, this.followsAnyone = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -101,7 +114,9 @@ class HomeFriendsEmptyStories extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Ikuti teman untuk melihat cerita dan kartu pos mereka.',
+                    followsAnyone
+                        ? 'Cerita teman yang kamu ikuti akan muncul di sini.'
+                        : 'Ikuti teman untuk melihat cerita dan kartu pos mereka.',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       height: 1.35,

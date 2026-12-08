@@ -122,14 +122,17 @@ class ProfileTravelOdometer extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    '≈ ${trips.toStringAsFixed(1).replaceAll('.', ',')}× perjalanan Jakarta–Surabaya',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      color: AppColors.cardWhite.withValues(alpha: 0.9),
+                  // Di bawah ini hasilnya hanya "≈ 0,0×".
+                  if (trips >= 0.05) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      '≈ ${trips.toStringAsFixed(1).replaceAll('.', ',')}× perjalanan Jakarta–Surabaya',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        color: AppColors.cardWhite.withValues(alpha: 0.9),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
