@@ -1540,7 +1540,12 @@ class FeedsViewModel extends Notifier<FeedsState> {
     final userId = _session?.userId;
     if (userId == null || !_isOnline || !isServerPostId(postId)) return null;
     try {
-      await _remote.addComment(postId, userId: userId, comment: trimmed);
+      final saved = await _remote.addComment(
+        postId,
+        userId: userId,
+        comment: trimmed,
+      );
+      if (ref.mounted) _adoptServerCommentId(postId, comment.id, saved.id);
     } on ApiException catch (error) {
       if (error.statusCode != 422) return null;
       if (ref.mounted) _dropComment(postId, comment.id);
@@ -1549,6 +1554,28 @@ class FeedsViewModel extends Notifier<FeedsState> {
       // Offline or server down: keep the local comment.
     }
     return null;
+  }
+
+  /// Deleting only reaches the server with its own id, not the local one.
+  void _adoptServerCommentId(String postId, String localId, String serverId) {
+    if (int.tryParse(serverId) == null) return;
+    final comments = Map<String, List<FeedComment>>.from(state.commentsByPost);
+    comments[postId] = [
+      for (final item in comments[postId] ?? const <FeedComment>[])
+        item.id == localId ? item.copyWith(id: serverId, isOwner: true) : item,
+    ];
+    state = state.copyWith(commentsByPost: comments);
+  }
+
+  /// The server does not say which comments are the user's, so mark them here.
+  List<FeedComment> _markOwn(List<FeedComment> comments) {
+    final myId = _session?.userId;
+    return [
+      for (final item in comments)
+        myId != null && item.authorId == myId
+            ? item.copyWith(isOwner: true)
+            : item,
+    ];
   }
 
   void _dropComment(String postId, String commentId) {
@@ -1614,7 +1641,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
             ),
           );
       final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
-        ..[postId] = [...result.comments, ...pendingComments];
+        ..[postId] = [..._markOwn(result.comments), ...pendingComments];
 
       state = state.copyWith(commentsByPost: comments);
     } catch (_) {
@@ -1652,7 +1679,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
         (c) => !existingIds.contains(c.id),
       );
       final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
-        ..[postId] = [...existing, ...appended];
+        ..[postId] = [...existing, ..._markOwn(appended.toList())];
       state = state.copyWith(commentsByPost: comments);
     } catch (_) {
       _commentPages[postId] = (
@@ -1692,7 +1719,7 @@ class FeedsViewModel extends Notifier<FeedsState> {
         (c) => !existingIds.contains(c.id),
       );
       final comments = Map<String, List<FeedComment>>.from(state.commentsByPost)
-        ..[postId] = [...prepended, ...existing];
+        ..[postId] = [..._markOwn(prepended.toList()), ...existing];
       state = state.copyWith(commentsByPost: comments);
     } catch (_) {
       _commentPages[postId] = (

@@ -59,337 +59,341 @@ class FeedsMainView extends ConsumerWidget {
                 ? viewModel.loadMoreFollowingPosts
                 : viewModel.loadMorePosts,
             child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                floating: true,
-                snap: true,
-                pinned: false,
-                automaticallyImplyLeading: false,
-                backgroundColor: AppColors.cardWhite,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                scrolledUnderElevation: 0,
-                titleSpacing: 0,
-                toolbarHeight: 58,
-                title: ResponsiveCenter(
-                  maxWidth: 720,
-                  child: _FeedsHeaderTopRow(
-                    unreadCount: unreadCount,
-                    onCreatePost: () => AppNav.pushPage(
-                      context,
-                      AppRoutes.feedCreate,
-                      builder: (context) => const FeedCreatePostView(),
-                    ),
-                    onSearch: () {
-                      viewModel.clearSearchQuery();
-                      AppNav.push(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  floating: true,
+                  snap: true,
+                  pinned: false,
+                  automaticallyImplyLeading: false,
+                  backgroundColor: AppColors.cardWhite,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  titleSpacing: 0,
+                  toolbarHeight: 58,
+                  title: ResponsiveCenter(
+                    maxWidth: 720,
+                    child: _FeedsHeaderTopRow(
+                      unreadCount: unreadCount,
+                      onCreatePost: () => AppNav.pushPage(
                         context,
-                        AppRoutes.feedsSearch,
-                        builder: (context) => const FeedsSearchView(),
-                      );
-                    },
-                    onNotifications: () => AppNav.push(
-                      context,
-                      AppRoutes.feedsNotifications,
-                      builder: (context) => const FeedsNotificationsView(),
-                    ),
-                  ),
-                ),
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(57),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const ResponsiveCenter(
-                        maxWidth: 720,
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
-                          child: _FeedModeSelector(),
-                        ),
+                        AppRoutes.feedCreate,
+                        builder: (context) => const FeedCreatePostView(),
                       ),
-                      Container(height: 1, color: AppColors.slateDivider),
-                    ],
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: ResponsiveCenter(
-                  maxWidth: 720,
-                  child: _FeedStories(
-                  stories: state.sortedStories,
-                  viewedStoryUserIds: state.viewedStoryUserIds,
-                  storiesError: state.storiesError,
-                  onRetryStories: () => viewModel.refreshStories(),
-                  onAddFriend: () {
-                    viewModel.clearSearchQuery();
-                    AppNav.push(
-                      context,
-                      AppRoutes.feedsSearch,
-                      builder: (context) => const FeedsSearchView(),
-                    );
-                  },
-                  onStoryTap: (index) {
-                    if (index == 0) {
-                      final myStory = state.sortedStories.isNotEmpty
-                          ? state.sortedStories[0]
-                          : null;
-                      if (myStory == null || myStory.items.isEmpty) {
-                        AppNav.pushPage(
+                      onSearch: () {
+                        viewModel.clearSearchQuery();
+                        AppNav.push(
                           context,
-                          AppRoutes.feedAddStory,
-                          builder: (context) => const FeedAddStoryView(),
+                          AppRoutes.feedsSearch,
+                          builder: (context) => const FeedsSearchView(),
                         );
-                      } else {
-                        showModalBottomSheet<void>(
-                          context: context,
-                          constraints: ResponsiveLayout.sheetConstraints(context),
-                          backgroundColor: AppColors.cardWhite,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(20),
-                            ),
-                          ),
-                          builder: (sheetContext) => SafeArea(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 16,
-                                horizontal: 20,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 36,
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.slateDivider,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  ListTile(
-                                    leading: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.brandBluePastel,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.visibility_rounded,
-                                        color: AppColors.brandBlue,
-                                        size: 22,
-                                      ),
-                                    ),
-                                    title: Text(
-                                      'Lihat Cerita Saya',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.navyDarkText,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      'Putar cerita aktif milikmu',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12,
-                                        color: AppColors.slateTextMuted,
-                                      ),
-                                    ),
-                                    onTap: () {
-                                      AppNav.pop(sheetContext);
-                                      AppNav.pushPage(
-                                        context,
-                                        AppRoutes.feedStory,
-                                        extra: FeedStoryArgs(
-                                          initialIndex: 0,
-                                          stories: state.sortedStories,
-                                        ),
-                                        builder: (context) => FeedStoryView(
-                                          initialIndex: 0,
-                                          stories: state.sortedStories,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  const SizedBox(height: 8),
-                                  ListTile(
-                                    leading: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.successGreenPastel,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.add_a_photo_rounded,
-                                        color: AppColors.successGreen,
-                                        size: 22,
-                                      ),
-                                    ),
-                                    title: Text(
-                                      'Post Story Baru',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.navyDarkText,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      'Buka kamera dan bagikan momen baru',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 12,
-                                        color: AppColors.slateTextMuted,
-                                      ),
-                                    ),
-                                    onTap: () {
-                                      AppNav.pop(sheetContext);
-                                      AppNav.pushPage(
-                                        context,
-                                        AppRoutes.feedAddStory,
-                                        builder: (context) =>
-                                            const FeedAddStoryView(),
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                    } else {
-                      AppNav.pushPage(
+                      },
+                      onNotifications: () => AppNav.push(
                         context,
-                        AppRoutes.feedStory,
-                        extra: FeedStoryArgs(
-                          initialIndex: index,
-                          stories: state.sortedStories,
-                        ),
-                        builder: (context) => FeedStoryView(
-                          initialIndex: index,
-                          stories: state.sortedStories,
-                        ),
-                      );
-                    }
-                  },
-                ),
-                ),
-              ),
-              if (posts.isEmpty &&
-                  (state.followingOnly
-                      ? (state.followingPostsError ??
-                            (state.followingPosts == null
-                                ? state.postsError
-                                : null))
-                      : state.postsError) !=
-                      null)
-                SliverToBoxAdapter(
-                  child: ResponsiveCenter(
-                    maxWidth: 720,
-                    child: _PostsErrorState(
-                      onRetry: () => state.followingOnly
-                          ? viewModel.loadFollowingPosts()
-                          : viewModel.refreshPosts(),
+                        AppRoutes.feedsNotifications,
+                        builder: (context) => const FeedsNotificationsView(),
+                      ),
                     ),
                   ),
-                )
-              else if (posts.isEmpty)
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(57),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const ResponsiveCenter(
+                          maxWidth: 720,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
+                            child: _FeedModeSelector(),
+                          ),
+                        ),
+                        Container(height: 1, color: AppColors.slateDivider),
+                      ],
+                    ),
+                  ),
+                ),
                 SliverToBoxAdapter(
                   child: ResponsiveCenter(
                     maxWidth: 720,
-                    child: state.followingOnly
-                        ? _FollowingEmptyState(
-                            onExploreForYou: () =>
-                                viewModel.setTab(followingOnly: false),
-                          )
-                        : const _EmptyPostsState(),
+                    child: _FeedStories(
+                      stories: state.sortedStories,
+                      viewedStoryUserIds: state.viewedStoryUserIds,
+                      storiesError: state.storiesError,
+                      onRetryStories: () => viewModel.refreshStories(),
+                      onAddFriend: () {
+                        viewModel.clearSearchQuery();
+                        AppNav.push(
+                          context,
+                          AppRoutes.feedsSearch,
+                          builder: (context) => const FeedsSearchView(),
+                        );
+                      },
+                      onStoryTap: (index) {
+                        if (index == 0) {
+                          final myStory = state.sortedStories.isNotEmpty
+                              ? state.sortedStories[0]
+                              : null;
+                          if (myStory == null || myStory.items.isEmpty) {
+                            AppNav.pushPage(
+                              context,
+                              AppRoutes.feedAddStory,
+                              builder: (context) => const FeedAddStoryView(),
+                            );
+                          } else {
+                            showModalBottomSheet<void>(
+                              context: context,
+                              constraints: ResponsiveLayout.sheetConstraints(
+                                context,
+                              ),
+                              backgroundColor: AppColors.cardWhite,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(20),
+                                ),
+                              ),
+                              builder: (sheetContext) => SafeArea(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                    horizontal: 20,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.slateDivider,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      ListTile(
+                                        leading: Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.brandBluePastel,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.visibility_rounded,
+                                            color: AppColors.brandBlue,
+                                            size: 22,
+                                          ),
+                                        ),
+                                        title: Text(
+                                          'Lihat Cerita Saya',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.navyDarkText,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          'Putar cerita aktif milikmu',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 12,
+                                            color: AppColors.slateTextMuted,
+                                          ),
+                                        ),
+                                        onTap: () {
+                                          AppNav.pop(sheetContext);
+                                          AppNav.pushPage(
+                                            context,
+                                            AppRoutes.feedStory,
+                                            extra: FeedStoryArgs(
+                                              initialIndex: 0,
+                                              stories: state.sortedStories,
+                                            ),
+                                            builder: (context) => FeedStoryView(
+                                              initialIndex: 0,
+                                              stories: state.sortedStories,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(height: 8),
+                                      ListTile(
+                                        leading: Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.successGreenPastel,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.add_a_photo_rounded,
+                                            color: AppColors.successGreen,
+                                            size: 22,
+                                          ),
+                                        ),
+                                        title: Text(
+                                          'Post Story Baru',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.navyDarkText,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          'Buka kamera dan bagikan momen baru',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 12,
+                                            color: AppColors.slateTextMuted,
+                                          ),
+                                        ),
+                                        onTap: () {
+                                          AppNav.pop(sheetContext);
+                                          AppNav.pushPage(
+                                            context,
+                                            AppRoutes.feedAddStory,
+                                            builder: (context) =>
+                                                const FeedAddStoryView(),
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        } else {
+                          AppNav.pushPage(
+                            context,
+                            AppRoutes.feedStory,
+                            extra: FeedStoryArgs(
+                              initialIndex: index,
+                              stories: state.sortedStories,
+                            ),
+                            builder: (context) => FeedStoryView(
+                              initialIndex: index,
+                              stories: state.sortedStories,
+                            ),
+                          );
+                        }
+                      },
+                    ),
                   ),
-                )
-              else ...[
-                if ((state.followingOnly
-                        ? state.followingPostsError
-                        : state.postsError) !=
-                    null)
+                ),
+                if (posts.isEmpty &&
+                    (state.followingOnly
+                            ? (state.followingPostsError ??
+                                  (state.followingPosts == null
+                                      ? state.postsError
+                                      : null))
+                            : state.postsError) !=
+                        null)
                   SliverToBoxAdapter(
                     child: ResponsiveCenter(
                       maxWidth: 720,
-                      child: _InlineErrorBanner(
+                      child: _PostsErrorState(
                         onRetry: () => state.followingOnly
                             ? viewModel.loadFollowingPosts()
                             : viewModel.refreshPosts(),
                       ),
                     ),
-                  ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  sliver: SliverList.separated(
-                    itemCount: posts.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 14),
-                    itemBuilder: (context, index) {
-                      final post = posts[index];
-                      return ResponsiveCenter(
+                  )
+                else if (posts.isEmpty)
+                  SliverToBoxAdapter(
+                    child: ResponsiveCenter(
+                      maxWidth: 720,
+                      child: state.followingOnly
+                          ? _FollowingEmptyState(
+                              onExploreForYou: () =>
+                                  viewModel.setTab(followingOnly: false),
+                            )
+                          : const _EmptyPostsState(),
+                    ),
+                  )
+                else ...[
+                  if ((state.followingOnly
+                          ? state.followingPostsError
+                          : state.postsError) !=
+                      null)
+                    SliverToBoxAdapter(
+                      child: ResponsiveCenter(
                         maxWidth: 720,
-                        child: FeedPostCard(
-                        post: post,
-                        isLiked: state.likedPostIds.contains(post.id),
-                        isSaved: state.savedPostIds.contains(post.id),
-                        commentCount: post.commentsCount,
-                        onLike: () => viewModel.toggleLike(post.id),
-                        onComment: () => FeedInteractionSheets.showComments(
-                          context: context,
-                          ref: ref,
-                          post: post,
+                        child: _InlineErrorBanner(
+                          onRetry: () => state.followingOnly
+                              ? viewModel.loadFollowingPosts()
+                              : viewModel.refreshPosts(),
                         ),
-                        onShare: () => FeedInteractionSheets.showShare(
-                          context: context,
-                          ref: ref,
-                          post: post,
-                        ),
-                        onSave: () => viewModel.toggleSaved(post.id),
-                        onDelete: () {
-                          unawaited(() async {
-                            final deleted = await viewModel.deletePost(post.id);
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  deleted
-                                      ? 'Postingan berhasil dihapus.'
-                                      : 'Gagal menghapus postingan. Coba lagi.',
-                                ),
-                              ),
-                            );
-                          }());
-                        },
-                        onAuthorTap: () =>
-                            _openUserProfile(context, post.authorId),
                       ),
-                      );
-                    },
-                  ),
-                ),
-                if (state.followingOnly
-                    ? state.isLoadingMoreFollowingPosts
-                    : state.isLoadingMorePosts)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20),
-                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    sliver: SliverList.separated(
+                      itemCount: posts.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 14),
+                      itemBuilder: (context, index) {
+                        final post = posts[index];
+                        return ResponsiveCenter(
+                          maxWidth: 720,
+                          child: FeedPostCard(
+                            post: post,
+                            isLiked: state.likedPostIds.contains(post.id),
+                            isSaved: state.savedPostIds.contains(post.id),
+                            commentCount: post.commentsCount,
+                            onLike: () => viewModel.toggleLike(post.id),
+                            onComment: () => FeedInteractionSheets.showComments(
+                              context: context,
+                              ref: ref,
+                              post: post,
+                            ),
+                            onShare: () => FeedInteractionSheets.showShare(
+                              context: context,
+                              ref: ref,
+                              post: post,
+                            ),
+                            onSave: () => viewModel.toggleSaved(post.id),
+                            onDelete: () {
+                              unawaited(() async {
+                                final deleted = await viewModel.deletePost(
+                                  post.id,
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      deleted ? 'Postingan berhasil dihapus.' : 'Gagal menghapus postingan. Coba lagi.',
+                                    ),
+                                  ),
+                                );
+                              }());
+                            },
+                            onAuthorTap: () =>
+                                _openUserProfile(context, post.authorId),
+                          ),
+                        );
+                      },
                     ),
                   ),
-              ],
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height:
-                      AppDimensions.bottomNavbarHeight +
-                      25.0 +
-                      MediaQuery.paddingOf(context).bottom,
+                  if (state.followingOnly
+                      ? state.isLoadingMoreFollowingPosts
+                      : state.isLoadingMorePosts)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 20),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ),
+                ],
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height:
+                        AppDimensions.bottomNavbarHeight +
+                        25.0 +
+                        MediaQuery.paddingOf(context).bottom,
+                  ),
                 ),
-              ),
-            ],
+              ],
             ),
           ),
         ),
@@ -436,10 +440,7 @@ class _FeedsHeaderTopRow extends StatelessWidget {
               border: Border.all(color: AppColors.slateBorder),
             ),
             child: const ClipOval(
-              child: AppLogo(
-                variant: AppLogoVariant.noBackground,
-                size: 30,
-              ),
+              child: AppLogo(variant: AppLogoVariant.noBackground, size: 30),
             ),
           ),
           const SizedBox(width: 8),
@@ -529,11 +530,7 @@ class _HeaderAction extends StatelessWidget {
                 child: SizedBox(
                   width: 38,
                   height: 38,
-                  child: Icon(
-                    icon,
-                    color: AppColors.slateTextDark,
-                    size: 19,
-                  ),
+                  child: Icon(icon, color: AppColors.slateTextDark, size: 19),
                 ),
               ),
             ),

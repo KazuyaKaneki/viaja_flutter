@@ -354,11 +354,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     final story = stories[safeIndex];
     final currentItem = story.items.isNotEmpty
         ? story.items[_currentSlideIndex.clamp(0, story.items.length - 1)]
-        : const FeedStoryItem(
-            id: '',
-            imagePath: '',
-            caption: '',
-          );
+        : const FeedStoryItem(id: '', imagePath: '', caption: '');
 
     final sessionUserId = ref.watch(sessionProvider).value?.userId;
     bool isOwnStory(FeedStory s) =>
@@ -406,179 +402,77 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
             _dragDistance = 0.0;
           },
           child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: AppImagePath.image(
-                    currentItem.imagePath,
-                    key: ValueKey('${story.id}_${currentItem.id}'),
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: AppColors.brandBlueDark,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.landscape_rounded,
-                        color: AppColors.cardWhite,
-                        size: 64,
-                      ),
+            fit: StackFit.expand,
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: AppImagePath.image(
+                  currentItem.imagePath,
+                  key: ValueKey('${story.id}_${currentItem.id}'),
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: AppColors.brandBlueDark,
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.landscape_rounded,
+                      color: AppColors.cardWhite,
+                      size: 64,
                     ),
                   ),
                 ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.black,
-                        AppColors.transparent,
-                        AppColors.black,
-                      ],
-                      stops: [0.0, 0.35, 1.0],
-                    ),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.black,
+                      AppColors.transparent,
+                      AppColors.black,
+                    ],
+                    stops: [0.0, 0.35, 1.0],
                   ),
                 ),
-                SafeArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                        child: Column(
-                          children: [
-                            _ProgressBarRow(
-                              slideCount: story.items.length,
-                              currentSlideIndex: _currentSlideIndex,
-                              progressController: _progressController,
-                              onTapSlide: (i) {
-                                setState(() => _currentSlideIndex = i);
-                                _progressController
-                                  ..reset()
-                                  ..forward();
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            _StoryHeader(
-                              story: story,
-                              currentItem: currentItem,
-                              isOwner: isOwner,
-                              onClose: () {
-                                _progressController.stop();
-                                AppNav.maybePop(context);
-                              },
-                              onDelete: () =>
-                                  _confirmDeleteStoryItem(story, currentItem),
-                              onNewStory: () async {
-                                _progressController.stop();
-                                await AppNav.pushPage(
-                                  context,
-                                  AppRoutes.feedAddStory,
-                                  builder: (context) =>
-                                      const FeedAddStoryView(),
-                                );
-                                if (mounted) {
-                                  final updatedStories = ref.read(
-                                    feedsViewModelProvider.select(
-                                      (s) => s.stories,
-                                    ),
-                                  );
-                                  final kamuStory = updatedStories.firstWhere(
-                                    (s) => s.userId == 'kamu',
-                                    orElse: () => story,
-                                  );
-                                  setState(() {
-                                    _activeStories = _activeStories.map((s) {
-                                      if (s.userId == 'kamu') {
-                                        return kamuStory;
-                                      }
-                                      return s;
-                                    }).toList();
-                                  });
-                                  _progressController.forward();
-                                }
-                              },
-                              onAuthorTap: () async {
-                                _progressController.stop();
-                                await AppNav.pushPage(
-                                  context,
-                                  AppRoutes.userProfile(story.userId),
-                                  builder: (context) => isOwner
-                                      ? const ProfileMainView()
-                                      : FeedOtherUserProfileView(
-                                          userId: story.userId,
-                                        ),
-                                );
-                                if (mounted) {
-                                  _progressController.forward();
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      _StoryCaption(caption: currentItem.caption),
-                      if (isOwner) ...[
-                        const SizedBox(height: 10),
-                        Center(
-                          child: InkWell(
-                            onTap: () => _showStoryViewersSheet(currentItem),
-                            borderRadius: BorderRadius.circular(16),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.photoOverlayDark,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: AppColors.cardWhite.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.visibility_outlined,
-                                    size: 14,
-                                    color: AppColors.cardWhite,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Dilihat ${currentItem.viewers.length} penjelajah',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.cardWhite,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    Icons.keyboard_arrow_up_rounded,
-                                    size: 16,
-                                    color: AppColors.cardWhite,
-                                  ),
-                                ],
-                              ),
-                            ),
+              ),
+              SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                      child: Column(
+                        children: [
+                          _ProgressBarRow(
+                            slideCount: story.items.length,
+                            currentSlideIndex: _currentSlideIndex,
+                            progressController: _progressController,
+                            onTapSlide: (i) {
+                              setState(() => _currentSlideIndex = i);
+                              _progressController
+                                ..reset()
+                                ..forward();
+                            },
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Center(
-                          child: InkWell(
-                            onTap: () async {
+                          const SizedBox(height: 10),
+                          _StoryHeader(
+                            story: story,
+                            currentItem: currentItem,
+                            isOwner: isOwner,
+                            onClose: () {
+                              _progressController.stop();
+                              AppNav.maybePop(context);
+                            },
+                            onDelete: () =>
+                                _confirmDeleteStoryItem(story, currentItem),
+                            onNewStory: () async {
                               _progressController.stop();
                               await AppNav.pushPage(
                                 context,
                                 AppRoutes.feedAddStory,
-                                builder: (context) =>
-                                    const FeedAddStoryView(),
+                                builder: (context) => const FeedAddStoryView(),
                               );
                               if (mounted) {
                                 final updatedStories = ref.read(
@@ -587,12 +481,12 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                   ),
                                 );
                                 final kamuStory = updatedStories.firstWhere(
-                                  (s) => isOwnStory(s),
+                                  (s) => s.userId == 'kamu',
                                   orElse: () => story,
                                 );
                                 setState(() {
                                   _activeStories = _activeStories.map((s) {
-                                    if (isOwnStory(s)) {
+                                    if (s.userId == 'kamu') {
                                       return kamuStory;
                                     }
                                     return s;
@@ -601,54 +495,152 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                                 _progressController.forward();
                               }
                             },
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
+                            onAuthorTap: () async {
+                              _progressController.stop();
+                              await AppNav.pushPage(
+                                context,
+                                AppRoutes.userProfile(story.userId),
+                                builder: (context) => isOwner
+                                    ? const ProfileMainView()
+                                    : FeedOtherUserProfileView(
+                                        userId: story.userId,
+                                      ),
+                              );
+                              if (mounted) {
+                                _progressController.forward();
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    _StoryCaption(caption: currentItem.caption),
+                    if (isOwner) ...[
+                      const SizedBox(height: 10),
+                      Center(
+                        child: InkWell(
+                          onTap: () => _showStoryViewersSheet(currentItem),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.photoOverlayDark,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.cardWhite.withValues(
+                                  alpha: 0.25,
+                                ),
                               ),
-                              decoration: BoxDecoration(
-                                color: AppColors.brandBlue,
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: AppColors.shadowMedium,
-                                    blurRadius: 8,
-                                    offset: Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.add_a_photo_rounded,
-                                    size: 16,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.visibility_outlined,
+                                  size: 14,
+                                  color: AppColors.cardWhite,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Dilihat ${currentItem.viewers.length} penjelajah',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
                                     color: AppColors.cardWhite,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Post Story Baru',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.cardWhite,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.keyboard_arrow_up_rounded,
+                                  size: 16,
+                                  color: AppColors.cardWhite,
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 24),
+                      ),
+                      const SizedBox(height: 10),
+                      Center(
+                        child: InkWell(
+                          onTap: () async {
+                            _progressController.stop();
+                            await AppNav.pushPage(
+                              context,
+                              AppRoutes.feedAddStory,
+                              builder: (context) => const FeedAddStoryView(),
+                            );
+                            if (mounted) {
+                              final updatedStories = ref.read(
+                                feedsViewModelProvider.select((s) => s.stories),
+                              );
+                              final kamuStory = updatedStories.firstWhere(
+                                (s) => isOwnStory(s),
+                                orElse: () => story,
+                              );
+                              setState(() {
+                                _activeStories = _activeStories.map((s) {
+                                  if (isOwnStory(s)) {
+                                    return kamuStory;
+                                  }
+                                  return s;
+                                }).toList();
+                              });
+                              _progressController.forward();
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.brandBlue,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: AppColors.shadowMedium,
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.add_a_photo_rounded,
+                                  size: 16,
+                                  color: AppColors.cardWhite,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Post Story Baru',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.cardWhite,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
+                    const SizedBox(height: 24),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
+      ),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -777,129 +769,133 @@ class _StoryHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: onAuthorTap,
               child: Row(
-              children: [
-                FeedAvatar(imagePath: story.avatarPath, size: 40),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              story.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.cardWhite,
-                              ),
-                            ),
-                          ),
-                          if (story.level.isNotEmpty) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.brandBlue,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
+                children: [
+                  FeedAvatar(imagePath: story.avatarPath, size: 40),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
                               child: Text(
-                                story.level,
+                                story.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.poppins(
-                                  fontSize: 9,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.cardWhite,
                                 ),
                               ),
                             ),
-                          ],
-                          if (currentItem.isVideo) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.badgeRed,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.play_arrow_rounded,
-                                    size: 10,
+                            if (story.level.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.brandBlue,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  story.level,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
                                     color: AppColors.cardWhite,
                                   ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    'VIDEO',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                            if (currentItem.isVideo) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.badgeRed,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 10,
                                       color: AppColors.cardWhite,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      'VIDEO',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.cardWhite,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                          const SizedBox(width: 6),
-                          Text(
-                            currentItem.timeAgo,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              color: AppColors.cardWhite.withValues(alpha: 0.7),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (story.handle.isNotEmpty)
-                        Text(
-                          story.handle,
-                          style: GoogleFonts.poppins(
-                            fontSize: 10,
-                            color: AppColors.cardWhite.withValues(alpha: 0.75),
-                          ),
-                        ),
-                      if (currentItem.location.isNotEmpty)
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_rounded,
-                              size: 11,
-                              color: AppColors.cardWhite,
-                            ),
-                            const SizedBox(width: 2),
-                            Flexible(
-                              child: Text(
-                                currentItem.location,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  color: AppColors.cardWhite.withValues(
-                                    alpha: 0.85,
-                                  ),
+                            ],
+                            const SizedBox(width: 6),
+                            Text(
+                              currentItem.timeAgo,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                color: AppColors.cardWhite.withValues(
+                                  alpha: 0.7,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                    ],
+                        if (story.handle.isNotEmpty)
+                          Text(
+                            story.handle,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              color: AppColors.cardWhite.withValues(
+                                alpha: 0.75,
+                              ),
+                            ),
+                          ),
+                        if (currentItem.location.isNotEmpty)
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_rounded,
+                                size: 11,
+                                color: AppColors.cardWhite,
+                              ),
+                              const SizedBox(width: 2),
+                              Flexible(
+                                child: Text(
+                                  currentItem.location,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 10,
+                                    color: AppColors.cardWhite.withValues(
+                                      alpha: 0.85,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
         ),
         if (isOwner) ...[
           IconButton(

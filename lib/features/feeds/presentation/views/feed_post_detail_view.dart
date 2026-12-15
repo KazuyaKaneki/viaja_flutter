@@ -128,10 +128,7 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
         elevation: 0,
         title: Text(
           'Detail Postingan',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
+          style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       body: _isLoading && post == null
@@ -177,51 +174,51 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
               child: ResponsiveCenter(
                 maxWidth: 760,
                 child: FeedPostCard(
-                post: post,
-                isLiked: feedsState.likedPostIds.contains(post.id),
-                isSaved: feedsState.savedPostIds.contains(post.id),
-                commentCount:
-                    feedsState.commentsByPost[post.id]?.length ??
-                    post.commentsCount,
-                shareCount: post.sharesCount,
-                onLike: () => ref
-                    .read(feedsViewModelProvider.notifier)
-                    .toggleLike(post.id),
-                onComment: () => FeedInteractionSheets.showComments(
-                  context: context,
-                  ref: ref,
                   post: post,
-                ),
-                onShare: () => FeedInteractionSheets.showShare(
-                  context: context,
-                  ref: ref,
-                  post: post,
-                ),
-                onSave: () => ref
-                    .read(feedsViewModelProvider.notifier)
-                    .toggleSave(post.id),
-                onDelete: () {
-                  () async {
-                    final deleted = await ref
-                        .read(feedsViewModelProvider.notifier)
-                        .deletePost(post.id);
-                    if (!context.mounted) return;
-                    if (deleted) {
-                      AppNav.pop(context, true);
-                    }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          deleted
-                              ? 'Postingan berhasil dihapus.'
-                              : 'Gagal menghapus postingan. Coba lagi.',
+                  isLiked: feedsState.likedPostIds.contains(post.id),
+                  isSaved: feedsState.savedPostIds.contains(post.id),
+                  commentCount:
+                      feedsState.commentsByPost[post.id]?.length ??
+                      post.commentsCount,
+                  shareCount: post.sharesCount,
+                  onLike: () => ref
+                      .read(feedsViewModelProvider.notifier)
+                      .toggleLike(post.id),
+                  onComment: () => FeedInteractionSheets.showComments(
+                    context: context,
+                    ref: ref,
+                    post: post,
+                  ),
+                  onShare: () => FeedInteractionSheets.showShare(
+                    context: context,
+                    ref: ref,
+                    post: post,
+                  ),
+                  onSave: () => ref
+                      .read(feedsViewModelProvider.notifier)
+                      .toggleSave(post.id),
+                  onDelete: () {
+                    () async {
+                      final deleted = await ref
+                          .read(feedsViewModelProvider.notifier)
+                          .deletePost(post.id);
+                      if (!context.mounted) return;
+                      if (deleted) {
+                        AppNav.pop(context, true);
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            deleted
+                                ? 'Postingan berhasil dihapus.'
+                                : 'Gagal menghapus postingan. Coba lagi.',
+                          ),
                         ),
-                      ),
-                    );
-                  }();
-                },
-                onAuthorTap: () => _openAuthor(post),
-              ),
+                      );
+                    }();
+                  },
+                  onAuthorTap: () => _openAuthor(post),
+                ),
               ),
             ),
     );

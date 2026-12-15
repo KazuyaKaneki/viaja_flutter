@@ -109,7 +109,8 @@ class FeedsRemoteRepository implements FeedsRepository {
     final data = response['data'];
     final meta = response['meta'];
     final pagination = response['pagination'];
-    final lastPage = response['last_page'] ??
+    final lastPage =
+        response['last_page'] ??
         (meta is Map<String, dynamic> ? meta['last_page'] : null) ??
         (pagination is Map<String, dynamic> ? pagination['last_page'] : null) ??
         (data is Map<String, dynamic> ? data['last_page'] : null);
@@ -119,7 +120,8 @@ class FeedsRemoteRepository implements FeedsRepository {
     if (lastPageNumber != null) {
       return requestedPage < lastPageNumber;
     }
-    final nextPageUrl = response['next_page_url'] ??
+    final nextPageUrl =
+        response['next_page_url'] ??
         (meta is Map<String, dynamic> ? meta['next_page_url'] : null) ??
         (data is Map<String, dynamic> ? data['next_page_url'] : null);
     return nextPageUrl != null && nextPageUrl.toString().trim().isNotEmpty;
@@ -207,7 +209,9 @@ class FeedsRemoteRepository implements FeedsRepository {
     );
 
     final location =
-        raw['location']?.toString() ?? destinationObj?['name']?.toString() ?? '';
+        raw['location']?.toString() ??
+        destinationObj?['name']?.toString() ??
+        '';
 
     final imagePath = _apiService.resolveUrl(
       raw['image_url']?.toString() ??
@@ -614,12 +618,14 @@ class FeedsRemoteRepository implements FeedsRepository {
       response,
     ).whereType<Map<String, dynamic>>()) {
       final activeEntries =
-          <({
-            FeedStoryItem item,
-            DateTime? sortTime,
-            int? numericId,
-            int originalIndex,
-          })>[];
+          <
+            ({
+              FeedStoryItem item,
+              DateTime? sortTime,
+              int? numericId,
+              int originalIndex,
+            })
+          >[];
       final rawItems = (group['items'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .toList();
@@ -803,11 +809,7 @@ class FeedsRemoteRepository implements FeedsRepository {
     if (page == 1 && (commentId == null || commentId.isEmpty)) {
       _cachedComments[postId] = parsed;
     }
-    return (
-      comments: parsed,
-      currentPage: currentPage,
-      lastPage: lastPage,
-    );
+    return (comments: parsed, currentPage: currentPage, lastPage: lastPage);
   }
 
   Future<List<FeedComment>> fetchComments(

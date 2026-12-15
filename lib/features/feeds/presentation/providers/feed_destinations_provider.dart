@@ -5,11 +5,11 @@ import 'package:viaja_app/features/search/presentation/view_models/search_view_m
 /// Destinations offered by the Feeds search, most popular first; the same
 /// catalogue Jelajah shows.
 final feedDestinationsProvider = Provider<List<FeedDestination>>((ref) {
-  final destinations = [...ref.watch(searchRepositoryProvider).getDestinations()]
-    ..sort((a, b) {
-      final byScore = b.trendingScore.compareTo(a.trendingScore);
-      return byScore != 0 ? byScore : a.name.compareTo(b.name);
-    });
+  final destinations =
+      [...ref.watch(searchRepositoryProvider).getDestinations()]..sort((a, b) {
+        final byScore = b.trendingScore.compareTo(a.trendingScore);
+        return byScore != 0 ? byScore : a.name.compareTo(b.name);
+      });
   return [
     for (final destination in destinations)
       FeedDestination(

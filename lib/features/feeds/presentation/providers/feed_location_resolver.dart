@@ -40,7 +40,9 @@ ResolvedFeedLocation resolveFeedLocationFromState(
 ) {
   final LocationFix? fix =
       locationState.demoFix ??
-      (locationState.access == LocationAccess.granted ? locationState.fix : null);
+      (locationState.access == LocationAccess.granted
+          ? locationState.fix
+          : null);
   if (fix == null) {
     return ResolvedFeedLocation.empty;
   }

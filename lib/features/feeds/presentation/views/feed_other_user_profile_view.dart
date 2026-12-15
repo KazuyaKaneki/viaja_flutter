@@ -307,92 +307,94 @@ class FeedOtherUserProfileView extends ConsumerWidget {
             child: ResponsiveCenter(
               maxWidth: 960,
               child: Column(
-            children: [
-              if (isExplorer)
-                ProfileExplorerIdCard(
-                  name: profile.name,
-                  username: profile.handle,
-                  levelTitle: profile.levelTitle,
-                  bio: profile.bio,
-                  avatarPath: profile.avatarPath,
-                  coverPath: profile.coverPath,
-                  footer: _FollowButton(
-                    isFollowed: isFollowed,
-                    onTap: onFollowToggle,
-                  ),
-                )
-              else
-                _OtherUserHeader(
-                  profile: profile,
-                  isFollowed: isFollowed,
-                  onFollowToggle: onFollowToggle,
-                ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    if (isExplorer)
-                      ProfileTravelOdometer(
-                        distanceKm: profile.distanceKm,
-                        destinationsCount: profile.destinationsCount,
-                        followersCount: followersCount,
-                        photosCount: photosCount,
-                        onFollowersTap: () => _openFollowList(
-                          context,
-                          profile,
-                          followersCount,
-                          FollowTab.followers,
-                        ),
-                      )
-                    else
-                      ProfileStatsCard.values(
-                        destinationsCount: profile.destinationsCount,
-                        followersCount: followersCount,
-                        distanceKm: profile.distanceKm,
-                        photosCount: photosCount,
-                        onFollowersTap: () => _openFollowList(
-                          context,
-                          profile,
-                          followersCount,
-                          FollowTab.followers,
-                        ),
+                children: [
+                  if (isExplorer)
+                    ProfileExplorerIdCard(
+                      name: profile.name,
+                      username: profile.handle,
+                      levelTitle: profile.levelTitle,
+                      bio: profile.bio,
+                      avatarPath: profile.avatarPath,
+                      coverPath: profile.coverPath,
+                      footer: _FollowButton(
+                        isFollowed: isFollowed,
+                        onTap: onFollowToggle,
                       ),
-                    const SizedBox(height: 16),
-                    _OtherUserBadgesShowcase(profile: profile),
-                    const SizedBox(height: 16),
-                    FeedOtherUserPostsSection(
-                      userId: profile.id,
-                      userName: profile.name,
+                    )
+                  else
+                    _OtherUserHeader(
+                      profile: profile,
+                      isFollowed: isFollowed,
+                      onFollowToggle: onFollowToggle,
                     ),
-                    const SizedBox(height: 16),
-                    FeedOtherUserGalleryPreview(
-                      photos: profile.photos,
-                      // Server photos are posts: use the real like/unlike.
-                      onLikeChanged: isServerProfile
-                          ? (photo, liked) =>
-                                viewModel.setPostLiked(photo.id, liked)
-                          : null,
-                    ),
-                    const SizedBox(height: 40),
-                    if (viewModel.isLoadingMoreAuthorPosts(userId))
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 24),
-                        child: Center(
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      children: [
+                        if (isExplorer)
+                          ProfileTravelOdometer(
+                            distanceKm: profile.distanceKm,
+                            destinationsCount: profile.destinationsCount,
+                            followersCount: followersCount,
+                            photosCount: photosCount,
+                            onFollowersTap: () => _openFollowList(
+                              context,
+                              profile,
+                              followersCount,
+                              FollowTab.followers,
+                            ),
+                          )
+                        else
+                          ProfileStatsCard.values(
+                            destinationsCount: profile.destinationsCount,
+                            followersCount: followersCount,
+                            distanceKm: profile.distanceKm,
+                            photosCount: photosCount,
+                            onFollowersTap: () => _openFollowList(
+                              context,
+                              profile,
+                              followersCount,
+                              FollowTab.followers,
+                            ),
                           ),
+                        const SizedBox(height: 16),
+                        _OtherUserBadgesShowcase(profile: profile),
+                        const SizedBox(height: 16),
+                        FeedOtherUserPostsSection(
+                          userId: profile.id,
+                          userName: profile.name,
                         ),
-                      ),
-                  ],
-                ),
+                        const SizedBox(height: 16),
+                        FeedOtherUserGalleryPreview(
+                          photos: profile.photos,
+                          // Server photos are posts: use the real like/unlike.
+                          onLikeChanged: isServerProfile
+                              ? (photo, liked) =>
+                                    viewModel.setPostLiked(photo.id, liked)
+                              : null,
+                        ),
+                        const SizedBox(height: 40),
+                        if (viewModel.isLoadingMoreAuthorPosts(userId))
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 24),
+                            child: Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-          ),
-        ),
         ),
       ),
     );

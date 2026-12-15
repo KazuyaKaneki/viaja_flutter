@@ -134,7 +134,9 @@ class _StampButtonState extends State<StampButton>
             ),
             child: InkWell(
               onTap: _onPressed,
-              borderRadius: BorderRadius.circular(widget.usePillSurface ? 999 : 24),
+              borderRadius: BorderRadius.circular(
+                widget.usePillSurface ? 999 : 24,
+              ),
               child: widget.usePillSurface
                   ? Container(
                       padding: const EdgeInsets.symmetric(
@@ -144,9 +146,9 @@ class _StampButtonState extends State<StampButton>
                       decoration: BoxDecoration(
                         color: widget.isStamped
                             ? (widget.activeBackgroundColor ??
-                                AppColors.socialPinkPastel)
+                                  AppColors.socialPinkPastel)
                             : (widget.inactiveBackgroundColor ??
-                                AppColors.pageBackground),
+                                  AppColors.pageBackground),
                         borderRadius: BorderRadius.circular(999),
                         border: widget.pillBorderColor != null
                             ? Border.all(color: widget.pillBorderColor!)
@@ -238,7 +240,7 @@ class _StampButtonState extends State<StampButton>
               color: widget.isStamped
                   ? (widget.activeBackgroundColor ?? AppColors.socialPinkPastel)
                   : (widget.inactiveBackgroundColor ??
-                      AppColors.cardWhite.withValues(alpha: 0.15)),
+                        AppColors.cardWhite.withValues(alpha: 0.15)),
               shape: widget.pillBorderColor != null
                   ? CircleBorder(
                       side: BorderSide(color: widget.pillBorderColor!),
