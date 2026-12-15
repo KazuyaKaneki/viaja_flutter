@@ -309,9 +309,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   child: Consumer(
                     builder: (context, ref, child) {
                       final server = ref.watch(serverMissionHistoryProvider);
-                      final missions = [
-                        ...?server,
-                      ];
+                      final missions = [...?server];
 
                       if (missions.isEmpty) {
                         return Center(
@@ -1021,63 +1019,63 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
             maxWidth: 420,
           ),
           child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: iconColor, size: 26),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: AppColors.slateTextMuted,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandBlue,
-                    foregroundColor: AppColors.cardWhite,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: iconColor.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
                   ),
-                  onPressed: () => AppNav.pop(dialogContext),
-                  child: Text(
-                    'Mengerti',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Icon(icon, color: iconColor, size: 26),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navyDarkText,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: AppColors.slateTextMuted,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.brandBlue,
+                      foregroundColor: AppColors.cardWhite,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => AppNav.pop(dialogContext),
+                    child: Text(
+                      'Mengerti',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -1092,9 +1090,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     return !_isPublished &&
         (_captionController.text.trim() !=
                 (widget.initialCaption ?? '').trim() ||
-            !listEquals(_photos, [
-              if (initialImage.isNotEmpty) initialImage,
-            ]) ||
+            !listEquals(_photos, [if (initialImage.isNotEmpty) initialImage]) ||
             _selectedAudience != 'Publik' ||
             _userEditedLocation ||
             _selectedBadge?.id != widget.initialBadge?.id ||
@@ -1231,80 +1227,83 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       child: ResponsiveCenter(
         maxWidth: 720,
         child: Row(
-        children: [
-          FeedBackButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            backgroundColor: AppColors.pageBackground,
-            iconColor: AppColors.slateTextDark,
-            isCircle: true,
-            iconSize: 22,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Buat Postingan',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.poppins(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
+          children: [
+            FeedBackButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              backgroundColor: AppColors.pageBackground,
+              iconColor: AppColors.slateTextDark,
+              isCircle: true,
+              iconSize: 22,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Buat Postingan',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navyDarkText,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          InkWell(
-            onTap: () => _showInfoDialog(
-              'Status Titik GPS',
-              resolvedLocation.hasGpsFix
-                  ? (_selectedLocation.isNotEmpty
-                        ? 'Sinyal GPS aktif. Lokasi terdeteksi di $_selectedLocation.'
-                        : 'Sinyal GPS aktif.')
-                  : 'GPS tidak aktif atau izin lokasi belum diberikan. Kamu tetap dapat memilih atau mengetik lokasi secara manual.',
-              Icons.gps_fixed_rounded,
-              resolvedLocation.hasGpsFix
-                  ? AppColors.brandBlue
-                  : AppColors.slateTextMuted,
-            ),
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: resolvedLocation.hasGpsFix
-                    ? AppColors.brandBluePastel
-                    : AppColors.pageBackground,
-                borderRadius: BorderRadius.circular(999),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: () => _showInfoDialog(
+                'Status Titik GPS',
+                resolvedLocation.hasGpsFix
+                    ? (_selectedLocation.isNotEmpty
+                          ? 'Sinyal GPS aktif. Lokasi terdeteksi di $_selectedLocation.'
+                          : 'Sinyal GPS aktif.')
+                    : 'GPS tidak aktif atau izin lokasi belum diberikan. Kamu tetap dapat memilih atau mengetik lokasi secara manual.',
+                Icons.gps_fixed_rounded,
+                resolvedLocation.hasGpsFix
+                    ? AppColors.brandBlue
+                    : AppColors.slateTextMuted,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: resolvedLocation.hasGpsFix
-                          ? AppColors.brandBlue
-                          : AppColors.slateTextMuted,
-                      shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: resolvedLocation.hasGpsFix
+                      ? AppColors.brandBluePastel
+                      : AppColors.pageBackground,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: resolvedLocation.hasGpsFix
+                            ? AppColors.brandBlue
+                            : AppColors.slateTextMuted,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    gpsLabel,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: resolvedLocation.hasGpsFix
-                          ? AppColors.brandBlueDark
-                          : AppColors.slateTextMuted,
+                    const SizedBox(width: 5),
+                    Text(
+                      gpsLabel,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: resolvedLocation.hasGpsFix
+                            ? AppColors.brandBlueDark
+                            : AppColors.slateTextMuted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -2299,9 +2298,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                             _selectedLocation.isEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
-                            _selectedSpot.isNotEmpty
-                                ? _selectedSpot
-                                : 'Ketuk untuk memilih destinasi atau mengetik lokasi',
+                            _selectedSpot.isNotEmpty ? _selectedSpot : 'Ketuk untuk memilih destinasi atau mengetik lokasi',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               color: AppColors.slateTextMuted,
@@ -2378,9 +2375,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                _isPublishing
-                    ? 'Mempublikasikan...'
-                    : 'Publikasikan Postingan',
+                _isPublishing ? 'Mempublikasikan...' : 'Publikasikan Postingan',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
@@ -3099,9 +3094,6 @@ class _LocationSearchSheetState extends ConsumerState<_LocationSearchSheet> {
       );
     }
 
-    return ListView(
-      controller: _scrollController,
-      children: children,
-    );
+    return ListView(controller: _scrollController, children: children);
   }
 }

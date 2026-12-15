@@ -48,7 +48,9 @@ class FeedMediaPickerHelper {
     }
   }
 
-  static Future<List<String>> pickMultipleImages({BuildContext? context}) async {
+  static Future<List<String>> pickMultipleImages({
+    BuildContext? context,
+  }) async {
     try {
       final List<XFile> files = await _picker.pickMultiImage(
         maxWidth: 1920,

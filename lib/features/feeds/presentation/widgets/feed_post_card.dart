@@ -581,30 +581,27 @@ class _PostPhotoState extends State<_PostPhoto> {
       );
       final stream = provider.resolve(ImageConfiguration.empty);
       _imageStream = stream;
-      _imageListener = ImageStreamListener(
-        (imageInfo, synchronousCall) {
-          try {
-            final width = imageInfo.image.width.toDouble();
-            final height = imageInfo.image.height.toDouble();
-            if (width > 0 && height > 0) {
-              final clamped = (width / height)
-                  .clamp(_minAspectRatio, _maxAspectRatio)
-                  .toDouble();
-              _aspectRatioCache[path] = clamped;
-              if (mounted && (clamped - _resolvedAspectRatio).abs() > 0.01) {
-                setState(() {
-                  _resolvedAspectRatio = clamped;
-                });
-              }
+      _imageListener = ImageStreamListener((imageInfo, synchronousCall) {
+        try {
+          final width = imageInfo.image.width.toDouble();
+          final height = imageInfo.image.height.toDouble();
+          if (width > 0 && height > 0) {
+            final clamped = (width / height)
+                .clamp(_minAspectRatio, _maxAspectRatio)
+                .toDouble();
+            _aspectRatioCache[path] = clamped;
+            if (mounted && (clamped - _resolvedAspectRatio).abs() > 0.01) {
+              setState(() {
+                _resolvedAspectRatio = clamped;
+              });
             }
-          } catch (_) {
-            // A web `<img>`-drawn image exposes no `dart:ui.Image`; keep the
-            // fallback ratio instead of failing the whole image stream.
-            if (kIsWeb) _aspectRatioCache[path] = _fallbackAspectRatio;
           }
-        },
-        onError: (error, stackTrace) {},
-      );
+        } catch (_) {
+          // A web `<img>`-drawn image exposes no `dart:ui.Image`; keep the
+          // fallback ratio instead of failing the whole image stream.
+          if (kIsWeb) _aspectRatioCache[path] = _fallbackAspectRatio;
+        }
+      }, onError: (error, stackTrace) {});
       stream.addListener(_imageListener!);
     } catch (_) {}
   }
@@ -738,7 +735,9 @@ class _PostPhotoState extends State<_PostPhoto> {
                               decoration: BoxDecoration(
                                 color: isActive
                                     ? AppColors.cardWhite
-                                    : AppColors.cardWhite.withValues(alpha: 0.5),
+                                    : AppColors.cardWhite.withValues(
+                                        alpha: 0.5,
+                                      ),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             );
@@ -852,8 +851,9 @@ class _FeedPhotoViewer extends StatefulWidget {
 
 class _FeedPhotoViewerState extends State<_FeedPhotoViewer> {
   late int _currentIndex = widget.initialIndex;
-  late final PageController _controller =
-      PageController(initialPage: widget.initialIndex);
+  late final PageController _controller = PageController(
+    initialPage: widget.initialIndex,
+  );
 
   @override
   void dispose() {

@@ -79,45 +79,47 @@ class FeedsNotificationsView extends ConsumerWidget {
                 maxWidth: 720,
                 child: RefreshIndicator(
                   onRefresh: () async {
-                    await ref.read(serverNotificationsProvider.notifier).refresh();
+                    await ref
+                        .read(serverNotificationsProvider.notifier)
+                        .refresh();
                   },
                   child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                  children: [
-                    if (today.isNotEmpty) ...[
-                      const _NotificationGroupTitle(title: 'Hari ini'),
-                      const SizedBox(height: 10),
-                      _NotificationGroup(
-                        items: today,
-                        onTap: (item) =>
-                            _handleNotificationTap(context, ref, item),
-                      ),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                    children: [
+                      if (today.isNotEmpty) ...[
+                        const _NotificationGroupTitle(title: 'Hari ini'),
+                        const SizedBox(height: 10),
+                        _NotificationGroup(
+                          items: today,
+                          onTap: (item) =>
+                              _handleNotificationTap(context, ref, item),
+                        ),
+                      ],
+                      if (yesterday.isNotEmpty) ...[
+                        if (today.isNotEmpty) const SizedBox(height: 20),
+                        const _NotificationGroupTitle(title: 'Kemarin'),
+                        const SizedBox(height: 10),
+                        _NotificationGroup(
+                          items: yesterday,
+                          onTap: (item) =>
+                              _handleNotificationTap(context, ref, item),
+                        ),
+                      ],
+                      if (older.isNotEmpty) ...[
+                        if (today.isNotEmpty || yesterday.isNotEmpty)
+                          const SizedBox(height: 20),
+                        const _NotificationGroupTitle(title: 'Lebih lama'),
+                        const SizedBox(height: 10),
+                        _NotificationGroup(
+                          items: older,
+                          onTap: (item) =>
+                              _handleNotificationTap(context, ref, item),
+                        ),
+                      ],
                     ],
-                    if (yesterday.isNotEmpty) ...[
-                      if (today.isNotEmpty) const SizedBox(height: 20),
-                      const _NotificationGroupTitle(title: 'Kemarin'),
-                      const SizedBox(height: 10),
-                      _NotificationGroup(
-                        items: yesterday,
-                        onTap: (item) =>
-                            _handleNotificationTap(context, ref, item),
-                      ),
-                    ],
-                    if (older.isNotEmpty) ...[
-                      if (today.isNotEmpty || yesterday.isNotEmpty)
-                        const SizedBox(height: 20),
-                      const _NotificationGroupTitle(title: 'Lebih lama'),
-                      const SizedBox(height: 10),
-                      _NotificationGroup(
-                        items: older,
-                        onTap: (item) =>
-                            _handleNotificationTap(context, ref, item),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
               ),
             ),
           ],
@@ -229,44 +231,44 @@ class _NotificationHeader extends StatelessWidget {
       child: ResponsiveCenter(
         maxWidth: 720,
         child: Row(
-        children: [
-          FeedBackButton(
-            onPressed: onBack,
-            backgroundColor: AppColors.pageBackground,
-            iconColor: AppColors.slateTextDark,
-            isCircle: true,
-            iconSize: 22,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Notifikasi',
-              style: GoogleFonts.poppins(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                color: AppColors.navyDarkText,
-              ),
+          children: [
+            FeedBackButton(
+              onPressed: onBack,
+              backgroundColor: AppColors.pageBackground,
+              iconColor: AppColors.slateTextDark,
+              isCircle: true,
+              iconSize: 22,
             ),
-          ),
-          Material(
-            color: AppColors.brandBluePastel.withValues(alpha: 0.7),
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onMarkAllRead,
-              customBorder: const CircleBorder(),
-              child: const SizedBox(
-                width: 38,
-                height: 38,
-                child: Icon(
-                  Icons.done_all_rounded,
-                  color: AppColors.brandBlue,
-                  size: 20,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Notifikasi',
+                style: GoogleFonts.poppins(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navyDarkText,
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+            Material(
+              color: AppColors.brandBluePastel.withValues(alpha: 0.7),
+              shape: const CircleBorder(),
+              child: InkWell(
+                onTap: onMarkAllRead,
+                customBorder: const CircleBorder(),
+                child: const SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Icon(
+                    Icons.done_all_rounded,
+                    color: AppColors.brandBlue,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

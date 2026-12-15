@@ -50,14 +50,16 @@ class _FeedReportUserViewState extends ConsumerState<FeedReportUserView> {
     setState(() => _isSubmitting = true);
 
     try {
-      await ref.read(apiClientProvider).post(
-        ApiConstants.reportUsers,
-        body: <String, dynamic>{
-          'user_id': widget.profile.id,
-          'reason': selectedReason,
-          if (details.isNotEmpty) 'details': details,
-        },
-      );
+      await ref
+          .read(apiClientProvider)
+          .post(
+            ApiConstants.reportUsers,
+            body: <String, dynamic>{
+              'user_id': widget.profile.id,
+              'reason': selectedReason,
+              if (details.isNotEmpty) 'details': details,
+            },
+          );
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       FeedDialogs.showSuccess(

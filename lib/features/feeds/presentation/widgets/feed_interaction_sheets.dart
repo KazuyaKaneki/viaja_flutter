@@ -47,10 +47,7 @@ class FeedInteractionSheets {
       context: context,
       label: 'Komentar dan suka',
       expandToFullHeight: true,
-      child: _CommentsSheet(
-        post: post,
-        highlightCommentId: highlightCommentId,
-      ),
+      child: _CommentsSheet(post: post, highlightCommentId: highlightCommentId),
     );
   }
 
@@ -155,10 +152,7 @@ class _CommentsSheet extends ConsumerStatefulWidget {
   final FeedPost post;
   final String? highlightCommentId;
 
-  const _CommentsSheet({
-    required this.post,
-    this.highlightCommentId,
-  });
+  const _CommentsSheet({required this.post, this.highlightCommentId});
 
   @override
   ConsumerState<_CommentsSheet> createState() => _CommentsSheetState();
@@ -459,8 +453,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                           _openUserProfile(comment.authorId),
                                       onDelete: () =>
                                           _confirmDeleteComment(comment),
-                                      onReply: () =>
-                                          _onReplyToComment(comment),
+                                      onReply: () => _onReplyToComment(comment),
                                     ),
                                   ),
                                 );
@@ -720,7 +713,10 @@ class _CommentPostPreview extends StatelessWidget {
     if (raw.isNotEmpty) {
       return raw.startsWith('@') ? raw : '@$raw';
     }
-    final slug = post.author.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    final slug = post.author.trim().toLowerCase().replaceAll(
+      RegExp(r'\s+'),
+      '',
+    );
     return '@${slug.isEmpty ? 'penjelajah' : slug}';
   }
 
@@ -1082,17 +1078,16 @@ class _StampPicker extends ConsumerWidget {
 }
 
 final feedShareInvokerProvider =
-    Provider<Future<ShareResult> Function({required String text, String? subject})>(
-      (ref) => ({required String text, String? subject}) =>
-          SharePlus.instance.share(ShareParams(text: text, subject: subject)),
+    Provider<
+      Future<ShareResult> Function({required String text, String? subject})
+    >(
+      (ref) =>
+          ({required String text, String? subject}) => SharePlus.instance.share(
+            ShareParams(text: text, subject: subject),
+          ),
     );
 
-enum FeedGallerySaveOutcome {
-  saved,
-  permissionDenied,
-  noImage,
-  failed,
-}
+enum FeedGallerySaveOutcome { saved, permissionDenied, noImage, failed }
 
 final feedGallerySaverProvider =
     Provider<Future<FeedGallerySaveOutcome> Function(String imagePath)>(
@@ -1220,9 +1215,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                       ],
                     ),
                   ),
-                  _PopupCloseButton(
-                    onPressed: () => AppNav.pop(context),
-                  ),
+                  _PopupCloseButton(onPressed: () => AppNav.pop(context)),
                 ],
               ),
               const SizedBox(height: 22),
@@ -1237,7 +1230,9 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                       label: 'Bagikan ke Aplikasi Lain',
                       backgroundColor: AppColors.brandBlue,
                       iconColor: AppColors.cardWhite,
-                      onTap: _isSharing ? () {} : () => _shareExternally(context),
+                      onTap: _isSharing
+                          ? () {}
+                          : () => _shareExternally(context),
                     ),
                   ),
                   Expanded(
@@ -1290,10 +1285,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
         '${widget.post.title} oleh ${widget.post.author}$locationPart. Lihat perjalanannya di Viaja! $_postLink';
     try {
       final shareInvoker = ref.read(feedShareInvokerProvider);
-      final result = await shareInvoker(
-        text: text,
-        subject: widget.post.title,
-      );
+      final result = await shareInvoker(text: text, subject: widget.post.title);
       if (!context.mounted) return;
       if (result.status != ShareResultStatus.unavailable) {
         ref
@@ -1304,9 +1296,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal membuka menu bagikan. Coba lagi.'),
-        ),
+        const SnackBar(content: Text('Gagal membuka menu bagikan. Coba lagi.')),
       );
     } finally {
       if (mounted) {
