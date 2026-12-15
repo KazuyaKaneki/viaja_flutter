@@ -348,7 +348,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.drag(find.byType(PageView), const Offset(-400, 0));
       await tester.pumpAndSettle();
-      expect(find.text('Check-in, Selesaikan Misi & Raih Lencana'), findsOneWidget);
+      expect(find.text('Check-in di lokasi,\nraih lencana'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

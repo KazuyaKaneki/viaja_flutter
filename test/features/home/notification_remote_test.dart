@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -13,6 +14,8 @@ import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/home/data/repositories/notification_remote_repository.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
+import 'package:viaja_app/features/home/presentation/views/notification_view.dart';
+import 'package:viaja_app/features/home/presentation/widgets/notification_list_widgets.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 
@@ -131,6 +134,7 @@ void main() {
       expect(mission.category, NotificationCategory.misiXp);
       expect(mission.kind, NotificationKind.mission);
       expect(mission.destinationId, 'candi-borobudur');
+      expect(mission.xpReward, 160);
       expect(mission.thumbnailPath, isNull);
       expect(mission.isUnread, isFalse);
       expect(mission.isYesterday, isTrue);
@@ -245,5 +249,182 @@ void main() {
     )!;
     expect(feed.isOlder, isTrue);
     expect(feed.isYesterday, isFalse);
+  });
+
+  group('Notif N1 NotificationView UX', () {
+    Future<List<String>> pumpInbox(
+      WidgetTester tester, {
+      Size size = const Size(390, 844),
+      List<Map<String, dynamic>>? rawItems,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final requests = <String>[];
+      final payload =
+          rawItems ??
+          [
+            ..._items().map(
+              (item) => item['id'] == 'b-1'
+                  ? {...item, 'redirect_url': '/notifications'}
+                  : item,
+            ),
+          ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+            apiClientProvider.overrideWithValue(
+              ApiClient(
+                baseUrl: 'http://api.test',
+                client: MockClient((request) async {
+                  requests.add('${request.method} ${request.url.path}');
+                  if (request.method == 'GET') {
+                    return http.Response(
+                      jsonEncode({
+                        'data': {'unread_count': 3, 'items': payload},
+                      }),
+                      200,
+                    );
+                  }
+                  return http.Response(jsonEncode({'data': {}}), 200);
+                }),
+              ),
+            ),
+          ],
+          child: const MaterialApp(home: NotificationView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return requests;
+    }
+
+    for (final viewport in [
+      const Size(360, 640),
+      const Size(390, 844),
+      const Size(430, 932),
+    ]) {
+      testWidgets(
+        'renders N1 grouped inbox cleanly without overflow at ${viewport.width.toInt()}px',
+        (tester) async {
+          await pumpInbox(tester, size: viewport);
+
+          expect(tester.takeException(), isNull);
+          expect(find.text('Notifikasi'), findsOneWidget);
+          expect(find.text('3 belum dibaca'), findsOneWidget);
+          expect(find.text('Tandai Dibaca'), findsOneWidget);
+          expect(find.text('Semua (3)'), findsOneWidget);
+          expect(find.text('Destinasi'), findsOneWidget);
+          expect(find.text('Sosial'), findsOneWidget);
+          await tester.scrollUntilVisible(
+            find.text('Misi & XP'),
+            100,
+            scrollable: find.descendant(
+              of: find.byType(NotificationCategoryChips),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Misi & XP'), findsOneWidget);
+          expect(find.text('HARI INI'), findsOneWidget);
+          expect(find.text('KEMARIN'), findsOneWidget);
+          expect(find.text('+160 XP'), findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets('filters by category chip and shows empty state card', (
+      tester,
+    ) async {
+      final items = [
+        for (final item in _items())
+          if (item['id'] != 'b-1') item,
+      ];
+      await pumpInbox(tester, rawItems: items);
+
+      await tester.tap(find.text('Sosial'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pengikut Baru'), findsOneWidget);
+      expect(find.text('Misi Selesai!'), findsNothing);
+
+      await tester.tap(find.text('Destinasi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Belum Ada Notifikasi'), findsOneWidget);
+      expect(find.text('Belum ada notifikasi di kategori ini.'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Misi & XP'),
+        100,
+        scrollable: find.descendant(
+          of: find.byType(NotificationCategoryChips),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Misi & XP'));
+      await tester.pumpAndSettle();
+      expect(find.text('Misi Selesai!'), findsOneWidget);
+      expect(find.text('+160 XP'), findsOneWidget);
+      expect(find.text('Pengikut Baru'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'tapping unread broadcast item marks read and opens NotificationDetailSheet',
+      (tester) async {
+        final requests = await pumpInbox(tester);
+
+        expect(
+          find.byKey(const ValueKey('notification-unread-b-1')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('notification-tile-b-1')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('notification-unread-b-1')),
+          findsNothing,
+        );
+        expect(find.text('2 belum dibaca'), findsOneWidget);
+        expect(find.text('Semua (2)'), findsOneWidget);
+        expect(requests, contains('POST /api/me/notifications/b-1/read'));
+
+        final primaryCta = find.byKey(
+          const ValueKey('notification-sheet-primary'),
+        );
+        expect(primaryCta, findsOneWidget);
+        expect(find.text('Tutup'), findsOneWidget);
+
+        await tester.tap(primaryCta);
+        await tester.pumpAndSettle();
+        expect(primaryCta, findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('tapping Tandai Dibaca marks all notifications read', (
+      tester,
+    ) async {
+      final requests = await pumpInbox(tester);
+
+      await tester.tap(find.byKey(const ValueKey('notification-mark-all-read')));
+      await tester.pumpAndSettle();
+
+      expect(requests, contains('POST /api/me/notifications/read-all'));
+      expect(find.text('Semua sudah dibaca'), findsOneWidget);
+      expect(find.text('Semua'), findsOneWidget);
+      expect(
+        find.text('Semua notifikasi telah ditandai sebagai dibaca.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -1,49 +1,63 @@
 import 'package:flutter/material.dart';
-import 'package:viaja_app/core/responsive/responsive_layout.dart';
-import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
-import 'package:viaja_app/features/feeds/presentation/widgets/feed_back_button.dart';
+import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
 
 class NotificationVisualStyle {
   final IconData icon;
   final Color color;
   final Color background;
+  final Color borderColor;
 
   const NotificationVisualStyle({
     required this.icon,
     required this.color,
     required this.background,
+    required this.borderColor,
   });
 
   factory NotificationVisualStyle.of(NotificationItem item) {
     return switch (item.kind) {
-      NotificationKind.destination => const NotificationVisualStyle(
-        icon: Icons.near_me_rounded,
-        color: AppColors.buttonBlue,
-        background: AppColors.skyBlueBadge,
+      NotificationKind.mission => const NotificationVisualStyle(
+        icon: Icons.flag_rounded,
+        color: AppColors.briefingAmberText,
+        background: AppColors.briefingAmberPillBg,
+        borderColor: AppColors.rewardAmberBorder,
       ),
       NotificationKind.event => const NotificationVisualStyle(
-        icon: Icons.emoji_events_rounded,
-        color: AppColors.buttonBlue,
-        background: AppColors.skyBlueBadge,
+        icon: Icons.explore_rounded,
+        color: AppColors.coastalSkyDeep,
+        background: AppColors.coastalSkyLight,
+        borderColor: AppColors.coastalSkyBorder,
+      ),
+      NotificationKind.destination => const NotificationVisualStyle(
+        icon: Icons.location_on_rounded,
+        color: AppColors.coastalNavy,
+        background: AppColors.coastalSkySoft,
+        borderColor: AppColors.coastalSkyBorder,
       ),
       NotificationKind.follower => const NotificationVisualStyle(
         icon: Icons.person_add_rounded,
-        color: AppColors.missionPurple,
-        background: AppColors.missionPurplePastel,
+        color: AppColors.statMintText,
+        background: AppColors.statMintPastel,
+        borderColor: AppColors.journeyMintLight,
       ),
-      NotificationKind.mission => const NotificationVisualStyle(
-        icon: Icons.stars_rounded,
-        color: AppColors.rewardAmber,
-        background: AppColors.rewardAmberPastel,
-      ),
-      NotificationKind.general => const NotificationVisualStyle(
-        icon: Icons.notifications_rounded,
-        color: AppColors.buttonBlue,
-        background: AppColors.skyBlueBadge,
-      ),
+      NotificationKind.general =>
+        item.category == NotificationCategory.sosialMedia
+            ? const NotificationVisualStyle(
+                icon: Icons.mail_rounded,
+                color: Color(0xFFBE123C),
+                background: Color(0xFFFFF1F2),
+                borderColor: AppColors.homeFavRoseBorder,
+              )
+            : const NotificationVisualStyle(
+                icon: Icons.notifications_rounded,
+                color: AppColors.coastalSkyDeep,
+                background: AppColors.coastalSkyLight,
+                borderColor: AppColors.coastalSkyBorder,
+              ),
     };
   }
 }
@@ -51,65 +65,143 @@ class NotificationVisualStyle {
 class NotificationHeader extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onMarkAllRead;
+  final int unreadCount;
 
   const NotificationHeader({
     super.key,
     required this.onBack,
     required this.onMarkAllRead,
+    this.unreadCount = 0,
   });
 
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.paddingOf(context).top;
+    final subtitle = unreadCount > 0
+        ? '$unreadCount belum dibaca'
+        : 'Semua sudah dibaca';
 
     return Container(
       width: double.infinity,
-      color: AppColors.brandBlue,
-      padding: EdgeInsets.fromLTRB(24, topPadding + 10, 24, 16),
+      padding: EdgeInsets.fromLTRB(20, topPadding + 6, 20, 12),
       child: ResponsiveCenter(
         maxWidth: 760,
-        child: SizedBox(
-          height: 44,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Text(
-                'Notifikasi',
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.cardWhite,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.cardWhite,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x1A0F172A),
+                    offset: Offset(0, 4),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onBack,
+                  borderRadius: BorderRadius.circular(14),
+                  child: const Center(
+                    child: Icon(
+                      Icons.chevron_left_rounded,
+                      color: AppColors.coastalSkyDeep,
+                      size: 24,
+                    ),
+                  ),
                 ),
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FeedBackButton(onPressed: onBack),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Notifikasi',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.cardWhite,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.coastalSkyLight,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Tooltip(
-                  message: 'Tandai semua dibaca',
-                  child: Material(
-                    color: AppColors.cardWhite.withValues(alpha: 0.15),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: onMarkAllRead,
-                      customBorder: const CircleBorder(),
-                      child: const SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          Icons.done_all_rounded,
-                          color: AppColors.cardWhite,
-                          size: 20,
+            ),
+            const SizedBox(width: 10),
+            Tooltip(
+              message: 'Tandai semua dibaca',
+              child: Container(
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.cardWhite,
+                  borderRadius: BorderRadius.circular(99),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1A0F172A),
+                      offset: Offset(0, 4),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: const ValueKey('notification-mark-all-read'),
+                    onTap: onMarkAllRead,
+                    borderRadius: BorderRadius.circular(99),
+                    child: Opacity(
+                      opacity: unreadCount == 0 ? 0.78 : 1.0,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.check_rounded,
+                              size: 15,
+                              color: AppColors.coastalSkyDeep,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Tandai Dibaca',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.coastalSkyDeep,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -130,50 +222,57 @@ class NotificationCategoryChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      color: AppColors.cardWhite,
+    return SizedBox(
+      height: 34,
       child: ResponsiveCenter(
         maxWidth: 760,
         child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
-        itemCount: labels.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final isSelected = index == selectedIndex;
-          return Material(
-            color: isSelected ? AppColors.brandBlue : AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(20),
-            child: InkWell(
-              onTap: () => onSelected(index),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppColors.brandBlue
-                        : AppColors.slateBorder,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          itemCount: labels.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 6),
+          itemBuilder: (context, index) {
+            final isSelected = index == selectedIndex;
+            return Material(
+              color: isSelected
+                  ? AppColors.cardWhite
+                  : const Color(0xCC025D94),
+              borderRadius: BorderRadius.circular(99),
+              child: InkWell(
+                onTap: () => onSelected(index),
+                borderRadius: BorderRadius.circular(99),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
                   ),
-                ),
-                child: Text(
-                  labels[index],
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected
-                        ? AppColors.cardWhite
-                        : AppColors.slateTextMuted,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    border: isSelected
+                        ? null
+                        : Border.all(
+                            color: const Color(0x4DFFFFFF),
+                            width: 1,
+                          ),
+                  ),
+                  child: Text(
+                    labels[index],
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? AppColors.coastalSkyDeep
+                          : AppColors.cardWhite,
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -181,18 +280,19 @@ class NotificationCategoryChips extends StatelessWidget {
 
 class NotificationGroupTitle extends StatelessWidget {
   final String title;
+  final Color? color;
 
-  const NotificationGroupTitle({super.key, required this.title});
+  const NotificationGroupTitle({super.key, required this.title, this.color});
 
   @override
   Widget build(BuildContext context) {
     return Text(
       title,
       style: GoogleFonts.poppins(
-        fontSize: 12,
+        fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.8,
-        color: AppColors.slateTextMuted,
+        color: color ?? AppColors.coastalNavy,
       ),
     );
   }
@@ -201,33 +301,68 @@ class NotificationGroupTitle extends StatelessWidget {
 class NotificationGroupCard extends StatelessWidget {
   final List<NotificationItem> items;
   final ValueChanged<NotificationItem> onTap;
+  final int tier;
 
   const NotificationGroupCard({
     super.key,
     required this.items,
     required this.onTap,
+    this.tier = 0,
   });
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = tier == 0
+        ? AppColors.coastalSkyBorder
+        : AppColors.slateBorder;
+    final dividerColor = tier == 0
+        ? AppColors.slateBorder
+        : AppColors.slateDivider;
+    final boxShadow = switch (tier) {
+      0 => const [
+        BoxShadow(
+          color: Color(0x1A0277BD),
+          offset: Offset(0, 8),
+          blurRadius: 20,
+        ),
+      ],
+      1 => const [
+        BoxShadow(
+          color: Color(0x120F172A),
+          offset: Offset(0, 6),
+          blurRadius: 16,
+        ),
+      ],
+      _ => null,
+    };
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: borderColor, width: 1),
+        boxShadow: boxShadow,
       ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          for (var index = 0; index < items.length; index++) ...[
-            if (index > 0) const SizedBox(height: 12),
-            NotificationTile(
-              item: items[index],
-              onTap: () => onTap(items[index]),
-            ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var index = 0; index < items.length; index++) ...[
+              if (index > 0)
+                Container(
+                  height: 1,
+                  width: double.infinity,
+                  color: dividerColor,
+                ),
+              NotificationTile(
+                item: items[index],
+                onTap: () => onTap(items[index]),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -240,15 +375,12 @@ class NotificationLeadingVisual extends StatelessWidget {
   const NotificationLeadingVisual({
     super.key,
     required this.item,
-    this.size = 44,
+    this.size = 42,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fromPerson =
-        item.category == NotificationCategory.sosialMedia &&
-        item.actorName != null;
-    if (item.kind == NotificationKind.follower || fromPerson) {
+    if (item.kind == NotificationKind.follower) {
       return NotificationActorAvatar(item: item, size: size);
     }
     final style = NotificationVisualStyle.of(item);
@@ -257,9 +389,10 @@ class NotificationLeadingVisual extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: style.background,
-        borderRadius: BorderRadius.circular(size * 0.32),
+        borderRadius: BorderRadius.circular(size * 14 / 42),
+        border: Border.all(color: style.borderColor, width: 1),
       ),
-      child: Icon(style.icon, color: style.color, size: size * 0.5),
+      child: Icon(style.icon, color: style.color, size: size * 20 / 42),
     );
   }
 }
@@ -271,7 +404,7 @@ class NotificationActorAvatar extends StatelessWidget {
   const NotificationActorAvatar({
     super.key,
     required this.item,
-    this.size = 44,
+    this.size = 42,
   });
 
   String get _initials {
@@ -284,22 +417,30 @@ class NotificationActorAvatar extends StatelessWidget {
   }
 
   Widget _fallback() {
+    final initials = _initials;
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: AppColors.missionPurplePastel,
-        shape: BoxShape.circle,
+      decoration: BoxDecoration(
+        color: AppColors.statMintPastel,
+        borderRadius: BorderRadius.circular(size * 14 / 42),
+        border: Border.all(color: AppColors.journeyMintLight, width: 1),
       ),
-      child: Text(
-        _initials,
-        style: GoogleFonts.poppins(
-          fontSize: size * 0.34,
-          fontWeight: FontWeight.w700,
-          color: AppColors.missionPurple,
-        ),
-      ),
+      child: initials.isEmpty
+          ? Icon(
+              Icons.person_rounded,
+              size: size * 20 / 42,
+              color: AppColors.statMintText,
+            )
+          : Text(
+              initials,
+              style: GoogleFonts.poppins(
+                fontSize: size * 13 / 42,
+                fontWeight: FontWeight.w700,
+                color: AppColors.statMintText,
+              ),
+            ),
     );
   }
 
@@ -307,13 +448,23 @@ class NotificationActorAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final path = item.actorAvatarPath;
     if (path == null) return _fallback();
-    return ClipOval(
-      child: Image(
-        image: AppImagePath.provider(path) ?? AssetImage(path),
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _fallback(),
+    final radius = size * 14 / 42;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: AppColors.journeyMintLight, width: 1),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius - 1),
+        child: Image(
+          image: AppImagePath.provider(path) ?? AssetImage(path),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => _fallback(),
+        ),
       ),
     );
   }
@@ -355,8 +506,8 @@ class NotificationMessageText extends StatelessWidget {
           TextSpan(
             text: message.substring(start, end),
             style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              color: AppColors.brandBlue,
+              fontWeight: FontWeight.w600,
+              color: AppColors.coastalSkyDeep,
             ),
           ),
           TextSpan(text: message.substring(end)),
@@ -376,110 +527,122 @@ class NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = NotificationVisualStyle.of(item);
+    final timeColor = item.isUnread
+        ? AppColors.coastalSkyDeep
+        : AppColors.streakBodyText;
 
     return Material(
-      color: AppColors.cardWhite,
-      borderRadius: BorderRadius.circular(16),
+      color: item.isUnread ? AppColors.coastalSkySoft : AppColors.cardWhite,
       child: InkWell(
         key: ValueKey('notification-tile-${item.id}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateBorder),
-          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              NotificationLeadingVisual(item: item),
-              const SizedBox(width: 10),
+              if (item.isUnread)
+                Container(
+                  key: ValueKey('notification-unread-${item.id}'),
+                  width: 3,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AppColors.coastalSkyDeep,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                )
+              else
+                const SizedBox(width: 3, height: 42),
+              const SizedBox(width: 12),
+              NotificationLeadingVisual(item: item, size: 42),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      item.title,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12.5,
-                        height: 1.3,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    NotificationMessageText(
-                      item: item,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        height: 1.35,
-                        color: AppColors.slateTextMedium,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Icon(style.icon, size: 12, color: style.color),
-                        const SizedBox(width: 5),
-                        Flexible(
+                        Expanded(
                           child: Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              height: 1.3,
+                              fontWeight: item.isUnread
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: AppColors.slateTextDark,
+                            ),
+                          ),
+                        ),
+                        if (item.xpReward != null) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.briefingAmberPillBg,
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: AppColors.rewardAmberBorder,
+                                width: 1,
+                              ),
+                            ),
+                            child: Text(
+                              '+${item.xpReward} XP',
+                              style: GoogleFonts.poppins(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.briefingAmberText,
+                              ),
+                            ),
+                          ),
+                        ] else if (item.timeAgo.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          Text(
                             item.timeAgo,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              color: AppColors.slateTextMuted,
-                            ),
-                          ),
-                        ),
-                        if (item.isUnread) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            key: ValueKey('notification-unread-${item.id}'),
-                            width: 5,
-                            height: 5,
-                            decoration: const BoxDecoration(
-                              color: AppColors.brandBlue,
-                              shape: BoxShape.circle,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w500,
+                              color: timeColor,
                             ),
                           ),
                         ],
                       ],
                     ),
+                    const SizedBox(height: 3),
+                    NotificationMessageText(
+                      item: item,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11.5,
+                        height: 1.4,
+                        color: AppColors.streakBodyText,
+                      ),
+                    ),
+                    if (item.xpReward != null && item.timeAgo.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        item.timeAgo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: timeColor,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              if (item.thumbnailPath != null) ...[
-                const SizedBox(width: 10),
-                ClipOval(
-                  child: Image(
-                    image:
-                        AppImagePath.provider(item.thumbnailPath!) ??
-                        AssetImage(item.thumbnailPath!),
-                    width: 44,
-                    height: 44,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        color: AppColors.brandBluePastel,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.landscape_rounded,
-                        color: AppColors.brandBlue,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
