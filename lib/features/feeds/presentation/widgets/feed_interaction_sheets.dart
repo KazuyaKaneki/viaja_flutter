@@ -623,14 +623,34 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     );
   }
 
-  void _submitComment(String text) {
+  Future<void> _submitComment(String text) async {
     if (text.trim().isEmpty) return;
-    ref.read(feedsViewModelProvider.notifier).addComment(widget.post.id, text);
+    final sending = ref
+        .read(feedsViewModelProvider.notifier)
+        .addComment(widget.post.id, text);
     _commentController.clear();
     setState(() {
       _replyingToComment = null;
     });
     FocusScope.of(context).unfocus();
+
+    final refusal = await sending;
+    if (refusal == null || !mounted) return;
+    _commentController.text = text;
+    // A dialog, because a snackbar would sit behind this sheet.
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Komentar tidak terkirim'),
+        content: Text(refusal),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Mengerti'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _confirmDeleteComment(FeedComment comment) {
