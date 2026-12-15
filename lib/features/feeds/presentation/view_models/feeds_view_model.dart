@@ -1503,9 +1503,11 @@ class FeedsViewModel extends Notifier<FeedsState> {
     return null;
   }
 
-  void addComment(String postId, String text) {
+  /// Returns the server's reason when it refuses the text (the comment is
+  /// then taken off the list again), else null.
+  Future<String?> addComment(String postId, String text) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty) return null;
 
     final userProgress = ref.read(userProgressProvider);
     final profile = ref.read(profileViewModelProvider).userProfile;
@@ -1536,12 +1538,34 @@ class FeedsViewModel extends Notifier<FeedsState> {
 
     state = state.copyWith(commentsByPost: comments, posts: updatedPosts);
     final userId = _session?.userId;
-    if (userId != null) {
-      _sendToServer(
-        postId,
-        () => _remote.addComment(postId, userId: userId, comment: trimmed),
-      );
+    if (userId == null || !_isOnline || !isServerPostId(postId)) return null;
+    try {
+      await _remote.addComment(postId, userId: userId, comment: trimmed);
+    } on ApiException catch (error) {
+      if (error.statusCode != 422) return null;
+      if (ref.mounted) _dropComment(postId, comment.id);
+      return error.message;
+    } catch (_) {
+      // Offline or server down: keep the local comment.
     }
+    return null;
+  }
+
+  void _dropComment(String postId, String commentId) {
+    final comments = Map<String, List<FeedComment>>.from(state.commentsByPost);
+    comments[postId] = [
+      for (final item in comments[postId] ?? const <FeedComment>[])
+        if (item.id != commentId) item,
+    ];
+    state = state.copyWith(
+      commentsByPost: comments,
+      posts: [
+        for (final post in state.posts)
+          post.id == postId
+              ? post.copyWith(commentsCount: post.commentsCount - 1)
+              : post,
+      ],
+    );
   }
 
   final Map<
