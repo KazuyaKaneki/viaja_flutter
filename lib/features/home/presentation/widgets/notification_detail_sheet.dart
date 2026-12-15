@@ -28,7 +28,7 @@ class NotificationDetailSheet extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: AppColors.coastalPageBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -72,57 +72,69 @@ class NotificationDetailSheet extends ConsumerWidget {
       NotificationKind.general => _GeneralSummary(item: item),
     };
 
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.slateDivider,
-                  borderRadius: BorderRadius.circular(2),
+    return Container(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.coastalSkySoft, AppColors.coastalPageBg],
+          stops: [0.0, 0.35],
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.coastalSkyBorder,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            _SheetHeading(item: item),
-            const SizedBox(height: 16),
-            content,
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton.icon(
-                key: const ValueKey('notification-sheet-primary'),
-                onPressed: onPrimaryAction,
-                icon: Icon(
-                  _primaryIconFor(item.kind),
-                  color: AppColors.cardWhite,
-                  size: 20,
-                ),
-                label: Text(
-                  primaryLabelFor(item.kind),
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+              const SizedBox(height: 16),
+              _SheetHeading(item: item),
+              const SizedBox(height: 16),
+              content,
+              const SizedBox(height: 20),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton.icon(
+                  key: const ValueKey('notification-sheet-primary'),
+                  onPressed: onPrimaryAction,
+                  icon: Icon(
+                    _primaryIconFor(item.kind),
                     color: AppColors.cardWhite,
+                    size: 20,
                   ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandBlue,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                  label: Text(
+                    primaryLabelFor(item.kind),
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.cardWhite,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.coastalSkyDeep,
+                    foregroundColor: AppColors.cardWhite,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -139,7 +151,7 @@ class _SheetHeading extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        NotificationLeadingVisual(item: item, size: 40),
+        NotificationLeadingVisual(item: item, size: 42),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -150,18 +162,43 @@ class _SheetHeading extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
+                  color: AppColors.slateTextDark,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 item.timeAgo,
                 style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: AppColors.slateTextMuted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.coastalSkyDeep,
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.cardWhite,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.slateBorder, width: 1),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: () => Navigator.of(context).maybePop(),
+              borderRadius: BorderRadius.circular(12),
+              child: const Center(
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 18,
+                  color: AppColors.coastalSkyDeep,
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -174,12 +211,14 @@ class _InfoPill extends StatelessWidget {
   final String label;
   final Color color;
   final Color background;
+  final Color? borderColor;
 
   const _InfoPill({
     required this.icon,
     required this.label,
-    this.color = AppColors.brandBlue,
-    this.background = AppColors.brandBluePastel,
+    this.color = AppColors.coastalSkyDeep,
+    this.background = AppColors.coastalSkySoft,
+    this.borderColor,
   });
 
   @override
@@ -188,7 +227,11 @@ class _InfoPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(
+          color: borderColor ?? AppColors.coastalSkyBorder,
+          width: 1,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -222,7 +265,14 @@ class _SummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: AppColors.coastalSkyBorder, width: 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A0277BD),
+            offset: Offset(0, 8),
+            blurRadius: 20,
+          ),
+        ],
       ),
       child: child,
     );
@@ -239,9 +289,9 @@ class _SummaryImage extends StatelessWidget {
     return Container(
       height: 140,
       width: double.infinity,
-      color: AppColors.skyBlueBadge,
+      color: AppColors.coastalSkyLight,
       alignment: Alignment.center,
-      child: Icon(fallbackIcon, size: 44, color: AppColors.buttonBlue),
+      child: Icon(fallbackIcon, size: 44, color: AppColors.coastalSkyDeep),
     );
   }
 
@@ -279,7 +329,7 @@ class _PlaceTitle extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.navyDarkText,
+            color: AppColors.slateTextDark,
           ),
         ),
         if (location != null) ...[
@@ -289,7 +339,7 @@ class _PlaceTitle extends StatelessWidget {
               const Icon(
                 Icons.location_on_rounded,
                 size: 14,
-                color: AppColors.slateTextMuted,
+                color: AppColors.coastalSkyDeep,
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -297,7 +347,7 @@ class _PlaceTitle extends StatelessWidget {
                   location!,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: AppColors.streakBodyText,
                   ),
                 ),
               ),
@@ -321,7 +371,7 @@ class _MessageBody extends StatelessWidget {
       style: GoogleFonts.poppins(
         fontSize: 12,
         height: 1.45,
-        color: AppColors.slateTextMedium,
+        color: AppColors.streakBodyText,
       ),
     );
   }
@@ -362,15 +412,17 @@ class _DestinationSummary extends StatelessWidget {
                 _InfoPill(
                   icon: Icons.stars_rounded,
                   label: '+$xp XP',
-                  color: AppColors.rewardAmberText,
-                  background: AppColors.rewardAmberPastel,
+                  color: AppColors.briefingAmberText,
+                  background: AppColors.briefingAmberPillBg,
+                  borderColor: AppColors.rewardAmberBorder,
                 ),
               if (item.statLabel != null)
                 _InfoPill(
                   icon: Icons.groups_rounded,
                   label: item.statLabel!,
-                  color: AppColors.missionPurple,
-                  background: AppColors.missionPurplePastel,
+                  color: AppColors.statMintText,
+                  background: AppColors.statMintPastel,
+                  borderColor: AppColors.journeyMintLight,
                 ),
             ],
           ),
@@ -390,7 +442,49 @@ class _EventSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final eventState = ref.watch(eventViewModelProvider);
-    if (!eventState.hasEvent) return const SizedBox.shrink();
+    if (!eventState.hasEvent) {
+      return _SummaryCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.coastalSkyDeep, AppColors.coastalNavy],
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.explore_rounded,
+                    color: AppColors.rewardAmber,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item.placeName ?? item.title,
+                      style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.cardWhite,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _MessageBody(item: item),
+          ],
+        ),
+      );
+    }
     final babak = eventState.activeBabak;
 
     return _SummaryCard(
@@ -403,7 +497,9 @@ class _EventSummary extends ConsumerWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               gradient: const LinearGradient(
-                colors: [AppColors.eventNavyStart, AppColors.eventNavyEnd],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.coastalSkyDeep, AppColors.coastalNavy],
               ),
             ),
             child: Row(
@@ -424,7 +520,7 @@ class _EventSummary extends ConsumerWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.6,
-                          color: AppColors.infoCyan,
+                          color: AppColors.coastalSkyLight,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -440,7 +536,7 @@ class _EventSummary extends ConsumerWidget {
                         babak.periodText,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.cardWhite.withValues(alpha: 0.8),
+                          color: AppColors.cardWhite.withValues(alpha: 0.85),
                         ),
                       ),
                     ],
@@ -458,8 +554,9 @@ class _EventSummary extends ConsumerWidget {
                 _InfoPill(
                   icon: Icons.timer_rounded,
                   label: 'Sisa ${item.statLabel!}',
-                  color: AppColors.socialPinkText,
-                  background: AppColors.socialPinkPastel,
+                  color: const Color(0xFFBE123C),
+                  background: const Color(0xFFFFF1F2),
+                  borderColor: AppColors.homeFavRoseBorder,
                 ),
               _InfoPill(
                 icon: Icons.groups_rounded,
@@ -468,8 +565,9 @@ class _EventSummary extends ConsumerWidget {
               _InfoPill(
                 icon: Icons.key_rounded,
                 label: eventState.userProgressText,
-                color: AppColors.rewardAmberText,
-                background: AppColors.rewardAmberPastel,
+                color: AppColors.briefingAmberText,
+                background: AppColors.briefingAmberPillBg,
+                borderColor: AppColors.rewardAmberBorder,
               ),
             ],
           ),
@@ -497,14 +595,14 @@ class _FollowerSummary extends ConsumerWidget {
     return _SummaryCard(
       child: Column(
         children: [
-          NotificationActorAvatar(item: item, size: 72),
+          NotificationActorAvatar(item: item, size: 64),
           const SizedBox(height: 10),
           Text(
             item.actorName ?? '',
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: AppColors.slateTextDark,
             ),
           ),
           if (item.actorHandle != null)
@@ -512,7 +610,7 @@ class _FollowerSummary extends ConsumerWidget {
               item.actorHandle!,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: AppColors.streakBodyText,
               ),
             ),
           const SizedBox(height: 10),
@@ -530,8 +628,9 @@ class _FollowerSummary extends ConsumerWidget {
                 _InfoPill(
                   icon: Icons.people_alt_rounded,
                   label: item.mutualInfo!,
-                  color: AppColors.missionPurple,
-                  background: AppColors.missionPurplePastel,
+                  color: AppColors.statMintText,
+                  background: AppColors.statMintPastel,
+                  borderColor: AppColors.journeyMintLight,
                 ),
             ],
           ),
@@ -539,7 +638,7 @@ class _FollowerSummary extends ConsumerWidget {
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
-              height: 42,
+              height: 44,
               child: OutlinedButton.icon(
                 key: const ValueKey('notification-follow-back'),
                 onPressed: () => ref
@@ -551,8 +650,8 @@ class _FollowerSummary extends ConsumerWidget {
                       : Icons.person_add_alt_1_rounded,
                   size: 18,
                   color: isFollowedBack
-                      ? AppColors.slateTextMuted
-                      : AppColors.brandBlue,
+                      ? AppColors.coastalNavy
+                      : AppColors.coastalSkyDeep,
                 ),
                 label: Text(
                   isFollowedBack ? 'Mengikuti' : 'Ikuti Balik',
@@ -560,15 +659,18 @@ class _FollowerSummary extends ConsumerWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: isFollowedBack
-                        ? AppColors.slateTextMuted
-                        : AppColors.brandBlue,
+                        ? AppColors.coastalNavy
+                        : AppColors.coastalSkyDeep,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
+                  backgroundColor: isFollowedBack
+                      ? AppColors.coastalSkySoft
+                      : AppColors.cardWhite,
                   side: BorderSide(
                     color: isFollowedBack
-                        ? AppColors.slateBorder
-                        : AppColors.brandBlue,
+                        ? AppColors.coastalSkyBorder
+                        : AppColors.coastalSkyDeep,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -592,8 +694,15 @@ class _MissionSummary extends StatelessWidget {
     final fallback = Container(
       width: 64,
       height: 64,
-      color: AppColors.rewardAmberPastel,
-      child: const Icon(Icons.flag_rounded, color: AppColors.rewardAmber),
+      decoration: BoxDecoration(
+        color: AppColors.briefingAmberPillBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.rewardAmberBorder, width: 1),
+      ),
+      child: const Icon(
+        Icons.flag_rounded,
+        color: AppColors.briefingAmberText,
+      ),
     );
     if (path == null) return fallback;
     return Image(
@@ -635,14 +744,16 @@ class _MissionSummary extends StatelessWidget {
                 _InfoPill(
                   icon: Icons.stars_rounded,
                   label: '+${item.xpReward} XP didapatkan',
-                  color: AppColors.rewardAmberText,
-                  background: AppColors.rewardAmberPastel,
+                  color: AppColors.briefingAmberText,
+                  background: AppColors.briefingAmberPillBg,
+                  borderColor: AppColors.rewardAmberBorder,
                 ),
               const _InfoPill(
                 icon: Icons.check_circle_rounded,
                 label: 'Check-in selesai',
-                color: AppColors.successGreenText,
-                background: AppColors.successGreenPastel,
+                color: AppColors.statMintText,
+                background: AppColors.statMintPastel,
+                borderColor: AppColors.journeyMintLight,
               ),
             ],
           ),

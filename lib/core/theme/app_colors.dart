@@ -593,4 +593,13 @@ class AppColors {
     colors: [Color(0x4D1B1840), Color(0x0D1B1840), Color(0xE61B1840)],
     stops: [0.0, 0.4, 1.0],
   );
+
+  static const Color onboardingSkyTop = Color(0xFF0369B8);
+  static const Color onboardingSkyMid = Color(0xFF048AD5);
+  static const Color onboardingSkyBottom = Color(0xFF25A6E9);
+  static const Color onboardingCounterText = Color(0xFFD6EEFF);
+  static const Color onboardingBodyLight = Color(0xFFE0F2FE);
+  static const Color onboardingHaloFill = Color(0xF5F4FAFF);
+  static const Color onboardingShadow = Color(0x3003406E);
+  static const Color onboardingCtaText = Color(0xFF0369A1);
 }

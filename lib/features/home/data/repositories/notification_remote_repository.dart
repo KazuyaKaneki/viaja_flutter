@@ -219,6 +219,18 @@ class NotificationServerMapper {
       _ => (NotificationCategory.semua, NotificationKind.general),
     };
 
+    int? xpReward;
+    if (kind == NotificationKind.mission ||
+        category == NotificationCategory.misiXp) {
+      final match = RegExp(
+        r'\+(\d+)\s*XP',
+        caseSensitive: false,
+      ).firstMatch(n.message);
+      if (match != null) {
+        xpReward = int.tryParse(match.group(1)!);
+      }
+    }
+
     return NotificationItem(
       id: n.id,
       title: n.title,
@@ -233,6 +245,7 @@ class NotificationServerMapper {
       destinationId: localDestinationId,
       placeName: n.destinationName,
       placeLocation: n.destinationLocation,
+      xpReward: xpReward,
       thumbnailPath: thumbnail,
       actorId: n.actorId,
       actorName: n.actorName,
