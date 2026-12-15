@@ -111,6 +111,54 @@ void main() {
       );
       expect(container.read(sessionProvider).value!.isLoggedIn, isFalse);
     });
+
+    test('admin login succeeds and saves an admin session', () async {
+      final auth = FakeAuthRepository(
+        rolesByEmail: {'admin@viaja.com': 'admin'},
+      );
+      final container = _container(auth: auth);
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+
+      final result = await container
+          .read(authViewModelProvider.notifier)
+          .login('admin@viaja.com', 'Rahasia123');
+
+      expect(result, AuthOutcome.signedIn);
+      final session = container.read(sessionProvider).value!;
+      expect(session.isLoggedIn, isTrue);
+      expect(session.isAdmin, isTrue);
+      expect(session.userRole, 'admin');
+      expect(session.userEmail, 'admin@viaja.com');
+    });
+
+    test('unverified admin can complete OTP verification and sign in', () async {
+      final auth = FakeAuthRepository(
+        unverifiedEmails: {'admin-otp@viaja.com'},
+        rolesByEmail: {'admin-otp@viaja.com': 'admin'},
+      );
+      final container = _container(auth: auth);
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+      final notifier = container.read(authViewModelProvider.notifier);
+
+      expect(
+        await notifier.login('admin-otp@viaja.com', 'Rahasia123'),
+        AuthOutcome.needsVerification,
+      );
+      expect(
+        await notifier.verifyEmailOtp(
+          FakeAuthRepository.validOtp,
+          email: 'admin-otp@viaja.com',
+        ),
+        isTrue,
+      );
+
+      final session = container.read(sessionProvider).value!;
+      expect(session.isLoggedIn, isTrue);
+      expect(session.isAdmin, isTrue);
+      expect(session.userRole, 'admin');
+    });
   });
 
   group('REGISTER-AUTO register matrix', () {

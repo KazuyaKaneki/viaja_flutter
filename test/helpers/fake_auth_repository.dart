@@ -15,6 +15,7 @@ class FakeAuthRepository extends AuthRepository {
   /// Register returns a token at once, like a server with
   /// AUTH_REQUIRE_EMAIL_VERIFICATION=false.
   final bool verificationOff;
+  final Map<String, String> rolesByEmail;
   int logoutCalls = 0;
   final List<String> resentOtps = [];
   String? resetPasswordTo;
@@ -24,25 +25,34 @@ class FakeAuthRepository extends AuthRepository {
     this.registerFailure,
     this.unverifiedEmails = const {},
     this.verificationOff = false,
+    this.rolesByEmail = const {},
   }) : super(ApiClient(baseUrl: 'http://fake.local'));
 
-  static AuthResult resultFor(String email, {String name = ''}) {
+  static AuthResult resultFor(
+    String email, {
+    String name = '',
+    String role = 'user',
+  }) {
     return AuthResult(
       accessToken: 'token-$email',
       userId: '42',
       name: name,
       email: email,
-      role: 'user',
+      role: role,
     );
   }
 
-  static AuthResult pendingFor(String email, {String name = ''}) {
+  static AuthResult pendingFor(
+    String email, {
+    String name = '',
+    String role = 'user',
+  }) {
     return AuthResult(
       accessToken: '',
       userId: '42',
       name: name,
       email: email,
-      role: 'user',
+      role: role,
       requiresVerification: true,
     );
   }
@@ -60,8 +70,11 @@ class FakeAuthRepository extends AuthRepository {
     final failure = loginFailure;
     if (failure != null) throw failure;
     final trimmed = email.trim();
-    if (unverifiedEmails.contains(trimmed)) return pendingFor(trimmed);
-    return resultFor(trimmed);
+    final role = rolesByEmail[trimmed] ?? 'user';
+    if (unverifiedEmails.contains(trimmed)) {
+      return pendingFor(trimmed, role: role);
+    }
+    return resultFor(trimmed, role: role);
   }
 
   @override
@@ -83,7 +96,8 @@ class FakeAuthRepository extends AuthRepository {
     required String otp,
   }) async {
     if (otp != validOtp) throw _invalidOtp;
-    return resultFor(email.trim());
+    final trimmed = email.trim();
+    return resultFor(trimmed, role: rolesByEmail[trimmed] ?? 'user');
   }
 
   @override
