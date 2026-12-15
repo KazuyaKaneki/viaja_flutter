@@ -166,107 +166,107 @@ class _LeaguePodiumItem extends StatelessWidget {
         onTap: onTap,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-        children: [
-          if (isFirst)
-            const SizedBox(
-              width: 26,
-              height: 18,
-              child: CustomPaint(painter: LeagueCrownPainter()),
+          children: [
+            if (isFirst)
+              const SizedBox(
+                width: 26,
+                height: 18,
+                child: CustomPaint(painter: LeagueCrownPainter()),
+              ),
+            if (isFirst) const SizedBox(height: 2),
+            LeagueAvatar(
+              participant: participant,
+              size: style.avatarSize,
+              borderColor: style.avatarBorder,
+              borderWidth: style.avatarBorderWidth,
+              badgeSize: isFirst ? 18 : 17,
+              shadows: style.avatarShadows,
             ),
-          if (isFirst) const SizedBox(height: 2),
-          LeagueAvatar(
-            participant: participant,
-            size: style.avatarSize,
-            borderColor: style.avatarBorder,
-            borderWidth: style.avatarBorderWidth,
-            badgeSize: isFirst ? 18 : 17,
-            shadows: style.avatarShadows,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontSize: style.nameSize,
-              fontWeight: style.nameWeight,
-              color: AppColors.slateTextDark,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: style.pillBackground,
-              borderRadius: BorderRadius.circular(999),
-              border: style.pillBorder == null
-                  ? null
-                  : Border.all(color: style.pillBorder!),
-            ),
-            child: Text(
-              '${AppNumberFormatter.formatThousands(participant.weeklyXp)} XP',
+            const SizedBox(height: 6),
+            Text(
+              name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                fontSize: style.pillFontSize,
-                fontWeight: FontWeight.w700,
-                color: style.pillText,
+                fontSize: style.nameSize,
+                fontWeight: style.nameWeight,
+                color: AppColors.slateTextDark,
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            height: style.pedestalHeight,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: style.pedestalGradient,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(isFirst ? 12 : 10),
-                bottom: const Radius.circular(4),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: style.pillBackground,
+                borderRadius: BorderRadius.circular(999),
+                border: style.pillBorder == null
+                    ? null
+                    : Border.all(color: style.pillBorder!),
               ),
-              border: Border(
-                top: BorderSide(
-                  color: style.pedestalTop,
-                  width: style.pedestalTopWidth,
+              child: Text(
+                '${AppNumberFormatter.formatThousands(participant.weeklyXp)} XP',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: style.pillFontSize,
+                  fontWeight: FontWeight.w700,
+                  color: style.pillText,
                 ),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.black.withValues(alpha: 0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-                BoxShadow(
-                  color: AppColors.cardWhite.withValues(alpha: 0.25),
-                  blurRadius: 0,
-                  spreadRadius: -2,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
-            child: Text(
-              '${standing.rank}',
-              style: GoogleFonts.poppins(
-                fontSize: style.rankFontSize,
-                fontWeight: FontWeight.w800,
-                color: AppColors.cardWhite,
-                height: 1,
-                shadows: [
-                  Shadow(
-                    color: AppColors.black.withValues(alpha: 0.25),
-                    blurRadius: 4,
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              height: style.pedestalHeight,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: style.pedestalGradient,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(isFirst ? 12 : 10),
+                  bottom: const Radius.circular(4),
+                ),
+                border: Border(
+                  top: BorderSide(
+                    color: style.pedestalTop,
+                    width: style.pedestalTopWidth,
+                  ),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.black.withValues(alpha: 0.12),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                  BoxShadow(
+                    color: AppColors.cardWhite.withValues(alpha: 0.25),
+                    blurRadius: 0,
+                    spreadRadius: -2,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
+              child: Text(
+                '${standing.rank}',
+                style: GoogleFonts.poppins(
+                  fontSize: style.rankFontSize,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.cardWhite,
+                  height: 1,
+                  shadows: [
+                    Shadow(
+                      color: AppColors.black.withValues(alpha: 0.25),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }
 

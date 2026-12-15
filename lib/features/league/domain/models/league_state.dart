@@ -71,7 +71,9 @@ class LeagueState {
 
   int get rankDelta => previousRank - currentRank;
 
-  bool get isInPromotionZone => currentRank <= promotionCutoff;
+  /// The server promotes nobody without XP this week, whatever their rank.
+  bool get isInPromotionZone =>
+      currentRank <= promotionCutoff && userWeeklyXp > 0;
 
   int get demotionStartRank => totalParticipants - demotionCount + 1;
 
@@ -121,6 +123,9 @@ class LeagueState {
   }
 
   String get promotionGapLabel {
+    if (userWeeklyXp <= 0 && currentRank <= promotionCutoff) {
+      return 'Kumpulkan XP minggu ini untuk naik liga';
+    }
     if (!isInPromotionZone) {
       return '${AppNumberFormatter.formatThousands(xpGapToPromotion)} XP lagi ke peringkat $promotionCutoff';
     }

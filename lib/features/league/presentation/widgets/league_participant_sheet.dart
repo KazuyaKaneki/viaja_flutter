@@ -46,7 +46,8 @@ class LeagueParticipantSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final participant = standing.participant;
-    final isPromoting = standing.rank <= promotionCutoff;
+    final isPromoting =
+        standing.rank <= promotionCutoff && standing.participant.weeklyXp > 0;
     final name = participant.isCurrentUser
         ? 'Kamu · ${participant.name}'
         : participant.name;

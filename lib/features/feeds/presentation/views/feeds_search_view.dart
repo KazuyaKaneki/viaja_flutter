@@ -236,7 +236,9 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                               const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             final destination = allDestinations[index];
-                            final isBookmarked = favorites.contains(destination.id);
+                            final isBookmarked = favorites.contains(
+                              destination.id,
+                            );
                             return _DestinationSearchTile(
                               destination: destination,
                               isBookmarked: isBookmarked,
@@ -327,18 +329,18 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
               },
             ),
           ),
-            Expanded(
-              child: ResponsiveCenter(
-                maxWidth: 760,
-                child: RefreshIndicator(
-                  onRefresh: () async {
-                    if (query.trim().isNotEmpty) {
-                      await viewModel.searchOnServer(query);
-                    } else {
-                      await viewModel.refreshFromServer();
-                    }
-                  },
-                  child: ListView(
+          Expanded(
+            child: ResponsiveCenter(
+              maxWidth: 760,
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  if (query.trim().isNotEmpty) {
+                    await viewModel.searchOnServer(query);
+                  } else {
+                    await viewModel.refreshFromServer();
+                  }
+                },
+                child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                   children: [
@@ -508,6 +510,8 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                     const SizedBox(height: 22),
                     const _SectionHeader(title: 'Hashtag Populer'),
                     const SizedBox(height: 10),
+                    if (state.popularHashtags.isEmpty)
+                      const _EmptySectionNote('Belum ada hashtag populer'),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -568,27 +572,31 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                       onTrailingTap: () => _showAllDestinationsSheet(context),
                     ),
                     const SizedBox(height: 10),
-                    ...popularDestinations.take(5).map(
-                      (destination) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _DestinationSearchTile(
-                          destination: destination,
-                          isBookmarked: favorites.contains(destination.id),
-                          onBookmark: () {
-                            HapticFeedback.lightImpact();
-                            _toggleFavorite(destination.id);
-                          },
-                          onTap: () => _openDestination(destination.id),
+                    if (popularDestinations.isEmpty)
+                      const _EmptySectionNote('Belum ada destinasi populer'),
+                    ...popularDestinations
+                        .take(5)
+                        .map(
+                          (destination) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _DestinationSearchTile(
+                              destination: destination,
+                              isBookmarked: favorites.contains(destination.id),
+                              onBookmark: () {
+                                HapticFeedback.lightImpact();
+                                _toggleFavorite(destination.id);
+                              },
+                              onTap: () => _openDestination(destination.id),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
                   ],
                 ),
               ),
-              ),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -769,9 +777,7 @@ class _HashtagChip extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: isActive
-                    ? AppColors.cardWhite
-                    : AppColors.brandBlueDark,
+                color: isActive ? AppColors.cardWhite : AppColors.brandBlueDark,
               ),
             ),
             const SizedBox(width: 2),
@@ -1153,6 +1159,20 @@ class _EmptyMessage extends StatelessWidget {
       text,
       textAlign: TextAlign.center,
       style: GoogleFonts.poppins(fontSize: 10, color: AppColors.slateTextMuted),
+    );
+  }
+}
+
+class _EmptySectionNote extends StatelessWidget {
+  final String text;
+
+  const _EmptySectionNote(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: GoogleFonts.poppins(fontSize: 11, color: AppColors.slateTextMuted),
     );
   }
 }
