@@ -4,6 +4,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedDialogs {
   static Future<void> showSuccess({
@@ -13,7 +14,7 @@ class FeedDialogs {
     String buttonText = 'Lanjutkan',
     VoidCallback? onContinue,
   }) {
-    return showDialog<void>(
+    return showViajaDialog<void>(
       context: context,
       barrierDismissible: false,
       barrierColor: AppColors.black.withValues(alpha: 0.5),

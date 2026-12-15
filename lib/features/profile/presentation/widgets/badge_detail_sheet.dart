@@ -9,6 +9,7 @@ import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_provi
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class BadgeDetailSheet extends StatelessWidget {
   final ProfileBadge badge;
@@ -16,7 +17,7 @@ class BadgeDetailSheet extends StatelessWidget {
   const BadgeDetailSheet({super.key, required this.badge});
 
   static Future<void> show(BuildContext context, ProfileBadge badge) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -51,59 +52,44 @@ class BadgeDetailSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _getCategoryBg(badge.category),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: _getCategoryBorder(badge.category),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _getCategoryIcon(badge.category),
+                        size: 13,
+                        color: _getCategoryText(badge.category),
                       ),
-                      decoration: BoxDecoration(
-                        color: _getCategoryBg(badge.category),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: _getCategoryBorder(badge.category),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _getCategoryIcon(badge.category),
-                            size: 13,
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          _getCategoryLabel(badge.category),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                             color: _getCategoryText(badge.category),
                           ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              _getCategoryLabel(badge.category),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.poppins(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: _getCategoryText(badge.category),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: () => AppNav.pop(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.slateTextMuted,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 16),
               Stack(

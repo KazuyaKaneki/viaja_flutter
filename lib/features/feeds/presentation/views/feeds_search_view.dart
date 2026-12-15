@@ -19,6 +19,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_s
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedsSearchView extends ConsumerStatefulWidget {
   final String? initialQuery;
@@ -76,7 +77,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
   }
 
   void _showAllTravelersSheet(BuildContext context) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
@@ -111,28 +112,16 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Semua Rekomendasi Traveler',
-                            style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
-                            ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Semua Rekomendasi Traveler',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDarkText,
                           ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: AppColors.slateTextMuted,
-                              size: 20,
-                            ),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            onPressed: () => AppNav.pop(context),
-                          ),
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Flexible(
@@ -170,7 +159,7 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
   }
 
   void _showAllDestinationsSheet(BuildContext context) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
@@ -204,28 +193,16 @@ class _FeedsSearchViewState extends ConsumerState<FeedsSearchView> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Semua Destinasi Populer',
-                            style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
-                            ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Semua Destinasi Populer',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navyDarkText,
                           ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: AppColors.slateTextMuted,
-                              size: 20,
-                            ),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            onPressed: () => AppNav.pop(context),
-                          ),
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Flexible(

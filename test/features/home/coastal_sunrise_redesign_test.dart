@@ -11,6 +11,7 @@ import 'package:viaja_app/features/streak/data/repositories/streak_repository.da
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/views/streak_view.dart';
+import 'package:viaja_app/features/streak/presentation/widgets/animated_streak_flame.dart';
 
 class _FakeJourneyViewModel extends JourneyViewModel {
   final JourneyState fakeState;
@@ -377,6 +378,15 @@ void main() {
         );
         expect(find.text('Selesaikan Misi Harian'), findsOneWidget);
         expect(find.text('Cari destinasi terdekat'), findsOneWidget);
+        expect(find.byKey(const ValueKey('streak-share-button')), findsNothing);
+        expect(find.byIcon(Icons.share_rounded), findsNothing);
+        expect(find.byType(AnimatedStreakFlame), findsOneWidget);
+        expect(
+          tester
+              .widget<AnimatedStreakFlame>(find.byType(AnimatedStreakFlame))
+              .isActive,
+          isTrue,
+        );
 
         // Month navigation works.
         await tester.tap(find.byKey(const ValueKey('streak-calendar-next')));
@@ -459,6 +469,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Desember 2026'), findsOneWidget);
+    });
+
+    testWidgets('renders 0-day extinguished streak flame with gray accents cleanly', (
+      tester,
+    ) async {
+      useViewport(tester, const Size(390, 2800));
+      final zeroData = StreakData(
+        currentStreak: 0,
+        recordStreak: 0,
+        activeSince: fixedNow,
+        lastActiveDate: fixedNow,
+        activeDays: const <DateTime>{},
+        milestones: const [],
+        shieldsUsed: 0,
+        shieldsOwned: 0,
+        shieldCapacity: 3,
+        shieldEarnEveryDays: 7,
+        dailyXpReward: 50,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          streakClockProvider.overrideWithValue(() => fixedNow),
+          streakRepositoryProvider.overrideWithValue(
+            ServerStreakRepository(zeroData),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: StreakView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('streak-share-button')), findsNothing);
+      expect(find.byIcon(Icons.share_rounded), findsNothing);
+      expect(find.byType(AnimatedStreakFlame), findsOneWidget);
+      expect(
+        tester
+            .widget<AnimatedStreakFlame>(find.byType(AnimatedStreakFlame))
+            .isActive,
+        isFalse,
+      );
+      expect(find.text('0 HARI'), findsOneWidget);
+      expect(find.text('Belum mulai'), findsOneWidget);
+      expect(find.text('Mulai Streak!'), findsOneWidget);
+      expect(find.text('0 dari 7 hari'), findsOneWidget);
     });
   });
 

@@ -9,6 +9,7 @@ import 'package:viaja_app/features/exploration/presentation/view_models/explorat
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_filter_modal.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/search/presentation/views/search_entry_view.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 const int explorationNavIndex = 1;
 
@@ -35,7 +36,7 @@ void openSearchEntry(BuildContext context) {
 }
 
 Future<bool> showExplorationFilter(BuildContext context) async {
-  final applied = await showModalBottomSheet<bool>(
+  final applied = await showViajaBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.transparent,

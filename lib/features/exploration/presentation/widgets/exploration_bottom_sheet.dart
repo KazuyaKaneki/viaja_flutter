@@ -415,12 +415,14 @@ class _ExplorationBottomSheetState
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     16,
                     4,
                     16,
                     AppDimensions.bottomNavbarHeight +
-                        ExplorationBottomSheet.sheetCardListBottomBuffer,
+                        ExplorationBottomSheet.sheetCardListBottomBuffer +
+                        MediaQuery.viewPaddingOf(context).bottom +
+                        16,
                   ),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {

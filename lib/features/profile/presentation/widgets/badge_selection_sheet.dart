@@ -5,6 +5,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class BadgeSelectionSheet extends StatefulWidget {
   final List<ProfileBadge> allBadges;
@@ -24,7 +25,7 @@ class BadgeSelectionSheet extends StatefulWidget {
     required List<String> currentSelectedIds,
     required ValueChanged<List<String>> onSave,
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -87,7 +88,7 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
           maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,48 +105,35 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
               ),
               const SizedBox(height: 14),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Pilih Lencana Terpilih',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
-                        ),
+                  Expanded(
+                    child: Text(
+                      'Pilih Lencana Terpilih',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navyDarkText,
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandBluePastel,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '${_selectedIds.length}/4 Terpilih',
-                          style: GoogleFonts.poppins(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlueDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: AppColors.slateTextMuted,
-                      size: 20,
                     ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    onPressed: () => AppNav.pop(context),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBluePastel,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${_selectedIds.length}/4 Terpilih',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.brandBlueDark,
+                      ),
+                    ),
                   ),
                 ],
               ),

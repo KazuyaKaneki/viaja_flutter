@@ -14,6 +14,7 @@ import 'package:viaja_app/features/feeds/presentation/views/feed_add_story_view.
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedStoryView extends ConsumerStatefulWidget {
   final int initialIndex;
@@ -144,7 +145,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     FeedStoryItem item,
   ) async {
     _progressController.stop();
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showViajaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
@@ -225,7 +226,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
 
   Future<void> _showStoryViewersSheet(FeedStoryItem item) async {
     _progressController.stop();
-    await showModalBottomSheet<void>(
+    await showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
@@ -258,22 +259,15 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                     color: AppColors.brandBlue,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Dilihat oleh ${item.viewers.length} Penjelajah',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navyDarkText,
+                  Expanded(
+                    child: Text(
+                      'Dilihat oleh ${item.viewers.length} Penjelajah',
+                      style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navyDarkText,
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.slateTextMuted,
-                    ),
-                    onPressed: () => AppNav.pop(sheetContext),
                   ),
                 ],
               ),

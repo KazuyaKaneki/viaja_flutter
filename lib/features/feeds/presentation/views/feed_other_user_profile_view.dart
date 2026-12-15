@@ -27,6 +27,7 @@ import 'package:viaja_app/features/profile/presentation/view_models/profile_view
 import 'package:viaja_app/features/profile/presentation/views/followers_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_stats_card.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// A server traveler's public profile. Loading it also syncs the follow
 /// state and loads the traveler's posts for the posts section.
@@ -437,7 +438,7 @@ class FeedOtherUserProfileView extends ConsumerWidget {
     WidgetRef ref,
     FeedOtherUserProfile profile,
   ) {
-    showDialog<void>(
+    showViajaDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,

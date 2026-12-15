@@ -9,6 +9,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/mission_badg
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart';
 import 'package:viaja_app/features/mission_history/presentation/utils/mission_history_formatters.dart';
 import 'package:viaja_app/features/mission_history/presentation/widgets/mission_history_parts.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 Future<void> showMissionHistoryDetail(
   BuildContext context, {
@@ -16,7 +17,7 @@ Future<void> showMissionHistoryDetail(
   required VoidCallback onShowOnMap,
   VoidCallback? onOpenBadge,
 }) {
-  return showModalBottomSheet<void>(
+  return showViajaBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     constraints: ResponsiveLayout.sheetConstraints(context),
@@ -47,7 +48,7 @@ class MissionHistoryDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final maxHeight = MediaQuery.of(context).size.height * 0.88;
-    final bottom = MediaQuery.of(context).padding.bottom;
+    final bottom = MediaQuery.viewPaddingOf(context).bottom;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Container(
@@ -92,14 +93,18 @@ class MissionHistoryDetailSheet extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: _WaypointTrail(mission: mission),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: mission.destinationId.isEmpty
+                          ? 24 + bottom
+                          : 16,
+                    ),
                   ],
                 ),
               ),
             ),
             if (mission.destinationId.isNotEmpty)
             Container(
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottom),
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottom),
               decoration: const BoxDecoration(
                 color: AppColors.cardWhite,
                 border: Border(top: BorderSide(color: AppColors.slateBorder)),

@@ -11,6 +11,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
 import 'package:viaja_app/features/event/presentation/utils/event_navigation.dart';
@@ -772,6 +773,30 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                         bottom: 0,
                         left: 16,
                         width: sidePanelWidth,
+                        child: ViajaSheetEntrance(
+                          transitionKey: ValueKey('detail-sheet-${selected.id}'),
+                          child: ExplorationDetailSheet(
+                            key: ValueKey('detail-sheet-${selected.id}'),
+                            destination: selected,
+                            isAtLocation: isAtLocation,
+                            sheetController: activeSheetController,
+                            headerHeight: headerHeight,
+                            onClose: () => viewModel.clearSelectedDestination(),
+                            onExpandTap: () =>
+                                _openDestinationDetailPage(context, selected),
+                            onCheckInSuccess: (dest, time, xp) => setState(() {
+                              _pendingCheckInSuccess = (
+                                destination: dest,
+                                checkInTime: time,
+                                xpAwarded: xp,
+                              );
+                            }),
+                          ),
+                        ),
+                      )
+                    else
+                      ViajaSheetEntrance(
+                        transitionKey: ValueKey('detail-sheet-${selected.id}'),
                         child: ExplorationDetailSheet(
                           key: ValueKey('detail-sheet-${selected.id}'),
                           destination: selected,
@@ -790,24 +815,6 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           }),
                         ),
                       )
-                    else
-                      ExplorationDetailSheet(
-                        key: ValueKey('detail-sheet-${selected.id}'),
-                        destination: selected,
-                        isAtLocation: isAtLocation,
-                        sheetController: activeSheetController,
-                        headerHeight: headerHeight,
-                        onClose: () => viewModel.clearSelectedDestination(),
-                        onExpandTap: () =>
-                            _openDestinationDetailPage(context, selected),
-                        onCheckInSuccess: (dest, time, xp) => setState(() {
-                          _pendingCheckInSuccess = (
-                            destination: dest,
-                            checkInTime: time,
-                            xpAwarded: xp,
-                          );
-                        }),
-                      )
                   else if (isDetailOpen && _pendingCheckInSuccess != null)
                     const SizedBox.shrink()
                   else if (!isRegionCovered)
@@ -819,28 +826,30 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       child: Center(
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: ExplorationRegionEmptyCard(
-                            regionName: selectedRegion.shortName,
-                            title: searchedPlace == null
-                                ? null
-                                : 'Belum ada destinasi di sekitar sini',
-                            message: searchedPlace == null
-                                ? null
-                                : 'Belum ada destinasi Viaja dalam '
-                                      '${explorationSearchedPlaceRadiusKm.round()} km '
-                                      'dari ${searchedPlace.name}. Coba cari tempat lain.',
-                            backLabel: searchedPlace == null
-                                ? null
-                                : 'Kembali ke wilayah semula',
-                            onBackToCoveredRegion: searchedPlace == null
-                                ? () => ref
-                                      .read(
-                                        explorationPickedRegionProvider
-                                            .notifier,
-                                      )
-                                      .reset()
-                                : _handleClearSearchedPlace,
-                            onChangeRegion: _openRegionDropdown,
+                          child: ViajaFadeScaleEntrance(
+                            child: ExplorationRegionEmptyCard(
+                              regionName: selectedRegion.shortName,
+                              title: searchedPlace == null
+                                  ? null
+                                  : 'Belum ada destinasi di sekitar sini',
+                              message: searchedPlace == null
+                                  ? null
+                                  : 'Belum ada destinasi Viaja dalam '
+                                        '${explorationSearchedPlaceRadiusKm.round()} km '
+                                        'dari ${searchedPlace.name}. Coba cari tempat lain.',
+                              backLabel: searchedPlace == null
+                                  ? null
+                                  : 'Kembali ke wilayah semula',
+                              onBackToCoveredRegion: searchedPlace == null
+                                  ? () => ref
+                                        .read(
+                                          explorationPickedRegionProvider
+                                              .notifier,
+                                        )
+                                        .reset()
+                                  : _handleClearSearchedPlace,
+                              onChangeRegion: _openRegionDropdown,
+                            ),
                           ),
                         ),
                       ),
@@ -854,49 +863,51 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       child: Center(
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: ExplorationGpsDisabledCard(
-                            totalDestinationsCount: state.destinations.length,
-                            regionName: selectedRegion.shortName,
-                            recommendationName: state.destinations.isEmpty
-                                ? (viewModel.recommendedDestination()?.name ??
-                                      'destinasi terdekat')
-                                : state.destinations.first.name,
-                            onEnableGpsTap: viewModel.enableGps,
-                            onSettingsTap: () {
-                              final access = ref
-                                  .read(userLocationProvider)
-                                  .access;
-                              ref
-                                  .read(locationServiceProvider)
-                                  .openSettings(access);
-                            },
-                            onRecommendationTap: () {
-                              // Another region: open its first destination.
-                              if (state.destinations.isNotEmpty &&
-                                  selectedRegion.id !=
-                                      explorationCoveredRegionId) {
-                                _handleDestinationSelected(
-                                  destination: state.destinations.first,
-                                  viewModel: viewModel,
-                                  screenHeight: screenHeight,
-                                  headerHeight: headerHeight,
-                                  openDetailSheet: true,
-                                );
-                                return;
-                              }
-                              viewModel.selectRecommendation();
-                              final recommended = viewModel
-                                  .recommendedDestination();
-                              if (recommended != null) {
-                                _handleDestinationSelected(
-                                  destination: recommended,
-                                  viewModel: viewModel,
-                                  screenHeight: screenHeight,
-                                  headerHeight: headerHeight,
-                                  openDetailSheet: true,
-                                );
-                              }
-                            },
+                          child: ViajaFadeScaleEntrance(
+                            child: ExplorationGpsDisabledCard(
+                              totalDestinationsCount: state.destinations.length,
+                              regionName: selectedRegion.shortName,
+                              recommendationName: state.destinations.isEmpty
+                                  ? (viewModel.recommendedDestination()?.name ??
+                                        'destinasi terdekat')
+                                  : state.destinations.first.name,
+                              onEnableGpsTap: viewModel.enableGps,
+                              onSettingsTap: () {
+                                final access = ref
+                                    .read(userLocationProvider)
+                                    .access;
+                                ref
+                                    .read(locationServiceProvider)
+                                    .openSettings(access);
+                              },
+                              onRecommendationTap: () {
+                                // Another region: open its first destination.
+                                if (state.destinations.isNotEmpty &&
+                                    selectedRegion.id !=
+                                        explorationCoveredRegionId) {
+                                  _handleDestinationSelected(
+                                    destination: state.destinations.first,
+                                    viewModel: viewModel,
+                                    screenHeight: screenHeight,
+                                    headerHeight: headerHeight,
+                                    openDetailSheet: true,
+                                  );
+                                  return;
+                                }
+                                viewModel.selectRecommendation();
+                                final recommended = viewModel
+                                    .recommendedDestination();
+                                if (recommended != null) {
+                                  _handleDestinationSelected(
+                                    destination: recommended,
+                                    viewModel: viewModel,
+                                    screenHeight: screenHeight,
+                                    headerHeight: headerHeight,
+                                    openDetailSheet: true,
+                                  );
+                                }
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -910,34 +921,36 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                       child: Center(
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: ExplorationEmptyFilterCard(
-                            currentRadiusKm: state.filters.maxRadiusKm,
-                            onResetTap: viewModel.resetFilters,
-                            searchQuery: state.searchQuery,
-                            otherRegionCount: otherRegionCount,
-                            onShowOtherRegionTap: () => viewModel.setViewMode(
-                              ExplorationViewMode.list,
+                          child: ViajaFadeScaleEntrance(
+                            child: ExplorationEmptyFilterCard(
+                              currentRadiusKm: state.filters.maxRadiusKm,
+                              onResetTap: viewModel.resetFilters,
+                              searchQuery: state.searchQuery,
+                              otherRegionCount: otherRegionCount,
+                              onShowOtherRegionTap: () => viewModel.setViewMode(
+                                ExplorationViewMode.list,
+                              ),
+                              onClearSearchTap: () =>
+                                  viewModel.setSearchQuery(''),
+                              onExpandRadiusTap: viewModel.expandRadius,
+                              recommendationName: viewModel
+                                  .recommendedDestination()
+                                  ?.name,
+                              onRecommendationTap: () {
+                                viewModel.selectRecommendation();
+                                final recommended = viewModel
+                                    .recommendedDestination();
+                                if (recommended != null) {
+                                  _handleDestinationSelected(
+                                    destination: recommended,
+                                    viewModel: viewModel,
+                                    screenHeight: screenHeight,
+                                    headerHeight: headerHeight,
+                                    openDetailSheet: true,
+                                  );
+                                }
+                              },
                             ),
-                            onClearSearchTap: () =>
-                                viewModel.setSearchQuery(''),
-                            onExpandRadiusTap: viewModel.expandRadius,
-                            recommendationName: viewModel
-                                .recommendedDestination()
-                                ?.name,
-                            onRecommendationTap: () {
-                              viewModel.selectRecommendation();
-                              final recommended = viewModel
-                                  .recommendedDestination();
-                              if (recommended != null) {
-                                _handleDestinationSelected(
-                                  destination: recommended,
-                                  viewModel: viewModel,
-                                  screenHeight: screenHeight,
-                                  headerHeight: headerHeight,
-                                  openDetailSheet: true,
-                                );
-                              }
-                            },
                           ),
                         ),
                       ),
@@ -949,6 +962,30 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                         bottom: 0,
                         left: 16,
                         width: sidePanelWidth,
+                        child: ViajaSheetEntrance(
+                          child: ExplorationBottomSheet(
+                            controller: _sheetController,
+                            destinations: state.destinations,
+                            initialChildSize: _lastListSheetSize.clamp(
+                              0.45,
+                              maxChildSize,
+                            ),
+                            minChildSize: 0.0,
+                            maxChildSize: maxChildSize,
+                            onClose: () => viewModel.setListSheetOpen(false),
+                            onDestinationSelected: (destination) =>
+                                _handleDestinationSelected(
+                                  destination: destination,
+                                  viewModel: viewModel,
+                                  screenHeight: screenHeight,
+                                  headerHeight: headerHeight,
+                                  openDetailSheet: true,
+                                ),
+                          ),
+                        ),
+                      )
+                    else
+                      ViajaSheetEntrance(
                         child: ExplorationBottomSheet(
                           controller: _sheetController,
                           destinations: state.destinations,
@@ -968,26 +1005,6 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                                 openDetailSheet: true,
                               ),
                         ),
-                      )
-                    else
-                      ExplorationBottomSheet(
-                        controller: _sheetController,
-                        destinations: state.destinations,
-                        initialChildSize: _lastListSheetSize.clamp(
-                          0.45,
-                          maxChildSize,
-                        ),
-                        minChildSize: 0.0,
-                        maxChildSize: maxChildSize,
-                        onClose: () => viewModel.setListSheetOpen(false),
-                        onDestinationSelected: (destination) =>
-                            _handleDestinationSelected(
-                              destination: destination,
-                              viewModel: viewModel,
-                              screenHeight: screenHeight,
-                              headerHeight: headerHeight,
-                              openDetailSheet: true,
-                            ),
                       ),
                     Positioned(
                       bottom: 0,
@@ -1040,7 +1057,10 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                           constraints: BoxConstraints(
                             maxWidth: isWide ? 420 : double.infinity,
                           ),
-                          child: _buildEventPinCard(selectedEventStop),
+                          child: ViajaSheetEntrance(
+                            beginOffsetY: 0.18,
+                            child: _buildEventPinCard(selectedEventStop),
+                          ),
                         ),
                       ),
                     ),
@@ -1086,11 +1106,14 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                 ),
                 if (_pendingCheckInSuccess != null) ...[
                   Positioned.fill(
-                    child: GestureDetector(
-                      onTap: () =>
-                          setState(() => _pendingCheckInSuccess = null),
-                      child: ColoredBox(
-                        color: Colors.black.withValues(alpha: 0.45),
+                    child: ViajaFadeScaleEntrance(
+                      fadeOnly: true,
+                      child: GestureDetector(
+                        onTap: () =>
+                            setState(() => _pendingCheckInSuccess = null),
+                        child: ColoredBox(
+                          color: Colors.black.withValues(alpha: 0.45),
+                        ),
                       ),
                     ),
                   ),
@@ -1107,15 +1130,17 @@ class _ExplorationMainViewState extends ConsumerState<ExplorationMainView> {
                               ? screenHeight * 0.88
                               : 560,
                         ),
-                        child: ExplorationCheckInSuccessSheet(
-                          destination: _pendingCheckInSuccess!.destination,
-                          checkInTime: _pendingCheckInSuccess!.checkInTime,
-                          xpAwarded: _pendingCheckInSuccess!.xpAwarded,
-                          onStartMission: () => _handleStartMissionFromCheckIn(
-                            _pendingCheckInSuccess!.destination,
+                        child: ViajaSheetEntrance(
+                          child: ExplorationCheckInSuccessSheet(
+                            destination: _pendingCheckInSuccess!.destination,
+                            checkInTime: _pendingCheckInSuccess!.checkInTime,
+                            xpAwarded: _pendingCheckInSuccess!.xpAwarded,
+                            onStartMission: () => _handleStartMissionFromCheckIn(
+                              _pendingCheckInSuccess!.destination,
+                            ),
+                            onLater: () =>
+                                setState(() => _pendingCheckInSuccess = null),
                           ),
-                          onLater: () =>
-                              setState(() => _pendingCheckInSuccess = null),
                         ),
                       ),
                     ),

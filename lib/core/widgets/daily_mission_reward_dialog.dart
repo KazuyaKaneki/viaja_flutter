@@ -4,6 +4,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class DailyMissionRewardDialog extends StatelessWidget {
   final String missionTitle;
@@ -41,7 +42,7 @@ class DailyMissionRewardDialog extends StatelessWidget {
     int dailyBonusPreviewXp = 100,
     VoidCallback? onContinue,
   }) {
-    return showDialog<void>(
+    return showViajaDialog<void>(
       context: context,
       barrierColor: AppColors.slateTextDark.withValues(alpha: 0.43),
       builder: (_) => DailyMissionRewardDialog(

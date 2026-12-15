@@ -14,6 +14,7 @@ import 'package:viaja_app/features/feeds/presentation/providers/feed_location_re
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_dialogs.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedAddStoryView extends ConsumerStatefulWidget {
   const FeedAddStoryView({super.key});
@@ -268,7 +269,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
 
   void _showEmojiPicker() {
     const emojis = ['🌊', '✨', '🏔️', '🎒', '📸', '🌅', '🌴', '🔥', '📍', '⭐'];
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.eventSurfaceDark,
@@ -345,7 +346,7 @@ class _FeedAddStoryViewState extends ConsumerState<FeedAddStoryView> {
       },
     ];
 
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.eventSurfaceDark,

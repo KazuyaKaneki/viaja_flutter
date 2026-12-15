@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class EventKeyFoundSheet extends StatelessWidget {
   final String locationName;
@@ -31,7 +32,7 @@ class EventKeyFoundSheet extends StatelessWidget {
     required VoidCallback onBackToEvent,
     VoidCallback? onOpenLeaderboard,
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context),
@@ -56,9 +57,9 @@ class EventKeyFoundSheet extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       padding: EdgeInsets.fromLTRB(
         24,
-        12,
+        14,
         24,
-        MediaQuery.of(context).padding.bottom + 20,
+        MediaQuery.viewPaddingOf(context).bottom + 24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

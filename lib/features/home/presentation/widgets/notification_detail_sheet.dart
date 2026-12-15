@@ -8,6 +8,7 @@ import 'package:viaja_app/features/event/presentation/view_models/event_view_mod
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
 import 'package:viaja_app/features/home/presentation/widgets/notification_list_widgets.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class NotificationDetailSheet extends ConsumerWidget {
   final String notificationId;
@@ -24,7 +25,7 @@ class NotificationDetailSheet extends ConsumerWidget {
     required String notificationId,
     required VoidCallback onPrimaryAction,
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context),
@@ -175,30 +176,6 @@ class _SheetHeading extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.slateBorder, width: 1),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: () => Navigator.of(context).maybePop(),
-              borderRadius: BorderRadius.circular(12),
-              child: const Center(
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: AppColors.coastalSkyDeep,
-                ),
-              ),
-            ),
           ),
         ),
       ],

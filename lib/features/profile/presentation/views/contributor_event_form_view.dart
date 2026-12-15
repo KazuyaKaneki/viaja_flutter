@@ -13,6 +13,7 @@ import 'package:viaja_app/features/profile/presentation/view_models/contributor_
 import 'package:viaja_app/features/profile/presentation/views/contributor_my_events_view.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_photo.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Same limits the server checks, so the form can say what is wrong
 /// before sending.
@@ -235,7 +236,7 @@ class _ContributorEventFormViewState
         .where((o) => o.hasCoordinates)
         .where((o) => !_posts.any((p) => p.destination.id == o.id))
         .toList();
-    final picked = await showModalBottomSheet<DestinationOption>(
+    final picked = await showViajaBottomSheet<DestinationOption>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,

@@ -17,6 +17,7 @@ class StreakWeekCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isZeroWeek = state.currentStreak == 0 && state.weekDoneCount == 0;
     return StreakCard(
       padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
       child: Column(
@@ -39,16 +40,20 @@ class StreakWeekCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.streakPeach,
+                  color: isZeroWeek
+                      ? AppColors.pageBackgroundAlt
+                      : AppColors.streakPeach,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.local_fire_department_rounded,
                       size: 13,
-                      color: AppColors.statPeachText,
+                      color: isZeroWeek
+                          ? AppColors.slateTextMuted
+                          : AppColors.statPeachText,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -56,7 +61,9 @@ class StreakWeekCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.statPeachText,
+                        color: isZeroWeek
+                            ? AppColors.slateTextMuted
+                            : AppColors.statPeachText,
                       ),
                     ),
                   ],

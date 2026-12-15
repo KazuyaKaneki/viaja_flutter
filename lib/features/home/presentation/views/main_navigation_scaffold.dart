@@ -140,6 +140,7 @@ class MainNavigationScaffold extends ConsumerWidget {
     final reducedMotion = AppMotion.isReducedMotion(context);
     final Widget animatedTabBody = _TabEntranceTransition(
       transitionKey: ValueKey('main-tab-$activeIndex-${homeState.variation.name}'),
+      tabIndex: activeIndex,
       reducedMotion: reducedMotion,
       child: activeTabBody,
     );
@@ -733,7 +734,7 @@ class MainBottomNavBar extends StatelessWidget {
                     child: AnimatedAlign(
                       duration: reducedMotion
                           ? Duration.zero
-                          : const Duration(milliseconds: 240),
+                          : const Duration(milliseconds: 260),
                       curve: AppMotion.easeInOut,
                       alignment: Alignment(targetAlignX, 0.0),
                       child: FractionallySizedBox(
@@ -1017,15 +1018,18 @@ class _HeroVariantChoice {
   const _HeroVariantChoice(this.placement, this.variant);
 }
 
-/// Subtle incoming-only tab transition (`140ms`, `AppMotion.easeOut`) that
-/// avoids holding two heavy `FlutterMap` tab trees mounted concurrently.
+/// Incoming-only tab transition (`240ms`, `AppMotion.easeDrawer`) with
+/// directional slide, scale, and fade while avoiding holding two heavy
+/// `FlutterMap` tab trees mounted concurrently.
 class _TabEntranceTransition extends StatefulWidget {
   final Key transitionKey;
+  final int tabIndex;
   final bool reducedMotion;
   final Widget child;
 
   const _TabEntranceTransition({
     required this.transitionKey,
+    required this.tabIndex,
     required this.reducedMotion,
     required this.child,
   });
@@ -1038,16 +1042,22 @@ class _TabEntranceTransitionState extends State<_TabEntranceTransition>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _curved;
+  late final Animation<double> _fade;
+  double _slideDirection = 0.0;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 150),
+      duration: AppMotion.tabDuration,
       value: widget.reducedMotion ? 1.0 : 0.0,
     );
-    _curved = CurvedAnimation(parent: _controller, curve: AppMotion.easeOut);
+    _curved = CurvedAnimation(parent: _controller, curve: AppMotion.easeDrawer);
+    _fade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.75, curve: Curves.easeOut),
+    );
     if (!widget.reducedMotion) {
       _controller.forward();
     }
@@ -1057,6 +1067,13 @@ class _TabEntranceTransitionState extends State<_TabEntranceTransition>
   void didUpdateWidget(covariant _TabEntranceTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.transitionKey != widget.transitionKey) {
+      if (widget.tabIndex > oldWidget.tabIndex) {
+        _slideDirection = 1.0;
+      } else if (widget.tabIndex < oldWidget.tabIndex) {
+        _slideDirection = -1.0;
+      } else {
+        _slideDirection = 0.0;
+      }
       if (widget.reducedMotion) {
         _controller.value = 1.0;
       } else {
@@ -1077,10 +1094,16 @@ class _TabEntranceTransitionState extends State<_TabEntranceTransition>
       return widget.child;
     }
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.85, end: 1.0).animate(_curved),
-      child: ScaleTransition(
-        scale: Tween<double>(begin: 0.99, end: 1.0).animate(_curved),
-        child: widget.child,
+      opacity: Tween<double>(begin: 0.0, end: 1.0).animate(_fade),
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset(_slideDirection * 0.06, 0),
+          end: Offset.zero,
+        ).animate(_curved),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.975, end: 1.0).animate(_curved),
+          child: widget.child,
+        ),
       ),
     );
   }

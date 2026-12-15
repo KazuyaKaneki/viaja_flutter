@@ -20,10 +20,25 @@ class AppMotion {
   static const Curve easeDrawer = Cubic(0.32, 0.72, 0.0, 1.0);
 
   static const Duration pressDuration = Duration(milliseconds: 140);
-  static const Duration tabDuration = Duration(milliseconds: 180);
-  static const Duration pageDuration = Duration(milliseconds: 240);
-  static const Duration sheetDuration = Duration(milliseconds: 280);
+  static const Duration tabDuration = Duration(milliseconds: 240);
+  static const Duration pageDuration = Duration(milliseconds: 280);
+  static const Duration dialogDuration = Duration(milliseconds: 260);
+  static const Duration sheetDuration = Duration(milliseconds: 300);
   static const Duration gradientDuration = Duration(milliseconds: 450);
+
+  static const AnimationStyle sheetAnimationStyle = AnimationStyle(
+    duration: sheetDuration,
+    reverseDuration: Duration(milliseconds: 230),
+    curve: easeDrawer,
+    reverseCurve: easeOut,
+  );
+
+  static const AnimationStyle reducedSheetAnimationStyle = AnimationStyle(
+    duration: Duration(milliseconds: 140),
+    reverseDuration: Duration(milliseconds: 120),
+    curve: Curves.easeOut,
+    reverseCurve: Curves.easeOut,
+  );
 
   static const double pressScale = 0.97;
   static const double navPressScale = 0.95;
@@ -47,7 +62,7 @@ class ViajaPageTransitionsBuilder extends PageTransitionsBuilder {
   Duration get transitionDuration => AppMotion.pageDuration;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 200);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 230);
 
   @override
   Widget buildTransitions<T>(
@@ -60,53 +75,53 @@ class ViajaPageTransitionsBuilder extends PageTransitionsBuilder {
     final reduced = AppMotion.isReducedMotion(context);
     final curvedIn = CurvedAnimation(
       parent: animation,
-      curve: AppMotion.easeOut,
+      curve: AppMotion.easeDrawer,
       reverseCurve: AppMotion.easeOut,
+    );
+    final fadeIn = CurvedAnimation(
+      parent: animation,
+      curve: const Interval(0.0, 0.75, curve: Curves.easeOut),
+      reverseCurve: Curves.easeOut,
     );
 
     if (reduced) {
-      return FadeTransition(opacity: curvedIn, child: child);
+      return FadeTransition(opacity: fadeIn, child: child);
     }
 
     if (route.fullscreenDialog) {
-      final drawerCurve = CurvedAnimation(
-        parent: animation,
-        curve: AppMotion.easeDrawer,
-        reverseCurve: AppMotion.easeDrawer,
-      );
       return SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0, 0.07),
+          begin: const Offset(0, 0.14),
           end: Offset.zero,
-        ).animate(drawerCurve),
+        ).animate(curvedIn),
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.97, end: 1.0).animate(drawerCurve),
-          child: FadeTransition(opacity: drawerCurve, child: child),
+          scale: Tween<double>(begin: 0.96, end: 1.0).animate(curvedIn),
+          child: FadeTransition(opacity: fadeIn, child: child),
         ),
       );
     }
 
     final curvedSecondary = CurvedAnimation(
       parent: secondaryAnimation,
-      curve: AppMotion.easeOut,
+      curve: AppMotion.easeDrawer,
       reverseCurve: AppMotion.easeOut,
     );
 
     return SlideTransition(
       position: Tween<Offset>(
         begin: Offset.zero,
-        end: const Offset(-0.025, 0),
+        end: const Offset(-0.06, 0),
       ).animate(curvedSecondary),
       child: ScaleTransition(
-        scale: Tween<double>(begin: 1.0, end: 0.985).animate(curvedSecondary),
+        scale: Tween<double>(begin: 1.0, end: 0.965).animate(curvedSecondary),
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0.055, 0),
+            begin: const Offset(0.16, 0),
             end: Offset.zero,
           ).animate(curvedIn),
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.985, end: 1.0).animate(curvedIn),
-            child: FadeTransition(opacity: curvedIn, child: child),
+            scale: Tween<double>(begin: 0.97, end: 1.0).animate(curvedIn),
+            child: FadeTransition(opacity: fadeIn, child: child),
           ),
         ),
       ),

@@ -14,6 +14,7 @@ import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_c
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class LaporanMasalahView extends ConsumerStatefulWidget {
   final ExplorationDestination? initialDestination;
@@ -119,7 +120,7 @@ class _LaporanMasalahViewState extends ConsumerState<LaporanMasalahView> {
   Future<void> _showDestinationPicker() async {
     final destinations = _availableDestinations();
     final searchController = TextEditingController();
-    final picked = await showModalBottomSheet<({ExplorationDestination? dest, bool clear})>(
+    final picked = await showViajaBottomSheet<({ExplorationDestination? dest, bool clear})>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context),

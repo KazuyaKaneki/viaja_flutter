@@ -8,6 +8,7 @@ import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Uploads picked files; returns null on success or an error message.
 typedef PhotoFilesUploader = Future<String?> Function(List<String> filePaths);
@@ -36,7 +37,7 @@ class PhotoUploadSheet extends StatefulWidget {
     PhotoFilesUploader? onUploadFiles,
     List<String> initialSlotPaths = const [],
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -145,7 +146,7 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -158,30 +159,16 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Tambah Foto Galeri',
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
-                    ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Tambah Foto Galeri',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slateTextDark,
                   ),
-                  IconButton(
-                    onPressed: _isUploading
-                        ? null
-                        : () => AppNav.pop(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.slateTextMuted,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 16),
               Row(

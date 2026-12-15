@@ -30,6 +30,7 @@ import 'package:viaja_app/features/mission_history/data/repositories/mission_his
 import 'package:viaja_app/features/mission_history/domain/models/completed_mission.dart'
     as history_models;
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedCreatePostView extends ConsumerStatefulWidget {
   final String? initialDestinationName;
@@ -242,7 +243,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       ref.read(serverMissionHistoryProvider.notifier).refresh();
     }
 
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
@@ -273,28 +274,13 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Pilih Misi Selesai',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: AppColors.slateTextMuted,
-                        size: 20,
-                      ),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () => AppNav.pop(sheetContext),
-                    ),
-                  ],
+                Text(
+                  'Pilih Misi Selesai',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navyDarkText,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -480,7 +466,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
   void _changeAudience() {
     final options = ['Publik', 'Teman Saja', 'Hanya Saya'];
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
@@ -598,7 +584,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
   }
 
   void _changeLocation() {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -636,7 +622,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
       return;
     }
 
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
@@ -827,7 +813,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
 
   void _showBadgePickerSheet() {
     final badges = ref.read(feedEarnedBadgesProvider);
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
@@ -858,28 +844,13 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Pilih Lencana',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: AppColors.slateTextMuted,
-                        size: 20,
-                      ),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () => AppNav.pop(sheetContext),
-                    ),
-                  ],
+                Text(
+                  'Pilih Lencana',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navyDarkText,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -1008,7 +979,7 @@ class _FeedCreatePostViewState extends ConsumerState<FeedCreatePostView> {
     IconData icon,
     Color iconColor,
   ) {
-    showDialog<void>(
+    showViajaDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: AppColors.cardWhite,

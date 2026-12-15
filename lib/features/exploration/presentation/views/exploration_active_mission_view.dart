@@ -28,6 +28,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/mission_badg
 import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/waypoint_proximity_provider.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ExplorationActiveMissionView extends ConsumerStatefulWidget {
   const ExplorationActiveMissionView({super.key});
@@ -601,8 +602,9 @@ class _ExplorationActiveMissionViewState
   }) {
     final snapSizes = <double>[0.0, _minimizedSnap, contentSnap];
 
-    return DraggableScrollableSheet(
-      key: const ValueKey('active-mission-draggable-sheet'),
+    return ViajaSheetEntrance(
+      child: DraggableScrollableSheet(
+        key: const ValueKey('active-mission-draggable-sheet'),
       controller: _sheetController,
       initialChildSize: contentSnap,
       minChildSize: 0.0,
@@ -679,6 +681,7 @@ class _ExplorationActiveMissionViewState
           ),
         );
       },
+    ),
     );
   }
 
@@ -890,7 +893,7 @@ class _ExplorationActiveMissionViewState
   }
 
   void _showWaypointHintDialog(ExplorationWaypointTask waypoint) {
-    showDialog<void>(
+    showViajaDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
@@ -1818,7 +1821,7 @@ class _ExplorationActiveMissionViewState
 
   void _openWaypointListSheet() {
     final state = ref.read(explorationActiveMissionViewModelProvider);
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,

@@ -7,6 +7,7 @@ import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/league/domain/models/league_standing.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_avatar.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class LeagueParticipantSheet extends StatelessWidget {
   final LeagueStanding standing;
@@ -26,7 +27,7 @@ class LeagueParticipantSheet extends StatelessWidget {
     required String leagueName,
     required int promotionCutoff,
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       constraints: ResponsiveLayout.sheetConstraints(context),

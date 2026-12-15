@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_motion.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_report_post_view.dart';
@@ -15,6 +16,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_badge_attachm
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedPostCard extends StatelessWidget {
   final FeedPost post;
@@ -451,7 +453,7 @@ class _PostAuthor extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context) {
-    showDialog<bool>(
+    showViajaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
@@ -827,15 +829,30 @@ void _showFeedPhotoViewer(
   List<String> images,
   int initialIndex,
 ) {
+  final reducedMotion = AppMotion.isReducedMotion(context);
   showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Tutup foto',
     barrierColor: Colors.black,
+    transitionDuration: reducedMotion
+        ? const Duration(milliseconds: 140)
+        : AppMotion.dialogDuration,
     pageBuilder: (context, animation, secondaryAnimation) =>
         _FeedPhotoViewer(images: images, initialIndex: initialIndex),
-    transitionBuilder: (context, animation, secondaryAnimation, child) =>
-        FadeTransition(opacity: animation, child: child),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: AppMotion.easeOut,
+        reverseCurve: AppMotion.easeOut,
+      );
+      final fade = FadeTransition(opacity: curved, child: child);
+      if (reducedMotion) return fade;
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.95, end: 1.0).animate(curved),
+        child: fade,
+      );
+    },
   );
 }
 

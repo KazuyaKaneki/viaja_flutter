@@ -39,7 +39,7 @@ class ExplorationWaypointListSheet extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,47 +55,25 @@ class ExplorationWaypointListSheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Daftar Waypoint',
-                          style: GoogleFonts.poppins(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
-                          ),
-                        ),
-                        Text(
-                          placeName == null
-                              ? '$totalWaypoints Checkpoint'
-                              : '$totalWaypoints Checkpoint $placeName',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextMuted,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    'Daftar Waypoint',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slateTextDark,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => AppNav.pop(context),
-                    icon: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: AppColors.slateDivider,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.close_rounded,
-                        size: 18,
-                        color: AppColors.slateTextMuted,
-                      ),
+                  Text(
+                    placeName == null
+                        ? '$totalWaypoints Checkpoint'
+                        : '$totalWaypoints Checkpoint $placeName',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.slateTextMuted,
                     ),
                   ),
                 ],

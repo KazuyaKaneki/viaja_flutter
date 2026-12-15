@@ -5,12 +5,13 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ExplorationMapStyleSheet extends ConsumerWidget {
   const ExplorationMapStyleSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.cardWhite,
       constraints: ResponsiveLayout.sheetConstraints(context),
@@ -33,9 +34,10 @@ class ExplorationMapStyleSheet extends ConsumerWidget {
     final selected = ref.watch(explorationMapStyleProvider);
 
     return SafeArea(
+      top: false,
       key: const ValueKey('exploration-map-style-sheet'),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

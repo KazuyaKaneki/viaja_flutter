@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
@@ -32,10 +30,7 @@ class StreakView extends ConsumerWidget {
       backgroundColor: AppColors.coastalPageBg,
       body: Column(
         children: [
-          StreakAppBar(
-            onBack: () => AppNav.maybePop(context),
-            onShare: () => _share(context, state.shareText),
-          ),
+          StreakAppBar(onBack: () => AppNav.maybePop(context)),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
@@ -158,22 +153,5 @@ class StreakView extends ConsumerWidget {
   void _goToTab(BuildContext context, WidgetRef ref, int index) {
     ref.read(homeViewModelProvider.notifier).setNavIndex(index);
     AppNav.popToRoot(context, goLocation: AppRoutes.tabPath(index));
-  }
-
-  Future<void> _share(BuildContext context, String text) async {
-    final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: text));
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.slateTextDark,
-          content: Text(
-            'Teks streak disalin. Bagikan ke temanmu!',
-            style: GoogleFonts.poppins(fontSize: 13, color: AppColors.white),
-          ),
-        ),
-      );
   }
 }

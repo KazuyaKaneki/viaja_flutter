@@ -16,6 +16,7 @@ import 'package:viaja_app/features/profile/domain/models/contributor_models.dart
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_map_picker_page.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Shared building blocks of the contributor workspace screens.
 
@@ -484,7 +485,7 @@ Future<bool> confirmContributorAction(
   required String message,
   required String confirmLabel,
 }) async {
-  final result = await showDialog<bool>(
+  final result = await showViajaDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(

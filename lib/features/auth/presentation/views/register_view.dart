@@ -14,6 +14,7 @@ import 'package:viaja_app/features/auth/presentation/widgets/custom_text_field.d
 import 'package:viaja_app/features/auth/presentation/widgets/success_dialog.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/location_permission_view.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class RegisterView extends ConsumerStatefulWidget {
   const RegisterView({super.key});
@@ -30,7 +31,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
       TextEditingController();
 
   void _showTermsDialog(BuildContext context) {
-    showDialog<void>(
+    showViajaDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(

@@ -11,6 +11,7 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class PhotoDetailSheet extends StatelessWidget {
   final ProfilePhoto photo;
@@ -45,7 +46,7 @@ class PhotoDetailSheet extends StatelessWidget {
     VoidCallback? onLikeToggle,
     FutureOr<bool> Function()? onDelete,
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -96,7 +97,7 @@ class PhotoDetailSheet extends StatelessWidget {
                       if (onDelete != null)
                         IconButton(
                           onPressed: () async {
-                            final confirm = await showDialog<bool>(
+                            final confirm = await showViajaDialog<bool>(
                               context: context,
                               builder: (ctx) => AlertDialog(
                                 backgroundColor: AppColors.cardWhite,
@@ -168,14 +169,6 @@ class PhotoDetailSheet extends StatelessWidget {
                             color: AppColors.badgeRed,
                           ),
                         ),
-                      IconButton(
-                        onPressed: () => AppNav.pop(context),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          size: 22,
-                          color: AppColors.slateTextMuted,
-                        ),
-                      ),
                     ],
                   ),
                 ],
@@ -375,7 +368,7 @@ class PhotoDetailSheet extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 height: 44,
-                child: OutlinedButton.icon(
+                child: OutlinedButton(
                   onPressed: () => AppNav.pop(context),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.navyDarkText,
@@ -384,8 +377,7 @@ class PhotoDetailSheet extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                  label: Text(
+                  child: Text(
                     'Tutup Tampilan',
                     style: GoogleFonts.poppins(
                       fontSize: 13,

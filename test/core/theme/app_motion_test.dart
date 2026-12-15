@@ -3,13 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/core/theme/app_motion.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_pressable.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 void main() {
   group('AppMotion tokens', () {
-    test('durations stay under 300ms for UI responsiveness and use custom curves', () {
+    test('durations stay <= 300ms for UI responsiveness and use custom curves', () {
       expect(AppMotion.pressDuration.inMilliseconds, inInclusiveRange(100, 160));
-      expect(AppMotion.tabDuration.inMilliseconds, lessThanOrEqualTo(200));
-      expect(AppMotion.pageDuration.inMilliseconds, lessThan(300));
+      expect(AppMotion.tabDuration.inMilliseconds, 240);
+      expect(AppMotion.pageDuration.inMilliseconds, 280);
+      expect(AppMotion.dialogDuration.inMilliseconds, 260);
+      expect(AppMotion.sheetDuration.inMilliseconds, 300);
       expect(AppMotion.pressScale, 0.97);
       expect(AppMotion.easeOut, const Cubic(0.23, 1.0, 0.32, 1.0));
       expect(AppMotion.easeInOut, const Cubic(0.77, 0.0, 0.175, 1.0));
@@ -308,6 +311,158 @@ void main() {
 
       await gesture.up();
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('Viaja overlays (showViajaDialog, showViajaBottomSheet, ViajaSheetEntrance)', () {
+    testWidgets('showViajaDialog animates with scale, slide and fade normally', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () {
+                  showViajaDialog<void>(
+                    context: context,
+                    builder: (_) => const AlertDialog(title: Text('Dialog Hidup')),
+                  );
+                },
+                child: const Text('Buka Dialog'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Dialog'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Dialog Hidup'), findsOneWidget);
+      expect(find.byType(ScaleTransition), findsWidgets);
+      expect(find.byType(SlideTransition), findsWidgets);
+      expect(find.byType(FadeTransition), findsWidgets);
+
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('showViajaDialog uses fade-only when disableAnimations is true', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          builder: (_, child) => MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () {
+                  showViajaDialog<void>(
+                    context: context,
+                    builder: (_) =>
+                        const AlertDialog(title: Text('Dialog Tenang')),
+                  );
+                },
+                child: const Text('Buka Dialog'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Dialog'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      expect(find.text('Dialog Tenang'), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(AlertDialog),
+          matching: find.byType(ScaleTransition),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.ancestor(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FadeTransition),
+        ),
+        findsWidgets,
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('showViajaBottomSheet renders sheet safely without overflow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 740),
+              viewPadding: EdgeInsets.only(top: 24, bottom: 16),
+            ),
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: ElevatedButton(
+                  onPressed: () {
+                    showViajaBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [Text('Isi Sheet Viaja')],
+                      ),
+                    );
+                  },
+                  child: const Text('Buka Sheet'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Sheet'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(find.text('Isi Sheet Viaja'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('ViajaSheetEntrance slides child in cleanly', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: ViajaSheetEntrance(
+              child: Text('Inline Sheet'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.descendant(
+          of: find.byType(ViajaSheetEntrance),
+          matching: find.byType(SlideTransition),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ViajaSheetEntrance),
+          matching: find.byType(FadeTransition),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Inline Sheet'), findsOneWidget);
     });
   });
 }

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class EventManualCodeDialog extends StatefulWidget {
   final String? locationName;
@@ -11,7 +12,7 @@ class EventManualCodeDialog extends StatefulWidget {
   const EventManualCodeDialog({super.key, this.locationName});
 
   static Future<String?> show(BuildContext context, {String? locationName}) {
-    return showDialog<String>(
+    return showViajaDialog<String>(
       context: context,
       barrierColor: AppColors.black.withValues(alpha: 0.75),
       builder: (ctx) => EventManualCodeDialog(locationName: locationName),

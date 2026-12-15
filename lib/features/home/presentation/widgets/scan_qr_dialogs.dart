@@ -4,6 +4,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/home/data/repositories/scan_qr_repository.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ScanQrDialogs {
   const ScanQrDialogs._();
@@ -14,7 +15,7 @@ class ScanQrDialogs {
     required int xpAwarded,
     required VoidCallback onBack,
   }) {
-    return showDialog<void>(
+    return showViajaDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
@@ -143,7 +144,7 @@ class ScanQrDialogs {
     String submitLabel = 'Validasi & Check-in',
     int maxLength = scanManualCodeMaxLength,
   }) {
-    return showModalBottomSheet<String>(
+    return showViajaBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context),
@@ -214,7 +215,7 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
           left: 24,
           right: 24,
           top: 20,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -230,30 +231,17 @@ class _ManualCodeSheetState extends State<_ManualCodeSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    widget.title,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.poppins(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.cardWhite,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => AppNav.pop(context),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: AppColors.slateTextLight,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 14),
+            Text(
+              widget.title,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.cardWhite,
+              ),
             ),
+            const SizedBox(height: 6),
             Text(
               widget.description,
               style: GoogleFonts.poppins(

@@ -13,6 +13,7 @@ import 'package:viaja_app/features/exploration/domain/models/waypoint_photo_resu
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/waypoint_photo_picker_provider.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Verifies the current waypoint. Photo waypoints: the explorer takes a
 /// photo of the object and the server's AI checks it; only an approved
@@ -799,7 +800,7 @@ class _ExplorationWaypointVerificationViewState
         .read(explorationActiveMissionViewModelProvider)
         .isServerBacked;
 
-    final verified = await showDialog<bool>(
+    final verified = await showViajaDialog<bool>(
       context: context,
       barrierColor: AppColors.black.withValues(alpha: 0.6),
       builder: (dialogContext) {

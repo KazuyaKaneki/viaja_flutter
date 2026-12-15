@@ -3,6 +3,7 @@ import 'package:viaja_app/core/data/category_visuals.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class CategoryPopupOption<T> {
   final T value;
@@ -64,7 +65,7 @@ class CategoryPopupSelector<T> extends StatelessWidget {
   }
 
   Future<void> _openPopup(BuildContext context) async {
-    final result = await showDialog<List<T>>(
+    final result = await showViajaDialog<List<T>>(
       context: context,
       builder: (context) => _CategoryPopupDialog<T>(
         options: options,

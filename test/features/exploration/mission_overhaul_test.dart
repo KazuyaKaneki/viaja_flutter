@@ -277,7 +277,8 @@ void main() {
       expect(find.byType(ExplorationDetailSheet), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(seconds: 1));
+      container.dispose();
+      await tester.pump(const Duration(seconds: 2));
     },
   );
 

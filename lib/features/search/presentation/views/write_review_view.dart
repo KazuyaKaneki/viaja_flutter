@@ -9,11 +9,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_motion.dart';
 import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class WriteReviewView extends ConsumerWidget {
   final String destinationId;
@@ -340,7 +342,7 @@ class WriteReviewView extends ConsumerWidget {
   }
 
   static void _showPhotoSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.cardWhite,
       isScrollControlled: true,
@@ -718,12 +720,15 @@ class _ReviewDraftUnavailableView extends StatelessWidget {
 }
 
 Future<void> showReviewSuccessDialog(BuildContext context) {
+  final reducedMotion = AppMotion.isReducedMotion(context);
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierLabel: 'Ulasan berhasil dikirim',
     barrierColor: AppColors.transparent,
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: reducedMotion
+        ? const Duration(milliseconds: 140)
+        : AppMotion.dialogDuration,
     pageBuilder: (dialogContext, animation, secondaryAnimation) =>
         SizedBox.expand(
           child: BackdropFilter(
@@ -743,8 +748,25 @@ Future<void> showReviewSuccessDialog(BuildContext context) {
             ),
           ),
         ),
-    transitionBuilder: (context, animation, secondaryAnimation, child) =>
-        FadeTransition(opacity: animation, child: child),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: AppMotion.easeOut,
+        reverseCurve: AppMotion.easeOut,
+      );
+      final fade = FadeTransition(opacity: curved, child: child);
+      if (reducedMotion) return fade;
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.04),
+          end: Offset.zero,
+        ).animate(curved),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+          child: fade,
+        ),
+      );
+    },
   );
 }
 
