@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:viaja_app/features/home/domain/models/weather_models.dart';
 import 'package:viaja_app/features/home/presentation/providers/home_clock_provider.dart';
 import 'package:viaja_app/features/home/presentation/providers/weather_provider.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_playful/animated_weather_scene.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_playful/home_weather_sky_card.dart';
 
 WeatherSnapshot _snapshot({
@@ -134,5 +135,110 @@ void main() {
     );
 
     expect(find.textContaining('Data terakhir 12:00'), findsOneWidget);
+  });
+
+  group('AnimatedWeatherScene & AnimatedWeatherBadge', () {
+    for (final entry in <(WeatherCondition, DateTime, String)>[
+      (WeatherCondition.clear, DateTime(2026, 10, 30, 12), 'clear noon'),
+      (WeatherCondition.clear, DateTime(2026, 10, 30, 21), 'clear night'),
+      (WeatherCondition.cloudy, DateTime(2026, 10, 30, 14), 'cloudy day'),
+      (WeatherCondition.rain, DateTime(2026, 10, 30, 15), 'rain day'),
+      (WeatherCondition.thunderstorm, DateTime(2026, 10, 30, 19), 'thunderstorm'),
+      (WeatherCondition.fog, DateTime(2026, 10, 30, 6), 'fog morning'),
+    ]) {
+      testWidgets('renders and animates ${entry.$3} cleanly', (tester) async {
+        tester.view.physicalSize = const Size(390, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              weatherProvider.overrideWith(
+                (ref) async => WeatherReady(_snapshot(condition: entry.$1)),
+              ),
+              weatherPlaceLabelProvider.overrideWithValue('Semarang'),
+              homeClockProvider.overrideWithValue(() => entry.$2),
+            ],
+            child: const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: HomeWeatherSkyCard(animate: true),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 2200));
+
+        expect(find.byType(AnimatedWeatherScene), findsOneWidget);
+        expect(find.byType(AnimatedWeatherBadge), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('loading state renders AnimatedWeatherShimmer cleanly', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            weatherProvider.overrideWith((ref) => Future<WeatherViewState>.delayed(
+              const Duration(seconds: 5),
+              () => const WeatherUnavailable(),
+            )),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: HomeWeatherSkyCard(animate: true),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(AnimatedWeatherShimmer), findsOneWidget);
+      expect(find.text('Mengambil cuaca…'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Flush pending provider timer cleanly.
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('respects disableAnimations and settles immediately', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: ProviderScope(
+            overrides: [
+              weatherProvider.overrideWith(
+                (ref) async => WeatherReady(_snapshot(condition: WeatherCondition.rain)),
+              ),
+              weatherPlaceLabelProvider.overrideWithValue('Semarang'),
+              homeClockProvider.overrideWithValue(() => DateTime(2026, 10, 30, 12)),
+            ],
+            child: const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(child: HomeWeatherSkyCard()),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Semarang · Hujan'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

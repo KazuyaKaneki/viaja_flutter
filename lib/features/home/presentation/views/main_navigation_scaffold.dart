@@ -14,6 +14,8 @@ import 'package:viaja_app/core/config/demo_config.dart';
 import 'package:viaja_app/core/network/network_status_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/widgets/app_pressable.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feeds_main_view.dart';
@@ -130,6 +132,18 @@ class MainNavigationScaffold extends ConsumerWidget {
           )
         : refreshableBody;
 
+    final Widget activeTabBody = KeyedSubtree(
+      key: ValueKey('main-tab-$activeIndex-${homeState.variation.name}'),
+      child: tabBody,
+    );
+
+    final reducedMotion = AppMotion.isReducedMotion(context);
+    final Widget animatedTabBody = _TabEntranceTransition(
+      transitionKey: ValueKey('main-tab-$activeIndex-${homeState.variation.name}'),
+      reducedMotion: reducedMotion,
+      child: activeTabBody,
+    );
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
@@ -208,10 +222,10 @@ class MainNavigationScaffold extends ConsumerWidget {
                                     thickness: 1,
                                     color: AppColors.slateBorder,
                                   ),
-                                  Expanded(child: tabBody),
+                                  Expanded(child: animatedTabBody),
                                 ],
                               )
-                            : tabBody,
+                            : animatedTabBody,
                       ),
                     ],
                   ),
@@ -220,13 +234,17 @@ class MainNavigationScaffold extends ConsumerWidget {
                       : IgnorePointer(
                           ignoring: hideNavbar,
                           child: AnimatedSlide(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeInOutCubic,
+                            duration: reducedMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 240),
+                            curve: AppMotion.easeDrawer,
                             offset: hideNavbar
                                 ? const Offset(0, 1.5)
                                 : Offset.zero,
                             child: AnimatedOpacity(
-                              duration: const Duration(milliseconds: 200),
+                              duration: reducedMotion
+                                  ? const Duration(milliseconds: 120)
+                                  : const Duration(milliseconds: 180),
                               opacity: hideNavbar ? 0.0 : 1.0,
                               child: _buildBottomNavbar(
                                 homeState,
@@ -684,6 +702,7 @@ class MainBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     const int navCount = 5;
     final double targetAlignX = -1.0 + (selectedIndex / (navCount - 1)) * 2.0;
+    final reducedMotion = AppMotion.isReducedMotion(context);
 
     return SafeArea(
       top: false,
@@ -712,8 +731,10 @@ class MainBottomNavBar extends StatelessWidget {
                 children: [
                   Positioned.fill(
                     child: AnimatedAlign(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOutCubic,
+                      duration: reducedMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 240),
+                      curve: AppMotion.easeInOut,
                       alignment: Alignment(targetAlignX, 0.0),
                       child: FractionallySizedBox(
                         widthFactor: 1 / navCount,
@@ -791,49 +812,59 @@ class MainBottomNavBar extends StatelessWidget {
         button: true,
         selected: isSelected,
         excludeSemantics: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-              child: TweenAnimationBuilder<Color?>(
-                duration: const Duration(milliseconds: 250),
-                tween: ColorTween(
-                  begin: AppColors.slateTextLight,
-                  end: isSelected
-                      ? AppColors.cardWhite
-                      : AppColors.slateTextLight,
-                ),
-                builder: (context, color, child) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        isSelected ? activeIcon : outlineIcon,
-                        color: color,
-                        size: 22,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          height: 1.15,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: color,
+        child: AppPressable(
+          pressedScale: AppMotion.navPressScale,
+          enabled: onTap != null,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                child: TweenAnimationBuilder<Color?>(
+                  duration: const Duration(milliseconds: 200),
+                  curve: AppMotion.easeOut,
+                  tween: ColorTween(
+                    begin: AppColors.slateTextLight,
+                    end: isSelected
+                        ? AppColors.cardWhite
+                        : AppColors.slateTextLight,
+                  ),
+                  builder: (context, color, child) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedScale(
+                          scale: isSelected ? 1.06 : 1.0,
+                          duration: AppMotion.tabDuration,
+                          curve: AppMotion.easeOut,
+                          child: Icon(
+                            isSelected ? activeIcon : outlineIcon,
+                            color: color,
+                            size: 22,
+                          ),
                         ),
-                      ),
-                    ],
-                  );
-                },
+                        const SizedBox(height: 2),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            height: 1.15,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: color,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -984,4 +1015,73 @@ class _HeroVariantChoice {
   final EventHeroVariant variant;
 
   const _HeroVariantChoice(this.placement, this.variant);
+}
+
+/// Subtle incoming-only tab transition (`140ms`, `AppMotion.easeOut`) that
+/// avoids holding two heavy `FlutterMap` tab trees mounted concurrently.
+class _TabEntranceTransition extends StatefulWidget {
+  final Key transitionKey;
+  final bool reducedMotion;
+  final Widget child;
+
+  const _TabEntranceTransition({
+    required this.transitionKey,
+    required this.reducedMotion,
+    required this.child,
+  });
+
+  @override
+  State<_TabEntranceTransition> createState() => _TabEntranceTransitionState();
+}
+
+class _TabEntranceTransitionState extends State<_TabEntranceTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _curved;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+      value: widget.reducedMotion ? 1.0 : 0.0,
+    );
+    _curved = CurvedAnimation(parent: _controller, curve: AppMotion.easeOut);
+    if (!widget.reducedMotion) {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _TabEntranceTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.transitionKey != widget.transitionKey) {
+      if (widget.reducedMotion) {
+        _controller.value = 1.0;
+      } else {
+        _controller.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.reducedMotion) {
+      return widget.child;
+    }
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.85, end: 1.0).animate(_curved),
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.99, end: 1.0).animate(_curved),
+        child: widget.child,
+      ),
+    );
+  }
 }

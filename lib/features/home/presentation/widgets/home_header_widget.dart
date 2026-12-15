@@ -8,6 +8,7 @@ import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/app_pressable.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_search_flow.dart';
@@ -118,70 +119,72 @@ class HomeHeaderWidget extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        Material(
-                          color: AppColors.white,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () {
-                              AppNav.push(
-                                context,
-                                AppRoutes.notifications,
-                                builder: (_) => const NotificationView(),
-                              );
-                            },
-                            child: SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                alignment: Alignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.notifications_none_rounded,
-                                    color: AppColors.coastalSkyDeep,
-                                    size: 21,
-                                  ),
-                                  if (unreadNotifications > 0)
-                                    Positioned(
-                                      top: 3,
-                                      right: 3,
-                                      child: Container(
-                                        constraints: const BoxConstraints(
-                                          minWidth: 16,
-                                          minHeight: 16,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.homeHeaderBadgeRed,
-                                          shape: unreadNotifications > 9
-                                              ? BoxShape.rectangle
-                                              : BoxShape.circle,
-                                          borderRadius: unreadNotifications > 9
-                                              ? BorderRadius.circular(8)
-                                              : null,
-                                          border: Border.all(
-                                            color: AppColors.white,
-                                            width: 1.5,
+                        AppPressable(
+                          child: Material(
+                            color: AppColors.white,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () {
+                                AppNav.push(
+                                  context,
+                                  AppRoutes.notifications,
+                                  builder: (_) => const NotificationView(),
+                                );
+                              },
+                              child: SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  alignment: Alignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.notifications_none_rounded,
+                                      color: AppColors.coastalSkyDeep,
+                                      size: 21,
+                                    ),
+                                    if (unreadNotifications > 0)
+                                      Positioned(
+                                        top: 3,
+                                        right: 3,
+                                        child: Container(
+                                          constraints: const BoxConstraints(
+                                            minWidth: 16,
+                                            minHeight: 16,
                                           ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          unreadNotifications > 9
-                                              ? '9+'
-                                              : '$unreadNotifications',
-                                          style: GoogleFonts.poppins(
-                                            fontSize: 8.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.white,
-                                            height: 1,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.homeHeaderBadgeRed,
+                                            shape: unreadNotifications > 9
+                                                ? BoxShape.rectangle
+                                                : BoxShape.circle,
+                                            borderRadius: unreadNotifications > 9
+                                                ? BorderRadius.circular(8)
+                                                : null,
+                                            border: Border.all(
+                                              color: AppColors.white,
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            unreadNotifications > 9
+                                                ? '9+'
+                                                : '$unreadNotifications',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 8.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.white,
+                                              height: 1,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

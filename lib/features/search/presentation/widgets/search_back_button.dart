@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_pressable.dart';
 
 class SearchBackButton extends StatelessWidget {
   final EdgeInsetsGeometry padding;
@@ -25,19 +26,21 @@ class SearchBackButton extends StatelessWidget {
       padding: padding,
       child: Align(
         alignment: Alignment.centerLeft,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Material(
-            color: backgroundColor ?? AppColors.cardWhite,
-            borderRadius: radius,
-            child: InkWell(
-              onTap: onPressed ?? () => AppNav.maybePop(context),
+        child: AppPressable(
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Material(
+              color: backgroundColor ?? AppColors.cardWhite,
               borderRadius: radius,
-              child: Icon(
-                Icons.arrow_back_rounded,
-                color: iconColor ?? AppColors.brandBlue,
-                size: isCircle ? 20 : 24,
+              child: InkWell(
+                onTap: onPressed ?? () => AppNav.maybePop(context),
+                borderRadius: radius,
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  color: iconColor ?? AppColors.brandBlue,
+                  size: isCircle ? 20 : 24,
+                ),
               ),
             ),
           ),
