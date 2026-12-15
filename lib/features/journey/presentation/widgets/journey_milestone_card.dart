@@ -195,7 +195,9 @@ class JourneyMilestoneCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Setara jarak perjalanan darat yang sudah kamu tempuh.',
+                  state.comparison == null
+                      ? 'Jarak dihitung dari satu check-in ke check-in berikutnya.'
+                      : 'Setara jarak perjalanan darat yang sudah kamu tempuh.',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,

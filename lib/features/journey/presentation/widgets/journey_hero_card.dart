@@ -149,11 +149,7 @@ class JourneyHeroCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              _trackDot(
-                size: 12,
-                color: AppColors.coastalTeal,
-                borderWidth: 2,
-              ),
+              _trackDot(size: 12, color: AppColors.coastalTeal, borderWidth: 2),
               const SizedBox(width: 6),
               _trackSegment(AppColors.coastalTeal),
               const SizedBox(width: 6),

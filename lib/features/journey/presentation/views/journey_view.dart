@@ -176,7 +176,10 @@ class JourneyView extends ConsumerWidget {
 
   void _goToExploration(BuildContext context, WidgetRef ref) {
     ref.read(homeViewModelProvider.notifier).setNavIndex(_explorationTabIndex);
-    AppNav.popToRoot(context, goLocation: AppRoutes.tabPath(_explorationTabIndex));
+    AppNav.popToRoot(
+      context,
+      goLocation: AppRoutes.tabPath(_explorationTabIndex),
+    );
   }
 
   Future<void> _share(BuildContext context, String text) async {
