@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
-import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedOtherUserGalleryPreview extends ConsumerStatefulWidget {
   final List<FeedOtherUserPhoto> photos;
@@ -339,7 +339,7 @@ class _FeedOtherPhotoDetailSheet extends StatefulWidget {
     required FeedOtherUserPhoto photo,
     VoidCallback? onLikeToggle,
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
@@ -403,21 +403,7 @@ class _FeedOtherPhotoDetailSheetState
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  CategoryChip(label: widget.photo.categoryTag),
-                  IconButton(
-                    onPressed: () => AppNav.pop(context),
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: AppColors.slateTextMuted,
-                      size: 24,
-                    ),
-                  ),
-                ],
-              ),
+              CategoryChip(label: widget.photo.categoryTag),
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),

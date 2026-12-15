@@ -7,6 +7,7 @@ import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/dashed_border_container.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_card.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class StreakShieldCard extends StatelessWidget {
   final StreakState state;
@@ -423,7 +424,7 @@ class _ProtectionStatus extends StatelessWidget {
 }
 
 Future<void> showStreakShieldInfo(BuildContext context, StreakState state) {
-  return showModalBottomSheet<void>(
+  return showViajaBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     constraints: ResponsiveLayout.sheetConstraints(context),
@@ -439,7 +440,8 @@ class _StreakShieldInfoSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.of(context).padding.bottom;
+    final bottom = MediaQuery.viewPaddingOf(context).bottom;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
     final steps = [
       (
         Icons.local_fire_department_rounded,
@@ -461,13 +463,15 @@ class _StreakShieldInfoSheet extends StatelessWidget {
     ];
     return ClippedSheetSurface(
       key: const ValueKey('streak-shield-sheet'),
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + bottom),
+      constraints: BoxConstraints(maxHeight: maxHeight),
       color: AppColors.cardWhite,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           Center(
             child: Container(
               width: 40,
@@ -588,6 +592,7 @@ class _StreakShieldInfoSheet extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

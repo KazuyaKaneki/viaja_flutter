@@ -8,6 +8,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Rules for photos a contributor sends (destination cover and gallery,
 /// mission reference photos). The server enforces the same type and size.
@@ -98,7 +99,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
   BuildContext context, {
   String title = 'Pilih Sumber Foto',
 }) {
-  return showModalBottomSheet<ImageSource>(
+  return showViajaBottomSheet<ImageSource>(
     context: context,
     constraints: ResponsiveLayout.sheetConstraints(context),
     backgroundColor: AppColors.cardWhite,

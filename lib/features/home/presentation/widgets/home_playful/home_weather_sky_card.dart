@@ -3,14 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/widgets/app_pressable.dart';
 import 'package:viaja_app/features/home/domain/models/weather_models.dart';
 import 'package:viaja_app/features/home/presentation/providers/home_clock_provider.dart';
 import 'package:viaja_app/features/home/presentation/providers/weather_provider.dart';
+import 'package:viaja_app/features/home/presentation/widgets/home_playful/animated_weather_scene.dart';
 import 'package:viaja_app/features/home/presentation/widgets/home_playful/weather_sky_style.dart';
 
 /// Weather at the user's position, drawn for the part of the day and the sky.
 class HomeWeatherSkyCard extends ConsumerWidget {
-  const HomeWeatherSkyCard({super.key});
+  final bool? animate;
+
+  const HomeWeatherSkyCard({super.key, this.animate});
 
   static const double _minHeight = 168;
 
@@ -20,10 +25,12 @@ class HomeWeatherSkyCard extends ConsumerWidget {
     final state = weather.value;
 
     if (state == null) {
-      return const _SkyShell(
-        key: ValueKey('home-weather-sky-card'),
-        gradient: [AppColors.infoCyan, AppColors.brandBlue],
-        child: _PlaceholderBody(
+      return _SkyShell(
+        key: const ValueKey('home-weather-sky-card'),
+        gradient: const [AppColors.infoCyan, AppColors.brandBlue],
+        decor: AnimatedWeatherShimmer(animate: animate),
+        child: const _PlaceholderBody(
+          key: ValueKey('weather-state-loading'),
           title: 'Mengambil cuaca…',
           message: 'Sebentar, kami cek langit di sekitarmu.',
         ),
@@ -35,6 +42,7 @@ class HomeWeatherSkyCard extends ConsumerWidget {
         key: const ValueKey('home-weather-sky-card'),
         gradient: const [AppColors.infoCyan, AppColors.brandBlue],
         child: _PlaceholderBody(
+          key: const ValueKey('weather-state-location'),
           title: 'Cuaca di sekitarmu',
           message: 'Aktifkan lokasi untuk melihat cuaca dan saran perjalanan.',
           actionLabel: 'Aktifkan lokasi',
@@ -46,6 +54,7 @@ class HomeWeatherSkyCard extends ConsumerWidget {
         key: const ValueKey('home-weather-sky-card'),
         gradient: const [AppColors.infoCyan, AppColors.brandBlue],
         child: _PlaceholderBody(
+          key: const ValueKey('weather-state-unavailable'),
           title: 'Cuaca belum tersedia',
           message: 'Periksa koneksi internet, lalu coba lagi.',
           actionLabel: 'Coba lagi',
@@ -57,6 +66,7 @@ class HomeWeatherSkyCard extends ConsumerWidget {
         isStale: isStale,
         city: ref.watch(weatherPlaceLabelProvider),
         now: ref.watch(homeClockProvider)(),
+        animate: animate,
       ),
     };
   }
@@ -67,12 +77,14 @@ class _WeatherBody extends StatelessWidget {
   final bool isStale;
   final String city;
   final DateTime now;
+  final bool? animate;
 
   const _WeatherBody({
     required this.snapshot,
     required this.isStale,
     required this.city,
     required this.now,
+    this.animate,
   });
 
   static const int _uvMax = 11;
@@ -92,10 +104,20 @@ class _WeatherBody extends StatelessWidget {
       key: const ValueKey('home-weather-sky-card'),
       gradient: style.gradient,
       glow: style.glow,
-      decor: _SkyDecor(style: style),
+      decor: AnimatedWeatherScene(
+        condition: snapshot.condition,
+        phase: phase,
+        glow: style.glow,
+        windKmh: snapshot.windKmh,
+        animate: animate,
+      ),
       icon: style.icon,
+      condition: snapshot.condition,
+      phase: phase,
       iconBackground: style.iconBackground,
+      animate: animate,
       child: Column(
+        key: ValueKey('weather-ready-${phase.name}-${snapshot.condition.name}'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -202,7 +224,10 @@ class _SkyShell extends StatelessWidget {
   final Widget? decor;
   final Color glow;
   final IconData? icon;
+  final WeatherCondition? condition;
+  final DayPhase? phase;
   final Color? iconBackground;
+  final bool? animate;
 
   const _SkyShell({
     super.key,
@@ -211,12 +236,19 @@ class _SkyShell extends StatelessWidget {
     this.decor,
     this.glow = AppColors.cardWhite,
     this.icon,
+    this.condition,
+    this.phase,
     this.iconBackground,
+    this.animate,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final reducedMotion = AppMotion.isReducedMotion(context);
+
+    return AnimatedContainer(
+      duration: reducedMotion ? Duration.zero : AppMotion.gradientDuration,
+      curve: AppMotion.easeInOut,
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
@@ -250,7 +282,7 @@ class _SkyShell extends StatelessWidget {
                     height: 120,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: glow.withValues(alpha: 0.3),
+                      color: glow.withValues(alpha: 0.22),
                     ),
                   ),
                 ),
@@ -259,123 +291,48 @@ class _SkyShell extends StatelessWidget {
                 Positioned(
                   right: 14,
                   top: 12,
-                  child: Container(
-                    width: 58,
-                    height: 58,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: iconBackground,
-                      boxShadow: [
-                        BoxShadow(
-                          color: glow.withValues(alpha: 0.5),
-                          blurRadius: 24,
-                        ),
-                      ],
-                    ),
-                    child: Icon(icon, size: 32, color: AppColors.cardWhite),
+                  child: AnimatedWeatherBadge(
+                    icon: icon!,
+                    condition: condition ?? WeatherCondition.clear,
+                    phase: phase ?? DayPhase.noon,
+                    backgroundColor:
+                        iconBackground ?? AppColors.cardWhite.withValues(alpha: 0.22),
+                    glow: glow,
+                    animate: animate,
                   ),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                child: child,
+                child: AnimatedSwitcher(
+                  duration: reducedMotion
+                      ? const Duration(milliseconds: 120)
+                      : AppMotion.pageDuration,
+                  switchInCurve: AppMotion.easeOut,
+                  switchOutCurve: AppMotion.easeOut,
+                  transitionBuilder: (switcherChild, animation) {
+                    if (reducedMotion) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: switcherChild,
+                      );
+                    }
+                    return FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(
+                          begin: 0.97,
+                          end: 1.0,
+                        ).animate(animation),
+                        child: switcherChild,
+                      ),
+                    );
+                  },
+                  child: child,
+                ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Still decoration for the sky: stars, clouds and rain streaks.
-class _SkyDecor extends StatelessWidget {
-  final WeatherSkyStyle style;
-
-  const _SkyDecor({required this.style});
-
-  static const List<(double, double, double)> _stars = [
-    (0.50, 0.12, 3),
-    (0.62, 0.30, 2),
-    (0.72, 0.08, 2.5),
-    (0.40, 0.34, 2),
-    (0.88, 0.40, 3),
-    (0.56, 0.62, 2),
-    (0.80, 0.72, 2.5),
-  ];
-
-  static const List<(double, double, double, double)> _clouds = [
-    (0.50, 0.58, 76, 26),
-    (0.66, 0.46, 96, 30),
-    (0.78, 0.66, 70, 24),
-  ];
-
-  static const List<(double, double)> _rain = [
-    (0.46, 0.50),
-    (0.54, 0.68),
-    (0.62, 0.54),
-    (0.70, 0.74),
-    (0.78, 0.52),
-    (0.86, 0.70),
-    (0.92, 0.56),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final width = box.maxWidth;
-          final height = box.maxHeight;
-          return Stack(
-            children: [
-              if (style.showStars)
-                for (final star in _stars)
-                  Positioned(
-                    left: width * star.$1,
-                    top: height * star.$2,
-                    child: Container(
-                      width: star.$3,
-                      height: star.$3,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.cardWhite.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ),
-              if (style.showClouds)
-                for (final cloud in _clouds)
-                  Positioned(
-                    left: width * cloud.$1,
-                    top: height * cloud.$2,
-                    child: Container(
-                      width: cloud.$3,
-                      height: cloud.$4,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(cloud.$4),
-                        color: AppColors.cardWhite.withValues(alpha: 0.14),
-                      ),
-                    ),
-                  ),
-              if (style.showRain)
-                for (final drop in _rain)
-                  Positioned(
-                    left: width * drop.$1,
-                    top: height * drop.$2,
-                    child: Transform.rotate(
-                      angle: 0.35,
-                      child: Container(
-                        width: 2,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(2),
-                          color: AppColors.cardWhite.withValues(alpha: 0.45),
-                        ),
-                      ),
-                    ),
-                  ),
-            ],
-          );
-        },
       ),
     );
   }
@@ -448,6 +405,7 @@ class _PlaceholderBody extends StatelessWidget {
   final VoidCallback? onAction;
 
   const _PlaceholderBody({
+    super.key,
     required this.title,
     required this.message,
     this.actionLabel,
@@ -488,23 +446,25 @@ class _PlaceholderBody extends StatelessWidget {
         ),
         if (actionLabel != null) ...[
           const SizedBox(height: 14),
-          Material(
-            color: AppColors.cardWhite,
-            borderRadius: BorderRadius.circular(999),
-            child: InkWell(
-              onTap: onAction,
+          AppPressable(
+            child: Material(
+              color: AppColors.cardWhite,
               borderRadius: BorderRadius.circular(999),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Text(
-                  actionLabel!,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.brandBlue,
+              child: InkWell(
+                onTap: onAction,
+                borderRadius: BorderRadius.circular(999),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    actionLabel!,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.brandBlue,
+                    ),
                   ),
                 ),
               ),

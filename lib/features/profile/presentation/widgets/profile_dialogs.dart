@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ProfileDialogs {
   static Future<void> showSuccess({
@@ -12,7 +13,7 @@ class ProfileDialogs {
     String buttonText = 'Continue',
     VoidCallback? onContinue,
   }) {
-    return showDialog<void>(
+    return showViajaDialog<void>(
       context: context,
       barrierDismissible: false,
       barrierColor: AppColors.black.withValues(alpha: 0.5),
@@ -108,7 +109,7 @@ class ProfileDialogs {
     String buttonText = 'Coba Lagi',
     VoidCallback? onRetry,
   }) {
-    return showDialog<void>(
+    return showViajaDialog<void>(
       context: context,
       barrierDismissible: true,
       barrierColor: AppColors.black.withValues(alpha: 0.5),
@@ -210,7 +211,7 @@ class ProfileDialogs {
   }
 
   static Future<bool?> showConfirmLogout({required BuildContext context}) {
-    return showDialog<bool>(
+    return showViajaDialog<bool>(
       context: context,
       barrierColor: AppColors.black.withValues(alpha: 0.5),
       builder: (ctx) => Dialog(
@@ -333,7 +334,7 @@ class ProfileDialogs {
     required BuildContext context,
     required Future<String?> Function(String password) onConfirm,
   }) {
-    return showDialog<bool>(
+    return showViajaDialog<bool>(
       context: context,
       barrierDismissible: false,
       barrierColor: AppColors.black.withValues(alpha: 0.5),

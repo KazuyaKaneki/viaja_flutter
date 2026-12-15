@@ -8,6 +8,7 @@ import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.d
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
 import 'package:viaja_app/features/event/domain/models/event_validation_result.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_clue_sheet.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class EventValidationResultSheet extends StatelessWidget {
   final EventValidationResult result;
@@ -33,7 +34,7 @@ class EventValidationResultSheet extends StatelessWidget {
     VoidCallback? onOpenLeaderboard,
     VoidCallback? onContinue,
   }) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.transparent,
@@ -60,10 +61,10 @@ class EventValidationResultSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
 
     return ClippedSheetSurface(
-      padding: EdgeInsets.fromLTRB(24, 16, 24, 20 + bottomInset),
+      padding: EdgeInsets.fromLTRB(24, 16, 24, 24 + bottomInset),
       color: AppColors.eventSurfaceDark,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       border: Border.all(color: AppColors.eventCardBorder, width: 1),

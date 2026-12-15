@@ -250,27 +250,6 @@ class _ExplorationFilterModalState
                     ],
                   ),
                 ),
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    key: const ValueKey('filter-modal-close-button'),
-                  onTap: () => AppNav.pop(context),
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      color: AppColors.pageBackground,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: AppColors.slateTextDark,
-                    ),
-                  ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -749,7 +728,12 @@ class _ExplorationFilterModalState
             ),
           ),
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              20 + MediaQuery.viewPaddingOf(context).bottom,
+            ),
             decoration: BoxDecoration(
               color: AppColors.cardWhite,
               boxShadow: [

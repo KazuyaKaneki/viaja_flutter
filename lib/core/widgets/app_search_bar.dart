@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_pressable.dart';
 
 class AppSearchBar extends StatefulWidget {
   final String hintText;
@@ -120,35 +121,37 @@ class _AppSearchBarState extends State<AppSearchBar> {
         children: [
           if (widget.readOnly)
             Expanded(
-              child: Material(
-                color: AppColors.transparent,
-                child: InkWell(
-                  onTap: widget.onTap,
-                  borderRadius: radius,
-                  child: SizedBox(
-                    height: widget.height,
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.search_rounded,
-                          color: effectiveSearchIconColor,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            hasText ? effectiveText : widget.hintText,
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: hasText
-                                  ? AppColors.slateTextDark
-                                  : effectiveHintColor,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
+              child: AppPressable(
+                child: Material(
+                  color: AppColors.transparent,
+                  child: InkWell(
+                    onTap: widget.onTap,
+                    borderRadius: radius,
+                    child: SizedBox(
+                      height: widget.height,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            color: effectiveSearchIconColor,
+                            size: 20,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              hasText ? effectiveText : widget.hintText,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: hasText
+                                    ? AppColors.slateTextDark
+                                    : effectiveHintColor,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -187,19 +190,21 @@ class _AppSearchBarState extends State<AppSearchBar> {
           ],
           if (hasText && widget.onClear != null) ...[
             const SizedBox(width: 4),
-            Material(
-              color: AppColors.transparent,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                onTap: widget.onClear,
+            AppPressable(
+              child: Material(
+                color: AppColors.transparent,
                 borderRadius: BorderRadius.circular(18),
-                child: const SizedBox(
-                  width: 25,
-                  height: 25,
-                  child: Icon(
-                    Icons.close_rounded,
-                    color: AppColors.slateTextMuted,
-                    size: 16,
+                child: InkWell(
+                  onTap: widget.onClear,
+                  borderRadius: BorderRadius.circular(18),
+                  child: const SizedBox(
+                    width: 25,
+                    height: 25,
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: AppColors.slateTextMuted,
+                      size: 16,
+                    ),
                   ),
                 ),
               ),
@@ -207,23 +212,25 @@ class _AppSearchBarState extends State<AppSearchBar> {
           ],
           if (widget.showFilter) ...[
             const SizedBox(width: 6),
-            Material(
-              color: widget.filterBackgroundColor ?? AppColors.skyBlueBadge,
-              borderRadius: BorderRadius.circular(widget.filterBorderRadius),
-              child: InkWell(
-                onTap: widget.onFilterTap,
+            AppPressable(
+              child: Material(
+                color: widget.filterBackgroundColor ?? AppColors.skyBlueBadge,
                 borderRadius: BorderRadius.circular(widget.filterBorderRadius),
-                child: SizedBox(
-                  width: widget.filterButtonSize,
-                  height: widget.filterButtonSize,
-                  child: Padding(
-                    padding: widget.filterButtonSize == null
-                        ? const EdgeInsets.all(6)
-                        : EdgeInsets.zero,
-                    child: Icon(
-                      Icons.tune_rounded,
-                      color: widget.filterIconColor ?? AppColors.brandBlue,
-                      size: widget.filterIconSize,
+                child: InkWell(
+                  onTap: widget.onFilterTap,
+                  borderRadius: BorderRadius.circular(widget.filterBorderRadius),
+                  child: SizedBox(
+                    width: widget.filterButtonSize,
+                    height: widget.filterButtonSize,
+                    child: Padding(
+                      padding: widget.filterButtonSize == null
+                          ? const EdgeInsets.all(6)
+                          : EdgeInsets.zero,
+                      child: Icon(
+                        Icons.tune_rounded,
+                        color: widget.filterIconColor ?? AppColors.brandBlue,
+                        size: widget.filterIconSize,
+                      ),
                     ),
                   ),
                 ),

@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_motion.dart';
 import 'package:viaja_app/features/streak/presentation/utils/streak_formatters.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
+import 'package:viaja_app/features/streak/presentation/widgets/animated_streak_flame.dart';
 
 class StreakHeroCard extends StatelessWidget {
   final StreakState state;
 
   const StreakHeroCard({super.key, required this.state});
 
-  static const String _campfireAsset =
-      'assets/svg/streak_flame_v1_campfire.svg';
+  bool get _isZero => state.currentStreak == 0;
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +25,20 @@ class StreakHeroCard extends StatelessWidget {
   }
 
   Widget _buildAsymmetricSplitCard() {
+    final isZero = _isZero;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.coastalSkyBorder, width: 1.5),
+        border: Border.all(
+          color: isZero ? AppColors.slateBorder : AppColors.coastalSkyBorder,
+          width: 1.5,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.streakPrimaryBlue.withValues(alpha: 0.12),
+            color: (isZero ? AppColors.slateTextMuted : AppColors.streakPrimaryBlue)
+                .withValues(alpha: isZero ? 0.10 : 0.12),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -58,30 +63,45 @@ class StreakHeroCard extends StatelessWidget {
   }
 
   Widget _buildApricotFlamePanel() {
-    return Container(
+    final isZero = _isZero;
+    return AnimatedContainer(
+      duration: AppMotion.gradientDuration,
+      curve: AppMotion.easeOut,
       width: 118,
       padding: const EdgeInsets.all(12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.sunriseCream,
-            AppColors.streakFlameCream,
-            AppColors.streakPeachBorder,
-          ],
-          stops: [0.0, 0.5, 1.0],
+          colors: isZero
+              ? const [
+                  Color(0xFFF8FAFC),
+                  Color(0xFFF1F5F9),
+                  Color(0xFFE2E8F0),
+                ]
+              : const [
+                  AppColors.sunriseCream,
+                  AppColors.streakFlameCream,
+                  AppColors.streakPeachBorder,
+                ],
+          stops: const [0.0, 0.5, 1.0],
         ),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SvgPicture.asset(_campfireAsset, width: 64, height: 64),
+          AnimatedStreakFlame(
+            key: const ValueKey('streak-hero-flame'),
+            isActive: !isZero,
+            size: 68,
+          ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.streakOrangeText,
+              color: isZero
+                  ? AppColors.slateTextMuted
+                  : AppColors.streakOrangeText,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -103,6 +123,23 @@ class StreakHeroCard extends StatelessWidget {
 
   Widget _buildTelemetryPanel() {
     final isSafe = state.isActiveToday;
+    final isZero = _isZero;
+    final statusBg = isSafe
+        ? AppColors.successGreenPastel
+        : isZero
+        ? AppColors.slateDivider
+        : AppColors.streakPeach;
+    final statusFg = isSafe
+        ? AppColors.statMintText
+        : isZero
+        ? AppColors.slateTextMuted
+        : AppColors.statPeachText;
+    final statusIcon = isSafe
+        ? Icons.check_circle_outline_rounded
+        : isZero
+        ? Icons.local_fire_department_outlined
+        : Icons.schedule_rounded;
+
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -112,23 +149,13 @@ class StreakHeroCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: isSafe
-                  ? AppColors.successGreenPastel
-                  : AppColors.streakPeach,
+              color: statusBg,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  isSafe
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.schedule_rounded,
-                  size: 12,
-                  color: isSafe
-                      ? AppColors.statMintText
-                      : AppColors.statPeachText,
-                ),
+                Icon(statusIcon, size: 12, color: statusFg),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
@@ -142,9 +169,7 @@ class StreakHeroCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: isSafe
-                          ? AppColors.statMintText
-                          : AppColors.statPeachText,
+                      color: statusFg,
                     ),
                   ),
                 ),
@@ -163,7 +188,9 @@ class StreakHeroCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.coastalNavy,
+                    color: isZero
+                        ? AppColors.slateTextDark
+                        : AppColors.coastalNavy,
                     height: 1.15,
                   ),
                 ),
@@ -186,16 +213,20 @@ class StreakHeroCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.streakFlameCream,
+              color: isZero
+                  ? AppColors.pageBackgroundAlt
+                  : AppColors.streakFlameCream,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.emoji_events_rounded,
                   size: 12,
-                  color: AppColors.sunriseAmberDeep,
+                  color: isZero
+                      ? AppColors.slateTextMuted
+                      : AppColors.sunriseAmberDeep,
                 ),
                 const SizedBox(width: 4),
                 Flexible(
@@ -206,7 +237,9 @@ class StreakHeroCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.sunriseAmberDeep,
+                      color: isZero
+                          ? AppColors.slateTextMuted
+                          : AppColors.sunriseAmberDeep,
                     ),
                   ),
                 ),

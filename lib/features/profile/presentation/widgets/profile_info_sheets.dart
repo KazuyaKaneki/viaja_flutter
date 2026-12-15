@@ -10,6 +10,7 @@ import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class DestinationsSummarySheet extends StatelessWidget {
   final List<VisitedDestinationItem> destinations;
@@ -21,7 +22,7 @@ class DestinationsSummarySheet extends StatelessWidget {
     BuildContext context,
     List<VisitedDestinationItem> destinations,
   ) {
-    return showModalBottomSheet<VisitedDestinationItem>(
+    return showViajaBottomSheet<VisitedDestinationItem>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -44,7 +45,7 @@ class DestinationsSummarySheet extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,38 +61,20 @@ class DestinationsSummarySheet extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Destinasi Dikunjungi',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
-                        ),
-                      ),
-                      Text(
-                        '${destinations.length} total spot tercatat di paspor penjelajah',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextLight,
-                        ),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    onPressed: () => AppNav.pop(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 22,
-                      color: AppColors.slateTextMuted,
-                    ),
-                  ),
-                ],
+              Text(
+                'Destinasi Dikunjungi',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              Text(
+                '${destinations.length} total spot tercatat di paspor penjelajah',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: AppColors.slateTextLight,
+                ),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -204,7 +187,7 @@ class RankInfoSheet extends StatelessWidget {
   const RankInfoSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -218,26 +201,28 @@ class RankInfoSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 48,
-              height: 5,
-              decoration: BoxDecoration(
-                color: AppColors.slateBorder,
-                borderRadius: BorderRadius.circular(100),
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.slateBorder,
+                  borderRadius: BorderRadius.circular(100),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
                   'Gelar & Reputasi',
                   style: GoogleFonts.poppins(
                     fontSize: 16,
@@ -245,17 +230,8 @@ class RankInfoSheet extends StatelessWidget {
                     color: AppColors.slateTextDark,
                   ),
                 ),
-                IconButton(
-                  onPressed: () => AppNav.pop(context),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 22,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
+              ),
+              const SizedBox(height: 14),
             Container(
               width: 64,
               height: 64,
@@ -313,6 +289,7 @@ class RankInfoSheet extends StatelessWidget {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -324,7 +301,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
   const ProfileLevelDetailSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -340,31 +317,37 @@ class ProfileLevelDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final maxHeight = mediaQuery.size.height * 0.88;
+    final xp = UserProgress.fromTotalXp(profile.xp ?? 0);
+    final ratio = xp.nextLevelXp > 0
+        ? (xp.currentXp / xp.nextLevelXp).clamp(0.0, 1.0)
+        : 0.0;
+    final pct = (ratio * 100).round();
+    final remaining = (xp.nextLevelXp - xp.currentXp).clamp(0, xp.nextLevelXp);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 48,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Center(
+                    child: Container(
+                      width: 48,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: AppColors.slateBorder,
+                        borderRadius: BorderRadius.circular(100),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Text(
                     'Rincian Level & Progres XP',
                     style: GoogleFonts.poppins(
@@ -373,222 +356,208 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                       color: AppColors.slateTextDark,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => AppNav.pop(context),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 22,
-                      color: AppColors.slateTextMuted,
-                    ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.pageBackgroundAlt,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.slateDivider),
-                ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.brandBluePastel,
-                          ),
-                          child: const Icon(
-                            Icons.explore_rounded,
-                            size: 28,
-                            color: AppColors.brandBlue,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.pageBackgroundAlt,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.slateDivider),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Text(
-                                profile.levelTitle,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.navyDarkText,
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.brandBluePastel,
+                                ),
+                                child: const Icon(
+                                  Icons.explore_rounded,
+                                  size: 28,
+                                  color: AppColors.brandBlue,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        Builder(
-                          builder: (context) {
-                            final xp = UserProgress.fromTotalXp(
-                              profile.xp ?? 0,
-                            );
-                            final ratio = xp.nextLevelXp > 0
-                                ? (xp.currentXp / xp.nextLevelXp).clamp(
-                                    0.0,
-                                    1.0,
-                                  )
-                                : 0.0;
-                            final pct = (ratio * 100).round();
-                            final remaining = (xp.nextLevelXp - xp.currentXp)
-                                .clamp(0, xp.nextLevelXp);
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.brandBluePastel,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      '${xp.currentXp} / ${xp.nextLevelXp} XP',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.brandBlueDark,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Progres Menuju Level ${xp.level + 1}',
+                                      profile.levelTitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.slateTextDark,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.navyDarkText,
                                       ),
                                     ),
-                                    Text(
-                                      '$pct%',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.brandBlue,
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.brandBluePastel,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        '${xp.currentXp} / ${xp.nextLevelXp} XP',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.brandBlueDark,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 6),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: ratio,
-                                    minHeight: 8,
-                                    backgroundColor: AppColors.slateDivider,
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                          AppColors.brandBlue,
-                                        ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Kumpulkan $remaining XP lagi untuk naik ke Level ${xp.level + 1}!',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Progres Menuju Level ${xp.level + 1}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
-                                    color: AppColors.slateTextMuted,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.slateTextDark,
                                   ),
                                 ),
-                              ],
-                            );
-                          },
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$pct%',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.brandBlue,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: ratio,
+                              minHeight: 8,
+                              backgroundColor: AppColors.slateDivider,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.brandBlue,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Kumpulkan $remaining XP lagi untuk naik ke Level ${xp.level + 1}!',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: AppColors.slateTextMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Cara Memperoleh XP',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.slateTextDark,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildXpSourceTile(
+                      icon: Icons.location_on_rounded,
+                      iconColor: AppColors.brandBlue,
+                      iconBg: AppColors.brandBluePastel,
+                      title: 'Check-in Waypoint & Spot',
+                      reward: '+50 s/d +150 XP',
+                      description:
+                          'Verifikasi kehadiranmu di destinasi wisata via GPS presisi.',
+                    ),
+                    const SizedBox(height: 8),
+                    _buildXpSourceTile(
+                      icon: Icons.flag_rounded,
+                      iconColor: AppColors.streakOrange,
+                      iconBg: AppColors.streakOrangePastel,
+                      title: 'Selesaikan Misi & Ekspedisi',
+                      reward: '+200 s/d +500 XP',
+                      description:
+                          'Ikuti alur tantangan jalur pendakian dan destinasi bersejarah.',
+                    ),
+                    const SizedBox(height: 8),
+                    _buildXpSourceTile(
+                      icon: Icons.add_photo_alternate_rounded,
+                      iconColor: AppColors.socialPink,
+                      iconBg: AppColors.socialPinkPastel,
+                      title: 'Unggah Cerita Feeds & Foto',
+                      reward: '+25 s/d +75 XP',
+                      description:
+                          'Bagikan dokumentasi petualangan aslimu kepada komunitas.',
+                    ),
+                    const SizedBox(height: 8),
+                    _buildXpSourceTile(
+                      icon: Icons.military_tech_rounded,
+                      iconColor: AppColors.rewardAmberDark,
+                      iconBg: AppColors.rewardAmberPastel,
+                      title: 'Buka Lencana Koleksi',
+                      reward: 'Bonus s/d +1.000 XP',
+                      description:
+                          'Klaim lencana langka setelah menuntaskan seluruh rute.',
+                    ),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: ElevatedButton(
+                        onPressed: () => AppNav.pop(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.brandBlue,
+                          foregroundColor: AppColors.cardWhite,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ],
+                        child: Text(
+                          'Mengerti',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              Text(
-                'Cara Memperoleh XP',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
-                ),
-              ),
-              const SizedBox(height: 10),
-              _buildXpSourceTile(
-                icon: Icons.location_on_rounded,
-                iconColor: AppColors.brandBlue,
-                iconBg: AppColors.brandBluePastel,
-                title: 'Check-in Waypoint & Spot',
-                reward: '+50 s/d +150 XP',
-                description: 'Verifikasi kehadiranmu di destinasi wisata via GPS presisi.',
-              ),
-              const SizedBox(height: 8),
-              _buildXpSourceTile(
-                icon: Icons.flag_rounded,
-                iconColor: AppColors.streakOrange,
-                iconBg: AppColors.streakOrangePastel,
-                title: 'Selesaikan Misi & Ekspedisi',
-                reward: '+200 s/d +500 XP',
-                description: 'Ikuti alur tantangan jalur pendakian dan destinasi bersejarah.',
-              ),
-              const SizedBox(height: 8),
-              _buildXpSourceTile(
-                icon: Icons.add_photo_alternate_rounded,
-                iconColor: AppColors.socialPink,
-                iconBg: AppColors.socialPinkPastel,
-                title: 'Unggah Cerita Feeds & Foto',
-                reward: '+25 s/d +75 XP',
-                description:
-                    'Bagikan dokumentasi petualangan aslimu kepada komunitas.',
-              ),
-              const SizedBox(height: 8),
-              _buildXpSourceTile(
-                icon: Icons.military_tech_rounded,
-                iconColor: AppColors.rewardAmberDark,
-                iconBg: AppColors.rewardAmberPastel,
-                title: 'Buka Lencana Koleksi',
-                reward: 'Bonus s/d +1.000 XP',
-                description:
-                    'Klaim lencana langka setelah menuntaskan seluruh rute.',
-              ),
-              const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  onPressed: () => AppNav.pop(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandBlue,
-                    foregroundColor: AppColors.cardWhite,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    'Mengerti',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -623,30 +592,32 @@ class ProfileLevelDetailSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
                         title,
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.slateTextDark,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    Text(
-                      reward,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: iconColor,
+                      Text(
+                        reward,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: iconColor,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -671,7 +642,7 @@ class ProfileShareSheet extends StatelessWidget {
   const ProfileShareSheet({super.key, required this.profile});
 
   static Future<void> show(BuildContext context, UserProfile profile) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -706,61 +677,44 @@ class ProfileShareSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
-                  borderRadius: BorderRadius.circular(100),
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.slateBorder,
+                    borderRadius: BorderRadius.circular(100),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bagikan Profil Penjelajah',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
-                        ),
-                      ),
-                      Text(
-                        'Kartu identitas dan reputasi petualangan digitalmu',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: AppColors.slateTextLight,
-                        ),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 14),
+              Text(
+                'Bagikan Profil Penjelajah',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
                 ),
-                IconButton(
-                  onPressed: () => AppNav.pop(context),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 22,
-                    color: AppColors.slateTextMuted,
-                  ),
+              ),
+              Text(
+                'Kartu identitas dan reputasi petualangan digitalmu',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  color: AppColors.slateTextLight,
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 16),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
@@ -1008,6 +962,7 @@ class ProfileShareSheet extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

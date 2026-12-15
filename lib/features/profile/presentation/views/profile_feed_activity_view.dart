@@ -10,6 +10,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_s
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 enum ProfileFeedActivityType { liked, saved, myPosts }
 
@@ -775,7 +776,7 @@ class _ProfileFeedActivityViewState
   }
 
   void _openPostDetail(BuildContext context, FeedPost post) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,

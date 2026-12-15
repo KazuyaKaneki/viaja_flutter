@@ -19,6 +19,7 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 enum _ProfilePhotoAction { camera, gallery, remove }
 
@@ -90,7 +91,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
       return;
     }
 
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showViajaBottomSheet<bool>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -239,7 +240,7 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
             _hasCustomAvatar(
               ref.read(profileViewModelProvider).userProfile.avatarPath,
             ));
-    final action = await showModalBottomSheet<_ProfilePhotoAction>(
+    final action = await showViajaBottomSheet<_ProfilePhotoAction>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,

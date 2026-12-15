@@ -12,6 +12,7 @@ import 'package:viaja_app/features/league/presentation/widgets/league_participan
 import 'package:viaja_app/features/league/presentation/widgets/league_podium.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_rules_sheet.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_sheet_header.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class LeagueSheet extends ConsumerStatefulWidget {
   const LeagueSheet({super.key});
@@ -20,11 +21,12 @@ class LeagueSheet extends ConsumerStatefulWidget {
   static const double topRadius = 28;
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
       useSafeArea: true,
+      enforceEdgePadding: false,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 680),
       backgroundColor: AppColors.transparent,
       elevation: 0,

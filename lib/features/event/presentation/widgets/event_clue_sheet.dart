@@ -4,6 +4,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/event/domain/models/event_location.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class EventClueSheet extends StatelessWidget {
   final EventLocation location;
@@ -11,7 +12,7 @@ class EventClueSheet extends StatelessWidget {
   const EventClueSheet({super.key, required this.location});
 
   static Future<void> show(BuildContext context, EventLocation location) {
-    return showModalBottomSheet(
+    return showViajaBottomSheet(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.transparent,
@@ -22,15 +23,17 @@ class EventClueSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
     return ClippedSheetSurface(
+      constraints: BoxConstraints(maxHeight: maxHeight),
       color: AppColors.eventSurfaceDark,
       borderRadius: const BorderRadius.only(
         topLeft: Radius.circular(24),
         topRight: Radius.circular(24),
       ),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-      child: SafeArea(
-        top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + bottomInset),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

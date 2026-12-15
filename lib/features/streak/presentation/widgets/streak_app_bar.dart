@@ -3,12 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_pressable.dart';
 
 class StreakAppBar extends StatelessWidget {
   final VoidCallback onBack;
-  final VoidCallback onShare;
 
-  const StreakAppBar({super.key, required this.onBack, required this.onShare});
+  const StreakAppBar({super.key, required this.onBack});
 
   @override
   Widget build(BuildContext context) {
@@ -71,13 +71,7 @@ class StreakAppBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                _StreakAppBarButton(
-                  key: const ValueKey('streak-share-button'),
-                  icon: Icons.share_rounded,
-                  iconSize: 20,
-                  tooltip: 'Bagikan',
-                  onTap: onShare,
-                ),
+                const SizedBox(width: 44),
               ],
             ),
           ),
@@ -105,16 +99,18 @@ class _StreakAppBarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
+      child: AppPressable(
+        child: Material(
+          color: AppColors.white,
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, color: AppColors.coastalSkyDeep, size: iconSize),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(icon, color: AppColors.coastalSkyDeep, size: iconSize),
+            ),
           ),
         ),
       ),

@@ -17,6 +17,7 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_motion.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -27,6 +28,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/mention_text.dart'
 import 'package:viaja_app/features/feeds/presentation/widgets/stamp_button.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedInteractionSheets {
   const FeedInteractionSheets._();
@@ -70,13 +72,17 @@ class FeedInteractionSheets {
     required Widget child,
     bool expandToFullHeight = false,
   }) {
+    final reducedMotion = AppMotion.isReducedMotion(context);
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
       barrierLabel: label,
       barrierColor: AppColors.transparent,
-      transitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: reducedMotion
+          ? const Duration(milliseconds: 140)
+          : AppMotion.sheetDuration,
       pageBuilder: (context, animation, secondaryAnimation) {
+        final topSafe = MediaQuery.paddingOf(context).top;
         return Material(
           type: MaterialType.transparency,
           child: Stack(
@@ -97,7 +103,7 @@ class FeedInteractionSheets {
                   child: AnimatedPadding(
                     duration: const Duration(milliseconds: 180),
                     padding: EdgeInsets.only(
-                      top: MediaQuery.paddingOf(context).top,
+                      top: topSafe + 12,
                       bottom: MediaQuery.viewInsetsOf(context).bottom,
                     ),
                     child: ResponsiveCenter(
@@ -112,15 +118,19 @@ class FeedInteractionSheets {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: AnimatedPadding(
-                    duration: const Duration(milliseconds: 180),
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    child: ResponsiveCenter(
-                      maxWidth: 600,
-                      alignment: Alignment.bottomCenter,
-                      child: child,
+                  top: topSafe + 12,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: AnimatedPadding(
+                      duration: const Duration(milliseconds: 180),
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: ResponsiveCenter(
+                        maxWidth: 600,
+                        alignment: Alignment.bottomCenter,
+                        child: child,
+                      ),
                     ),
                   ),
                 ),
@@ -131,13 +141,22 @@ class FeedInteractionSheets {
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         final curve = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.easeDrawer,
+          reverseCurve: AppMotion.easeOut,
         );
+        final fade = CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.0, 0.75, curve: Curves.easeOut),
+          reverseCurve: Curves.easeOut,
+        );
+        if (reducedMotion) {
+          return FadeTransition(opacity: fade, child: child);
+        }
         return FadeTransition(
-          opacity: animation,
+          opacity: fade,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(0, 0.1),
+              begin: const Offset(0, 0.14),
               end: Offset.zero,
             ).animate(curve),
             child: child,
@@ -342,10 +361,6 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                     .read(feedsViewModelProvider.notifier)
                                     .toggleLike(post.id);
                               },
-                            ),
-                            const SizedBox(width: 8),
-                            _PopupCloseButton(
-                              onPressed: () => AppNav.pop(context),
                             ),
                           ],
                         ),
@@ -631,7 +646,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     if (refusal == null || !mounted) return;
     _commentController.text = text;
     // A dialog, because a snackbar would sit behind this sheet.
-    await showDialog<void>(
+    await showViajaDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Komentar tidak terkirim'),
@@ -647,7 +662,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   }
 
   void _confirmDeleteComment(FeedComment comment) {
-    showDialog<bool>(
+    showViajaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.cardWhite,
@@ -828,33 +843,6 @@ class _PopupHandle extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.slateBorderLight,
           borderRadius: BorderRadius.circular(4),
-        ),
-      ),
-    );
-  }
-}
-
-class _PopupCloseButton extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _PopupCloseButton({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.pageBackground,
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onPressed,
-        customBorder: const CircleBorder(),
-        child: const SizedBox(
-          width: 34,
-          height: 34,
-          child: Icon(
-            Icons.close_rounded,
-            color: AppColors.slateTextDark,
-            size: 18,
-          ),
         ),
       ),
     );
@@ -1215,7 +1203,6 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                       ],
                     ),
                   ),
-                  _PopupCloseButton(onPressed: () => AppNav.pop(context)),
                 ],
               ),
               const SizedBox(height: 22),

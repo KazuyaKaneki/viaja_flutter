@@ -5,6 +5,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/widgets/auth_components.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class SuccessDialog extends StatelessWidget {
   final String title;
@@ -36,7 +37,7 @@ class SuccessDialog extends StatelessWidget {
     bool showArrow = true,
     required VoidCallback onContinue,
   }) {
-    return showDialog<void>(
+    return showViajaDialog<void>(
       context: context,
       barrierDismissible: false,
       barrierColor: AppColors.slateTextDark.withValues(alpha: 0.45),

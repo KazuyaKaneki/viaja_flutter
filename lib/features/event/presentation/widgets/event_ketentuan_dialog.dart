@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class EventKetentuanDialog extends StatelessWidget {
   final List<EventKetentuanItem> terms;
@@ -21,7 +22,7 @@ class EventKetentuanDialog extends StatelessWidget {
     required List<EventKetentuanItem> terms,
     String eventTitle = '',
   }) {
-    return showDialog<void>(
+    return showViajaDialog<void>(
       context: context,
       barrierColor: AppColors.eventModalOverlay,
       builder: (ctx) =>

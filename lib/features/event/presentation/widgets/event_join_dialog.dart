@@ -6,6 +6,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_ketentuan_dialog.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Confirmation before joining the running event. Claiming keys needs it, and
 /// there is no way to leave afterwards, so the rules are shown first.
@@ -14,7 +15,7 @@ class EventJoinDialog extends ConsumerStatefulWidget {
 
   /// Whether joining went through.
   static Future<bool> show(BuildContext context) async {
-    final joined = await showDialog<bool>(
+    final joined = await showViajaDialog<bool>(
       context: context,
       barrierColor: AppColors.eventModalOverlay,
       builder: (_) => const EventJoinDialog(),

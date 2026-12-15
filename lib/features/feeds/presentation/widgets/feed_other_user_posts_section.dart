@@ -9,6 +9,7 @@ import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_mod
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedOtherUserPostsSection extends ConsumerWidget {
   final String userId;
@@ -320,7 +321,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
   }
 
   void _openPostDetail(BuildContext context, FeedPost post) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
@@ -405,7 +406,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
     WidgetRef ref,
     List<FeedPost> initialPosts,
   ) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
@@ -445,48 +446,33 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                       ),
                       const SizedBox(height: 14),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Semua Postingan',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.navyDarkText,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.brandBluePastel,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  '${currentPosts.length} Postingan',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.brandBlueDark,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: AppColors.slateTextMuted,
-                              size: 20,
+                          Text(
+                            'Semua Postingan',
+                            style: GoogleFonts.poppins(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navyDarkText,
                             ),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            onPressed: () => AppNav.pop(sheetContext),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.brandBluePastel,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${currentPosts.length} Postingan',
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.brandBlueDark,
+                              ),
+                            ),
                           ),
                         ],
                       ),

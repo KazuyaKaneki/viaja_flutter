@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_motion.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/home/domain/models/home_arrival.dart';
@@ -58,7 +59,9 @@ class HomeCheckInCard extends ConsumerWidget {
     );
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: AppMotion.easeOut,
+      switchOutCurve: AppMotion.easeOut,
       child: arrival.isCheckedIn
           ? _CompletedCheckIn(
               key: const ValueKey('home-check-in-done'),

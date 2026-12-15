@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_pressable.dart';
 
 class FeedBackButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -23,19 +24,21 @@ class FeedBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(isCircle ? 19 : 10);
-    return Material(
-      color: backgroundColor ?? AppColors.cardWhite,
-      borderRadius: radius,
-      child: InkWell(
+    return AppPressable(
+      child: Material(
+        color: backgroundColor ?? AppColors.cardWhite,
         borderRadius: radius,
-        onTap: onPressed ?? () => AppNav.maybePop(context),
-        child: SizedBox(
-          width: 38,
-          height: 38,
-          child: Icon(
-            icon,
-            color: iconColor ?? AppColors.brandBlue,
-            size: iconSize,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onPressed ?? () => AppNav.maybePop(context),
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(
+              icon,
+              color: iconColor ?? AppColors.brandBlue,
+              size: iconSize,
+            ),
           ),
         ),
       ),

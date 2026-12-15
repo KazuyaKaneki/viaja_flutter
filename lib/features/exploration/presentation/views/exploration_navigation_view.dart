@@ -26,6 +26,7 @@ import 'package:viaja_app/features/exploration/presentation/widgets/exploration_
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_map_view.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/exploration_sheet_drag_region.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/destination_stage_provider.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ExplorationNavigationView extends ConsumerStatefulWidget {
   final ExplorationDestination destination;
@@ -621,8 +622,9 @@ class _ExplorationNavigationViewState
               top: 0,
               bottom: 0,
               width: isWide ? sidePanelWidth : null,
-              child: DraggableScrollableSheet(
-                key: const ValueKey('navigation-route-sheet'),
+              child: ViajaSheetEntrance(
+                child: DraggableScrollableSheet(
+                  key: const ValueKey('navigation-route-sheet'),
                 controller: _sheetController,
                 initialChildSize: _expandedSnap,
                 minChildSize: _collapsedSnap,
@@ -896,6 +898,7 @@ class _ExplorationNavigationViewState
                   );
                 },
               ),
+              ),
             )
           else if (_hasArrivedInRoute && _stayOnRoute)
             Positioned(
@@ -951,27 +954,29 @@ class _ExplorationNavigationViewState
               right: isWide ? null : 0,
               bottom: 0,
               width: isWide ? sidePanelWidth : null,
-              child: ClippedSheetSurface(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.48,
-                ),
-                color: AppColors.cardWhite,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.shadowMedium,
-                    blurRadius: 16,
-                    offset: Offset(0, -4),
+              child: ViajaSheetEntrance(
+                child: ClippedSheetSurface(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.48,
                   ),
-                ],
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-                    child: _buildArrivedSheetContent(
-                      distanceText: arrivedDistanceText,
+                  color: AppColors.cardWhite,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowMedium,
+                      blurRadius: 16,
+                      offset: Offset(0, -4),
+                    ),
+                  ],
+                  child: SafeArea(
+                    top: false,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                      child: _buildArrivedSheetContent(
+                        distanceText: arrivedDistanceText,
+                      ),
                     ),
                   ),
                 ),
@@ -1254,7 +1259,7 @@ class _ExplorationNavigationViewState
   }
 
   void _showRouteStepsSheet(List<ExplorationRouteStep> steps) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
@@ -1264,7 +1269,12 @@ class _ExplorationNavigationViewState
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * 0.7,
           ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            24 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
           color: AppColors.cardWhite,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           child: Column(
@@ -1319,15 +1329,6 @@ class _ExplorationNavigationViewState
                         ),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('close-route-steps-sheet-button'),
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.slateTextMuted,
-                    ),
-                    onPressed: () => AppNav.pop(sheetContext),
                   ),
                 ],
               ),

@@ -36,6 +36,7 @@ import 'package:viaja_app/features/exploration/presentation/providers/destinatio
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
 import 'package:viaja_app/features/home/presentation/view_models/hub_misi_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ExplorationDetailSheet extends ConsumerStatefulWidget {
   static const double compactHeightWithMissionDp = 604.0;
@@ -399,55 +400,19 @@ class _ExplorationDetailSheetState
   Widget _buildSheetTopBarContent({required double bottomGap}) {
     return SizedBox(
       height: 14 + bottomGap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            top: 10,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                key: const ValueKey('detail-sheet-drag-handle'),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.only(top: 10, bottom: bottomGap),
+          child: Container(
+            key: const ValueKey('detail-sheet-drag-handle'),
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.slateBorder,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
-          Positioned(
-            top: 2,
-            right: -4,
-            child: Semantics(
-              button: true,
-              label: 'Tutup detail destinasi',
-              child: Material(
-                       color: Colors.transparent,
-                       child: InkWell(
-                         customBorder: const CircleBorder(),
-                         key: const ValueKey('detail-sheet-close-button'),
-                onTap: _close,
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: const BoxDecoration(
-                    color: AppColors.pageBackground,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    size: 16,
-                    color: AppColors.slateTextMuted,
-                  ),
-                ),
-                       ),
-                     ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -667,7 +632,7 @@ class _ExplorationDetailSheetState
     String checkInTime, {
     required int xpAwarded,
   }) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.transparent,
@@ -784,27 +749,35 @@ class _ExplorationDetailSheetState
                   currentSize >
                   (_compactSnap + (_expandedSnap - _compactSnap) * 0.4);
 
-              return Column(
-                children: [
-                  Expanded(
-                    child: isExpanded
-                        ? _buildExpandedContent(
-                            context,
-                            scrollController,
-                            destination,
-                            openTime,
-                            closeTime,
-                          )
-                        : _buildCompactContent(
-                            context,
-                            scrollController,
-                            destination,
-                            openTime,
-                            closeTime,
-                          ),
-                  ),
-                  if (isExpanded) _buildStickyBottomBar(context, destination),
-                ],
+              return LayoutBuilder(
+                builder: (context, sheetConstraints) {
+                  if (sheetConstraints.maxHeight < 40) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
+                    children: [
+                      _buildSheetTopBar(bottomGap: 8),
+                      Expanded(
+                        child: isExpanded
+                            ? _buildExpandedContent(
+                                context,
+                                scrollController,
+                                destination,
+                                openTime,
+                                closeTime,
+                              )
+                            : _buildCompactContent(
+                                context,
+                                scrollController,
+                                destination,
+                                openTime,
+                                closeTime,
+                              ),
+                      ),
+                      if (isExpanded) _buildStickyBottomBar(context, destination),
+                    ],
+                  );
+                },
               );
             },
           ),
@@ -882,12 +855,11 @@ class _ExplorationDetailSheetState
           physics: const AlwaysScrollableScrollPhysics(
             parent: ClampingScrollPhysics(),
           ),
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomSafeInset),
+          padding: EdgeInsets.fromLTRB(16, 6, 16, 24 + bottomSafeInset),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildSheetTopBar(bottomGap: 12),
               _buildCompactBanner(context, destination),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -1116,12 +1088,11 @@ class _ExplorationDetailSheetState
           physics: const AlwaysScrollableScrollPhysics(
             parent: ClampingScrollPhysics(),
           ),
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomSafeInset),
+          padding: EdgeInsets.fromLTRB(16, 6, 16, 24 + bottomSafeInset),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildSheetTopBar(bottomGap: 12),
               _buildCompactBanner(context, destination),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -1376,12 +1347,11 @@ class _ExplorationDetailSheetState
       physics: const AlwaysScrollableScrollPhysics(
         parent: ClampingScrollPhysics(),
       ),
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomSafeInset),
+      padding: EdgeInsets.fromLTRB(16, 6, 16, 24 + bottomSafeInset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildSheetTopBar(bottomGap: 14),
           _buildCompactBanner(context, destination),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1751,11 +1721,15 @@ class _ExplorationDetailSheetState
       physics: const AlwaysScrollableScrollPhysics(
         parent: ClampingScrollPhysics(),
       ),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        6,
+        16,
+        24 + MediaQuery.viewPaddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSheetTopBar(bottomGap: 14),
           _buildHeroPhoto(context, destination, categoryLabel, isFavorite),
           const SizedBox(height: 16),
           Row(

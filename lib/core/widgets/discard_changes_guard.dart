@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 /// Bertanya dulu sebelum form yang sudah diubah ditinggalkan. Menutup lewat
 /// [AppNav.pop] (setelah terkirim) tidak ditanya. Tombol kembali dan "Batal"
@@ -26,7 +27,7 @@ class DiscardChangesGuard extends StatelessWidget {
   });
 
   Future<bool> _confirm(BuildContext context) async {
-    final discard = await showModalBottomSheet<bool>(
+    final discard = await showViajaBottomSheet<bool>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
@@ -38,7 +39,7 @@ class DiscardChangesGuard extends StatelessWidget {
         top: false,
         child: Padding(
           key: const ValueKey('discard-changes-sheet'),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

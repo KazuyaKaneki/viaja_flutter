@@ -49,6 +49,7 @@ import 'package:viaja_app/features/home/presentation/views/laporan_masalah_view.
 import 'package:viaja_app/features/onboarding/presentation/views/welcome_view.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ProfileMainView extends ConsumerWidget {
   final bool enableInteractiveDetails;
@@ -521,7 +522,7 @@ class ProfileMainView extends ConsumerWidget {
     required Color badgeColor,
     required String description,
   }) {
-    showModalBottomSheet<void>(
+    showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,

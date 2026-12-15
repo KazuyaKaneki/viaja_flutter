@@ -7,6 +7,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedMediaPickerHelper {
   static final ImagePicker _picker = ImagePicker();
@@ -155,7 +156,7 @@ class FeedMediaPickerHelper {
     String title = 'Pilih Sumber Foto',
     bool crop = true,
   }) async {
-    final ImageSource? selectedSource = await showModalBottomSheet<ImageSource>(
+    final ImageSource? selectedSource = await showViajaBottomSheet<ImageSource>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,

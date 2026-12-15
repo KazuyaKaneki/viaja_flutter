@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/features/streak/presentation/widgets/animated_streak_flame.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
@@ -565,28 +565,37 @@ class HubWeeklyStatCards extends StatelessWidget {
       onTap: onJourneyTap,
       visual: _WeeklyBars(days: journey.weekDays),
     );
+    final isZeroStreak = streak.currentStreak == 0;
     final streakCard = _HubHeroStatCard(
       key: const ValueKey('hub-streak-card'),
-      iconWidget: SvgPicture.asset(
-        'assets/svg/streak_flame_v1_campfire.svg',
-        width: 20,
-        height: 20,
-      ),
+      iconWidget: AnimatedStreakFlame(isActive: !isZeroStreak, size: 22),
       title: 'Streak',
-      titleColor: AppColors.statPeachText,
+      titleColor: isZeroStreak
+          ? AppColors.slateTextMuted
+          : AppColors.statPeachText,
       value: '${streak.currentStreak} hari',
       valueColor: AppColors.slateTextDark,
       caption: 'Rekor ${streak.recordStreak} hari',
-      captionColor: AppColors.statPeachText,
-      gradientColors: const [
-        AppColors.sunriseCream,
-        AppColors.streakOrangePastel,
-        AppColors.cardWhite,
-      ],
+      captionColor: isZeroStreak
+          ? AppColors.slateTextMuted
+          : AppColors.statPeachText,
+      gradientColors: isZeroStreak
+          ? const [Color(0xFFF8FAFC), Color(0xFFF1F5F9), AppColors.cardWhite]
+          : const [
+              AppColors.sunriseCream,
+              AppColors.streakOrangePastel,
+              AppColors.cardWhite,
+            ],
       gradientStops: const [0.0, 0.4, 1.0],
-      borderColor: AppColors.streakFlameLight,
-      shadowColor: AppColors.streakOrangeDark,
-      chevronColor: AppColors.streakOrangeDark,
+      borderColor: isZeroStreak
+          ? AppColors.slateBorder
+          : AppColors.streakFlameLight,
+      shadowColor: isZeroStreak
+          ? AppColors.slateTextMuted
+          : AppColors.streakOrangeDark,
+      chevronColor: isZeroStreak
+          ? AppColors.slateTextMuted
+          : AppColors.streakOrangeDark,
       onTap: onStreakTap,
       visual: _StreakWeekDots(days: streak.weekDays, today: streak.today),
     );

@@ -10,6 +10,7 @@ import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_ketentuan_dialog.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class EventPrizeView extends ConsumerWidget {
   const EventPrizeView({super.key});
@@ -382,7 +383,7 @@ class EventPrizeView extends ConsumerWidget {
     BuildContext context,
     EventBonusClaimResult result,
   ) {
-    showDialog<void>(
+    showViajaDialog<void>(
       context: context,
       barrierColor: AppColors.eventModalOverlay,
       builder: (ctx) => Dialog(
@@ -813,7 +814,7 @@ class EventPrizeView extends ConsumerWidget {
   }
 
   void _showPeriodScheduleDialog(BuildContext context, EventBabak babak) {
-    showDialog<void>(
+    showViajaDialog<void>(
       context: context,
       barrierColor: AppColors.eventModalOverlay,
       builder: (ctx) => Dialog(

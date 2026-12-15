@@ -25,6 +25,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_post_card.dar
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_story_card.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/story_avatar.dart';
 import 'package:viaja_app/features/profile/presentation/views/profile_main_view.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class FeedsMainView extends ConsumerWidget {
   const FeedsMainView({super.key});
@@ -141,7 +142,7 @@ class FeedsMainView extends ConsumerWidget {
                               builder: (context) => const FeedAddStoryView(),
                             );
                           } else {
-                            showModalBottomSheet<void>(
+                            showViajaBottomSheet<void>(
                               context: context,
                               constraints: ResponsiveLayout.sheetConstraints(
                                 context,

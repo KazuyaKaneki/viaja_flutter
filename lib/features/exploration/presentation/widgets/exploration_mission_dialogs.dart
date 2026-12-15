@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 Future<void> showExplorationPauseMissionDialog(
   BuildContext context, {
@@ -10,7 +11,7 @@ Future<void> showExplorationPauseMissionDialog(
   required VoidCallback onSaveAndExit,
   required VoidCallback onCancelMission,
 }) {
-  return showDialog<void>(
+  return showViajaDialog<void>(
     context: context,
     barrierDismissible: true,
     builder: (dialogContext) {
@@ -155,7 +156,7 @@ Future<void> showExplorationCancelMissionDialog(
   required int earnedXp,
   required VoidCallback onConfirmCancel,
 }) {
-  return showDialog<void>(
+  return showViajaDialog<void>(
     context: context,
     barrierDismissible: true,
     builder: (dialogContext) {
@@ -303,7 +304,7 @@ Future<void> showExplorationTimeUpDialog(
   required VoidCallback onContinueWithoutTimer,
   required VoidCallback onExitMission,
 }) {
-  return showDialog<void>(
+  return showViajaDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) {
