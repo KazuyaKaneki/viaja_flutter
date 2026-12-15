@@ -5,20 +5,36 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class FeedMediaPickerHelper {
   static final ImagePicker _picker = ImagePicker();
+  static final RegExp _videoExtensionPattern = RegExp(
+    r'\.(mp4|mov|avi|mkv|webm|3gp|m4v)$',
+    caseSensitive: false,
+  );
 
-  static Future<String?> pickFromCamera({BuildContext? context}) async {
-    return _pickImage(ImageSource.camera, context: context);
+  static bool _isVideoPath(String path) => _videoExtensionPattern.hasMatch(path.trim());
+
+  static Future<String?> pickFromCamera({
+    BuildContext? context,
+    bool crop = true,
+  }) async {
+    return _pickImage(ImageSource.camera, context: context, crop: crop);
   }
 
-  static Future<String?> pickFromGallery({BuildContext? context}) async {
-    return _pickImage(ImageSource.gallery, context: context);
+  static Future<String?> pickFromGallery({
+    BuildContext? context,
+    bool crop = true,
+  }) async {
+    return _pickImage(ImageSource.gallery, context: context, crop: crop);
   }
 
-  static Future<String?> pickMedia({BuildContext? context}) async {
+  static Future<String?> pickMedia({
+    BuildContext? context,
+    bool crop = true,
+  }) async {
     try {
       final XFile? file = await _picker.pickMedia(
         maxWidth: 1920,
@@ -27,6 +43,16 @@ class FeedMediaPickerHelper {
       );
       if (file == null) {
         return null;
+      }
+      if (crop &&
+          context != null &&
+          context.mounted &&
+          !_isVideoPath(file.path)) {
+        return await AppImageCropScreen.crop(
+          context,
+          sourcePath: file.path,
+          title: 'Potong Foto',
+        );
       }
       return file.path;
     } on PlatformException catch (_) {
@@ -50,6 +76,7 @@ class FeedMediaPickerHelper {
 
   static Future<List<String>> pickMultipleImages({
     BuildContext? context,
+    bool crop = true,
   }) async {
     try {
       final List<XFile> files = await _picker.pickMultiImage(
@@ -58,7 +85,24 @@ class FeedMediaPickerHelper {
         imageQuality: 85,
         limit: 4,
       );
-      return files.map((f) => f.path).toList();
+      if (!crop || context == null || !context.mounted) {
+        return files.map((f) => f.path).toList();
+      }
+      final results = <String>[];
+      for (var i = 0; i < files.length; i++) {
+        if (!context.mounted) break;
+        final cropped = await AppImageCropScreen.crop(
+          context,
+          sourcePath: files[i].path,
+          title: files.length > 1
+              ? 'Potong Foto (${i + 1}/${files.length})'
+              : 'Potong Foto',
+        );
+        if (cropped != null) {
+          results.add(cropped);
+        }
+      }
+      return results;
     } catch (_) {
       return const [];
     }
@@ -67,6 +111,7 @@ class FeedMediaPickerHelper {
   static Future<String?> _pickImage(
     ImageSource source, {
     BuildContext? context,
+    bool crop = true,
   }) async {
     try {
       final XFile? file = await _picker.pickImage(
@@ -77,6 +122,13 @@ class FeedMediaPickerHelper {
       );
       if (file == null) {
         return null;
+      }
+      if (crop && context != null && context.mounted) {
+        return await AppImageCropScreen.crop(
+          context,
+          sourcePath: file.path,
+          title: 'Potong Foto',
+        );
       }
       return file.path;
     } on PlatformException catch (_) {
@@ -101,6 +153,7 @@ class FeedMediaPickerHelper {
   static Future<String?> showSourceSelectorSheet(
     BuildContext context, {
     String title = 'Pilih Sumber Foto',
+    bool crop = true,
   }) async {
     final ImageSource? selectedSource = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -212,7 +265,7 @@ class FeedMediaPickerHelper {
     }
 
     if (!context.mounted) return null;
-    return _pickImage(selectedSource, context: context);
+    return _pickImage(selectedSource, context: context, crop: crop);
   }
 
   static Widget buildImageWidget(

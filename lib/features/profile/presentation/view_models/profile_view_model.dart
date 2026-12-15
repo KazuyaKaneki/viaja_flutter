@@ -491,6 +491,57 @@ class ProfileViewModel extends Notifier<ProfileState> {
     }
   }
 
+  /// Deletes the user's custom avatar (`DELETE /api/me/avatar` when signed in)
+  /// and resets [UserProfile.avatarPath] to [UserProfile.neutralAvatarPath].
+  Future<bool> deleteAvatar() async {
+    state = state.copyWith(
+      isLoading: true,
+      isSuccess: false,
+      errorMessage: null,
+    );
+    if (_isSignedIn) {
+      try {
+        final remote = await _remote.deleteAvatar();
+        if (!ref.mounted) return false;
+        applyRemoteProfile(remote);
+        state = state.copyWith(
+          userProfile: _repository.getUserProfile(),
+          isLoading: false,
+          isSuccess: true,
+        );
+        return true;
+      } on ApiException catch (e) {
+        if (!ref.mounted) return false;
+        state = state.copyWith(isLoading: false, errorMessage: e.message);
+        return false;
+      } catch (_) {
+        if (!ref.mounted) return false;
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Gagal menghapus foto profil',
+        );
+        return false;
+      }
+    }
+    try {
+      final current = _repository.getUserProfile();
+      await _repository.updateUserProfile(
+        current.copyWith(avatarPath: UserProfile.neutralAvatarPath),
+      );
+      if (!ref.mounted) return false;
+      state = state.copyWith(
+        userProfile: _repository.getUserProfile(),
+        isLoading: false,
+        isSuccess: true,
+      );
+      return true;
+    } catch (e) {
+      if (!ref.mounted) return false;
+      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      return false;
+    }
+  }
+
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,

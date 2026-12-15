@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
@@ -252,12 +251,13 @@ class _ContributorEventFormViewState
   }
 
   Future<void> _pickPrizeImage() async {
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1200,
-      imageQuality: 85,
+    final files = await pickContributorPhotos(
+      context: context,
+      limit: 1,
+      title: 'Unggah Foto Hadiah',
     );
-    if (file == null || !mounted) return;
+    if (files.isEmpty || !mounted) return;
+    final file = files.first;
     final problem = validateContributorPhoto(
       path: file.path,
       bytes: await contributorPhotoBytes(file.path),

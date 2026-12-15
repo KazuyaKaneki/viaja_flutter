@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_style_view_model.dart';
@@ -17,6 +19,8 @@ import 'package:viaja_app/features/profile/presentation/widgets/profile_explorer
 import 'package:viaja_app/features/profile/presentation/widgets/profile_back_button.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/profile_dialogs.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
+
+enum _ProfilePhotoAction { camera, gallery, remove }
 
 class ProfileEditView extends ConsumerStatefulWidget {
   const ProfileEditView({super.key});
@@ -70,9 +74,172 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
     );
   }
 
+  bool _hasCustomAvatar(String path) {
+    final trimmed = path.trim();
+    return trimmed.isNotEmpty &&
+        trimmed != UserProfile.neutralAvatarPath &&
+        !trimmed.startsWith('assets/images/');
+  }
+
+  Future<void> _confirmAndRemoveAvatar() async {
+    final profile = ref.read(profileViewModelProvider).userProfile;
+    if (!_hasCustomAvatar(profile.avatarPath)) {
+      if (_newAvatarPath != null && mounted) {
+        setState(() => _newAvatarPath = null);
+      }
+      return;
+    }
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      constraints: ResponsiveLayout.sheetConstraints(context),
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          key: const ValueKey('profile-edit-remove-avatar-confirm-sheet'),
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.slateBorder,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                  color: AppColors.errorRedPastel,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 26,
+                  color: AppColors.badgeRed,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Hapus Foto Profil?',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.slateTextDark,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Foto profil kamu akan dikembalikan ke gambar bawaan.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: AppColors.slateTextMuted,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: OutlinedButton(
+                        key: const ValueKey('profile-edit-remove-avatar-cancel'),
+                        onPressed: () => Navigator.of(sheetContext).pop(false),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppColors.slateBorder),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'Batal',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slateTextDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        key: const ValueKey('profile-edit-remove-avatar-confirm'),
+                        onPressed: () => Navigator.of(sheetContext).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.badgeRed,
+                          foregroundColor: AppColors.cardWhite,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'Hapus',
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.cardWhite,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final viewModel = ref.read(profileViewModelProvider.notifier);
+    final ok = await viewModel.deleteAvatar();
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _newAvatarPath = null);
+      if (viewModel.isServerAccount) {
+        unawaited(ref.read(accountSyncProvider.notifier).refresh());
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Foto profil berhasil dihapus.')),
+      );
+    } else {
+      ProfileDialogs.showError(
+        context: context,
+        message:
+            ref.read(profileViewModelProvider).errorMessage ??
+            'Gagal menghapus foto profil',
+      );
+    }
+  }
+
   Future<void> _pickImage({required bool isAvatar}) async {
     final picker = ImagePicker();
-    final source = await showModalBottomSheet<ImageSource>(
+    final canRemoveAvatar =
+        isAvatar &&
+        (_newAvatarPath != null ||
+            _hasCustomAvatar(
+              ref.read(profileViewModelProvider).userProfile.avatarPath,
+            ));
+    final action = await showModalBottomSheet<_ProfilePhotoAction>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       backgroundColor: AppColors.cardWhite,
@@ -136,7 +303,8 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     color: AppColors.slateTextMuted,
                   ),
                 ),
-                onTap: () => AppNav.pop(sheetContext, ImageSource.camera),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_ProfilePhotoAction.camera),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -168,15 +336,62 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
                     color: AppColors.slateTextMuted,
                   ),
                 ),
-                onTap: () => AppNav.pop(sheetContext, ImageSource.gallery),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_ProfilePhotoAction.gallery),
               ),
+              if (canRemoveAvatar) ...[
+                const Divider(color: AppColors.slateDivider, height: 12),
+                ListTile(
+                  key: const ValueKey('profile-edit-remove-avatar-option'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: AppColors.errorRedPastel,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.badgeRed,
+                      size: 20,
+                    ),
+                  ),
+                  title: Text(
+                    'Hapus Foto Profil',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.badgeRed,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Kembalikan ke foto profil bawaan',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: AppColors.slateTextMuted,
+                    ),
+                  ),
+                  onTap: () => Navigator.of(sheetContext).pop(
+                    _ProfilePhotoAction.remove,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
 
-    if (source == null) return;
+    if (action == null || !mounted) return;
+    if (action == _ProfilePhotoAction.remove) {
+      await _confirmAndRemoveAvatar();
+      return;
+    }
+
+    final source = action == _ProfilePhotoAction.camera
+        ? ImageSource.camera
+        : ImageSource.gallery;
 
     try {
       final XFile? file = await picker.pickImage(
@@ -185,12 +400,29 @@ class _ProfileEditViewState extends ConsumerState<ProfileEditView> {
         maxHeight: 1920,
         imageQuality: 85,
       );
-      if (file != null && mounted) {
+      if (file == null || !mounted) return;
+      final cropped = await AppImageCropScreen.crop(
+        context,
+        sourcePath: file.path,
+        isCircular: isAvatar,
+        initialPreset:
+            isAvatar ? CropAspectPreset.square : CropAspectPreset.wide,
+        availablePresets: isAvatar
+            ? const [CropAspectPreset.square]
+            : const [
+                CropAspectPreset.wide,
+                CropAspectPreset.classic,
+                CropAspectPreset.original,
+              ],
+        title: isAvatar ? 'Atur Foto Profil' : 'Atur Foto Sampul',
+        maxOutputDimension: isAvatar ? 800 : 1280,
+      );
+      if (cropped != null && mounted) {
         setState(() {
           if (isAvatar) {
-            _newAvatarPath = file.path;
+            _newAvatarPath = cropped;
           } else {
-            _newCoverPath = file.path;
+            _newCoverPath = cropped;
           }
         });
       }

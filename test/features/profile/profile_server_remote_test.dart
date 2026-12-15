@@ -13,6 +13,7 @@ import 'package:viaja_app/features/auth/presentation/view_models/session_view_mo
 import 'package:viaja_app/features/profile/data/repositories/account_remote_repository.dart';
 import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/profile/data/repositories/profile_repository.dart';
+import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/remote_profile.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/account_sync_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -93,10 +94,26 @@ class _Server {
   List<Map<String, dynamic>> photos = [_photo('11', 5), _photo('12', 7)];
   http.Response? profileUpdateError;
   http.Response? featuredError;
+  http.Response? avatarDeleteError;
 
   late final client = MockClient((request) async {
     requests.add(request);
     final path = request.url.path;
+    if (path == '/api/me/avatar' && request.method == 'DELETE') {
+      if (avatarDeleteError != null) return avatarDeleteError!;
+      profile = _profile(
+        name: profile['name'] as String,
+        username: profile['username'] as String,
+        avatar: null,
+        cover: profile['cover_path'] as String?,
+        photos: profile['photos_count'] as int,
+        featured: List<String>.from(profile['featured_badge_ids'] as List),
+      );
+      return _json({
+        'data': profile,
+        'message': 'Foto profil berhasil dihapus.',
+      });
+    }
     if (path == '/api/me/profile' && request.method == 'PUT') {
       if (profileUpdateError != null) return profileUpdateError!;
       final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -522,5 +539,194 @@ void main() {
       );
       expect(find.text('Penjelajah'), findsOneWidget);
     });
+
+    test('AccountRemoteRepository.deleteAvatar sends DELETE /api/me/avatar', () async {
+      final server = _Server();
+      final repo = AccountRemoteRepository(
+        ApiClient(client: server.client, baseUrl: _base),
+      );
+
+      final remote = await repo.deleteAvatar();
+
+      expect(remote.avatarPath, isNull);
+      expect(
+        server.requests.any(
+          (r) => r.method == 'DELETE' && r.url.path == '/api/me/avatar',
+        ),
+        isTrue,
+      );
+    });
+
+    test('ProfileViewModel.deleteAvatar resets avatar when signed in', () async {
+      final server = _Server();
+      final container = _container(server);
+      await _signInAndSync(container);
+
+      expect(
+        container.read(profileViewModelProvider).userProfile.avatarPath,
+        '$_base/storage/avatars/a.jpg',
+      );
+
+      final ok = await container
+          .read(profileViewModelProvider.notifier)
+          .deleteAvatar();
+
+      expect(ok, isTrue);
+      expect(
+        server.requests.any(
+          (r) => r.method == 'DELETE' && r.url.path == '/api/me/avatar',
+        ),
+        isTrue,
+      );
+      expect(
+        container.read(profileViewModelProvider).userProfile.avatarPath,
+        UserProfile.neutralAvatarPath,
+      );
+    });
+
+    test(
+      'ProfileViewModel.deleteAvatar keeps old avatar and exposes error on failure',
+      () async {
+        final server = _Server()
+          ..avatarDeleteError = _json({
+            'status': 500,
+            'error': 'Gagal menghapus foto profil di server.',
+          }, 500);
+        final container = _container(server);
+        await _signInAndSync(container);
+
+        final ok = await container
+            .read(profileViewModelProvider.notifier)
+            .deleteAvatar();
+
+        expect(ok, isFalse);
+        expect(
+          container.read(profileViewModelProvider).errorMessage,
+          'Gagal menghapus foto profil di server.',
+        );
+        expect(
+          container.read(profileViewModelProvider).userProfile.avatarPath,
+          '$_base/storage/avatars/a.jpg',
+        );
+      },
+    );
+
+    test('ProfileViewModel.deleteAvatar resets avatar when offline', () async {
+      final repo = ProfileRepository()
+        ..applyRemoteProfile(RemoteProfile.fromJson({'data': _profile()}));
+      final container = ProviderContainer(
+        overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      expect(
+        container.read(profileViewModelProvider).userProfile.avatarPath,
+        '/storage/avatars/a.jpg',
+      );
+
+      final ok = await container
+          .read(profileViewModelProvider.notifier)
+          .deleteAvatar();
+
+      expect(ok, isTrue);
+      expect(
+        container.read(profileViewModelProvider).userProfile.avatarPath,
+        UserProfile.neutralAvatarPath,
+      );
+    });
+
+    testWidgets(
+      'ProfileEditView deletes custom avatar via confirmation modal bottom sheet',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final server = _Server();
+        final container = _container(server);
+        await _signInAndSync(container);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: ProfileEditView()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('profile-explorer-avatar-edit')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('profile-edit-remove-avatar-option')),
+          findsOneWidget,
+        );
+        expect(find.text('Hapus Foto Profil'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('profile-edit-remove-avatar-option')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('profile-edit-remove-avatar-confirm-sheet')),
+          findsOneWidget,
+        );
+        expect(find.text('Hapus Foto Profil?'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('profile-edit-remove-avatar-confirm')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          server.requests.any(
+            (r) => r.method == 'DELETE' && r.url.path == '/api/me/avatar',
+          ),
+          isTrue,
+        );
+        expect(
+          container.read(profileViewModelProvider).userProfile.avatarPath,
+          UserProfile.neutralAvatarPath,
+        );
+        expect(find.text('Foto profil berhasil dihapus.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'ProfileEditView hides Hapus Foto Profil when avatar is already neutral',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final repo = ProfileRepository()
+          ..applyRemoteProfile(
+            RemoteProfile.fromJson({'data': _profile(avatar: null)}),
+          );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+            child: const MaterialApp(home: ProfileEditView()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('profile-explorer-avatar-edit')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ambil dari Kamera'), findsOneWidget);
+        expect(find.text('Pilih dari Galeri'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('profile-edit-remove-avatar-option')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

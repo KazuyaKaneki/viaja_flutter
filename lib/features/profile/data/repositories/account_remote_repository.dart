@@ -107,6 +107,11 @@ class AccountRemoteRepository {
     );
   }
 
+  /// DELETE /api/me/avatar.
+  Future<RemoteProfile> deleteAvatar() async {
+    return _profile(await _client.delete(ApiConstants.meAvatar));
+  }
+
   /// POST /api/me/cover (multipart `cover`).
   Future<RemoteProfile> uploadCover({
     String? filePath,
