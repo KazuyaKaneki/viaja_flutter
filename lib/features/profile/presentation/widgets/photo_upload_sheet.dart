@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -112,9 +113,15 @@ class _PhotoUploadSheetState extends State<PhotoUploadSheet> {
         maxHeight: 1920,
         imageQuality: 85,
       );
-      if (file != null && mounted) {
+      if (file == null || !mounted) return;
+      final cropped = await AppImageCropScreen.crop(
+        context,
+        sourcePath: file.path,
+        title: 'Potong Foto Galeri',
+      );
+      if (cropped != null && mounted) {
         setState(() {
-          _slotImagePaths.add(file.path);
+          _slotImagePaths.add(cropped);
         });
       }
     } catch (_) {}

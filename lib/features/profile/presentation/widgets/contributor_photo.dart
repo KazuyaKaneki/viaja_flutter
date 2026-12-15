@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 
 /// Rules for photos a contributor sends (destination cover and gallery,
 /// mission reference photos). The server enforces the same type and size.
@@ -34,11 +35,14 @@ String? validateContributorPhoto({required String path, required int bytes}) {
 
 /// Shows a bottom sheet letting the contributor pick Camera or Gallery when
 /// [context] is provided, then picks photo(s) shrunk to
-/// [contributorPhotoMaxSide] on the longest side and compressed.
+/// [contributorPhotoMaxSide] on the longest side and compressed, and lets
+/// the contributor crop each photo when [crop] is enabled.
 Future<List<XFile>> pickContributorPhotos({
   int limit = 1,
   BuildContext? context,
   String title = 'Pilih Sumber Foto',
+  CropAspectPreset initialPreset = CropAspectPreset.original,
+  bool crop = true,
 }) async {
   ImageSource? source = ImageSource.gallery;
   if (context != null) {
@@ -48,6 +52,7 @@ Future<List<XFile>> pickContributorPhotos({
 
   final picker = ImagePicker();
   try {
+    final List<XFile> picked;
     if (source == ImageSource.camera || limit <= 1) {
       final file = await picker.pickImage(
         source: source,
@@ -55,14 +60,34 @@ Future<List<XFile>> pickContributorPhotos({
         maxHeight: contributorPhotoMaxSide,
         imageQuality: contributorPhotoQuality,
       );
-      return [?file];
+      picked = [?file];
+    } else {
+      picked = await picker.pickMultiImage(
+        maxWidth: contributorPhotoMaxSide,
+        maxHeight: contributorPhotoMaxSide,
+        imageQuality: contributorPhotoQuality,
+        limit: limit,
+      );
     }
-    return await picker.pickMultiImage(
-      maxWidth: contributorPhotoMaxSide,
-      maxHeight: contributorPhotoMaxSide,
-      imageQuality: contributorPhotoQuality,
-      limit: limit,
-    );
+    if (!crop || context == null || !context.mounted || picked.isEmpty) {
+      return picked;
+    }
+    final croppedFiles = <XFile>[];
+    for (var i = 0; i < picked.length; i++) {
+      if (!context.mounted) break;
+      final cropped = await AppImageCropScreen.crop(
+        context,
+        sourcePath: picked[i].path,
+        initialPreset: initialPreset,
+        title: picked.length > 1
+            ? 'Potong Foto (${i + 1}/${picked.length})'
+            : 'Potong Foto',
+      );
+      if (cropped != null) {
+        croppedFiles.add(XFile(cropped));
+      }
+    }
+    return croppedFiles;
   } catch (_) {
     return const [];
   }

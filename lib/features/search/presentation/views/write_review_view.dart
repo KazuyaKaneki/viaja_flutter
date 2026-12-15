@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
@@ -313,6 +314,31 @@ class WriteReviewView extends ConsumerWidget {
     AppNav.pop(context, true);
   }
 
+  static Future<void> _pickReviewPhoto(
+    BuildContext sheetContext,
+    SearchViewModel viewModel,
+    ImageSource source,
+  ) async {
+    try {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
+      if (file == null || !sheetContext.mounted) return;
+      final cropped = await AppImageCropScreen.crop(
+        sheetContext,
+        sourcePath: file.path,
+        title: 'Potong Foto Ulasan',
+      );
+      if (cropped != null) {
+        viewModel.addDraftPhoto(cropped);
+      }
+    } catch (_) {}
+  }
+
   static void _showPhotoSheet(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
       context: context,
@@ -366,17 +392,11 @@ class WriteReviewView extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () async {
-                            try {
-                              final picker = ImagePicker();
-                              final file = await picker.pickImage(
-                                source: ImageSource.camera,
-                              );
-                              if (file != null) {
-                                viewModel.addDraftPhoto(file.path);
-                              }
-                            } catch (_) {}
-                          },
+                          onPressed: () => _pickReviewPhoto(
+                            context,
+                            viewModel,
+                            ImageSource.camera,
+                          ),
                           icon: const Icon(
                             Icons.photo_camera_outlined,
                             size: 17,
@@ -396,17 +416,11 @@ class WriteReviewView extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () async {
-                            try {
-                              final picker = ImagePicker();
-                              final file = await picker.pickImage(
-                                source: ImageSource.gallery,
-                              );
-                              if (file != null) {
-                                viewModel.addDraftPhoto(file.path);
-                              }
-                            } catch (_) {}
-                          },
+                          onPressed: () => _pickReviewPhoto(
+                            context,
+                            viewModel,
+                            ImageSource.gallery,
+                          ),
                           icon: const Icon(
                             Icons.photo_library_outlined,
                             size: 17,
