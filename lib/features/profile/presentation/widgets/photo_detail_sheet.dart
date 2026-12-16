@@ -7,6 +7,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -25,16 +26,16 @@ class PhotoDetailSheet extends StatelessWidget {
     this.onDelete,
   });
 
-  Widget _buildPhotoContent(String path) {
+  Widget _buildPhotoContent(BuildContext context, String path) {
     return AppPathImage(
       path: path,
       filterQuality: FilterQuality.high,
       fallback: Container(
-        color: AppColors.slateDivider,
-        child: const Icon(
+        color: context.dividerColor,
+        child: Icon(
           Icons.image,
           size: 40,
-          color: AppColors.slateTextLight,
+          color: context.textMuted,
         ),
       ),
     );
@@ -50,7 +51,7 @@ class PhotoDetailSheet extends StatelessWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -82,7 +83,7 @@ class PhotoDetailSheet extends StatelessWidget {
                   width: 48,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
+                    color: context.borderColor,
                     borderRadius: BorderRadius.circular(100),
                   ),
                 ),
@@ -100,7 +101,7 @@ class PhotoDetailSheet extends StatelessWidget {
                             final confirm = await showViajaDialog<bool>(
                               context: context,
                               builder: (ctx) => AlertDialog(
-                                backgroundColor: AppColors.cardWhite,
+                                backgroundColor: ctx.cardBg,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
@@ -109,14 +110,14 @@ class PhotoDetailSheet extends StatelessWidget {
                                   style: GoogleFonts.poppins(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 16,
-                                    color: AppColors.slateTextDark,
+                                    color: ctx.textPrimary,
                                   ),
                                 ),
                                 content: Text(
                                   'Foto "${photo.title}" akan dihapus dari galeri profil kamu.',
                                   style: GoogleFonts.poppins(
                                     fontSize: 12,
-                                    color: AppColors.slateTextMedium,
+                                    color: ctx.textSecondary,
                                   ),
                                 ),
                                 actions: [
@@ -125,7 +126,7 @@ class PhotoDetailSheet extends StatelessWidget {
                                     child: Text(
                                       'Batal',
                                       style: GoogleFonts.poppins(
-                                        color: AppColors.slateTextMuted,
+                                        color: ctx.textSecondary,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -178,7 +179,7 @@ class PhotoDetailSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: AspectRatio(
                   aspectRatio: 16 / 11,
-                  child: _buildPhotoContent(photo.imagePath),
+                  child: _buildPhotoContent(context, photo.imagePath),
                 ),
               ),
               const SizedBox(height: 16),
@@ -194,16 +195,16 @@ class PhotoDetailSheet extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.location_on,
                               size: 13,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                             const SizedBox(width: 4),
                             Expanded(
@@ -214,7 +215,7 @@ class PhotoDetailSheet extends StatelessWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.slateTextMuted,
+                                  color: context.textSecondary,
                                 ),
                               ),
                             ),
@@ -234,13 +235,15 @@ class PhotoDetailSheet extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: photo.isLikedByUser
-                            ? AppColors.socialPinkPastel
-                            : AppColors.pageBackgroundAlt,
+                            ? (context.isDarkMode
+                                  ? AppColors.socialPink.withValues(alpha: 0.16)
+                                  : AppColors.socialPinkPastel)
+                            : context.subtleBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: photo.isLikedByUser
                               ? AppColors.socialPink.withValues(alpha: 0.4)
-                              : AppColors.slateBorder,
+                              : context.borderColor,
                         ),
                       ),
                       child: Row(
@@ -253,7 +256,7 @@ class PhotoDetailSheet extends StatelessWidget {
                             size: 18,
                             color: photo.isLikedByUser
                                 ? AppColors.badgeRed
-                                : AppColors.slateTextMuted,
+                                : context.textSecondary,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -263,7 +266,7 @@ class PhotoDetailSheet extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               color: photo.isLikedByUser
                                   ? AppColors.badgeRed
-                                  : AppColors.slateTextDark,
+                                  : context.textPrimary,
                             ),
                           ),
                         ],
@@ -277,9 +280,9 @@ class PhotoDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.pageBackgroundAlt,
+                  color: context.subtleBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.slateDivider),
+                  border: Border.all(color: context.dividerColor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,14 +295,14 @@ class PhotoDetailSheet extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         Text(
                           photo.date,
                           style: GoogleFonts.poppins(
                             fontSize: 10,
-                            color: AppColors.slateTextLight,
+                            color: context.textMuted,
                           ),
                         ),
                       ],
@@ -309,7 +312,7 @@ class PhotoDetailSheet extends StatelessWidget {
                       photo.caption,
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: AppColors.slateTextMedium,
+                        color: context.textSecondary,
                         height: 1.4,
                       ),
                     ),
@@ -371,8 +374,8 @@ class PhotoDetailSheet extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: () => AppNav.pop(context),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.navyDarkText,
-                    side: const BorderSide(color: AppColors.slateBorder),
+                    foregroundColor: context.textPrimary,
+                    side: BorderSide(color: context.borderColor),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

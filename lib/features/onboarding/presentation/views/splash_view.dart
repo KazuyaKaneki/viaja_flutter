@@ -6,6 +6,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -101,9 +102,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
         statusBarColor: AppColors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: isDesktop
-            ? AppColors.coastalPageBg
-            : AppColors.cardWhite,
+        backgroundColor: isDesktop ? context.pageBg : context.cardBg,
         body: LayoutBuilder(
           builder: (context, constraints) {
             if (isDesktop) {
@@ -138,7 +137,7 @@ class _SplashViewState extends ConsumerState<SplashView> {
                     ),
                     Container(
                       width: double.infinity,
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       child: SafeArea(
                         top: false,
                         child: ConstrainedBox(
@@ -182,13 +181,15 @@ class _SplashViewState extends ConsumerState<SplashView> {
               height: panelHeight,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(32),
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(
-                    color: AppColors.onboardingShadow,
+                    color: context.isDarkMode
+                        ? Colors.black.withValues(alpha: 0.35)
+                        : AppColors.onboardingShadow,
                     blurRadius: 36,
-                    offset: Offset(0, 16),
+                    offset: const Offset(0, 16),
                   ),
                 ],
               ),
@@ -327,7 +328,7 @@ class _SplashActionPanel extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 25,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
                 letterSpacing: -0.5,
                 height: 1.24,
               ),
@@ -338,7 +339,7 @@ class _SplashActionPanel extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: AppColors.streakBodyText,
+                color: context.textSecondary,
                 height: 1.55,
               ),
             ),
@@ -359,8 +360,10 @@ class _SplashActionPanel extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onStart,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandBlue,
-                    foregroundColor: AppColors.white,
+                    backgroundColor: context.brandColor,
+                    foregroundColor: context.isDarkMode
+                        ? const Color(0xFF082F49)
+                        : AppColors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -371,7 +374,9 @@ class _SplashActionPanel extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.white,
+                      color: context.isDarkMode
+                          ? const Color(0xFF082F49)
+                          : AppColors.white,
                     ),
                   ),
                 ),
@@ -389,7 +394,7 @@ class _SplashActionPanel extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.streakBodyText,
+                      color: context.textSecondary,
                     ),
                   ),
                 ),

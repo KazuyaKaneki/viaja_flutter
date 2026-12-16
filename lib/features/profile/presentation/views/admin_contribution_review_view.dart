@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/widgets/searchable_selector.dart';
 import 'package:viaja_app/features/profile/data/repositories/badge_remote_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -107,40 +109,40 @@ class _AdminContributionReviewViewState
   }
 
   Widget _buildMissionBadgeLinkCard() {
-    final validBadgeItems = <DropdownMenuItem<int?>>[
-      const DropdownMenuItem<int?>(
+    final badgeOptions = <SearchableSelectorOption<int?>>[
+      const SearchableSelectorOption<int?>(
         value: null,
-        child: Text('Tanpa lencana (Cap Paspor saja)'),
+        label: 'Tanpa lencana (Cap Paspor saja)',
+        icon: Icons.block_rounded,
       ),
       for (final badge in _missionBadges)
         if (int.tryParse(badge.id.replaceFirst('server-badge-', '')) != null)
-          DropdownMenuItem<int?>(
+          SearchableSelectorOption<int?>(
             value: int.parse(badge.id.replaceFirst('server-badge-', '')),
-            child: Text(
-              badge.xpReward > 0
-                  ? '${badge.name} (+${badge.xpReward} XP)'
-                  : badge.name,
-              overflow: TextOverflow.ellipsis,
-            ),
+            label: badge.xpReward > 0
+                ? '${badge.name} (+${badge.xpReward} XP)'
+                : badge.name,
+            subtitle: badge.category.name,
+            icon: Icons.workspace_premium_outlined,
           ),
     ];
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.workspace_premium_outlined,
                 size: 18,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -149,7 +151,7 @@ class _AdminContributionReviewViewState
                   style: GoogleFonts.poppins(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -166,31 +168,37 @@ class _AdminContributionReviewViewState
             'Biarkan default jika misi cukup mencetak Cap Paspor tanpa lencana khusus.',
             style: GoogleFonts.poppins(
               fontSize: 11.5,
-              color: AppColors.slateTextMuted,
+              color: context.textSecondary,
             ),
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<int?>(
-            key: const ValueKey('admin-mission-badge-dropdown'),
-            initialValue: _selectedBadgeId,
-            isExpanded: true,
+          SearchableSelectorField<int?>(
+            fieldKey: const ValueKey('admin-mission-badge-dropdown'),
+            value: _selectedBadgeId,
+            enabled: !_isBusy,
+            title: 'Tautkan Lencana Misi',
+            sheetSubtitle: 'Pilih lencana yang didapat saat misi selesai',
+            placeholder: 'Tanpa lencana (Cap Paspor saja)',
+            searchHint: 'Cari nama atau kategori lencana…',
+            emptyMessage: 'Lencana tidak ditemukan',
+            headerIcon: Icons.workspace_premium_outlined,
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.pageBackground,
+              fillColor: context.pageBg,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.slateBorder),
+                borderSide: BorderSide(color: context.borderColor),
               ),
             ),
-            items: validBadgeItems,
+            options: badgeOptions,
             onChanged: _isBusy
                 ? null
                 : (value) => setState(() => _selectedBadgeId = value),
@@ -270,7 +278,7 @@ class _AdminContributionReviewViewState
               style: GoogleFonts.poppins(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
                 height: 1.25,
               ),
             ),
@@ -317,7 +325,7 @@ class _AdminContributionReviewViewState
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -325,7 +333,7 @@ class _AdminContributionReviewViewState
                 description,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppColors.slateTextMedium,
+                  color: context.textSecondary,
                   height: 1.5,
                 ),
               ),
@@ -337,7 +345,7 @@ class _AdminContributionReviewViewState
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -358,7 +366,7 @@ class _AdminContributionReviewViewState
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -415,9 +423,9 @@ class _DetailStepTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +434,9 @@ class _DetailStepTile extends StatelessWidget {
             width: 26,
             height: 26,
             decoration: BoxDecoration(
-              color: AppColors.brandBluePastel,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
@@ -435,7 +445,9 @@ class _DetailStepTile extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.brandBlueDark,
+                color: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.brandBlueDark,
               ),
             ),
           ),
@@ -449,7 +461,7 @@ class _DetailStepTile extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 if (subtitle.isNotEmpty) ...[
@@ -458,7 +470,7 @@ class _DetailStepTile extends StatelessWidget {
                     subtitle,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextMuted,
+                      color: context.textSecondary,
                     ),
                   ),
                 ],
@@ -471,7 +483,7 @@ class _DetailStepTile extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
           ),
         ],

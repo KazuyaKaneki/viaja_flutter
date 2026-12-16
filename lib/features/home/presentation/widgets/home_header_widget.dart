@@ -6,6 +6,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/app_pressable.dart';
@@ -41,13 +42,21 @@ class HomeHeaderWidget extends ConsumerWidget {
         ? profile.username
         : (session?.handle ?? 'penjelajah');
 
+    final isDark = context.isDarkMode;
     return Container(
       decoration: BoxDecoration(
-        gradient: AppColors.homeHeaderH6Gradient,
+        gradient: isDark
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF081A2E), Color(0xFF0E2C4A)],
+              )
+            : AppColors.homeHeaderH6Gradient,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.coastalSkyDeep.withValues(alpha: 0.18),
+            color: (isDark ? Colors.black : AppColors.coastalSkyDeep)
+                .withValues(alpha: isDark ? 0.32 : 0.18),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -121,8 +130,14 @@ class HomeHeaderWidget extends ConsumerWidget {
                         ),
                         AppPressable(
                           child: Material(
-                            color: AppColors.white,
-                            shape: const CircleBorder(),
+                            color: isDark
+                                ? context.cardBg.withValues(alpha: 0.9)
+                                : AppColors.white,
+                            shape: CircleBorder(
+                              side: isDark
+                                  ? BorderSide(color: context.borderColor)
+                                  : BorderSide.none,
+                            ),
                             child: InkWell(
                               customBorder: const CircleBorder(),
                               onTap: () {
@@ -139,9 +154,11 @@ class HomeHeaderWidget extends ConsumerWidget {
                                   clipBehavior: Clip.none,
                                   alignment: Alignment.center,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.notifications_none_rounded,
-                                      color: AppColors.coastalSkyDeep,
+                                      color: isDark
+                                          ? context.textPrimary
+                                          : AppColors.coastalSkyDeep,
                                       size: 21,
                                     ),
                                     if (unreadNotifications > 0)
@@ -208,10 +225,14 @@ class HomeHeaderWidget extends ConsumerWidget {
                               width: 56,
                               height: 56,
                               decoration: BoxDecoration(
-                                color: AppColors.coastalSkyLight,
+                                color: isDark
+                                    ? context.subtleBg
+                                    : AppColors.coastalSkyLight,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: AppColors.white,
+                                  color: isDark
+                                      ? context.borderLight
+                                      : AppColors.white,
                                   width: 2,
                                 ),
                               ),

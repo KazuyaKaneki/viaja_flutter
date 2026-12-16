@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/mission_history/presentation/views/mission_history_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_style.dart';
@@ -32,18 +33,40 @@ class _BadgeCategoryConfig {
 
 List<ProfileBadge> filterBadgesByStatus(
   List<ProfileBadge> badges,
-  String statusFilter,
-) {
+  String statusFilter, {
+  String searchQuery = '',
+}) {
+  final q = searchQuery.trim().toLowerCase();
   return badges.where((b) {
-    if (statusFilter == 'Terbuka') return b.isUnlocked;
-    if (statusFilter == 'Terkunci') return !b.isUnlocked;
-    if (statusFilter == 'Baru') return b.isNew;
+    if (statusFilter == 'Terbuka' && !b.isUnlocked) return false;
+    if (statusFilter == 'Terkunci' && b.isUnlocked) return false;
+    if (statusFilter == 'Baru' && !b.isNew) return false;
+    if (q.isNotEmpty) {
+      final matches =
+          b.name.toLowerCase().contains(q) ||
+          b.description.toLowerCase().contains(q);
+      if (!matches) return false;
+    }
     return true;
   }).toList();
 }
 
-class BadgesListView extends ConsumerWidget {
+class BadgesListView extends ConsumerStatefulWidget {
   const BadgesListView({super.key});
+
+  @override
+  ConsumerState<BadgesListView> createState() => _BadgesListViewState();
+}
+
+class _BadgesListViewState extends ConsumerState<BadgesListView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   static const List<_BadgeCategoryConfig> _categories = [
     _BadgeCategoryConfig(
@@ -104,7 +127,7 @@ class BadgesListView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(profileViewModelProvider);
     final viewModel = ref.read(profileViewModelProvider.notifier);
     final collection = state.badgeCollectionStats(BadgeCategory.all);
@@ -116,7 +139,7 @@ class BadgesListView extends ConsumerWidget {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -164,7 +187,7 @@ class BadgesListView extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -172,7 +195,7 @@ class BadgesListView extends ConsumerWidget {
                         '${collection.unlocked} dari ${collection.total} Lencana Terbuka',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -207,17 +230,17 @@ class BadgesListView extends ConsumerWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.brandBlue),
+                      border: Border.all(color: context.brandColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.filter_list_rounded,
                           size: 14,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -227,7 +250,7 @@ class BadgesListView extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ],
@@ -237,6 +260,53 @@ class BadgesListView extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
+            TextField(
+              controller: _searchController,
+              onChanged: (val) => setState(() => _searchQuery = val),
+              style: GoogleFonts.poppins(fontSize: 13, color: context.textPrimary),
+              decoration: InputDecoration(
+                hintText: 'Cari nama atau deskripsi lencana…',
+                hintStyle: GoogleFonts.poppins(
+                  fontSize: 12.5,
+                  color: context.textSecondary,
+                ),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  size: 19,
+                  color: context.textSecondary,
+                ),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Hapus pencarian',
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: context.textSecondary,
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      ),
+                filled: true,
+                fillColor: context.cardBg,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: context.borderColor),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: context.borderColor),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -267,6 +337,7 @@ class BadgesListView extends ConsumerWidget {
               if (state.selectedBadgeCategory == BadgeCategory.all ||
                   state.selectedBadgeCategory == config.category) ...[
                 if (config.category == BadgeCategory.mission &&
+                    _searchQuery.trim().isEmpty &&
                     filterBadgesByStatus(
                       state.badgesInCategory(config.category),
                       state.selectedBadgeStatusFilter,
@@ -284,6 +355,7 @@ class BadgesListView extends ConsumerWidget {
                           badges: filterBadgesByStatus(
                             state.badgesInCategory(config.category),
                             state.selectedBadgeStatusFilter,
+                            searchQuery: _searchQuery,
                           ),
                           onBadgeTap: (badge) =>
                               BadgeDetailSheet.show(context, badge),
@@ -300,7 +372,11 @@ class BadgesListView extends ConsumerWidget {
                             state.listedBadgeStats(config.category),
                           ),
                           statusFilter: state.selectedBadgeStatusFilter,
-                          badges: state.badgesInCategory(config.category),
+                          badges: filterBadgesByStatus(
+                            state.badgesInCategory(config.category),
+                            'Semua',
+                            searchQuery: _searchQuery,
+                          ),
                           onLink: config.category == BadgeCategory.mission
                               ? openHistory
                               : null,
@@ -322,9 +398,13 @@ class BadgesListView extends ConsumerWidget {
         key: const ValueKey('mission-badge-empty-passport-card'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.brandBluePastel),
+          border: Border.all(
+            color: context.isDarkMode
+                ? context.brandColor.withValues(alpha: 0.35)
+                : AppColors.brandBluePastel,
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,35 +415,37 @@ class BadgesListView extends ConsumerWidget {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.flag_rounded,
                     size: 18,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Lencana Misi',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Misi standar mencetak Cap Paspor di Riwayat Misi; Lencana Misi resmi yang ditautkan oleh Admin akan muncul di sini.',
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.45,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
               ),
             ),
             const SizedBox(height: 10),
@@ -372,7 +454,7 @@ class BadgesListView extends ConsumerWidget {
               child: TextButton(
                 onPressed: openHistory,
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.brandBlue,
+                  foregroundColor: context.brandColor,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 6,
@@ -406,7 +488,7 @@ class BadgesListView extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.brandBlue : AppColors.slateDivider,
+          color: isSelected ? AppColors.brandBlue : context.dividerColor,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -414,7 +496,7 @@ class BadgesListView extends ConsumerWidget {
           style: GoogleFonts.poppins(
             fontSize: 11,
             fontWeight: FontWeight.w500,
-            color: isSelected ? AppColors.cardWhite : AppColors.slateTextMedium,
+            color: isSelected ? AppColors.cardWhite : context.textSecondary,
           ),
         ),
       ),
@@ -442,7 +524,7 @@ class BadgesListView extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 16, color: AppColors.brandBlue),
+              Icon(icon, size: 16, color: context.brandColor),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -452,7 +534,7 @@ class BadgesListView extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -460,7 +542,9 @@ class BadgesListView extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -468,7 +552,9 @@ class BadgesListView extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
               ),
@@ -485,7 +571,7 @@ class BadgesListView extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
               ),
@@ -527,22 +613,26 @@ class BadgesListView extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: badge.isNew
                 ? AppColors.rewardAmberBorder
                 : badge.isUnlocked
-                ? AppColors.brandBluePastel
-                : AppColors.slateDivider,
+                ? (context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.35)
+                      : AppColors.brandBluePastel)
+                : context.dividerColor,
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.shadowLight,
-              blurRadius: 3,
-              offset: Offset(0, 1),
-            ),
-          ],
+          boxShadow: context.isDarkMode
+              ? null
+              : const [
+                  BoxShadow(
+                    color: AppColors.shadowLight,
+                    blurRadius: 3,
+                    offset: Offset(0, 1),
+                  ),
+                ],
         ),
         child: Column(
           children: [
@@ -577,10 +667,10 @@ class BadgesListView extends ConsumerWidget {
                     color: AppColors.successGreen,
                   )
                 else
-                  const Icon(
+                  Icon(
                     Icons.lock_rounded,
                     size: 14,
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                   ),
               ],
             ),
@@ -597,14 +687,14 @@ class BadgesListView extends ConsumerWidget {
                         isUnlocked: true,
                       )
                     : null,
-                color: badge.isUnlocked ? null : AppColors.slateDivider,
+                color: badge.isUnlocked ? null : context.dividerColor,
               ),
               child: Icon(
                 _getBadgeIcon(badge.iconKey),
                 size: 20,
                 color: badge.isUnlocked
                     ? AppColors.cardWhite
-                    : AppColors.slateTextLight,
+                    : context.textMuted,
               ),
             ),
             const SizedBox(height: 6),
@@ -616,8 +706,8 @@ class BadgesListView extends ConsumerWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: badge.isUnlocked
-                    ? AppColors.slateTextDark
-                    : AppColors.slateTextLight,
+                    ? context.textPrimary
+                    : context.textMuted,
               ),
             ),
             Text(
@@ -626,14 +716,16 @@ class BadgesListView extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
                 fontSize: 9,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
               ),
             ),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: AppColors.rewardAmberPastel,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                    : AppColors.rewardAmberPastel,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
@@ -641,7 +733,9 @@ class BadgesListView extends ConsumerWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 8,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.rewardAmberText,
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber
+                      : AppColors.rewardAmberText,
                 ),
               ),
             ),
@@ -652,7 +746,7 @@ class BadgesListView extends ConsumerWidget {
                 child: LinearProgressIndicator(
                   value: badge.progressRatio,
                   minHeight: 3,
-                  backgroundColor: AppColors.slateDivider,
+                  backgroundColor: context.dividerColor,
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     AppColors.rewardAmberDark,
                   ),
@@ -666,8 +760,10 @@ class BadgesListView extends ConsumerWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: badge.isUnlocked
-                    ? AppColors.brandBluePastel
-                    : AppColors.pageBackgroundAlt,
+                    ? (context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel)
+                    : context.subtleBg,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
@@ -680,8 +776,10 @@ class BadgesListView extends ConsumerWidget {
                   fontSize: 9,
                   fontWeight: FontWeight.w600,
                   color: badge.isUnlocked
-                      ? AppColors.brandBlueDark
-                      : AppColors.slateTextLight,
+                      ? (context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark)
+                      : context.textMuted,
                 ),
               ),
             ),

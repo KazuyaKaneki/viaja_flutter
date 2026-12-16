@@ -3,6 +3,7 @@ import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
@@ -44,21 +45,22 @@ class ExplorationListCard extends StatelessWidget {
     }
   }
 
-  Widget _buildThumbnailPlaceholder() {
+  Widget _buildThumbnailPlaceholder(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: AppColors.pageBackground,
-      child: const Center(
+      color: context.pageBg,
+      child: Center(
         child: Icon(
           Icons.landscape_rounded,
           size: 48,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
     );
   }
 
-  Widget _buildInfoMeta({
+  Widget _buildInfoMeta(
+    BuildContext context, {
     required Key valueKey,
     required IconData icon,
     required String text,
@@ -66,7 +68,7 @@ class ExplorationListCard extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: AppColors.slateTextMuted),
+        Icon(icon, size: 13, color: context.textMuted),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
@@ -75,7 +77,7 @@ class ExplorationListCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              color: AppColors.slateTextMedium,
+              color: context.textSecondary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -115,9 +117,9 @@ class ExplorationListCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowMedium,
@@ -145,9 +147,9 @@ class ExplorationListCard extends StatelessWidget {
                             width: double.infinity,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
-                                _buildThumbnailPlaceholder(),
+                                _buildThumbnailPlaceholder(context),
                           )
-                        : _buildThumbnailPlaceholder(),
+                        : _buildThumbnailPlaceholder(context),
                   ),
                 ),
                 Positioned(
@@ -194,7 +196,7 @@ class ExplorationListCard extends StatelessWidget {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.cardWhite,
+                                  color: context.cardBg,
                                   borderRadius: BorderRadius.circular(8),
                                   boxShadow: [
                                     BoxShadow(
@@ -220,7 +222,7 @@ class ExplorationListCard extends StatelessWidget {
                                         style: GoogleFonts.poppins(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.slateTextDark,
+                                          color: context.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -352,7 +354,7 @@ class ExplorationListCard extends StatelessWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
+                                color: context.textPrimary,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -360,10 +362,10 @@ class ExplorationListCard extends StatelessWidget {
                           ),
                           if (destination.isVerified) ...[
                             const SizedBox(width: 6),
-                            const Icon(
+                            Icon(
                               Icons.verified_rounded,
                               size: 18,
-                              color: AppColors.brandBlue,
+                              color: context.brandColor,
                             ),
                           ],
                         ],
@@ -376,7 +378,7 @@ class ExplorationListCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ),
                   ],
@@ -391,7 +393,7 @@ class ExplorationListCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -402,11 +404,15 @@ class ExplorationListCard extends StatelessWidget {
                       ViajaChip(
                         label: destination.isOpen ? 'Buka' : 'Tutup',
                         backgroundColor: destination.isOpen
-                            ? AppColors.successGreenPastel
-                            : AppColors.pageBackground,
+                            ? (context.isDarkMode
+                                ? AppColors.successGreen.withValues(alpha: 0.16)
+                                : AppColors.successGreenPastel)
+                            : context.pageBg,
                         textColor: destination.isOpen
-                            ? AppColors.successGreenDark
-                            : AppColors.slateTextMuted,
+                            ? (context.isDarkMode
+                                ? const Color(0xFF4ADE80)
+                                : AppColors.successGreenDark)
+                            : context.textMuted,
                         fontSize: 10,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -423,17 +429,20 @@ class ExplorationListCard extends StatelessWidget {
                   children: [
                     if (hoursText.isNotEmpty)
                       _buildInfoMeta(
+                        context,
                         valueKey: ValueKey('list-card-hours-${destination.id}'),
                         icon: Icons.schedule_rounded,
                         text: hoursText,
                       ),
                     if (priceText.isNotEmpty)
                       _buildInfoMeta(
+                        context,
                         valueKey: ValueKey('list-card-price-${destination.id}'),
                         icon: Icons.confirmation_number_outlined,
                         text: priceText,
                       ),
                     _buildInfoMeta(
+                      context,
                       valueKey: ValueKey('list-card-checkins-${destination.id}'),
                       icon: Icons.how_to_reg_rounded,
                       text: destination.checkInCountLabel,
@@ -453,8 +462,12 @@ class ExplorationListCard extends StatelessWidget {
                     ),
                     ViajaChip(
                       label: '+${destination.xpReward} XP',
-                      backgroundColor: AppColors.rewardAmberPastel,
-                      textColor: AppColors.rewardAmberText,
+                      backgroundColor: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                          : AppColors.rewardAmberPastel,
+                      textColor: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberText,
                       fontSize: 10,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,

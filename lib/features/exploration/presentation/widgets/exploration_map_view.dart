@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -304,13 +305,13 @@ class _ExplorationMapViewState extends ConsumerState<ExplorationMapView> {
         : null;
 
     return Container(
-      color: AppColors.pageBackground,
+      color: context.pageBg,
       child: Stack(
         children: [
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              backgroundColor: AppColors.pageBackground,
+              backgroundColor: context.pageBg,
               initialCenter: ViajaMapLimits.startCenter(
                 ref.read(explorationUserLocationProvider),
               ),
@@ -456,7 +457,7 @@ class ExplorationOsmAttribution extends StatelessWidget {
     final badge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite.withValues(alpha: 0.85),
+        color: context.cardBg.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
@@ -464,7 +465,7 @@ class ExplorationOsmAttribution extends StatelessWidget {
         style: GoogleFonts.poppins(
           fontSize: 9,
           fontWeight: FontWeight.w500,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
     );

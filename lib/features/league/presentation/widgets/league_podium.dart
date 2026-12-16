@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/league/domain/models/league_standing.dart';
 import 'package:viaja_app/features/league/presentation/widgets/league_avatar.dart';
@@ -191,18 +192,24 @@ class _LeaguePodiumItem extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: style.nameSize,
                 fontWeight: style.nameWeight,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: style.pillBackground,
+                color: context.isDarkMode
+                    ? context.elevatedBg
+                    : style.pillBackground,
                 borderRadius: BorderRadius.circular(999),
-                border: style.pillBorder == null
-                    ? null
-                    : Border.all(color: style.pillBorder!),
+                border: context.isDarkMode
+                    ? Border.all(
+                        color: style.pillBorder ?? style.avatarBorder,
+                      )
+                    : (style.pillBorder == null
+                          ? null
+                          : Border.all(color: style.pillBorder!)),
               ),
               child: Text(
                 '${AppNumberFormatter.formatThousands(participant.weeklyXp)} XP',
@@ -211,7 +218,9 @@ class _LeaguePodiumItem extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: style.pillFontSize,
                   fontWeight: FontWeight.w700,
-                  color: style.pillText,
+                  color: context.isDarkMode
+                      ? context.textPrimary
+                      : style.pillText,
                 ),
               ),
             ),

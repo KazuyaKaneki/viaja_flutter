@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_info.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
@@ -65,7 +66,7 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         bottomNavigationBar: _MyStandingBar(
           entry: me,
           total: total,
@@ -137,9 +138,9 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
                     decoration: BoxDecoration(
-                      color: AppColors.cardWhite,
+                      color: context.cardBg,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: rest.isEmpty
                         ? Padding(
@@ -149,7 +150,7 @@ class EventSpeedLeaderboardView extends ConsumerWidget {
                               textAlign: TextAlign.center,
                               style: GoogleFonts.poppins(
                                 fontSize: 13,
-                                color: AppColors.slateTextMuted,
+                                color: context.textMuted,
                               ),
                             ),
                           )
@@ -287,7 +288,7 @@ class _HeaderButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
@@ -295,7 +296,13 @@ class _HeaderButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, size: 20, color: AppColors.eventNavyStart),
+            child: Icon(
+              icon,
+              size: 20,
+              color: context.isDarkMode
+                  ? context.textPrimary
+                  : AppColors.eventNavyStart,
+            ),
           ),
         ),
       ),
@@ -311,19 +318,24 @@ class _RuleNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = context.isDarkMode
+        ? context.brandColor
+        : AppColors.eventNavyEnd;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.eventNavyTint,
+        color: context.isDarkMode
+            ? context.brandColor.withValues(alpha: 0.14)
+            : AppColors.eventNavyTint,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.timer_outlined,
             size: 20,
-            color: AppColors.eventNavyEnd,
+            color: accent,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -332,7 +344,7 @@ class _RuleNote extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12.5,
                   height: 1.45,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
                 children: [
                   const TextSpan(
@@ -343,7 +355,7 @@ class _RuleNote extends StatelessWidget {
                     text: '$finishedCount penjelajah sudah selesai.',
                     style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.eventNavyEnd,
+                      color: accent,
                     ),
                   ),
                 ],
@@ -369,8 +381,14 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeBg = context.isDarkMode
+        ? context.brandColor
+        : AppColors.eventNavyEnd;
+    final activeFg = context.isDarkMode
+        ? const Color(0xFF082F49)
+        : AppColors.cardWhite;
     return Material(
-      color: selected ? AppColors.eventNavyEnd : AppColors.cardWhite,
+      color: selected ? activeBg : context.cardBg,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -381,7 +399,7 @@ class _FilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? AppColors.eventNavyEnd : AppColors.slateBorder,
+              color: selected ? activeBg : context.borderColor,
             ),
           ),
           child: Center(
@@ -391,7 +409,7 @@ class _FilterChip extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: selected ? AppColors.cardWhite : AppColors.slateTextDark,
+                color: selected ? activeFg : context.textPrimary,
               ),
             ),
           ),
@@ -410,9 +428,9 @@ class _ZeroDivider extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: EventHeroDashedLine(
-              color: AppColors.slateBorderLight,
+              color: context.borderLight,
               dash: 4,
               gap: 4,
             ),
@@ -424,13 +442,13 @@ class _ZeroDivider extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ),
-          const Expanded(
+          Expanded(
             child: EventHeroDashedLine(
-              color: AppColors.slateBorderLight,
+              color: context.borderLight,
               dash: 4,
               gap: 4,
             ),
@@ -461,13 +479,15 @@ class _MyStandingBar extends StatelessWidget {
         16,
         MediaQuery.paddingOf(context).bottom + 12,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
+      decoration: BoxDecoration(
+        color: context.cardBg,
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadowLight,
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.3)
+                : AppColors.shadowLight,
             blurRadius: 16,
-            offset: Offset(0, -4),
+            offset: const Offset(0, -4),
           ),
         ],
       ),
@@ -489,8 +509,12 @@ class _MyStandingBar extends StatelessWidget {
             child: ElevatedButton(
               onPressed: onBack,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.eventNavyEnd,
-                foregroundColor: AppColors.cardWhite,
+                backgroundColor: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.eventNavyEnd,
+                foregroundColor: context.isDarkMode
+                    ? const Color(0xFF082F49)
+                    : AppColors.cardWhite,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 shape: RoundedRectangleBorder(

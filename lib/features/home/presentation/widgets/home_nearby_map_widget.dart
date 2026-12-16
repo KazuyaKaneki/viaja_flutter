@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
@@ -85,7 +86,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textDark,
+                  color: context.textPrimary,
                 ),
               ),
               InkWell(
@@ -101,7 +102,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.buttonBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ),
@@ -114,7 +115,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
@@ -151,7 +152,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
 
     return FlutterMap(
       options: MapOptions(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         initialCameraFit: CameraFit.coordinates(
           coordinates: [userLocation, for (final spot in spots) spot.point],
           padding: const EdgeInsets.fromLTRB(36, 30, 96, 30),
@@ -194,6 +195,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                     child: playful
                         ? _NumberedPin(number: spots.indexOf(spot) + 1)
                         : _buildMapPin(
+                            context,
                             title: spot.title,
                             distance: _formatDistance(
                               distance.as(
@@ -243,9 +245,9 @@ class HomeNearbyMapWidget extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: hPadding),
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: AppColors.slateBorder),
+                border: Border.all(color: context.borderColor),
               ),
               child: Column(
                 children: [
@@ -293,10 +295,10 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.location_off_outlined,
                             size: 18,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -304,7 +306,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                               'Belum ada destinasi dalam radius 50 km dari lokasimu.',
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
-                                color: AppColors.slateTextMuted,
+                                color: context.textMuted,
                               ),
                             ),
                           ),
@@ -314,11 +316,11 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                   else if (isLocationEnabled)
                     for (var i = 0; i < spots.length; i++) ...[
                       if (i > 0)
-                        const Divider(
+                        Divider(
                           height: 1,
                           indent: 14,
                           endIndent: 14,
-                          color: AppColors.slateDivider,
+                          color: context.dividerColor,
                         ),
                       _NearbySpotRow(
                         number: i + 1,
@@ -351,7 +353,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite.withValues(alpha: 0.9),
+        color: context.cardBg.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Center(
@@ -360,13 +362,17 @@ class HomeNearbyMapWidget extends ConsumerWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: const BoxDecoration(
-                color: AppColors.rewardAmberPastel,
+              decoration: BoxDecoration(
+                color: context.isDarkMode
+                    ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                    : AppColors.rewardAmberPastel,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.location_off_rounded,
-                color: AppColors.rewardAmberDark,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
                 size: 24,
               ),
             ),
@@ -377,7 +383,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextMedium,
+                color: context.textSecondary,
               ),
             ),
             const SizedBox(height: 10),
@@ -417,7 +423,8 @@ class HomeNearbyMapWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildMapPin({
+  Widget _buildMapPin(
+    BuildContext context, {
     required String title,
     required String distance,
     String? imagePath,
@@ -425,7 +432,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
@@ -462,7 +469,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 Text(
@@ -471,7 +478,7 @@ class HomeNearbyMapWidget extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 9,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -491,7 +498,7 @@ class _YouAreHereChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(999),
         boxShadow: const [
           BoxShadow(
@@ -504,10 +511,10 @@ class _YouAreHereChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.my_location_rounded,
             size: 13,
-            color: AppColors.brandBlue,
+            color: context.brandColor,
           ),
           const SizedBox(width: 4),
           Text(
@@ -515,7 +522,7 @@ class _YouAreHereChip extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ],
@@ -605,22 +612,22 @@ class _NearbySpotRow extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                   Text(
                     '$distanceLabel dari lokasimu',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
           ],
         ),

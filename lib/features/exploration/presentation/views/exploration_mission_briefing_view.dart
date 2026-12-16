@@ -7,6 +7,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
@@ -80,7 +81,9 @@ class _ExplorationMissionBriefingViewState
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.coastalPageBg,
+        backgroundColor: context.isDarkMode
+            ? context.pageBg
+            : AppColors.coastalPageBg,
         body: Column(
           children: [
             Expanded(
@@ -155,18 +158,22 @@ class _ExplorationMissionBriefingViewState
                         ],
                       ),
                       child: Material(
-                        color: AppColors.white,
+                        color: context.isDarkMode
+                            ? context.cardBg
+                            : AppColors.white,
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           key: const ValueKey('mission-briefing-back-button'),
                           borderRadius: BorderRadius.circular(14),
                           onTap: () => AppNav.pop(context),
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 44,
                             height: 44,
                             child: Icon(
                               Icons.chevron_left_rounded,
-                              color: AppColors.coastalSkyDeep,
+                              color: context.isDarkMode
+                                  ? context.brandColor
+                                  : AppColors.coastalSkyDeep,
                               size: 24,
                             ),
                           ),
@@ -179,9 +186,15 @@ class _ExplorationMissionBriefingViewState
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.briefingAmberPillBg,
+                        color: context.isDarkMode
+                            ? context.cardBg.withValues(alpha: 0.90)
+                            : AppColors.briefingAmberPillBg,
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: AppColors.rewardAmberBorder),
+                        border: Border.all(
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber.withValues(alpha: 0.45)
+                              : AppColors.rewardAmberBorder,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: AppColors.slateTextDark.withValues(
@@ -195,10 +208,12 @@ class _ExplorationMissionBriefingViewState
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.explore_outlined,
                             size: 14,
-                            color: AppColors.briefingAmberText,
+                            color: context.isDarkMode
+                                ? AppColors.rewardAmber
+                                : AppColors.briefingAmberText,
                           ),
                           const SizedBox(width: 5),
                           Text(
@@ -206,7 +221,9 @@ class _ExplorationMissionBriefingViewState
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.briefingAmberText,
+                              color: context.isDarkMode
+                                  ? AppColors.rewardAmber
+                                  : AppColors.briefingAmberText,
                             ),
                           ),
                         ],
@@ -286,9 +303,13 @@ class _ExplorationMissionBriefingViewState
           bottom: 0,
           height: 24,
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.coastalPageBg,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            decoration: BoxDecoration(
+              color: context.isDarkMode
+                  ? context.pageBg
+                  : AppColors.coastalPageBg,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(26),
+              ),
             ),
           ),
         ),
@@ -363,12 +384,22 @@ class _ExplorationMissionBriefingViewState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: allReady ? AppColors.statMintPastel : AppColors.briefingAmberPillBg,
+        color: allReady
+            ? (context.isDarkMode
+                ? AppColors.successGreen.withValues(alpha: 0.14)
+                : AppColors.statMintPastel)
+            : (context.isDarkMode
+                ? AppColors.rewardAmber.withValues(alpha: 0.14)
+                : AppColors.briefingAmberPillBg),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: allReady
-              ? AppColors.journeyMintLight
-              : AppColors.rewardAmberBorder,
+              ? (context.isDarkMode
+                  ? AppColors.successGreen.withValues(alpha: 0.35)
+                  : AppColors.journeyMintLight)
+              : (context.isDarkMode
+                  ? AppColors.rewardAmber.withValues(alpha: 0.35)
+                  : AppColors.rewardAmberBorder),
         ),
       ),
       child: Row(
@@ -384,8 +415,12 @@ class _ExplorationMissionBriefingViewState
                       : Icons.schedule_rounded,
                   size: 16,
                   color: checkedIn
-                      ? AppColors.statMintText
-                      : AppColors.briefingAmberText,
+                      ? (context.isDarkMode
+                          ? const Color(0xFF34D399)
+                          : AppColors.statMintText)
+                      : (context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.briefingAmberText),
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -397,8 +432,12 @@ class _ExplorationMissionBriefingViewState
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: checkedIn
-                          ? AppColors.statMintText
-                          : AppColors.briefingAmberText,
+                          ? (context.isDarkMode
+                              ? const Color(0xFF34D399)
+                              : AppColors.statMintText)
+                          : (context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.briefingAmberText),
                     ),
                   ),
                 ),
@@ -424,8 +463,12 @@ class _ExplorationMissionBriefingViewState
                       : Icons.gps_off_rounded,
                   size: 16,
                   color: gpsReady
-                      ? AppColors.statMintText
-                      : AppColors.briefingAmberText,
+                      ? (context.isDarkMode
+                          ? const Color(0xFF34D399)
+                          : AppColors.statMintText)
+                      : (context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.briefingAmberText),
                 ),
                 const SizedBox(width: 6),
                 Flexible(
@@ -437,8 +480,12 @@ class _ExplorationMissionBriefingViewState
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: gpsReady
-                          ? AppColors.statMintText
-                          : AppColors.briefingAmberText,
+                          ? (context.isDarkMode
+                              ? const Color(0xFF34D399)
+                              : AppColors.statMintText)
+                          : (context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.briefingAmberText),
                     ),
                   ),
                 ),
@@ -455,9 +502,13 @@ class _ExplorationMissionBriefingViewState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.coastalSkyBorder),
+        border: Border.all(
+          color: context.isDarkMode
+              ? context.borderColor
+              : AppColors.coastalSkyBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: AppColors.coastalSkyDeep.withValues(alpha: 0.06),
@@ -473,7 +524,9 @@ class _ExplorationMissionBriefingViewState
             height: 44,
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.coastalSkyLight,
+              color: context.isDarkMode
+                  ? context.subtleBg
+                  : AppColors.coastalSkyLight,
               borderRadius: BorderRadius.circular(13),
             ),
             child: Row(
@@ -502,7 +555,9 @@ class _ExplorationMissionBriefingViewState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.coastalSkySoft,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.12)
+                  : AppColors.coastalSkySoft,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -513,7 +568,9 @@ class _ExplorationMissionBriefingViewState
                       ? Icons.check_circle_outline_rounded
                       : Icons.timer_outlined,
                   size: 18,
-                  color: AppColors.coastalSkyDeep,
+                  color: context.isDarkMode
+                      ? context.brandColor
+                      : AppColors.coastalSkyDeep,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -527,7 +584,9 @@ class _ExplorationMissionBriefingViewState
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.coastalNavy,
+                          color: context.isDarkMode
+                              ? context.textPrimary
+                              : AppColors.coastalNavy,
                         ),
                       ),
                       const SizedBox(height: 1),
@@ -539,7 +598,9 @@ class _ExplorationMissionBriefingViewState
                           fontSize: 11,
                           fontWeight: FontWeight.w400,
                           height: 1.35,
-                          color: AppColors.streakBodyText,
+                          color: context.isDarkMode
+                              ? context.textSecondary
+                              : AppColors.streakBodyText,
                         ),
                       ),
                     ],
@@ -560,7 +621,9 @@ class _ExplorationMissionBriefingViewState
     required String keyStr,
   }) {
     final isSelected = _selectedMode == mode;
-    final fg = isSelected ? AppColors.white : AppColors.coastalNavy;
+    final fg = isSelected
+        ? AppColors.white
+        : (context.isDarkMode ? context.textPrimary : AppColors.coastalNavy);
 
     return Material(
       color: isSelected ? AppColors.coastalSkyDeep : AppColors.transparent,
@@ -603,9 +666,9 @@ class _ExplorationMissionBriefingViewState
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
         boxShadow: [
           BoxShadow(
             color: AppColors.slateTextDark.withValues(alpha: 0.04),
@@ -622,7 +685,7 @@ class _ExplorationMissionBriefingViewState
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
@@ -646,9 +709,15 @@ class _ExplorationMissionBriefingViewState
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: AppColors.coastalSkyLight,
+            color: context.isDarkMode
+                ? context.brandColor.withValues(alpha: 0.16)
+                : AppColors.coastalSkyLight,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.coastalSkyBorder),
+            border: Border.all(
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.30)
+                  : AppColors.coastalSkyBorder,
+            ),
           ),
           child: Center(
             child: Text(
@@ -656,7 +725,9 @@ class _ExplorationMissionBriefingViewState
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.coastalSkyDeep,
+                color: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.coastalSkyDeep,
               ),
             ),
           ),
@@ -669,7 +740,7 @@ class _ExplorationMissionBriefingViewState
               fontSize: 12,
               fontWeight: FontWeight.w500,
               height: 1.4,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ),
@@ -681,19 +752,27 @@ class _ExplorationMissionBriefingViewState
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: AppColors.briefingAmberPillBg,
+        color: context.isDarkMode
+            ? AppColors.rewardAmber.withValues(alpha: 0.12)
+            : AppColors.briefingAmberPillBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.rewardAmberBorder),
+        border: Border.all(
+          color: context.isDarkMode
+              ? AppColors.rewardAmber.withValues(alpha: 0.35)
+              : AppColors.rewardAmberBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.shield_outlined,
                 size: 18,
-                color: AppColors.briefingAmberText,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.briefingAmberText,
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -702,7 +781,9 @@ class _ExplorationMissionBriefingViewState
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.briefingAmberText,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber
+                        : AppColors.briefingAmberText,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -723,10 +804,12 @@ class _ExplorationMissionBriefingViewState
   Widget _buildRuleItem(String text) {
     return Row(
       children: [
-        const Icon(
+        Icon(
           Icons.check_rounded,
           size: 14,
-          color: AppColors.briefingAmberText,
+          color: context.isDarkMode
+              ? AppColors.rewardAmber
+              : AppColors.briefingAmberText,
         ),
         const SizedBox(width: 6),
         Expanded(
@@ -735,7 +818,7 @@ class _ExplorationMissionBriefingViewState
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
         ),
@@ -783,8 +866,8 @@ class _ExplorationMissionBriefingViewState
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        border: const Border(top: BorderSide(color: AppColors.slateBorder)),
+        color: context.cardBg,
+        border: Border(top: BorderSide(color: context.borderColor)),
         boxShadow: [
           BoxShadow(
             color: AppColors.slateTextDark.withValues(alpha: 0.05),
@@ -899,7 +982,9 @@ class _ExplorationMissionBriefingViewState
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AppColors.streakBodyText,
+                color: context.isDarkMode
+                    ? context.textSecondary
+                    : AppColors.streakBodyText,
               ),
             ),
           ],

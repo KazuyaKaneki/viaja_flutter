@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
@@ -126,7 +126,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SuccessDialog), findsOneWidget);
-      expect(find.byType(StatusDialogLogo), findsOneWidget);
+      expect(find.byType(ViajaLottie), findsOneWidget);
       expect(find.text('PASPOR TERVERIFIKASI'), findsOneWidget);
       expect(find.text('Login Berhasil!'), findsOneWidget);
       expect(
@@ -312,7 +312,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(StatusDialogLogo), findsOneWidget);
+      expect(find.byType(ViajaLottie), findsOneWidget);
       expect(find.text('PASPOR TERVERIFIKASI'), findsOneWidget);
       expect(find.text('Login Berhasil!'), findsOneWidget);
       expect(find.text('Mulai Menjelajah'), findsOneWidget);

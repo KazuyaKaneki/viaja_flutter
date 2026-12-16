@@ -8,6 +8,7 @@ import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/location_search_box.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
@@ -266,7 +267,7 @@ class _ContributorMapPickerPageState
               maxWidth: 520,
               child: ClippedSheetSurface(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(20),
               ),
@@ -293,7 +294,7 @@ class _ContributorMapPickerPageState
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -343,7 +344,7 @@ class _MapButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       elevation: 3,
       shape: const CircleBorder(),
       child: IconButton(
@@ -355,7 +356,7 @@ class _MapButton extends StatelessWidget {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Icon(icon, color: AppColors.brandBlue),
+            : Icon(icon, color: context.brandColor),
       ),
     );
   }

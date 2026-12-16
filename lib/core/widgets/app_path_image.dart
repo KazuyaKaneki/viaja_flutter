@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/network/api_constants.dart';
 import 'package:viaja_app/core/network/server_url.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 /// Kind of image path used across the app: bundled asset, URL or local file.
 class AppImagePath {
@@ -83,27 +83,29 @@ class AppImagePath {
         (context, error, stackTrace) => Container(
               width: width,
               height: height,
-              color: AppColors.slateDivider,
-              child: const Center(
+              color: context.dividerColor,
+              child: Center(
                 child: Icon(
                   Icons.image_outlined,
                   size: 20,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
               ),
             );
 
     if (value.isEmpty) {
-      return Container(
+      return Builder(
         key: key,
-        width: width,
-        height: height,
-        color: AppColors.slateDivider,
-        child: const Center(
-          child: Icon(
-            Icons.image_outlined,
-            size: 20,
-            color: AppColors.slateTextMuted,
+        builder: (context) => Container(
+          width: width,
+          height: height,
+          color: context.dividerColor,
+          child: Center(
+            child: Icon(
+              Icons.image_outlined,
+              size: 20,
+              color: context.textMuted,
+            ),
           ),
         ),
       );

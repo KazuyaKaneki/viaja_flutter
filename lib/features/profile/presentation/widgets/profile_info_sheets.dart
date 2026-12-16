@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_share_links.dart';
 import 'package:viaja_app/features/home/domain/models/user_progress.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -26,7 +27,7 @@ class DestinationsSummarySheet extends StatelessWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -55,7 +56,7 @@ class DestinationsSummarySheet extends StatelessWidget {
                   width: 48,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
+                    color: context.borderColor,
                     borderRadius: BorderRadius.circular(100),
                   ),
                 ),
@@ -66,14 +67,14 @@ class DestinationsSummarySheet extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               Text(
                 '${destinations.length} total spot tercatat di paspor penjelajah',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(height: 12),
@@ -84,7 +85,7 @@ class DestinationsSummarySheet extends StatelessWidget {
                           'Belum ada destinasi yang tercatat.',
                           style: GoogleFonts.poppins(
                             fontSize: 13,
-                            color: AppColors.slateTextLight,
+                            color: context.textMuted,
                           ),
                         ),
                       )
@@ -95,7 +96,7 @@ class DestinationsSummarySheet extends StatelessWidget {
                         itemBuilder: (context, index) {
                           final item = destinations[index];
                           return Material(
-                            color: AppColors.pageBackgroundAlt,
+                            color: context.subtleBg,
                             borderRadius: BorderRadius.circular(12),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(12),
@@ -105,7 +106,7 @@ class DestinationsSummarySheet extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: AppColors.slateDivider,
+                                    color: context.dividerColor,
                                   ),
                                 ),
                                 child: Row(
@@ -120,10 +121,10 @@ class DestinationsSummarySheet extends StatelessWidget {
                                           fit: BoxFit.cover,
                                           filterQuality: FilterQuality.high,
                                           fallback: Container(
-                                            color: AppColors.slateDivider,
-                                            child: const Icon(
+                                            color: context.dividerColor,
+                                            child: Icon(
                                               Icons.location_on,
-                                              color: AppColors.brandBlue,
+                                              color: context.brandColor,
                                             ),
                                           ),
                                         ),
@@ -140,14 +141,14 @@ class DestinationsSummarySheet extends StatelessWidget {
                                             style: GoogleFonts.poppins(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700,
-                                              color: AppColors.slateTextDark,
+                                              color: context.textPrimary,
                                             ),
                                           ),
                                           Text(
                                             item.region,
                                             style: GoogleFonts.poppins(
                                               fontSize: 11,
-                                              color: AppColors.slateTextMuted,
+                                              color: context.textSecondary,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -155,7 +156,7 @@ class DestinationsSummarySheet extends StatelessWidget {
                                             'Dikunjungi: ${item.date}',
                                             style: GoogleFonts.poppins(
                                               fontSize: 10,
-                                              color: AppColors.slateTextLight,
+                                              color: context.textMuted,
                                             ),
                                           ),
                                         ],
@@ -191,7 +192,7 @@ class RankInfoSheet extends StatelessWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -215,7 +216,7 @@ class RankInfoSheet extends StatelessWidget {
                 width: 48,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: context.borderColor,
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),
@@ -227,7 +228,7 @@ class RankInfoSheet extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -235,14 +236,18 @@ class RankInfoSheet extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.rewardAmberPastel,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                    : AppColors.rewardAmberPastel,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.military_tech_rounded,
                 size: 36,
-                color: AppColors.rewardAmberDark,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
               ),
             ),
             const SizedBox(height: 10),
@@ -251,7 +256,9 @@ class RankInfoSheet extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.rewardAmberDark,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
               ),
             ),
             const SizedBox(height: 6),
@@ -260,7 +267,7 @@ class RankInfoSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMedium,
+                color: context.textSecondary,
                 height: 1.4,
               ),
             ),
@@ -305,7 +312,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -342,7 +349,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                       width: 48,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: AppColors.slateBorder,
+                        color: context.borderColor,
                         borderRadius: BorderRadius.circular(100),
                       ),
                     ),
@@ -353,7 +360,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                 ],
@@ -370,9 +377,9 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppColors.pageBackgroundAlt,
+                        color: context.subtleBg,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.slateDivider),
+                        border: Border.all(color: context.dividerColor),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,14 +389,16 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                               Container(
                                 width: 52,
                                 height: 52,
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: AppColors.brandBluePastel,
+                                  color: context.isDarkMode
+                                      ? context.brandColor.withValues(alpha: 0.16)
+                                      : AppColors.brandBluePastel,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.explore_rounded,
                                   size: 28,
-                                  color: AppColors.brandBlue,
+                                  color: context.brandColor,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -404,7 +413,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                                       style: GoogleFonts.poppins(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.navyDarkText,
+                                        color: context.textPrimary,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
@@ -414,7 +423,9 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                                         vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.brandBluePastel,
+                                        color: context.isDarkMode
+                                            ? context.brandColor.withValues(alpha: 0.16)
+                                            : AppColors.brandBluePastel,
                                         borderRadius: BorderRadius.circular(999),
                                       ),
                                       child: Text(
@@ -422,7 +433,9 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                                         style: GoogleFonts.poppins(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.brandBlueDark,
+                                          color: context.isDarkMode
+                                              ? context.brandColor
+                                              : AppColors.brandBlueDark,
                                         ),
                                       ),
                                     ),
@@ -443,7 +456,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.slateTextDark,
+                                    color: context.textPrimary,
                                   ),
                                 ),
                               ),
@@ -453,7 +466,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.brandBlue,
+                                  color: context.brandColor,
                                 ),
                               ),
                             ],
@@ -464,9 +477,9 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: ratio,
                               minHeight: 8,
-                              backgroundColor: AppColors.slateDivider,
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                AppColors.brandBlue,
+                              backgroundColor: context.dividerColor,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                context.brandColor,
                               ),
                             ),
                           ),
@@ -475,7 +488,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                             'Kumpulkan $remaining XP lagi untuk naik ke Level ${xp.level + 1}!',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextMuted,
+                              color: context.textSecondary,
                             ),
                           ),
                         ],
@@ -487,14 +500,17 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 10),
                     _buildXpSourceTile(
+                      context,
                       icon: Icons.location_on_rounded,
-                      iconColor: AppColors.brandBlue,
-                      iconBg: AppColors.brandBluePastel,
+                      iconColor: context.brandColor,
+                      iconBg: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       title: 'Check-in Waypoint & Spot',
                       reward: '+50 s/d +150 XP',
                       description:
@@ -502,9 +518,12 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _buildXpSourceTile(
+                      context,
                       icon: Icons.flag_rounded,
                       iconColor: AppColors.streakOrange,
-                      iconBg: AppColors.streakOrangePastel,
+                      iconBg: context.isDarkMode
+                          ? AppColors.streakOrange.withValues(alpha: 0.16)
+                          : AppColors.streakOrangePastel,
                       title: 'Selesaikan Misi & Ekspedisi',
                       reward: '+200 s/d +500 XP',
                       description:
@@ -512,9 +531,12 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _buildXpSourceTile(
+                      context,
                       icon: Icons.add_photo_alternate_rounded,
                       iconColor: AppColors.socialPink,
-                      iconBg: AppColors.socialPinkPastel,
+                      iconBg: context.isDarkMode
+                          ? AppColors.socialPink.withValues(alpha: 0.16)
+                          : AppColors.socialPinkPastel,
                       title: 'Unggah Cerita Feeds & Foto',
                       reward: '+25 s/d +75 XP',
                       description:
@@ -522,9 +544,14 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _buildXpSourceTile(
+                      context,
                       icon: Icons.military_tech_rounded,
-                      iconColor: AppColors.rewardAmberDark,
-                      iconBg: AppColors.rewardAmberPastel,
+                      iconColor: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberDark,
+                      iconBg: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                          : AppColors.rewardAmberPastel,
                       title: 'Buka Lencana Koleksi',
                       reward: 'Bonus s/d +1.000 XP',
                       description:
@@ -563,7 +590,8 @@ class ProfileLevelDetailSheet extends StatelessWidget {
     );
   }
 
-  static Widget _buildXpSourceTile({
+  static Widget _buildXpSourceTile(
+    BuildContext context, {
     required IconData icon,
     required Color iconColor,
     required Color iconBg,
@@ -574,9 +602,9 @@ class ProfileLevelDetailSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateDivider),
+        border: Border.all(color: context.dividerColor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,7 +633,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                       Text(
@@ -624,7 +652,7 @@ class ProfileLevelDetailSheet extends StatelessWidget {
                   description,
                   style: GoogleFonts.poppins(
                     fontSize: 10,
-                    color: AppColors.slateTextMuted,
+                    color: context.textSecondary,
                   ),
                 ),
               ],
@@ -646,7 +674,7 @@ class ProfileShareSheet extends StatelessWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -693,7 +721,7 @@ class ProfileShareSheet extends StatelessWidget {
                   width: 48,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppColors.slateBorder,
+                    color: context.borderColor,
                     borderRadius: BorderRadius.circular(100),
                   ),
                 ),
@@ -704,14 +732,14 @@ class ProfileShareSheet extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               Text(
                 'Kartu identitas dan reputasi petualangan digitalmu',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(height: 16),
@@ -946,7 +974,7 @@ class ProfileShareSheet extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () => AppNav.pop(context),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: AppColors.slateBorder),
+                  side: BorderSide(color: context.borderColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -956,7 +984,7 @@ class ProfileShareSheet extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMuted,
+                    color: context.textSecondary,
                   ),
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/utils/exploration_formatters.dart';
@@ -35,7 +36,7 @@ class ExplorationPinPopup extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(10),
               boxShadow: [
                 BoxShadow(
@@ -54,7 +55,7 @@ class ExplorationPinPopup extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -71,7 +72,7 @@ class ExplorationPinPopup extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMedium,
+                    color: context.textSecondary,
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -80,7 +81,7 @@ class ExplorationPinPopup extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -89,7 +90,7 @@ class ExplorationPinPopup extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
               ],
@@ -97,7 +98,7 @@ class ExplorationPinPopup extends StatelessWidget {
           ),
           CustomPaint(
             size: const Size(12, 6),
-            painter: _TrianglePainter(color: AppColors.cardWhite),
+            painter: _TrianglePainter(color: context.cardBg),
           ),
           SizedBox(height: bottomGap),
         ],

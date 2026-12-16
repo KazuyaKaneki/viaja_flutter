@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 
 class ProfileStatsCard extends StatelessWidget {
@@ -46,23 +47,26 @@ class ProfileStatsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        border: Border.all(color: context.dividerColor),
+        boxShadow: context.isDarkMode
+            ? null
+            : const [
+                BoxShadow(
+                  color: AppColors.shadowLight,
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ],
       ),
       child: Row(
         children: [
           Expanded(
             child: _buildStatItem(
+              context,
               icon: Icons.location_on_rounded,
-              iconColor: AppColors.brandBlue,
+              iconColor: context.brandColor,
               iconBg: AppColors.brandBluePastel,
               value: destinationsCount.toString(),
               label: 'DESTINASI',
@@ -72,6 +76,7 @@ class ProfileStatsCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: _buildStatItem(
+              context,
               icon: Icons.groups_rounded,
               iconColor: AppColors.missionPurple,
               iconBg: AppColors.missionPurplePastel,
@@ -83,8 +88,11 @@ class ProfileStatsCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: _buildStatItem(
+              context,
               icon: Icons.directions_walk_rounded,
-              iconColor: AppColors.infoCyanDark,
+              iconColor: context.isDarkMode
+                  ? AppColors.infoCyan
+                  : AppColors.infoCyanDark,
               iconBg: AppColors.infoCyanPastel,
               value: distanceKm.toStringAsFixed(1),
               unit: 'km',
@@ -95,6 +103,7 @@ class ProfileStatsCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: _buildStatItem(
+              context,
               icon: Icons.camera_alt_rounded,
               iconColor: AppColors.socialPink,
               iconBg: AppColors.socialPinkPastel,
@@ -108,7 +117,8 @@ class ProfileStatsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStatItem({
+  Widget _buildStatItem(
+    BuildContext context, {
     required IconData icon,
     required Color iconColor,
     required Color iconBg,
@@ -117,12 +127,21 @@ class ProfileStatsCard extends StatelessWidget {
     required String label,
     VoidCallback? onTap,
   }) {
+    final effectiveBg = context.isDarkMode
+        ? iconColor.withValues(alpha: 0.16)
+        : iconBg;
     final content = Container(
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
       decoration: BoxDecoration(
-        color: iconBg.withValues(alpha: 0.35),
+        color: context.isDarkMode
+            ? iconColor.withValues(alpha: 0.1)
+            : iconBg.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: iconBg.withValues(alpha: 0.7)),
+        border: Border.all(
+          color: context.isDarkMode
+              ? iconColor.withValues(alpha: 0.25)
+              : iconBg.withValues(alpha: 0.7),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -130,7 +149,7 @@ class ProfileStatsCard extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: iconBg),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: effectiveBg),
             child: Icon(icon, size: 16, color: iconColor),
           ),
           const SizedBox(height: 6),
@@ -146,7 +165,7 @@ class ProfileStatsCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 if (unit != null) ...[
@@ -156,7 +175,7 @@ class ProfileStatsCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextMuted,
+                      color: context.textSecondary,
                     ),
                   ),
                 ],
@@ -169,7 +188,7 @@ class ProfileStatsCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 9,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextMuted,
+              color: context.textSecondary,
               letterSpacing: -0.2,
             ),
           ),

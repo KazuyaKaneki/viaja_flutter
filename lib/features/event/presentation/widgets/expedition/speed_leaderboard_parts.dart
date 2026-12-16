@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_parts.dart';
 
@@ -62,8 +63,12 @@ class SpeedBoardAvatar extends StatelessWidget {
         color: onDark
             ? AppColors.cardWhite
             : entry.isCurrentUser
-            ? AppColors.brandBluePastel
-            : AppColors.eventNavyTint,
+            ? (context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel)
+            : (context.isDarkMode
+                  ? context.subtleBg
+                  : AppColors.eventNavyTint),
         border: Border.all(color: ring, width: size > 50 ? 3 : 2),
       ),
       alignment: Alignment.center,
@@ -74,22 +79,24 @@ class SpeedBoardAvatar extends StatelessWidget {
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stack) => _initials(),
+                errorBuilder: (context, error, stack) => _initials(context),
               ),
             )
-          : _initials(),
+          : _initials(context),
     );
   }
 
-  Widget _initials() {
+  Widget _initials(BuildContext context) {
     return Text(
       entry.initials,
       style: GoogleFonts.poppins(
         fontSize: size * 0.32,
         fontWeight: FontWeight.w700,
-        color: entry.isCurrentUser
-            ? AppColors.brandBlueDark
-            : AppColors.eventNavyEnd,
+        color: onDark
+            ? AppColors.eventNavyEnd
+            : entry.isCurrentUser
+            ? (context.isDarkMode ? context.brandColor : AppColors.brandBlueDark)
+            : (context.isDarkMode ? context.textPrimary : AppColors.eventNavyEnd),
       ),
     );
   }
@@ -253,9 +260,11 @@ class SpeedBoardRow extends StatelessWidget {
       ),
       decoration: highlight
           ? BoxDecoration(
-              color: AppColors.brandBluePastel,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.brandBlue, width: 1.5),
+              border: Border.all(color: context.brandColor, width: 1.5),
             )
           : null,
       child: Row(
@@ -269,8 +278,12 @@ class SpeedBoardRow extends StatelessWidget {
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: highlight
-                    ? AppColors.brandBlueDark
-                    : AppColors.eventNavyEnd,
+                    ? (context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark)
+                    : (context.isDarkMode
+                          ? context.textPrimary
+                          : AppColors.eventNavyEnd),
               ),
             ),
           ),
@@ -278,7 +291,7 @@ class SpeedBoardRow extends StatelessWidget {
           SpeedBoardAvatar(
             entry: entry,
             size: 40,
-            ring: highlight ? AppColors.brandBlue : AppColors.slateBorder,
+            ring: highlight ? context.brandColor : context.borderColor,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -294,8 +307,10 @@ class SpeedBoardRow extends StatelessWidget {
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: highlight
-                        ? AppColors.brandBlueDark
-                        : AppColors.slateTextDark,
+                        ? (context.isDarkMode
+                              ? context.brandColor
+                              : AppColors.brandBlueDark)
+                        : context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -305,7 +320,7 @@ class SpeedBoardRow extends StatelessWidget {
                   filledColor: finished
                       ? AppColors.successGreen
                       : AppColors.infoCyanDark,
-                  emptyColor: AppColors.slateDivider,
+                  emptyColor: context.dividerColor,
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -314,7 +329,7 @@ class SpeedBoardRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -332,9 +347,7 @@ class SpeedBoardRow extends StatelessWidget {
                     ? Icons.directions_walk_rounded
                     : Icons.hourglass_empty_rounded,
                 size: 16,
-                color: finished
-                    ? AppColors.successGreen
-                    : AppColors.slateTextLight,
+                color: finished ? AppColors.successGreen : context.textMuted,
               ),
               const SizedBox(height: 2),
               ConstrainedBox(
@@ -348,8 +361,10 @@ class SpeedBoardRow extends StatelessWidget {
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: finished
-                        ? AppColors.successGreenText
-                        : AppColors.slateTextDark,
+                        ? (context.isDarkMode
+                              ? const Color(0xFF4ADE80)
+                              : AppColors.successGreenText)
+                        : context.textPrimary,
                   ),
                 ),
               ),

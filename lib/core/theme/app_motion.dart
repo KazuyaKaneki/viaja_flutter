@@ -19,12 +19,19 @@ class AppMotion {
   /// iOS-like sheet/drawer curve (`cubic-bezier(0.32, 0.72, 0, 1)`).
   static const Curve easeDrawer = Cubic(0.32, 0.72, 0.0, 1.0);
 
+  /// Subtle playful spring-out curve (`cubic-bezier(0.34, 1.56, 0.64, 1)`).
+  static const Curve springOut = Cubic(0.34, 1.56, 0.64, 1.0);
+
+  static const Curve easeOutCubic = Curves.easeOutCubic;
+
   static const Duration pressDuration = Duration(milliseconds: 140);
   static const Duration tabDuration = Duration(milliseconds: 240);
   static const Duration pageDuration = Duration(milliseconds: 280);
   static const Duration dialogDuration = Duration(milliseconds: 260);
   static const Duration sheetDuration = Duration(milliseconds: 300);
   static const Duration gradientDuration = Duration(milliseconds: 450);
+  static const Duration staggerStep = Duration(milliseconds: 35);
+  static const int staggerMaxIndex = 6;
 
   static const AnimationStyle sheetAnimationStyle = AnimationStyle(
     duration: sheetDuration,

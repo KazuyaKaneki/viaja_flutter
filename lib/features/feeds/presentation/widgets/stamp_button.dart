@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/app_pressable.dart';
 
@@ -89,7 +90,7 @@ class _StampButtonState extends State<StampButton>
   @override
   Widget build(BuildContext context) {
     final effectiveActive = widget.activeColor ?? AppColors.socialPink;
-    final effectiveInactive = widget.inactiveColor ?? AppColors.slateTextMuted;
+    final effectiveInactive = widget.inactiveColor ?? context.textMuted;
     final currentIconColor = widget.isStamped
         ? effectiveActive
         : effectiveInactive;
@@ -118,7 +119,7 @@ class _StampButtonState extends State<StampButton>
                   fontWeight: FontWeight.w600,
                   color: widget.isStamped
                       ? effectiveActive
-                      : (widget.labelColor ?? AppColors.slateTextDark),
+                      : (widget.labelColor ?? context.textPrimary),
                 ),
               ),
             ],
@@ -149,9 +150,13 @@ class _StampButtonState extends State<StampButton>
                         decoration: BoxDecoration(
                           color: widget.isStamped
                               ? (widget.activeBackgroundColor ??
-                                    AppColors.socialPinkPastel)
+                                    (context.isDarkMode
+                                        ? AppColors.socialPink.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : AppColors.socialPinkPastel))
                               : (widget.inactiveBackgroundColor ??
-                                    AppColors.pageBackground),
+                                    context.pageBg),
                           borderRadius: BorderRadius.circular(999),
                           border: widget.pillBorderColor != null
                               ? Border.all(color: widget.pillBorderColor!)
@@ -190,12 +195,14 @@ class _StampButtonState extends State<StampButton>
                   ),
                   decoration: BoxDecoration(
                     color: widget.isStamped
-                        ? AppColors.socialPinkPastel
-                        : AppColors.pageBackgroundAlt,
+                        ? (context.isDarkMode
+                            ? AppColors.socialPink.withValues(alpha: 0.16)
+                            : AppColors.socialPinkPastel)
+                        : context.subtleBg,
                     border: Border.all(
                       color: widget.isStamped
                           ? AppColors.socialPink
-                          : AppColors.slateBorder,
+                          : context.borderColor,
                     ),
                     borderRadius: BorderRadius.circular(20),
                   ),
@@ -221,7 +228,7 @@ class _StampButtonState extends State<StampButton>
                             fontWeight: FontWeight.w700,
                             color: widget.isStamped
                                 ? AppColors.socialPink
-                                : AppColors.slateTextDark,
+                                : context.textPrimary,
                           ),
                         ),
                       ],
@@ -245,7 +252,10 @@ class _StampButtonState extends State<StampButton>
               ),
               child: Material(
                 color: widget.isStamped
-                    ? (widget.activeBackgroundColor ?? AppColors.socialPinkPastel)
+                    ? (widget.activeBackgroundColor ??
+                          (context.isDarkMode
+                              ? AppColors.socialPink.withValues(alpha: 0.16)
+                              : AppColors.socialPinkPastel))
                     : (widget.inactiveBackgroundColor ??
                           AppColors.cardWhite.withValues(alpha: 0.15)),
                 shape: widget.pillBorderColor != null

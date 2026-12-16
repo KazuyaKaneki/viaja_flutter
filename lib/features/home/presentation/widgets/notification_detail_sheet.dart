@@ -4,6 +4,7 @@ import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 import 'package:viaja_app/features/home/domain/models/notification_item.dart';
 import 'package:viaja_app/features/home/presentation/view_models/notification_view_model.dart';
@@ -29,7 +30,9 @@ class NotificationDetailSheet extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.coastalPageBg,
+      backgroundColor: context.isDarkMode
+          ? context.cardBg
+          : AppColors.coastalPageBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -74,13 +77,15 @@ class NotificationDetailSheet extends ConsumerWidget {
     };
 
     return Container(
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.coastalSkySoft, AppColors.coastalPageBg],
-          stops: [0.0, 0.35],
+          colors: context.isDarkMode
+              ? [context.subtleBg, context.cardBg]
+              : const [AppColors.coastalSkySoft, AppColors.coastalPageBg],
+          stops: const [0.0, 0.35],
         ),
       ),
       child: SafeArea(
@@ -96,7 +101,9 @@ class NotificationDetailSheet extends ConsumerWidget {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.coastalSkyBorder,
+                    color: context.isDarkMode
+                        ? context.borderLight
+                        : AppColors.coastalSkyBorder,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -163,7 +170,7 @@ class _SheetHeading extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -172,7 +179,7 @@ class _SheetHeading extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.coastalSkyDeep,
+                  color: context.brandColor,
                 ),
               ),
             ],
@@ -200,13 +207,20 @@ class _InfoPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final resolvedBg = isDark
+        ? color.withValues(alpha: 0.16)
+        : background;
+    final resolvedBorder = isDark
+        ? color.withValues(alpha: 0.35)
+        : (borderColor ?? AppColors.coastalSkyBorder);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: background,
+        color: resolvedBg,
         borderRadius: BorderRadius.circular(99),
         border: Border.all(
-          color: borderColor ?? AppColors.coastalSkyBorder,
+          color: resolvedBorder,
           width: 1,
         ),
       ),
@@ -240,16 +254,23 @@ class _SummaryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.coastalSkyBorder, width: 1),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A0277BD),
-            offset: Offset(0, 8),
-            blurRadius: 20,
-          ),
-        ],
+        border: Border.all(
+          color: context.isDarkMode
+              ? context.borderColor
+              : AppColors.coastalSkyBorder,
+          width: 1,
+        ),
+        boxShadow: context.isDarkMode
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x1A0277BD),
+                  offset: Offset(0, 8),
+                  blurRadius: 20,
+                ),
+              ],
       ),
       child: child,
     );
@@ -262,13 +283,13 @@ class _SummaryImage extends StatelessWidget {
 
   const _SummaryImage({required this.imagePath, required this.fallbackIcon});
 
-  Widget _fallback() {
+  Widget _fallback(BuildContext context) {
     return Container(
       height: 140,
       width: double.infinity,
-      color: AppColors.coastalSkyLight,
+      color: context.isDarkMode ? context.subtleBg : AppColors.coastalSkyLight,
       alignment: Alignment.center,
-      child: Icon(fallbackIcon, size: 44, color: AppColors.coastalSkyDeep),
+      child: Icon(fallbackIcon, size: 44, color: context.brandColor),
     );
   }
 
@@ -278,13 +299,13 @@ class _SummaryImage extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: path == null
-          ? _fallback()
+          ? _fallback(context)
           : Image(
               image: AppImagePath.provider(path) ?? AssetImage(path),
               height: 140,
               width: double.infinity,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => _fallback(),
+              errorBuilder: (context, error, stackTrace) => _fallback(context),
             ),
     );
   }
@@ -306,17 +327,17 @@ class _PlaceTitle extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         if (location != null) ...[
           const SizedBox(height: 2),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.location_on_rounded,
                 size: 14,
-                color: AppColors.coastalSkyDeep,
+                color: context.brandColor,
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -324,7 +345,7 @@ class _PlaceTitle extends StatelessWidget {
                   location!,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.streakBodyText,
+                    color: context.textSecondary,
                   ),
                 ),
               ),
@@ -348,7 +369,7 @@ class _MessageBody extends StatelessWidget {
       style: GoogleFonts.poppins(
         fontSize: 12,
         height: 1.45,
-        color: AppColors.streakBodyText,
+        color: context.textSecondary,
       ),
     );
   }
@@ -579,7 +600,7 @@ class _FollowerSummary extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           if (item.actorHandle != null)
@@ -587,7 +608,7 @@ class _FollowerSummary extends ConsumerWidget {
               item.actorHandle!,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.streakBodyText,
+                color: context.textSecondary,
               ),
             ),
           const SizedBox(height: 10),
@@ -627,8 +648,10 @@ class _FollowerSummary extends ConsumerWidget {
                       : Icons.person_add_alt_1_rounded,
                   size: 18,
                   color: isFollowedBack
-                      ? AppColors.coastalNavy
-                      : AppColors.coastalSkyDeep,
+                      ? (context.isDarkMode
+                            ? context.textPrimary
+                            : AppColors.coastalNavy)
+                      : context.brandColor,
                 ),
                 label: Text(
                   isFollowedBack ? 'Mengikuti' : 'Ikuti Balik',
@@ -636,18 +659,24 @@ class _FollowerSummary extends ConsumerWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: isFollowedBack
-                        ? AppColors.coastalNavy
-                        : AppColors.coastalSkyDeep,
+                        ? (context.isDarkMode
+                              ? context.textPrimary
+                              : AppColors.coastalNavy)
+                        : context.brandColor,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
                   backgroundColor: isFollowedBack
-                      ? AppColors.coastalSkySoft
-                      : AppColors.cardWhite,
+                      ? (context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.16)
+                            : AppColors.coastalSkySoft)
+                      : context.cardBg,
                   side: BorderSide(
                     color: isFollowedBack
-                        ? AppColors.coastalSkyBorder
-                        : AppColors.coastalSkyDeep,
+                        ? (context.isDarkMode
+                              ? context.borderColor
+                              : AppColors.coastalSkyBorder)
+                        : context.brandColor,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

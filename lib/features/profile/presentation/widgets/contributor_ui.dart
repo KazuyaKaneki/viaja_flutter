@@ -3,12 +3,15 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_map_providers.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -63,7 +66,7 @@ class ContributorScaffold extends ConsumerWidget {
           )
         : body;
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -116,16 +119,16 @@ class ContributorSectionCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 20, color: AppColors.brandBlue),
+              Icon(icon, size: 20, color: context.brandColor),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -133,7 +136,7 @@ class ContributorSectionCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -145,7 +148,7 @@ class ContributorSectionCard extends StatelessWidget {
               subtitle!,
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
               ),
             ),
           ],
@@ -191,7 +194,7 @@ class ContributorTextField extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
@@ -204,9 +207,9 @@ class ContributorTextField extends StatelessWidget {
             onChanged: onChanged,
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
-            decoration: contributorInputDecoration(hint),
+            decoration: contributorInputDecoration(hint, context: context),
           ),
         ],
       ),
@@ -214,24 +217,35 @@ class ContributorTextField extends StatelessWidget {
   }
 }
 
-InputDecoration contributorInputDecoration(String? hint) {
+InputDecoration contributorInputDecoration(String? hint, {BuildContext? context}) {
   OutlineInputBorder border(Color color) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
     borderSide: BorderSide(color: color),
   );
+  if (context == null) {
+    return InputDecoration(
+      hintText: hint,
+      isDense: true,
+      filled: true,
+      hintStyle: GoogleFonts.poppins(fontSize: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      errorBorder: border(AppColors.badgeRed),
+      focusedErrorBorder: border(AppColors.badgeRed),
+    );
+  }
   return InputDecoration(
     hintText: hint,
     isDense: true,
     filled: true,
-    fillColor: AppColors.pageBackground,
+    fillColor: context.subtleBg,
     hintStyle: GoogleFonts.poppins(
       fontSize: 12,
-      color: AppColors.slateTextLight,
+      color: context.textMuted,
     ),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    border: border(AppColors.slateBorder),
-    enabledBorder: border(AppColors.slateBorder),
-    focusedBorder: border(AppColors.brandBlue),
+    border: border(context.borderColor),
+    enabledBorder: border(context.borderColor),
+    focusedBorder: border(context.brandColor),
     errorBorder: border(AppColors.badgeRed),
     focusedErrorBorder: border(AppColors.badgeRed),
   );
@@ -273,12 +287,22 @@ class ContributorStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = positive
-        ? AppColors.successGreenPastel
-        : (negative ? AppColors.errorRedPastel : AppColors.rewardAmberPastel);
-    final text = positive
-        ? AppColors.successGreenDark
-        : (negative ? AppColors.errorRedText : AppColors.rewardAmberText);
+    final background = context.isDarkMode
+        ? (positive
+              ? AppColors.successGreen.withValues(alpha: 0.16)
+              : (negative
+                    ? AppColors.badgeRed.withValues(alpha: 0.16)
+                    : AppColors.rewardAmber.withValues(alpha: 0.16)))
+        : (positive
+              ? AppColors.successGreenPastel
+              : (negative ? AppColors.errorRedPastel : AppColors.rewardAmberPastel));
+    final text = context.isDarkMode
+        ? (positive
+              ? AppColors.successGreen
+              : (negative ? AppColors.badgeRed : AppColors.rewardAmber))
+        : (positive
+              ? AppColors.successGreenDark
+              : (negative ? AppColors.errorRedText : AppColors.rewardAmberText));
     return ViajaChip(
       label: label,
       backgroundColor: background,
@@ -307,9 +331,13 @@ class ContributorReviewNote extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: isRejection
-            ? AppColors.errorRedPastel
-            : AppColors.brandBluePastel,
+        color: context.isDarkMode
+            ? (isRejection
+                  ? AppColors.badgeRed.withValues(alpha: 0.16)
+                  : context.brandColor.withValues(alpha: 0.16))
+            : (isRejection
+                  ? AppColors.errorRedPastel
+                  : AppColors.brandBluePastel),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -318,7 +346,9 @@ class ContributorReviewNote extends StatelessWidget {
           Icon(
             isRejection ? Icons.feedback_outlined : Icons.info_outline_rounded,
             size: 16,
-            color: isRejection ? AppColors.errorRedText : AppColors.brandBlue,
+            color: isRejection
+                ? (context.isDarkMode ? AppColors.badgeRed : AppColors.errorRedText)
+                : context.brandColor,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -328,8 +358,8 @@ class ContributorReviewNote extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
                 color: isRejection
-                    ? AppColors.errorRedText
-                    : AppColors.brandBlueDark,
+                    ? (context.isDarkMode ? AppColors.badgeRed : AppColors.errorRedText)
+                    : (context.isDarkMode ? context.brandColor : AppColors.brandBlueDark),
               ),
             ),
           ),
@@ -357,21 +387,31 @@ class ContributorMessageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isError =
+        icon == Icons.cloud_off_rounded || icon == Icons.error_outline_rounded;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 44, color: AppColors.slateTextLight),
-            const SizedBox(height: 12),
+            ViajaLottie(
+              asset: isError
+                  ? ViajaLottieAssets.connectionError
+                  : ViajaLottieAssets.emptySearch,
+              width: 112,
+              height: 112,
+              repeat: !isError,
+              fallback: Icon(icon, size: 44, color: context.textMuted),
+            ),
+            const SizedBox(height: 10),
             Text(
               title,
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -380,7 +420,7 @@ class ContributorMessageView extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -469,9 +509,9 @@ class ContributorBottomBar extends StatelessWidget {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
-          border: Border(top: BorderSide(color: AppColors.slateBorder)),
+        decoration: BoxDecoration(
+          color: context.cardBg,
+          border: Border(top: BorderSide(color: context.borderColor)),
         ),
         child: ResponsiveCenter(maxWidth: 760, child: child),
       ),
@@ -720,7 +760,7 @@ class _ContributorLocationPickerState
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.cardWhite.withValues(alpha: 0.92),
+                    color: context.cardBg.withValues(alpha: 0.92),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -735,14 +775,14 @@ class _ContributorLocationPickerState
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.fullscreen_rounded,
                         size: 18,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ],
                   ),

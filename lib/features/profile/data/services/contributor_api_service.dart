@@ -136,6 +136,38 @@ class ContributorApiService {
   Future<List<Map<String, dynamic>>> fetchDestinationOptions() =>
       _client.getAllPages(ApiConstants.destinations);
 
+  /// Paginated + searchable published destinations for lazy infinite-scroll pickers.
+  Future<({List<Map<String, dynamic>> items, bool hasMore})>
+  fetchDestinationOptionsPage({
+    String search = '',
+    int page = 1,
+    int perPage = 10,
+  }) async {
+    final response = await _client.get(
+      ApiConstants.destinations,
+      queryParameters: {
+        'page': page,
+        'per_page': perPage,
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+      },
+    );
+    final items = _list(response);
+    if (response is Map<String, dynamic>) {
+      final meta = response['meta'] is Map<String, dynamic>
+          ? response['meta'] as Map<String, dynamic>
+          : const <String, dynamic>{};
+      final current =
+          ((response['current_page'] ?? meta['current_page']) as num?)
+              ?.toInt() ??
+          page;
+      final last =
+          ((response['last_page'] ?? meta['last_page']) as num?)?.toInt() ??
+          current;
+      return (items: items, hasMore: current < last);
+    }
+    return (items: items, hasMore: false);
+  }
+
   Future<List<Map<String, dynamic>>> fetchCategories() =>
       _client.getAllPages(ApiConstants.categories);
 

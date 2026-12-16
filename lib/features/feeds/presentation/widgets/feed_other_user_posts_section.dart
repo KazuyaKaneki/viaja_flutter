@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_interaction_sheets.dart';
@@ -33,9 +34,9 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
+        border: Border.all(color: context.dividerColor),
         boxShadow: const [
           BoxShadow(
             color: AppColors.shadowLight,
@@ -53,12 +54,14 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? AppColors.brandBlue.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.dynamic_feed_rounded,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                   size: 18,
                 ),
               ),
@@ -69,7 +72,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -78,7 +81,9 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? AppColors.brandBlue.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -86,7 +91,9 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
               ),
@@ -98,12 +105,12 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
           if (userPosts.isEmpty)
-            _buildEmptyState()
+            _buildEmptyState(context)
           else ...[
             ...userPosts
                 .take(3)
@@ -117,8 +124,12 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                     onPressed: () =>
                         _openAllUserPostsSheet(context, ref, userPosts),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.brandBluePastel),
-                      backgroundColor: AppColors.pageBackgroundAlt,
+                      side: BorderSide(
+                        color: context.isDarkMode
+                            ? context.borderColor
+                            : AppColors.brandBluePastel,
+                      ),
+                      backgroundColor: context.subtleBg,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -132,14 +143,14 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_rounded,
                           size: 14,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ],
                     ),
@@ -152,27 +163,29 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         children: [
           Container(
             width: 44,
             height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.brandBluePastel,
+            decoration: BoxDecoration(
+              color: context.isDarkMode
+                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.photo_library_outlined,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
               size: 22,
             ),
           ),
@@ -182,7 +195,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -191,7 +204,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
               height: 1.4,
             ),
           ),
@@ -204,7 +217,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -213,7 +226,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: Row(
               children: [
@@ -227,10 +240,10 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                     errorPlaceholder: Container(
                       width: 60,
                       height: 60,
-                      color: AppColors.slateDivider,
-                      child: const Icon(
+                      color: context.dividerColor,
+                      child: Icon(
                         Icons.landscape_rounded,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                         size: 24,
                       ),
                     ),
@@ -246,7 +259,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                          color: context.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -256,7 +269,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                         post.caption,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -275,14 +288,14 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Icon(
+                          Icon(
                             Icons.chat_bubble_outline_rounded,
                             size: 13,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                           const SizedBox(width: 3),
                           Text(
@@ -290,7 +303,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                           const Spacer(),
@@ -298,7 +311,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                             post.timeAgo,
                             style: GoogleFonts.poppins(
                               fontSize: 10,
-                              color: AppColors.slateTextLight,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -307,10 +320,10 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 13,
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                 ),
               ],
             ),
@@ -325,7 +338,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -348,7 +361,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.slateDivider,
+                        color: context.dividerColor,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -410,7 +423,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context, maxWidth: 600),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -439,7 +452,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                           width: 44,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: AppColors.slateDivider,
+                            color: context.dividerColor,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -452,7 +465,7 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.navyDarkText,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -462,7 +475,9 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.brandBluePastel,
+                              color: context.isDarkMode
+                                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
@@ -470,7 +485,9 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.brandBlueDark,
+                                color: context.isDarkMode
+                                    ? context.brandColor
+                                    : AppColors.brandBlueDark,
                               ),
                             ),
                           ),
@@ -481,13 +498,13 @@ class FeedOtherUserPostsSection extends ConsumerWidget {
                         'Daftar seluruh cerita petualangan yang dibagikan oleh ${userName.isNotEmpty ? userName : 'penjelajah ini'}',
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                       const SizedBox(height: 14),
                       Flexible(
                         child: currentPosts.isEmpty
-                            ? _buildEmptyState()
+                            ? _buildEmptyState(context)
                             : ListView.builder(
                                 shrinkWrap: true,
                                 itemCount: currentPosts.length,

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/network/api_client.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/data/repositories/contributor_application_repository.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_application.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/contributor_ui.dart';
@@ -162,7 +163,7 @@ class _ContributorApplicationViewState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         foregroundColor: AppColors.cardWhite,
@@ -219,9 +220,9 @@ class _ContributorApplicationViewState
                             style: OutlinedButton.styleFrom(
                               alignment: Alignment.centerLeft,
                               minimumSize: const Size.fromHeight(52),
-                              foregroundColor: AppColors.slateTextDark,
-                              side: const BorderSide(
-                                color: AppColors.slateBorder,
+                              foregroundColor: context.textPrimary,
+                              side: BorderSide(
+                                color: context.borderColor,
                               ),
                             ),
                           ),
@@ -258,7 +259,7 @@ class _ContributorApplicationViewState
                             'Pilih lokasi kamu pada peta. Koordinat akan terisi otomatis.',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
-                              color: AppColors.slateTextMedium,
+                              color: context.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -365,9 +366,9 @@ class _ContributorApplicationViewState
   }) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.slateDivider),
+      border: Border.all(color: context.dividerColor),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,7 +382,7 @@ class _ContributorApplicationViewState
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -390,7 +391,7 @@ class _ContributorApplicationViewState
               Text(
                 body,
                 style: GoogleFonts.poppins(
-                  color: AppColors.slateTextMedium,
+                  color: context.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -404,7 +405,9 @@ class _ContributorApplicationViewState
   Widget _errorCard(String message) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: AppColors.socialPinkPastel,
+      color: context.isDarkMode
+          ? AppColors.badgeRed.withValues(alpha: 0.16)
+          : AppColors.socialPinkPastel,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Text(
@@ -420,7 +423,7 @@ class _ContributorApplicationViewState
       style: GoogleFonts.poppins(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: AppColors.slateTextDark,
+        color: context.textPrimary,
       ),
     ),
   );
@@ -434,15 +437,15 @@ class _ContributorApplicationViewState
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.slateBorder),
+          border: Border.all(color: context.borderColor),
         ),
         child: Text(
           value?.toStringAsFixed(6) ?? 'Belum dipilih',
           style: GoogleFonts.poppins(
             fontSize: 12,
-            color: AppColors.slateTextMedium,
+            color: context.textSecondary,
           ),
         ),
       ),
@@ -452,15 +455,15 @@ class _ContributorApplicationViewState
   InputDecoration _decoration(String hint) => InputDecoration(
     hintText: hint,
     filled: true,
-    fillColor: AppColors.cardWhite,
+    fillColor: context.cardBg,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.slateBorder),
+      borderSide: BorderSide(color: context.borderColor),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.slateBorder),
+      borderSide: BorderSide(color: context.borderColor),
     ),
   );
 }

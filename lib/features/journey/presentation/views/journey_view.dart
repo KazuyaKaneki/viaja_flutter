@@ -6,6 +6,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/journey/data/repositories/journey_remote_repository.dart';
@@ -31,7 +32,9 @@ class JourneyView extends ConsumerWidget {
     final state = ref.watch(journeyViewModelProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.coastalPageBg,
+      backgroundColor: context.isDarkMode
+          ? context.pageBg
+          : AppColors.coastalPageBg,
       body: Column(
         children: [
           JourneyAppBar(
@@ -49,8 +52,17 @@ class JourneyView extends ConsumerWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   Container(
-                    decoration: const BoxDecoration(
-                      gradient: AppColors.coastalSkyHeaderGradient,
+                    decoration: BoxDecoration(
+                      gradient: context.isDarkMode
+                          ? LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                const Color(0xFF0A2540),
+                                context.pageBg,
+                              ],
+                            )
+                          : AppColors.coastalSkyHeaderGradient,
                     ),
                     padding: EdgeInsets.fromLTRB(
                       ResponsiveLayout.horizontalPadding(context),
@@ -184,13 +196,16 @@ class JourneyView extends ConsumerWidget {
 
   Future<void> _share(BuildContext context, String text) async {
     final messenger = ScaffoldMessenger.of(context);
+    final snackBg = context.isDarkMode
+        ? context.elevatedBg
+        : AppColors.slateTextDark;
     await Clipboard.setData(ClipboardData(text: text));
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.slateTextDark,
+          backgroundColor: snackBg,
           content: Text(
             'Teks perjalanan disalin. Bagikan ke temanmu!',
             style: GoogleFonts.poppins(fontSize: 13, color: AppColors.white),

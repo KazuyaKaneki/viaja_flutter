@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class ExplorationNearDestinationsPill extends StatelessWidget {
   final int count;
@@ -22,9 +23,9 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: AppColors.slateBorder, width: 1),
+          border: Border.all(color: context.borderColor, width: 1),
           boxShadow: [
             BoxShadow(
               color: AppColors.shadowLight,
@@ -38,10 +39,10 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.near_me_outlined,
                 size: 18,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
               const SizedBox(width: 8),
               Text(
@@ -49,14 +50,16 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -64,15 +67,17 @@ class ExplorationNearDestinationsPill extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 
@@ -167,16 +168,18 @@ class ProfileExplorerIdCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 96, 20, 0),
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: AppColors.slateBorder),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.brandBlue.withValues(alpha: 0.12),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                border: Border.all(color: context.borderColor),
+                boxShadow: context.isDarkMode
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: AppColors.brandBlue.withValues(alpha: 0.12),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +242,7 @@ class ProfileExplorerIdCard extends StatelessWidget {
                                 fontSize: 12,
                                 height: 1.45,
                                 fontStyle: FontStyle.italic,
-                                color: AppColors.slateTextMedium,
+                                color: context.textSecondary,
                               ),
                             ),
                           ),
@@ -257,9 +260,11 @@ class ProfileExplorerIdCard extends StatelessWidget {
                       horizontal: 16,
                       vertical: 9,
                     ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.brandBluePastel,
-                      borderRadius: BorderRadius.vertical(
+                    decoration: BoxDecoration(
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
+                      borderRadius: const BorderRadius.vertical(
                         bottom: Radius.circular(21),
                       ),
                     ),
@@ -270,7 +275,9 @@ class ProfileExplorerIdCard extends StatelessWidget {
                         fontSize: 12,
                         letterSpacing: 1.6,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlueDark,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark,
                       ),
                     ),
                   ),
@@ -302,7 +309,7 @@ class _CameraButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: light
-            ? AppColors.cardWhite.withValues(alpha: 0.92)
+            ? context.cardBg.withValues(alpha: 0.92)
             : AppColors.brandBlue,
         shape: const CircleBorder(),
         elevation: 3,
@@ -314,7 +321,11 @@ class _CameraButton extends StatelessWidget {
             child: Icon(
               Icons.camera_alt_rounded,
               size: 18,
-              color: light ? AppColors.brandBlueDark : AppColors.cardWhite,
+              color: light
+                  ? (context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark)
+                  : AppColors.cardWhite,
             ),
           ),
         ),
@@ -336,7 +347,7 @@ class _PassportPhoto extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(6),
           boxShadow: const [
             BoxShadow(
@@ -353,14 +364,16 @@ class _PassportPhoto extends StatelessWidget {
             child: ProfilePathImage(
               path: path,
               fallback: ColoredBox(
-                color: AppColors.brandBluePastel,
+                color: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
                 child: Center(
                   child: Text(
                     initials,
                     style: GoogleFonts.poppins(
                       fontSize: 30,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                 ),
@@ -388,7 +401,7 @@ class _IdentityFields extends StatelessWidget {
     this.onLevelTap,
   });
 
-  Widget _field(String label, String value, {double size = 13}) {
+  Widget _field(BuildContext context, String label, String value, {double size = 13}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -398,7 +411,7 @@ class _IdentityFields extends StatelessWidget {
             fontSize: 9,
             letterSpacing: 1,
             fontWeight: FontWeight.w600,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
         ),
         Text(
@@ -409,7 +422,7 @@ class _IdentityFields extends StatelessWidget {
             fontSize: size,
             height: 1.25,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
       ],
@@ -421,12 +434,12 @@ class _IdentityFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _field('NAMA', name, size: 18),
+        _field(context, 'NAMA', name, size: 18),
         const SizedBox(height: 4),
-        _field('ID', '@$username'),
+        _field(context, 'ID', '@$username'),
         if (domicile.isNotEmpty) ...[
           const SizedBox(height: 4),
-          _field('DOMISILI', domicile),
+          _field(context, 'DOMISILI', domicile),
         ],
         const SizedBox(height: 8),
         Material(

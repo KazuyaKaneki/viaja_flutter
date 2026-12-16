@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/views/destination_detail_view.dart';
@@ -45,10 +45,10 @@ class ExplorationOtherRegionResults extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.travel_explore_rounded,
                 size: 18,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -57,7 +57,7 @@ class ExplorationOtherRegionResults extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -66,7 +66,7 @@ class ExplorationOtherRegionResults extends ConsumerWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
             ],
@@ -76,7 +76,7 @@ class ExplorationOtherRegionResults extends ConsumerWidget {
             'Cocok dengan pencarianmu, tapi berada di luar wilayah peta saat ini.',
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 10),

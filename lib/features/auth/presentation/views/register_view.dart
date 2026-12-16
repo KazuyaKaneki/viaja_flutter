@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
 import 'package:viaja_app/features/auth/presentation/views/verify_email_view.dart';
@@ -242,14 +243,14 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                         decoration: BoxDecoration(
                           color: authState.isAgreeTerms
                               ? AppColors.coastalSkyDeep
-                              : AppColors.cardWhite,
+                              : context.cardBg,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
                             color: termsError != null
                                 ? AppColors.badgeRed
                                 : authState.isAgreeTerms
                                 ? AppColors.coastalSkyDeep
-                                : AppColors.slateBorderLight,
+                                : context.borderLight,
                             width: 1.5,
                           ),
                         ),
@@ -273,7 +274,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                             'Saya menyetujui Syarat Layanan dan Kebijakan Privasi.',
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
-                              color: AppColors.slateTextMedium,
+                              color: context.textSecondary,
                               height: 1.4,
                             ),
                           ),
@@ -286,7 +287,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.coastalSkyDeep,
+                              color: context.brandColor,
                             ),
                           ),
                         ),
@@ -353,7 +354,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                       'Sudah punya akun?',
                       style: GoogleFonts.poppins(
                         fontSize: 13,
-                        color: AppColors.streakBodyText,
+                        color: context.textSecondary,
                       ),
                     ),
                     Material(
@@ -371,7 +372,7 @@ class _RegisterViewState extends ConsumerState<RegisterView> {
                             style: GoogleFonts.poppins(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.coastalSkyDeep,
+                              color: context.brandColor,
                             ),
                           ),
                         ),

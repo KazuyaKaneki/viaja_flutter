@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
-import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
 import 'package:viaja_app/features/search/presentation/widgets/search_back_button.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
@@ -41,7 +43,7 @@ class WriteReviewView extends ConsumerWidget {
                 current.photos.isNotEmpty);
       },
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         appBar: AppBar(
           backgroundColor: AppColors.brandBlue,
           foregroundColor: AppColors.cardWhite,
@@ -71,7 +73,7 @@ class WriteReviewView extends ConsumerWidget {
               'Bagaimana pengalamanmu?',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
               ),
@@ -81,7 +83,7 @@ class WriteReviewView extends ConsumerWidget {
               'Berikan rating untuk destinasi ini',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
                 fontSize: 11,
               ),
             ),
@@ -108,7 +110,9 @@ class WriteReviewView extends ConsumerWidget {
                 _ratingLabel(draft.rating),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
-                  color: AppColors.rewardAmberText,
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber
+                      : AppColors.rewardAmberText,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -119,7 +123,7 @@ class WriteReviewView extends ConsumerWidget {
                 Text(
                   'Ulasan Kamu',
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -128,7 +132,7 @@ class WriteReviewView extends ConsumerWidget {
                 Text(
                   'Wajib diisi',
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     fontSize: 9,
                   ),
                 ),
@@ -144,31 +148,31 @@ class WriteReviewView extends ConsumerWidget {
               maxLength: 1000,
               textCapitalization: TextCapitalization.sentences,
               style: GoogleFonts.poppins(
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
                 fontSize: 12,
                 height: 1.5,
               ),
               decoration: InputDecoration(
                 hintText: 'Tulis ulasan atau pengalamanmu berkunjung ke sini...',
                 hintStyle: GoogleFonts.poppins(
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                   fontSize: 11,
                 ),
                 counterText: '',
                 filled: true,
-                fillColor: AppColors.cardWhite,
+                fillColor: context.cardBg,
                 contentPadding: const EdgeInsets.all(14),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.slateBorder),
+                  borderSide: BorderSide(color: context.borderColor),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.slateBorder),
+                  borderSide: BorderSide(color: context.borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.brandBlue),
+                  borderSide: BorderSide(color: context.brandColor),
                 ),
               ),
             ),
@@ -177,7 +181,7 @@ class WriteReviewView extends ConsumerWidget {
               child: Text(
                 '${draft.message.length} / 1000',
                 style: GoogleFonts.poppins(
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                   fontSize: 9,
                 ),
               ),
@@ -189,7 +193,7 @@ class WriteReviewView extends ConsumerWidget {
                   child: Text(
                     'Foto Dokumentasi',
                     style: GoogleFonts.poppins(
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -198,7 +202,7 @@ class WriteReviewView extends ConsumerWidget {
                 Text(
                   '${draft.photos.length} / 4',
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     fontSize: 10,
                   ),
                 ),
@@ -214,7 +218,7 @@ class WriteReviewView extends ConsumerWidget {
             Text(
               'Tambahkan hingga 4 foto untuk melengkapi ceritamu.',
               style: GoogleFonts.poppins(
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
                 fontSize: 9,
               ),
             ),
@@ -226,9 +230,9 @@ class WriteReviewView extends ConsumerWidget {
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-            decoration: const BoxDecoration(
-              color: AppColors.cardWhite,
-              border: Border(top: BorderSide(color: AppColors.slateBorder)),
+            decoration: BoxDecoration(
+              color: context.cardBg,
+              border: Border(top: BorderSide(color: context.borderColor)),
             ),
             child: ResponsiveCenter(
               maxWidth: 720,
@@ -273,7 +277,7 @@ class WriteReviewView extends ConsumerWidget {
                     child: Text(
                       'Batal',
                       style: GoogleFonts.poppins(
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                         fontSize: 11,
                       ),
                     ),
@@ -344,7 +348,7 @@ class WriteReviewView extends ConsumerWidget {
   static void _showPhotoSheet(BuildContext context, WidgetRef ref) {
     showViajaBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       isScrollControlled: true,
       constraints: ResponsiveLayout.sheetConstraints(context),
       shape: const RoundedRectangleBorder(
@@ -368,7 +372,7 @@ class WriteReviewView extends ConsumerWidget {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.slateBorderLight,
+                        color: context.borderLight,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -377,7 +381,7 @@ class WriteReviewView extends ConsumerWidget {
                   Text(
                     'Tambah Foto Perjalanan',
                     style: GoogleFonts.poppins(
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -385,7 +389,7 @@ class WriteReviewView extends ConsumerWidget {
                   Text(
                     '${draft?.photos.length ?? 0} / 4 foto dipilih',
                     style: GoogleFonts.poppins(
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                       fontSize: 10,
                     ),
                   ),
@@ -408,9 +412,9 @@ class WriteReviewView extends ConsumerWidget {
                             style: GoogleFonts.poppins(fontSize: 10),
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.brandBlue,
-                            side: const BorderSide(
-                              color: AppColors.slateBorder,
+                            foregroundColor: context.brandColor,
+                            side: BorderSide(
+                              color: context.borderColor,
                             ),
                           ),
                         ),
@@ -432,8 +436,8 @@ class WriteReviewView extends ConsumerWidget {
                             style: GoogleFonts.poppins(fontSize: 10),
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.brandBlue,
-                            side: const BorderSide(color: AppColors.brandBlue),
+                            foregroundColor: context.brandColor,
+                            side: BorderSide(color: context.brandColor),
                           ),
                         ),
                       ),
@@ -541,9 +545,9 @@ class _ReviewDestinationCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         children: [
@@ -567,7 +571,7 @@ class _ReviewDestinationCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -578,7 +582,7 @@ class _ReviewDestinationCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     fontSize: 9,
                   ),
                 ),
@@ -667,23 +671,23 @@ class _PhotoAttachments extends StatelessWidget {
               width: 68,
               height: 68,
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: AppColors.slateBorder),
+                border: Border.all(color: context.borderColor),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.add_photo_alternate_outlined,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                     size: 23,
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'Tambah',
                     style: GoogleFonts.poppins(
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                       fontSize: 9,
                       fontWeight: FontWeight.w600,
                     ),
@@ -712,7 +716,7 @@ class _ReviewDraftUnavailableView extends StatelessWidget {
       body: Center(
         child: Text(
           'Form ulasan tidak tersedia.',
-          style: GoogleFonts.poppins(color: AppColors.slateTextMedium),
+          style: GoogleFonts.poppins(color: context.textSecondary),
         ),
       ),
     );
@@ -783,7 +787,7 @@ class _ReviewSuccessDialog extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(24),
           boxShadow: const [
             BoxShadow(
@@ -796,18 +800,32 @@ class _ReviewSuccessDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const StatusDialogLogo(),
-            const SizedBox(height: 16),
+            const ViajaLottie(
+              asset: ViajaLottieAssets.successCheck,
+              width: 84,
+              height: 84,
+              repeat: false,
+              fallback: Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.successGreen,
+                size: 64,
+              ),
+            ),
+            const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.successGreenPastel,
+                color: context.isDarkMode
+                    ? AppColors.successGreen.withValues(alpha: 0.16)
+                    : AppColors.successGreenPastel,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 'Berhasil',
                 style: GoogleFonts.poppins(
-                  color: AppColors.successGreenText,
+                  color: context.isDarkMode
+                      ? AppColors.successGreen
+                      : AppColors.successGreenText,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),
@@ -818,7 +836,7 @@ class _ReviewSuccessDialog extends StatelessWidget {
               'Ulasan berhasil dikirim',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -828,7 +846,7 @@ class _ReviewSuccessDialog extends StatelessWidget {
               'Terima kasih sudah berbagi pengalaman. Ulasanmu sekarang tampil di destinasi ini.',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
                 fontSize: 11,
                 height: 1.55,
               ),

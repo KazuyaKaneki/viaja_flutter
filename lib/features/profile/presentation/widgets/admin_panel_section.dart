@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 /// Admin workspace replacing ContributorCreatorSection in Profile for `admin`
 /// users: keeps all contributor creation shortcuts while surfacing the live
@@ -47,60 +48,75 @@ class AdminPanelSection extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
           ),
         ),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.slateBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shadowLight,
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: context.borderColor),
+            boxShadow: context.isDarkMode
+                ? null
+                : const [
+                    BoxShadow(
+                      color: AppColors.shadowLight,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
           ),
           child: Column(
             children: [
               _buildQueueRow(
+                context: context,
                 key: const ValueKey('admin-queue-destinations'),
                 icon: Icons.verified_outlined,
-                iconColor: AppColors.brandBlue,
-                iconBg: AppColors.brandBluePastel,
+                iconColor: context.brandColor,
+                iconBg: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
                 title: 'Kurasi Destinasi',
                 subtitle: 'Tinjau pengajuan baru, ubah & hapus',
                 count: pendingDestinationsCount,
                 onTap: onOpenDestinationQueue,
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.slateDivider,
+                color: context.dividerColor,
               ),
               _buildQueueRow(
+                context: context,
                 key: const ValueKey('admin-queue-events'),
                 icon: Icons.event_available_rounded,
-                iconColor: AppColors.successGreenDark,
-                iconBg: AppColors.successGreenPastel,
+                iconColor: context.isDarkMode
+                    ? AppColors.successGreen
+                    : AppColors.successGreenDark,
+                iconBg: context.isDarkMode
+                    ? AppColors.successGreen.withValues(alpha: 0.16)
+                    : AppColors.successGreenPastel,
                 title: 'Kurasi Event',
                 subtitle: 'Verifikasi jadwal, pos & hadiah',
                 count: pendingEventsCount,
                 onTap: onOpenEventQueue,
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.slateDivider,
+                color: context.dividerColor,
               ),
               _buildQueueRow(
+                context: context,
                 key: const ValueKey('admin-queue-missions'),
                 icon: Icons.flag_circle_rounded,
-                iconColor: AppColors.rewardAmberDark,
-                iconBg: AppColors.rewardAmberPastel,
+                iconColor: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
+                iconBg: context.isDarkMode
+                    ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                    : AppColors.rewardAmberPastel,
                 title: 'Kurasi Misi',
                 subtitle: 'Cek waypoint, radius & XP misi',
                 count: pendingMissionsCount,
@@ -353,6 +369,7 @@ class AdminPanelSection extends StatelessWidget {
   }
 
   Widget _buildQueueRow({
+    required BuildContext context,
     required Key key,
     required IconData icon,
     required Color iconColor,
@@ -392,7 +409,7 @@ class AdminPanelSection extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -400,7 +417,7 @@ class AdminPanelSection extends StatelessWidget {
                       subtitle,
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -410,8 +427,12 @@ class AdminPanelSection extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
                   color: hasItems
-                      ? AppColors.rewardAmberPastel
-                      : AppColors.successGreenPastel,
+                      ? (context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.rewardAmberPastel)
+                      : (context.isDarkMode
+                            ? AppColors.successGreen.withValues(alpha: 0.16)
+                            : AppColors.successGreenPastel),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -420,15 +441,19 @@ class AdminPanelSection extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     color: hasItems
-                        ? AppColors.rewardAmberText
-                        : AppColors.successGreenText,
+                        ? (context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText)
+                        : (context.isDarkMode
+                              ? AppColors.successGreen
+                              : AppColors.successGreenText),
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
                 size: 18,
               ),
             ],

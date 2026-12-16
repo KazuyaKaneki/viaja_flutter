@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
@@ -27,6 +28,7 @@ class ExplorationBottomSheet extends ConsumerStatefulWidget {
   final double maxChildSize;
   final DraggableScrollableController? controller;
   final VoidCallback? onClose;
+  final bool docked;
 
   const ExplorationBottomSheet({
     super.key,
@@ -37,6 +39,7 @@ class ExplorationBottomSheet extends ConsumerStatefulWidget {
     this.maxChildSize = 0.75,
     this.controller,
     this.onClose,
+    this.docked = false,
   });
 
   @override
@@ -115,6 +118,17 @@ class _ExplorationBottomSheetState
     final favorites = ref.watch(explorationFavoritesProvider);
     final favoritesNotifier = ref.read(explorationFavoritesProvider.notifier);
 
+    if (widget.docked) {
+      return _buildSurface(
+        context,
+        scrollController: null,
+        state: state,
+        viewModel: viewModel,
+        favorites: favorites,
+        favoritesNotifier: favoritesNotifier,
+      );
+    }
+
     return DraggableScrollableSheet(
       controller: _effectiveController,
       initialChildSize: widget.initialChildSize.clamp(
@@ -125,10 +139,30 @@ class _ExplorationBottomSheetState
       maxChildSize: _effectiveMaxSize,
       snap: true,
       snapSizes: _snapSizes,
-      builder: (context, scrollController) {
+      builder: (context, scrollController) => _buildSurface(
+        context,
+        scrollController: scrollController,
+        state: state,
+        viewModel: viewModel,
+        favorites: favorites,
+        favoritesNotifier: favoritesNotifier,
+      ),
+    );
+  }
+
+  Widget _buildSurface(
+    BuildContext context, {
+    required ScrollController? scrollController,
+    required dynamic state,
+    required ExplorationViewModel viewModel,
+    required Set<String> favorites,
+    required dynamic favoritesNotifier,
+  }) {
         return ClippedSheetSurface(
-          color: AppColors.cardWhite,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          color: context.cardBg,
+          borderRadius: widget.docked
+              ? BorderRadius.circular(20)
+              : const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: const [
             BoxShadow(
               color: AppColors.shadowMedium,
@@ -138,29 +172,32 @@ class _ExplorationBottomSheetState
           ],
           child: Column(
             children: [
-              ExplorationSheetDragRegion(
-                key: const ValueKey('exploration-bottom-sheet-drag-region'),
-                controller: _effectiveController,
-                snapSizes: _snapSizes,
-                minSize: widget.minChildSize,
-                maxSize: _effectiveMaxSize,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 10, bottom: 12),
-                  child: Center(
-                    child: Container(
-                      key: const ValueKey(
-                        'exploration-bottom-sheet-drag-handle',
-                      ),
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.slateBorderLight,
-                        borderRadius: BorderRadius.circular(2),
+              if (widget.docked)
+                const SizedBox(height: 16)
+              else
+                ExplorationSheetDragRegion(
+                  key: const ValueKey('exploration-bottom-sheet-drag-region'),
+                  controller: _effectiveController,
+                  snapSizes: _snapSizes,
+                  minSize: widget.minChildSize,
+                  maxSize: _effectiveMaxSize,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10, bottom: 12),
+                    child: Center(
+                      child: Container(
+                        key: const ValueKey(
+                          'exploration-bottom-sheet-drag-handle',
+                        ),
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: context.borderLight,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               Expanded(
                 child: CustomScrollView(
                   controller: scrollController,
@@ -185,7 +222,7 @@ class _ExplorationBottomSheetState
                                     style: GoogleFonts.poppins(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.slateTextDark,
+                                      color: context.textPrimary,
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -193,8 +230,12 @@ class _ExplorationBottomSheetState
                                 const SizedBox(width: 6),
                                 ViajaChip(
                                   label: '${widget.destinations.length}',
-                                  backgroundColor: AppColors.brandBluePastel,
-                                  textColor: AppColors.brandBlueDark,
+                                  backgroundColor: context.isDarkMode
+                                      ? context.brandColor.withValues(alpha: 0.16)
+                                      : AppColors.brandBluePastel,
+                                  textColor: context.isDarkMode
+                                      ? context.brandColor
+                                      : AppColors.brandBlueDark,
                                   fontSize: 11,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
@@ -219,20 +260,22 @@ class _ExplorationBottomSheetState
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.brandBluePastel,
+                                color: context.isDarkMode
+                                    ? context.brandColor.withValues(alpha: 0.16)
+                                    : AppColors.brandBluePastel,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: AppColors.brandBlue,
+                                  color: context.brandColor,
                                   width: 1,
                                 ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.format_list_bulleted_rounded,
                                     size: 14,
-                                    color: AppColors.brandBlue,
+                                    color: context.brandColor,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
@@ -240,7 +283,7 @@ class _ExplorationBottomSheetState
                                     style: GoogleFonts.poppins(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.brandBlue,
+                                      color: context.brandColor,
                                     ),
                                   ),
                                 ],
@@ -259,7 +302,7 @@ class _ExplorationBottomSheetState
                           Container(
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
-                              color: AppColors.pageBackground,
+                              color: context.pageBg,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
@@ -294,7 +337,7 @@ class _ExplorationBottomSheetState
                                       vertical: 5,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.pageBackground,
+                                      color: context.pageBg,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Row(
@@ -306,16 +349,16 @@ class _ExplorationBottomSheetState
                                             style: GoogleFonts.poppins(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.slateTextMedium,
+                                              color: context.textSecondary,
                                             ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        const Icon(
+                                        Icon(
                                           Icons.keyboard_arrow_down_rounded,
                                           size: 16,
-                                          color: AppColors.slateTextMedium,
+                                          color: context.textSecondary,
                                         ),
                                       ],
                                     ),
@@ -407,7 +450,7 @@ class _ExplorationBottomSheetState
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -472,8 +515,6 @@ class _ExplorationBottomSheetState
             ],
           ),
         );
-      },
-    );
   }
 
   Widget _buildTabButton({
@@ -497,7 +538,7 @@ class _ExplorationBottomSheetState
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: isActive ? AppColors.cardWhite : AppColors.slateTextMuted,
+            color: isActive ? AppColors.cardWhite : context.textMuted,
           ),
         ),
       ),
@@ -520,11 +561,13 @@ class _ExplorationBottomSheetState
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isActive
-              ? AppColors.brandBluePastel
-              : AppColors.pageBackground,
+              ? (context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel)
+              : context.pageBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
+            color: isActive ? context.brandColor : context.borderColor,
             width: 1,
           ),
         ),
@@ -535,8 +578,10 @@ class _ExplorationBottomSheetState
               icon,
               size: 13,
               color: isActive
-                  ? AppColors.brandBlueDark
-                  : AppColors.slateTextMuted,
+                  ? (context.isDarkMode
+                      ? context.brandColor
+                      : AppColors.brandBlueDark)
+                  : context.textMuted,
             ),
             const SizedBox(width: 4),
             Text(
@@ -545,8 +590,10 @@ class _ExplorationBottomSheetState
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: isActive
-                    ? AppColors.brandBlueDark
-                    : AppColors.slateTextMuted,
+                    ? (context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark)
+                    : context.textMuted,
               ),
             ),
           ],

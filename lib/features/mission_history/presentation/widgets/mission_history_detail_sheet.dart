@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
@@ -53,9 +54,9 @@ class MissionHistoryDetailSheet extends StatelessWidget {
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Container(
         key: const ValueKey('mission-history-detail'),
-        decoration: const BoxDecoration(
-          color: AppColors.pageBackground,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: context.pageBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -85,7 +86,7 @@ class MissionHistoryDetailSheet extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -105,9 +106,9 @@ class MissionHistoryDetailSheet extends StatelessWidget {
             if (mission.destinationId.isNotEmpty)
             Container(
               padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottom),
-              decoration: const BoxDecoration(
-                color: AppColors.cardWhite,
-                border: Border(top: BorderSide(color: AppColors.slateBorder)),
+              decoration: BoxDecoration(
+                color: context.cardBg,
+                border: Border(top: BorderSide(color: context.borderColor)),
               ),
               child: SizedBox(
                 width: double.infinity,
@@ -116,8 +117,10 @@ class MissionHistoryDetailSheet extends StatelessWidget {
                   key: const ValueKey('mission-history-show-map'),
                   onPressed: onShowOnMap,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brandBlue,
-                    foregroundColor: AppColors.cardWhite,
+                    backgroundColor: context.brandColor,
+                    foregroundColor: context.isDarkMode
+                        ? const Color(0xFF082F49)
+                        : AppColors.cardWhite,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -271,7 +274,7 @@ class _BadgeEarnedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = _buildCard();
+    final card = _buildCard(context);
     if (onTap == null) return card;
     return Material(
       color: Colors.transparent,
@@ -284,21 +287,23 @@ class _BadgeEarnedCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCard() {
+  Widget _buildCard(BuildContext context) {
     final badge = mission.badge;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         children: [
           MissionBadgeMedallion(
             badge: badge,
             size: 48,
-            ringColor: AppColors.rewardAmberPastel,
+            ringColor: context.isDarkMode
+                ? AppColors.rewardAmber.withValues(alpha: 0.2)
+                : AppColors.rewardAmberPastel,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -311,7 +316,9 @@ class _BadgeEarnedCard extends StatelessWidget {
                     fontSize: 9.5,
                     letterSpacing: 0.8,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.rewardAmberText,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber
+                        : AppColors.rewardAmberText,
                   ),
                 ),
                 Text(
@@ -321,7 +328,7 @@ class _BadgeEarnedCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 if (onTap != null)
@@ -330,7 +337,7 @@ class _BadgeEarnedCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
               ],
@@ -341,9 +348,9 @@ class _BadgeEarnedCard extends StatelessWidget {
             label: badge.rarityLabel,
           ),
           if (onTap != null)
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
         ],
       ),
@@ -358,36 +365,45 @@ class _StatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final items = [
       if (mission.duration > Duration.zero)
         (
           Icons.timer_outlined,
           MissionHistoryFormatters.duration(mission.duration),
           'Durasi',
-          AppColors.durationPastel,
-          AppColors.durationText,
+          isDark
+              ? const Color(0xFF60A5FA).withValues(alpha: 0.16)
+              : AppColors.durationPastel,
+          isDark ? const Color(0xFF93C5FD) : AppColors.durationText,
         ),
       if (mission.distanceKm > 0)
         (
           Icons.route_rounded,
           AppNumberFormatter.formatDistanceKm(mission.distanceKm),
           'Jarak',
-          AppColors.statMintPastel,
-          AppColors.statMintText,
+          isDark
+              ? const Color(0xFF4ADE80).withValues(alpha: 0.16)
+              : AppColors.statMintPastel,
+          isDark ? const Color(0xFF4ADE80) : AppColors.statMintText,
         ),
       (
         Icons.flag_rounded,
         '${mission.waypointCount}',
         'Waypoint',
-        AppColors.waypointPastel,
-        AppColors.waypointText,
+        isDark
+            ? const Color(0xFFA78BFA).withValues(alpha: 0.16)
+            : AppColors.waypointPastel,
+        isDark ? const Color(0xFFC4B5FD) : AppColors.waypointText,
       ),
       (
         Icons.flash_on_rounded,
         '+${mission.xpEarned}',
         'XP',
-        AppColors.rewardAmberPastel,
-        AppColors.rewardAmberText,
+        isDark
+            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+            : AppColors.rewardAmberPastel,
+        isDark ? AppColors.rewardAmber : AppColors.rewardAmberText,
       ),
     ];
     return Row(
@@ -412,7 +428,7 @@ class _StatGrid extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                   Text(
@@ -444,9 +460,9 @@ class _WaypointTrail extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 14, 4),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         children: [
@@ -506,7 +522,7 @@ class _WaypointTrail extends StatelessWidget {
                           fontWeight: i == waypoints.length - 1
                               ? FontWeight.w700
                               : FontWeight.w500,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -518,7 +534,7 @@ class _WaypointTrail extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ),

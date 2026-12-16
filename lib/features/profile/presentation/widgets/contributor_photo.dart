@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_image_crop_screen.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
@@ -102,7 +103,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
   return showViajaBottomSheet<ImageSource>(
     context: context,
     constraints: ResponsiveLayout.sheetConstraints(context),
-    backgroundColor: AppColors.cardWhite,
+    backgroundColor: context.cardBg,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -118,7 +119,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.slateDivider,
+                  color: sheetContext.dividerColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -129,7 +130,7 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
               style: GoogleFonts.poppins(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: sheetContext.textPrimary,
               ),
             ),
             const SizedBox(height: 14),
@@ -139,13 +140,15 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
               leading: Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                decoration: BoxDecoration(
+                  color: sheetContext.isDarkMode
+                      ? sheetContext.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.photo_camera_rounded,
-                  color: AppColors.brandBlue,
+                  color: sheetContext.brandColor,
                   size: 22,
                 ),
               ),
@@ -154,14 +157,14 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
+                  color: sheetContext.textPrimary,
                 ),
               ),
               subtitle: Text(
                 'Ambil foto langsung menggunakan kamera',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
-                  color: AppColors.slateTextMuted,
+                  color: sheetContext.textSecondary,
                 ),
               ),
               onTap: () => AppNav.pop(sheetContext, ImageSource.camera),
@@ -173,8 +176,10 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
               leading: Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(
-                  color: AppColors.successGreenPastel,
+                decoration: BoxDecoration(
+                  color: sheetContext.isDarkMode
+                      ? AppColors.successGreen.withValues(alpha: 0.16)
+                      : AppColors.successGreenPastel,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -188,14 +193,14 @@ Future<ImageSource?> showContributorPhotoSourceSheet(
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
+                  color: sheetContext.textPrimary,
                 ),
               ),
               subtitle: Text(
                 'Pilih foto dari penyimpanan perangkat',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
-                  color: AppColors.slateTextMuted,
+                  color: sheetContext.textSecondary,
                 ),
               ),
               onTap: () => AppNav.pop(sheetContext, ImageSource.gallery),

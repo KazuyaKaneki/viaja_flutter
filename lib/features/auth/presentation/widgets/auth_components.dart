@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class AuthSkyScaffold extends StatelessWidget {
   final List<Widget> children;
@@ -21,7 +22,19 @@ class AuthSkyScaffold extends StatelessWidget {
         body: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: const BoxDecoration(gradient: AppColors.authSkyGradient),
+          decoration: BoxDecoration(
+            gradient: context.isDarkMode
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF06233E),
+                      Color(0xFF09365E),
+                      Color(0xFF0B1220),
+                    ],
+                  )
+                : AppColors.authSkyGradient,
+          ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               if (screenType == ScreenType.desktop && children.length >= 2) {
@@ -218,16 +231,20 @@ class AuthFloatingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: AppColors.coastalSkyBorder),
+        border: Border.all(
+          color: isDark ? context.borderColor : AppColors.coastalSkyBorder,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.coastalSkyDeep.withValues(alpha: 0.14),
+            color: (isDark ? Colors.black : AppColors.coastalSkyDeep)
+                .withValues(alpha: isDark ? 0.35 : 0.14),
             blurRadius: 28,
             offset: const Offset(0, 12),
           ),
@@ -258,13 +275,16 @@ class AuthSegmentedTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Container(
       height: height,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.coastalSkySoft,
+        color: isDark ? context.subtleBg : AppColors.coastalSkySoft,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: AppColors.coastalSkyBorder),
+        border: Border.all(
+          color: isDark ? context.borderColor : AppColors.coastalSkyBorder,
+        ),
       ),
       child: Row(
         children: [
@@ -322,7 +342,11 @@ class _SegmentTab extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: fontSize,
               fontWeight: FontWeight.w600,
-              color: selected ? AppColors.white : AppColors.coastalNavy,
+              color: selected
+                  ? AppColors.white
+                  : (context.isDarkMode
+                      ? context.textPrimary
+                      : AppColors.coastalNavy),
             ),
           ),
         ),
@@ -435,7 +459,7 @@ class AuthPerforatedDivider extends StatelessWidget {
                 width: dashWidth,
                 height: 2,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorderLight,
+                  color: context.borderLight,
                   borderRadius: BorderRadius.circular(1),
                 ),
               ),
@@ -515,21 +539,24 @@ class _AuthOtpRowState extends State<AuthOtpRow> {
           final Color borderColor;
           final double borderWidth;
 
+          final isDark = context.isDarkMode;
           if (widget.hasError) {
-            fillColor = AppColors.cardWhite;
+            fillColor = isDark ? context.subtleBg : AppColors.cardWhite;
             borderColor = AppColors.badgeRed;
             borderWidth = 1.5;
           } else if (isFocused) {
-            fillColor = AppColors.cardWhite;
-            borderColor = AppColors.coastalSkyDeep;
+            fillColor = isDark ? context.subtleBg : AppColors.cardWhite;
+            borderColor = context.brandColor;
             borderWidth = 2;
           } else if (isFilled) {
-            fillColor = AppColors.coastalSkySoft;
+            fillColor = isDark
+                ? context.brandColor.withValues(alpha: 0.14)
+                : AppColors.coastalSkySoft;
             borderColor = AppColors.primaryBlue;
             borderWidth = 1.5;
           } else {
-            fillColor = AppColors.pageBackgroundAlt;
-            borderColor = AppColors.slateBorderLight;
+            fillColor = isDark ? context.pageBg : AppColors.pageBackgroundAlt;
+            borderColor = context.borderLight;
             borderWidth = 1;
           }
 
@@ -566,11 +593,14 @@ class _AuthOtpRowState extends State<AuthOtpRow> {
                     style: GoogleFonts.poppins(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     decoration: const InputDecoration(
+                      filled: false,
                       counterText: '',
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       contentPadding: EdgeInsets.zero,
                     ),
                     onChanged: (val) {
@@ -658,9 +688,9 @@ class AuthPasswordStrengthCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,7 +703,7 @@ class AuthPasswordStrengthCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.streakBodyText,
+                    color: context.textSecondary,
                   ),
                 ),
               ),
@@ -719,7 +749,7 @@ class AuthPasswordStrengthCard extends StatelessWidget {
             'Min. 8 karakter · Kombinasi huruf besar & angka',
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.streakBodyText,
+              color: context.textMuted,
             ),
           ),
         ],
@@ -754,17 +784,27 @@ class AuthInfoCallout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final bg = isDark && backgroundColor == AppColors.coastalSkySoft
+        ? context.subtleBg
+        : backgroundColor;
+    final bd = isDark && borderColor == AppColors.coastalSkyBorder
+        ? context.borderColor
+        : borderColor;
+    final fg = isDark && textColor == AppColors.coastalNavy
+        ? context.textPrimary
+        : textColor;
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: bg,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: bd),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.coastalSkyDeep),
+          Icon(icon, size: 18, color: context.brandColor),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -772,7 +812,7 @@ class AuthInfoCallout extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: fontSize,
                 fontWeight: fontWeight,
-                color: textColor,
+                color: fg,
                 height: 1.4,
               ),
             ),

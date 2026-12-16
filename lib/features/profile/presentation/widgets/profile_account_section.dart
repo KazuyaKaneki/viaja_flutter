@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/theme/theme_preference.dart';
+import 'package:viaja_app/core/theme/theme_preference_provider.dart';
 
-class ProfileAccountSection extends StatelessWidget {
+class ProfileAccountSection extends ConsumerWidget {
   final VoidCallback onEditProfileTap;
   final VoidCallback? onContributorApplicationTap;
   final VoidCallback onChangePasswordTap;
@@ -21,23 +25,26 @@ class ProfileAccountSection extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pref = ref.watch(themePreferenceProvider).value ?? AppThemePreference.system;
     return Column(
       children: [
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateDivider),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shadowLight,
-                blurRadius: 4,
-                offset: Offset(0, 1),
-              ),
-            ],
+            border: Border.all(color: context.dividerColor),
+            boxShadow: context.isDarkMode
+                ? null
+                : const [
+                    BoxShadow(
+                      color: AppColors.shadowLight,
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,13 +62,23 @@ class ProfileAccountSection extends StatelessWidget {
                 ),
               ),
               _buildMenuItem(
+                context: context,
                 icon: Icons.person_outline_rounded,
                 title: 'Ubah Profil',
                 onTap: onEditProfileTap,
               ),
+              const SizedBox(height: 4),
+              _buildMenuItem(
+                context: context,
+                icon: Icons.dark_mode_outlined,
+                title: 'Tampilan',
+                subtitle: pref.label,
+                onTap: () => _showThemePicker(context, ref, pref),
+              ),
               if (onContributorApplicationTap != null) ...[
                 const SizedBox(height: 4),
                 _buildMenuItem(
+                  context: context,
                   icon: Icons.volunteer_activism_outlined,
                   title: 'Ajukan sebagai Kontributor',
                   onTap: onContributorApplicationTap!,
@@ -69,6 +86,7 @@ class ProfileAccountSection extends StatelessWidget {
               ],
               const SizedBox(height: 4),
               _buildMenuItem(
+                context: context,
                 icon: Icons.lock_outline_rounded,
                 title: 'Ubah Kata Sandi',
                 onTap: onChangePasswordTap,
@@ -76,6 +94,7 @@ class ProfileAccountSection extends StatelessWidget {
               if (onReportIssueTap != null) ...[
                 const SizedBox(height: 4),
                 _buildMenuItem(
+                  context: context,
                   icon: Icons.flag_outlined,
                   title: 'Laporkan Masalah',
                   onTap: onReportIssueTap!,
@@ -84,6 +103,7 @@ class ProfileAccountSection extends StatelessWidget {
               if (onDeleteAccountTap != null) ...[
                 const SizedBox(height: 4),
                 _buildMenuItem(
+                  context: context,
                   icon: Icons.delete_outline_rounded,
                   title: 'Hapus Akun',
                   onTap: onDeleteAccountTap!,
@@ -142,19 +162,61 @@ class ProfileAccountSection extends StatelessWidget {
     );
   }
 
+  void _showThemePicker(BuildContext context, WidgetRef ref, AppThemePreference current) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(99))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Tampilan', style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w700, color: scheme.onSurface)),
+                ),
+              ),
+              for (final option in AppThemePreference.values)
+                ListTile(
+                  leading: Icon(
+                    option == current ? Icons.radio_button_checked : Icons.radio_button_off,
+                    color: option == current ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                  title: Text(option.label, style: GoogleFonts.poppins(fontWeight: FontWeight.w500)),
+                  subtitle: Text(option == AppThemePreference.system ? 'Ikuti pengaturan perangkat' : option == AppThemePreference.dark ? 'Nyaman di kondisi minim cahaya' : 'Tampilan terang', style: GoogleFonts.poppins(fontSize: 12)),
+                  onTap: () {
+                    ref.read(themePreferenceProvider.notifier).setPreference(option);
+                    Navigator.of(ctx).pop();
+                  },
+                ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildMenuItem({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required VoidCallback onTap,
+    String? subtitle,
     bool isDestructive = false,
   }) {
-    final iconColor = isDestructive ? AppColors.badgeRed : AppColors.brandBlue;
+    final isDark = context.isDarkMode;
+    final iconColor = isDestructive ? AppColors.badgeRed : context.brandColor;
     final badgeBg = isDestructive
-        ? AppColors.socialPinkPastel.withValues(alpha: 0.5)
-        : AppColors.brandBluePastel;
-    final textColor = isDestructive
-        ? AppColors.badgeRed
-        : AppColors.slateTextMedium;
+        ? AppColors.badgeRed.withValues(alpha: isDark ? 0.18 : 0.12)
+        : (isDark
+            ? context.brandColor.withValues(alpha: 0.16)
+            : AppColors.brandBluePastel);
+    final textColor = isDestructive ? AppColors.badgeRed : context.textPrimary;
 
     return InkWell(
       onTap: onTap,
@@ -171,22 +233,35 @@ class ProfileAccountSection extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: textColor,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: context.textMuted,
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 20,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
           ],
         ),

@@ -8,6 +8,7 @@ import 'package:viaja_app/core/data/destination_info.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -784,7 +785,7 @@ class _ContributorDestinationFormViewState
         KeyedSubtree(
           key: _coverKey,
           child: Material(
-            color: AppColors.pageBackground,
+            color: context.subtleBg,
             borderRadius: BorderRadius.circular(14),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -799,7 +800,7 @@ class _ContributorDestinationFormViewState
                   border: Border.all(
                     color: _coverMissing
                         ? AppColors.badgeRed
-                        : AppColors.slateBorder,
+                        : context.borderColor,
                   ),
                 ),
                 child: _isUploading
@@ -808,17 +809,17 @@ class _ContributorDestinationFormViewState
                     ? Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.add_photo_alternate_outlined,
                             size: 32,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                           const SizedBox(height: 6),
                           Text(
                             'Unggah foto sampul (wajib, maks 5 MB)',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
-                              color: AppColors.slateTextMuted,
+                              color: context.textSecondary,
                             ),
                           ),
                         ],
@@ -861,7 +862,7 @@ class _ContributorDestinationFormViewState
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(height: 6),
@@ -990,9 +991,9 @@ class _ContributorDestinationFormViewState
                   width: 72,
                   height: 72,
                   decoration: BoxDecoration(
-                    color: AppColors.pageBackground,
+                    color: context.subtleBg,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.slateBorder),
+                    border: Border.all(color: context.borderColor),
                   ),
                   child: _isUploading
                       ? const Center(
@@ -1002,9 +1003,9 @@ class _ContributorDestinationFormViewState
                             child: CircularProgressIndicator(strokeWidth: 2),
                           ),
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.add_photo_alternate_outlined,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                 ),
               ),
@@ -1289,7 +1290,7 @@ class _ContributorDestinationFormViewState
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.pageBackground,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -1426,7 +1427,7 @@ class _ContributorDestinationFormViewState
             'Daftar fasilitas belum tersedia.',
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13,
-              color: AppColors.slateTextMuted,
+              color: context.textSecondary,
             ),
           )
         else
@@ -1458,7 +1459,7 @@ class _ContributorDestinationFormViewState
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.pageBackground,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -1534,10 +1535,12 @@ class _ContributorDestinationFormViewState
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            leading: const Icon(
+            leading: Icon(
               Icons.check_circle_outline_rounded,
               size: 18,
-              color: AppColors.rewardAmberText,
+              color: context.isDarkMode
+                  ? AppColors.rewardAmber
+                  : AppColors.rewardAmberText,
             ),
             title: Text(_rules[i], style: GoogleFonts.poppins(fontSize: 12)),
             trailing: IconButton(
@@ -1562,9 +1565,9 @@ class _ContributorDestinationFormViewState
               IconButton(
                 tooltip: 'Tambah aturan',
                 onPressed: _addRule,
-                icon: const Icon(
+                icon: Icon(
                   Icons.add_circle_rounded,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
             ],

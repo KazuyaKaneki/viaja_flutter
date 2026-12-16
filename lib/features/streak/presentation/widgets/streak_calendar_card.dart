@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/streak/presentation/utils/streak_formatters.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/widgets/streak_card.dart';
@@ -22,6 +23,7 @@ class StreakCalendarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final weeks = _buildWeeks(state.visibleMonth);
     return StreakCard(
       padding: EdgeInsets.zero,
@@ -32,10 +34,14 @@ class StreakCalendarCard extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
-              color: AppColors.coastalSkySoft,
+            decoration: BoxDecoration(
+              color: isDark ? context.subtleBg : AppColors.coastalSkySoft,
               border: Border(
-                bottom: BorderSide(color: AppColors.coastalSkyLight),
+                bottom: BorderSide(
+                  color: isDark
+                      ? context.borderColor
+                      : AppColors.coastalSkyLight,
+                ),
               ),
             ),
             child: Row(
@@ -49,7 +55,9 @@ class StreakCalendarCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.coastalNavy,
+                      color: isDark
+                          ? context.textPrimary
+                          : AppColors.coastalNavy,
                     ),
                   ),
                 ),
@@ -85,7 +93,7 @@ class StreakCalendarCard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.streakBodyText,
+                            color: context.textSecondary,
                           ),
                         ),
                       ),
@@ -95,10 +103,10 @@ class StreakCalendarCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 for (var i = 0; i < weeks.length; i++) ...[
                   if (i > 0) const SizedBox(height: _rowGap),
-                  _buildWeekRow(weeks[i]),
+                  _buildWeekRow(context, weeks[i]),
                 ],
                 const SizedBox(height: 12),
-                _buildLegend(),
+                _buildLegend(context),
               ],
             ),
           ),
@@ -122,21 +130,25 @@ class StreakCalendarCard extends StatelessWidget {
     return [for (var i = 0; i < cells.length; i += 7) cells.sublist(i, i + 7)];
   }
 
-  Widget _buildWeekRow(List<DateTime?> week) {
+  Widget _buildWeekRow(BuildContext context, List<DateTime?> week) {
     return Row(
       children: [
         for (var i = 0; i < week.length; i++) ...[
           if (i > 0) const SizedBox(width: 5),
           Expanded(
-            child: SizedBox(height: _cellHeight, child: _buildDayCell(week[i])),
+            child: SizedBox(
+              height: _cellHeight,
+              child: _buildDayCell(context, week[i]),
+            ),
           ),
         ],
       ],
     );
   }
 
-  Widget _buildDayCell(DateTime? day) {
+  Widget _buildDayCell(BuildContext context, DateTime? day) {
     if (day == null) return const SizedBox.shrink();
+    final isDark = context.isDarkMode;
     final isActive = state.isActive(day);
     final isToday = state.isToday(day);
     final isTarget = state.isTargetDay(day);
@@ -166,7 +178,7 @@ class StreakCalendarCard extends StatelessWidget {
         width: 34,
         height: 34,
         decoration: BoxDecoration(
-          color: AppColors.white,
+          color: isDark ? context.cardBg : AppColors.white,
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.streakOrangeDark, width: 2),
         ),
@@ -176,7 +188,9 @@ class StreakCalendarCard extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
-            color: AppColors.streakOrangeDark,
+            color: isDark
+                ? const Color(0xFFFB923C)
+                : AppColors.streakOrangeDark,
             height: 1.1,
           ),
         ),
@@ -186,7 +200,9 @@ class StreakCalendarCard extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: AppColors.streakFlameCream,
+          color: isDark
+              ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+              : AppColors.streakFlameCream,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: AppColors.rewardAmber, width: 1.5),
         ),
@@ -198,15 +214,17 @@ class StreakCalendarCard extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: AppColors.sunriseAmberDeep,
+                color: isDark
+                    ? AppColors.rewardAmber
+                    : AppColors.sunriseAmberDeep,
                 height: 1.1,
               ),
             ),
-            const Icon(
+            Icon(
               Icons.flag_outlined,
-              key: ValueKey('streak-calendar-target-flag'),
+              key: const ValueKey('streak-calendar-target-flag'),
               size: 10,
-              color: AppColors.rewardAmberDark,
+              color: isDark ? AppColors.rewardAmber : AppColors.rewardAmberDark,
             ),
           ],
         ),
@@ -217,7 +235,7 @@ class StreakCalendarCard extends StatelessWidget {
         style: GoogleFonts.poppins(
           fontSize: 12.5,
           fontWeight: FontWeight.w500,
-          color: AppColors.slateTextDark,
+          color: context.textPrimary,
           height: 1.2,
         ),
       );
@@ -246,11 +264,12 @@ class StreakCalendarCard extends StatelessWidget {
     );
   }
 
-  Widget _buildLegend() {
+  Widget _buildLegend(BuildContext context) {
+    final isDark = context.isDarkMode;
     final labelStyle = GoogleFonts.poppins(
       fontSize: 11,
       fontWeight: FontWeight.w500,
-      color: AppColors.streakBodyText,
+      color: context.textSecondary,
     );
     return Wrap(
       spacing: 12,
@@ -273,7 +292,7 @@ class StreakCalendarCard extends StatelessWidget {
             width: 11,
             height: 11,
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: isDark ? context.cardBg : AppColors.white,
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.streakOrangeDark, width: 2),
             ),
@@ -285,14 +304,18 @@ class StreakCalendarCard extends StatelessWidget {
             width: 13,
             height: 13,
             decoration: BoxDecoration(
-              color: AppColors.streakFlameCream,
+              color: isDark
+                  ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                  : AppColors.streakFlameCream,
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: AppColors.rewardAmber),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.flag_outlined,
               size: 8,
-              color: AppColors.sunriseAmberDeep,
+              color: isDark
+                  ? AppColors.rewardAmber
+                  : AppColors.sunriseAmberDeep,
             ),
           ),
           Text('Target ${state.targetDays} hari', style: labelStyle),
@@ -326,9 +349,13 @@ class _MonthNavButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.cardWhite,
-        shape: const CircleBorder(
-          side: BorderSide(color: AppColors.coastalSkyBorder),
+        color: context.cardBg,
+        shape: CircleBorder(
+          side: BorderSide(
+            color: context.isDarkMode
+                ? context.borderColor
+                : AppColors.coastalSkyBorder,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -336,7 +363,7 @@ class _MonthNavButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, size: 20, color: AppColors.coastalSkyDeep),
+            child: Icon(icon, size: 20, color: context.brandColor),
           ),
         ),
       ),

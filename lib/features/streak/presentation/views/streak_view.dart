@@ -4,6 +4,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/streak/data/repositories/streak_remote_repository.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
@@ -27,7 +28,9 @@ class StreakView extends ConsumerWidget {
     final viewModel = ref.read(streakViewModelProvider.notifier);
 
     return Scaffold(
-      backgroundColor: AppColors.coastalPageBg,
+      backgroundColor: context.isDarkMode
+          ? context.pageBg
+          : AppColors.coastalPageBg,
       body: Column(
         children: [
           StreakAppBar(onBack: () => AppNav.maybePop(context)),
@@ -41,8 +44,17 @@ class StreakView extends ConsumerWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   Container(
-                    decoration: const BoxDecoration(
-                      gradient: AppColors.coastalSkyHeaderGradient,
+                    decoration: BoxDecoration(
+                      gradient: context.isDarkMode
+                          ? LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                const Color(0xFF0A2540),
+                                context.pageBg,
+                              ],
+                            )
+                          : AppColors.coastalSkyHeaderGradient,
                     ),
                     padding: EdgeInsets.fromLTRB(
                       ResponsiveLayout.horizontalPadding(context),

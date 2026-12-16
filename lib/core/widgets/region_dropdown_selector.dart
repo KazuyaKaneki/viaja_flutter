@@ -9,6 +9,7 @@ import 'package:viaja_app/core/geo/geo_search_history.dart';
 import 'package:viaja_app/core/geo/geo_search_service.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_item.dart';
 
 export 'package:viaja_app/core/widgets/region_dropdown_item.dart';
@@ -493,20 +494,22 @@ class _RegionDropdownTrigger extends StatelessWidget {
           ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
           : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(radius),
         border: showBorder
             ? Border.all(
-                color: isOpen ? AppColors.brandBlue : AppColors.slateBorder,
+                color: isOpen ? context.brandColor : context.borderColor,
               )
             : null,
         boxShadow: _isProminent
             ? null
-            : const [
+            : [
                 BoxShadow(
-                  color: AppColors.shadowLight,
+                  color: context.isDarkMode
+                      ? Colors.black.withValues(alpha: 0.24)
+                      : AppColors.shadowLight,
                   blurRadius: 4,
-                  offset: Offset(0, 2),
+                  offset: const Offset(0, 2),
                 ),
               ],
       ),
@@ -516,7 +519,9 @@ class _RegionDropdownTrigger extends StatelessWidget {
             width: iconBox,
             height: iconBox,
             decoration: BoxDecoration(
-              color: AppColors.brandBluePastel,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               borderRadius: BorderRadius.circular(_isProminent ? 10 : 8),
             ),
             child: Icon(
@@ -524,7 +529,7 @@ class _RegionDropdownTrigger extends StatelessWidget {
                   ? Icons.travel_explore_rounded
                   : Icons.location_on_rounded,
               size: _isProminent ? 20 : 18,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
           ),
           SizedBox(width: _isProminent ? 12 : 10),
@@ -538,12 +543,12 @@ class _RegionDropdownTrigger extends StatelessWidget {
                   style: _isProminent
                       ? GoogleFonts.poppins(
                           fontSize: 10,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         )
                       : GoogleFonts.poppins(
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                           letterSpacing: 0.5,
                         ),
                 ),
@@ -556,7 +561,7 @@ class _RegionDropdownTrigger extends StatelessWidget {
                     fontWeight: _isProminent
                         ? FontWeight.w700
                         : FontWeight.w600,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ],
@@ -573,10 +578,10 @@ class _RegionDropdownTrigger extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-              icon: const Icon(
+              icon: Icon(
                 Icons.my_location_rounded,
                 size: 18,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
             ),
           ],
@@ -592,7 +597,7 @@ class _RegionDropdownTrigger extends StatelessWidget {
             child: Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 20,
-              color: isOpen ? AppColors.brandBlue : AppColors.slateTextMuted,
+              color: isOpen ? context.brandColor : context.textMuted,
             ),
           ),
         ],
@@ -668,14 +673,16 @@ class _RegionDropdownPanel extends StatelessWidget {
       constraints: BoxConstraints(maxHeight: maxHeight),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: radius,
-        border: Border.all(color: AppColors.slateBorder),
-        boxShadow: const [
+        border: Border.all(color: context.borderColor),
+        boxShadow: [
           BoxShadow(
-            color: AppColors.shadowMedium,
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.36)
+                : AppColors.shadowMedium,
             blurRadius: 18,
-            offset: Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -687,7 +694,7 @@ class _RegionDropdownPanel extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-              child: _buildSearchField(),
+              child: _buildSearchField(context),
             ),
             // Its own clipped Material, or the rows' Ink paints over the
             // search field while scrolling.
@@ -695,15 +702,15 @@ class _RegionDropdownPanel extends StatelessWidget {
               child: Material(
                 color: AppColors.transparent,
                 clipBehavior: Clip.hardEdge,
-                child: _buildBody(),
+                child: _buildBody(context),
               ),
             ),
             if (_showOsmAttribution)
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: AppColors.slateBorder),
+                    top: BorderSide(color: context.borderColor),
                   ),
                 ),
                 alignment: Alignment.centerRight,
@@ -711,7 +718,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                   '© OpenStreetMap contributors',
                   style: GoogleFonts.poppins(
                     fontSize: 10,
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -721,7 +728,7 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildSearchField() {
+  Widget _buildSearchField(BuildContext context) {
     const fieldRadius = BorderRadius.all(Radius.circular(12));
     return SizedBox(
       height: 44,
@@ -731,25 +738,25 @@ class _RegionDropdownPanel extends StatelessWidget {
         focusNode: searchFocus,
         onChanged: onQueryChanged,
         textInputAction: TextInputAction.search,
-        cursorColor: AppColors.brandBlue,
+        cursorColor: context.brandColor,
         style: GoogleFonts.poppins(
           fontSize: 13,
-          color: AppColors.slateTextDark,
+          color: context.textPrimary,
         ),
         decoration: InputDecoration(
           isDense: true,
           filled: true,
-          fillColor: AppColors.pageBackgroundAlt,
+          fillColor: context.subtleBg,
           hintText: searchHint,
           hintStyle: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
           contentPadding: const EdgeInsets.symmetric(vertical: 11),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
             size: 20,
-            color: AppColors.brandBlue,
+            color: context.brandColor,
           ),
           suffixIconConstraints: const BoxConstraints(
             minWidth: 38,
@@ -760,14 +767,14 @@ class _RegionDropdownPanel extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (isSearchingPlaces)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 4),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
                         child: SizedBox(
                           width: 15,
                           height: 15,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ),
@@ -780,40 +787,40 @@ class _RegionDropdownPanel extends StatelessWidget {
                         width: 36,
                         height: 36,
                       ),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close_rounded,
                         size: 18,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
                 )
               : null,
-          border: const OutlineInputBorder(
+          border: OutlineInputBorder(
             borderRadius: fieldRadius,
-            borderSide: BorderSide(color: AppColors.slateBorder),
+            borderSide: BorderSide(color: context.borderColor),
           ),
-          enabledBorder: const OutlineInputBorder(
+          enabledBorder: OutlineInputBorder(
             borderRadius: fieldRadius,
-            borderSide: BorderSide(color: AppColors.slateBorder),
+            borderSide: BorderSide(color: context.borderColor),
           ),
-          focusedBorder: const OutlineInputBorder(
+          focusedBorder: OutlineInputBorder(
             borderRadius: fieldRadius,
-            borderSide: BorderSide(color: AppColors.brandBlue, width: 1.4),
+            borderSide: BorderSide(color: context.brandColor, width: 1.4),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     if (!supportsPlaceSearch) {
-      if (items.isEmpty) return _buildEmpty();
+      if (items.isEmpty) return _buildEmpty(context);
       return ListView.builder(
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         itemCount: items.length,
-        itemBuilder: (context, index) => _buildOption(items[index]),
+        itemBuilder: (context, index) => _buildOption(context, items[index]),
       );
     }
 
@@ -821,12 +828,13 @@ class _RegionDropdownPanel extends StatelessWidget {
 
     if (!_hasQuery) {
       if (hasSearchedPlace && onClearSearchedPlace != null) {
-        children.add(_buildResetPlaceTile());
+        children.add(_buildResetPlaceTile(context));
         children.add(const SizedBox(height: 6));
       }
       if (history.isNotEmpty) {
         children.add(
           _buildSectionHeader(
+            context,
             'PENCARIAN TERAKHIR',
             trailing: GestureDetector(
               onTap: onClearHistory,
@@ -835,36 +843,36 @@ class _RegionDropdownPanel extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
             ),
           ),
         );
         for (final place in history.take(4)) {
-          children.add(_buildPlaceTile(place, isHistory: true));
+          children.add(_buildPlaceTile(context, place, isHistory: true));
         }
         children.add(const SizedBox(height: 8));
       }
       if (items.isNotEmpty) {
-        children.add(_buildSectionHeader('WILAYAH TERSEDIA'));
+        children.add(_buildSectionHeader(context, 'WILAYAH TERSEDIA'));
         for (final item in items) {
-          children.add(_buildOption(item));
+          children.add(_buildOption(context, item));
         }
       }
     } else {
       if (items.isNotEmpty) {
-        children.add(_buildSectionHeader('WILAYAH TERSEDIA'));
+        children.add(_buildSectionHeader(context, 'WILAYAH TERSEDIA'));
         for (final item in items) {
-          children.add(_buildOption(item));
+          children.add(_buildOption(context, item));
         }
       }
 
       if (localHits.isNotEmpty && onLocalSelected != null) {
         if (children.isNotEmpty) children.add(const SizedBox(height: 8));
-        children.add(_buildSectionHeader('DESTINASI TERDAFTAR'));
+        children.add(_buildSectionHeader(context, 'DESTINASI TERDAFTAR'));
         for (final hit in localHits) {
-          children.add(_buildLocalHitTile(hit));
+          children.add(_buildLocalHitTile(context, hit));
         }
       }
 
@@ -872,19 +880,19 @@ class _RegionDropdownPanel extends StatelessWidget {
       if (hasEnoughChars) {
         if (children.isNotEmpty) children.add(const SizedBox(height: 8));
         if (isSearchingPlaces) {
-          children.add(_buildSectionHeader('TEMPAT LAINNYA'));
+          children.add(_buildSectionHeader(context, 'TEMPAT LAINNYA'));
           children.add(
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -892,7 +900,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                     'Mencari tempat…',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: AppColors.slateTextMuted,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
@@ -900,16 +908,16 @@ class _RegionDropdownPanel extends StatelessWidget {
             ),
           );
         } else if (placeSearchFailed && children.isNotEmpty) {
-          children.add(_buildSectionHeader('TEMPAT LAINNYA'));
+          children.add(_buildSectionHeader(context, 'TEMPAT LAINNYA'));
           children.add(
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.wifi_off_rounded,
                     size: 18,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -917,7 +925,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                       'Pencarian tempat gagal. Periksa koneksi internet.',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -926,9 +934,9 @@ class _RegionDropdownPanel extends StatelessWidget {
             ),
           );
         } else if (places.isNotEmpty) {
-          children.add(_buildSectionHeader('TEMPAT LAINNYA'));
+          children.add(_buildSectionHeader(context, 'TEMPAT LAINNYA'));
           for (final place in places) {
-            children.add(_buildPlaceTile(place, isHistory: false));
+            children.add(_buildPlaceTile(context, place, isHistory: false));
           }
         }
       } else if (children.isEmpty) {
@@ -940,7 +948,7 @@ class _RegionDropdownPanel extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ),
@@ -949,7 +957,7 @@ class _RegionDropdownPanel extends StatelessWidget {
     }
 
     if (children.isEmpty) {
-      return _buildEmpty();
+      return _buildEmpty(context);
     }
 
     return ListView(
@@ -959,7 +967,11 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title, {Widget? trailing}) {
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String title, {
+    Widget? trailing,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 4, 2, 6),
       child: Row(
@@ -971,7 +983,7 @@ class _RegionDropdownPanel extends StatelessWidget {
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           ?trailing,
@@ -980,25 +992,27 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildResetPlaceTile() {
+  Widget _buildResetPlaceTile(BuildContext context) {
     return InkWell(
       onTap: onClearSearchedPlace,
       borderRadius: BorderRadius.circular(12),
       child: Ink(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.brandBluePastel.withValues(alpha: 0.55),
+          color: context.isDarkMode
+              ? context.brandColor.withValues(alpha: 0.16)
+              : AppColors.brandBluePastel.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: AppColors.brandBlue.withValues(alpha: 0.35),
+            color: context.brandColor.withValues(alpha: 0.35),
           ),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.my_location_rounded,
               size: 18,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1007,7 +1021,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
             ),
@@ -1017,7 +1031,11 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceTile(GeoPlace place, {required bool isHistory}) {
+  Widget _buildPlaceTile(
+    BuildContext context,
+    GeoPlace place, {
+    required bool isHistory,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: InkWell(
@@ -1026,17 +1044,19 @@ class _RegionDropdownPanel extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            color: AppColors.pageBackgroundAlt.withValues(alpha: 0.5),
+            color: context.subtleBg.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           child: Row(
             children: [
               Container(
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                decoration: BoxDecoration(
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -1044,7 +1064,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                       ? Icons.history_rounded
                       : Icons.travel_explore_rounded,
                   size: 17,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1060,7 +1080,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     if (place.subtitle.isNotEmpty)
@@ -1070,17 +1090,17 @@ class _RegionDropdownPanel extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 Icons.north_west_rounded,
                 size: 15,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
               ),
             ],
           ),
@@ -1089,7 +1109,7 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildLocalHitTile(LocalSearchHit hit) {
+  Widget _buildLocalHitTile(BuildContext context, LocalSearchHit hit) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: InkWell(
@@ -1098,23 +1118,25 @@ class _RegionDropdownPanel extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           child: Row(
             children: [
               Container(
                 width: 32,
                 height: 32,
-                decoration: const BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                decoration: BoxDecoration(
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.place_rounded,
                   size: 17,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1130,7 +1152,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     if (hit.subtitle.isNotEmpty)
@@ -1140,7 +1162,7 @@ class _RegionDropdownPanel extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                   ],
@@ -1153,16 +1175,16 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildEmpty() {
+  Widget _buildEmpty(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.search_off_rounded,
             size: 28,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
           const SizedBox(height: 6),
           Text(
@@ -1172,7 +1194,7 @@ class _RegionDropdownPanel extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           if (placeSearchFailed) ...[
@@ -1182,7 +1204,7 @@ class _RegionDropdownPanel extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -1191,7 +1213,7 @@ class _RegionDropdownPanel extends StatelessWidget {
     );
   }
 
-  Widget _buildOption(RegionDropdownItem item) {
+  Widget _buildOption(BuildContext context, RegionDropdownItem item) {
     final isSelected = item.id == selectedId;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1203,11 +1225,13 @@ class _RegionDropdownPanel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           decoration: BoxDecoration(
             color: isSelected
-                ? AppColors.brandBluePastel.withValues(alpha: 0.5)
+                ? (context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel.withValues(alpha: 0.5))
                 : AppColors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isSelected ? AppColors.brandBlue : AppColors.slateBorder,
+              color: isSelected ? context.brandColor : context.borderColor,
             ),
           ),
           child: Row(
@@ -1215,9 +1239,7 @@ class _RegionDropdownPanel extends StatelessWidget {
               Icon(
                 item.isAll ? Icons.public_rounded : Icons.location_on_rounded,
                 size: 20,
-                color: isSelected
-                    ? AppColors.brandBlue
-                    : AppColors.slateTextMuted,
+                color: isSelected ? context.brandColor : context.textMuted,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1229,8 +1251,8 @@ class _RegionDropdownPanel extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected
-                        ? AppColors.brandBlue
-                        : AppColors.slateTextDark,
+                        ? context.brandColor
+                        : context.textPrimary,
                   ),
                 ),
               ),
@@ -1239,8 +1261,10 @@ class _RegionDropdownPanel extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.brandBluePastel
-                      : AppColors.slateDivider,
+                      ? (context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel)
+                      : context.dividerColor,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -1249,17 +1273,17 @@ class _RegionDropdownPanel extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: isSelected
-                        ? AppColors.brandBlue
-                        : AppColors.slateTextMuted,
+                        ? context.brandColor
+                        : context.textMuted,
                   ),
                 ),
               ),
               if (isSelected) ...[
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   Icons.check_rounded,
                   size: 18,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ],
             ],

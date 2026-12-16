@@ -3,9 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
-import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class BadgeSelectionSheet extends StatefulWidget {
   final List<ProfileBadge> allBadges;
@@ -25,14 +26,10 @@ class BadgeSelectionSheet extends StatefulWidget {
     required List<String> currentSelectedIds,
     required ValueChanged<List<String>> onSave,
   }) {
-    return showViajaBottomSheet<void>(
+    return showViajaAdaptivePicker<void>(
       context: context,
-      constraints: ResponsiveLayout.sheetConstraints(context),
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      maxDialogWidth: 480,
+      backgroundColor: context.cardBg,
       builder: (ctx) => BadgeSelectionSheet(
         allBadges: allBadges,
         initialSelectedIds: currentSelectedIds,
@@ -46,12 +43,20 @@ class BadgeSelectionSheet extends StatefulWidget {
 }
 
 class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
+  final TextEditingController _searchController = TextEditingController();
   late List<String> _selectedIds;
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _selectedIds = List<String>.from(widget.initialSelectedIds);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _toggleBadge(String id) {
@@ -80,6 +85,18 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
   @override
   Widget build(BuildContext context) {
     final unlockedBadges = widget.allBadges.where((b) => b.isUnlocked).toList();
+    final q = _searchQuery.trim().toLowerCase();
+    final filteredBadges = q.isEmpty
+        ? unlockedBadges
+        : unlockedBadges
+              .where(
+                (b) =>
+                    b.name.toLowerCase().contains(q) ||
+                    b.description.toLowerCase().contains(q) ||
+                    b.category.name.toLowerCase().contains(q),
+              )
+              .toList();
+    final isPopup = ResponsiveLayout.isTabletOrDesktop(context);
 
     return SafeArea(
       top: false,
@@ -88,22 +105,29 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
           maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+          padding: EdgeInsets.fromLTRB(
+            18,
+            isPopup ? 18 : 14,
+            18,
+            24 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.slateDivider,
-                    borderRadius: BorderRadius.circular(2),
+              if (!isPopup) ...[
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: context.dividerColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
+                const SizedBox(height: 14),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -112,7 +136,7 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                       style: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -123,7 +147,9 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -131,7 +157,9 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlueDark,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark,
                       ),
                     ),
                   ),
@@ -142,32 +170,83 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                 'Pilih maksimal 4 lencana yang sudah kamu raih untuk ditampilkan di profil publik.',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
-                  color: AppColors.slateTextMuted,
+                  color: context.textSecondary,
                   height: 1.4,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              if (unlockedBadges.isNotEmpty) ...[
+                TextField(
+                  controller: _searchController,
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                  style: GoogleFonts.poppins(fontSize: 13, color: context.textPrimary),
+                  decoration: InputDecoration(
+                    hintText: 'Cari lencana…',
+                    hintStyle: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      color: context.textSecondary,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 19,
+                      color: context.textSecondary,
+                    ),
+                    suffixIcon: _searchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Hapus pencarian',
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: context.textSecondary,
+                            ),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          ),
+                    filled: true,
+                    fillColor: context.subtleBg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: context.borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: context.borderColor),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Flexible(
-                child: unlockedBadges.isEmpty
+                child: filteredBadges.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Text(
-                            'Belum ada lencana yang diraih.',
+                            unlockedBadges.isEmpty
+                                ? 'Belum ada lencana yang diraih.'
+                                : 'Lencana tidak ditemukan.',
                             style: GoogleFonts.poppins(
                               fontSize: 13,
-                              color: AppColors.slateTextMuted,
+                              color: context.textSecondary,
                             ),
                           ),
                         ),
                       )
                     : ListView.separated(
                         shrinkWrap: true,
-                        itemCount: unlockedBadges.length,
+                        itemCount: filteredBadges.length,
                         separatorBuilder: (context, index) =>
                             const SizedBox(height: 8),
                         itemBuilder: (context, index) {
-                          final badge = unlockedBadges[index];
+                          final badge = filteredBadges[index];
                           final isSelected = _selectedIds.contains(badge.id);
 
                           return InkWell(
@@ -180,15 +259,17 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? AppColors.brandBluePastel.withValues(
-                                        alpha: 0.3,
-                                      )
-                                    : AppColors.pageBackgroundAlt,
+                                    ? (context.isDarkMode
+                                          ? context.brandColor.withValues(alpha: 0.16)
+                                          : AppColors.brandBluePastel.withValues(
+                                              alpha: 0.3,
+                                            ))
+                                    : context.subtleBg,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: isSelected
-                                      ? AppColors.brandBlue
-                                      : AppColors.slateBorder,
+                                      ? context.brandColor
+                                      : context.borderColor,
                                 ),
                               ),
                               child: Row(
@@ -217,7 +298,7 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                                           style: GoogleFonts.poppins(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.navyDarkText,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -225,7 +306,7 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                                           badge.location,
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
-                                            color: AppColors.slateTextMuted,
+                                            color: context.textSecondary,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -239,8 +320,8 @@ class _BadgeSelectionSheetState extends State<BadgeSelectionSheet> {
                                         ? Icons.check_circle_rounded
                                         : Icons.radio_button_unchecked_rounded,
                                     color: isSelected
-                                        ? AppColors.brandBlue
-                                        : AppColors.slateDivider,
+                                        ? context.brandColor
+                                        : context.dividerColor,
                                     size: 22,
                                   ),
                                 ],

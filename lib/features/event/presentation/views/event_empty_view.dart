@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
 
 /// Shown when there is no running event (release builds have no demo event).
@@ -24,10 +24,10 @@ class EventEmptyView extends ConsumerWidget {
           child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.event_busy_rounded,
                   size: 56,
-                  color: AppColors.primaryBlue,
+                  color: context.brandColor,
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -36,7 +36,7 @@ class EventEmptyView extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -45,7 +45,7 @@ class EventEmptyView extends ConsumerWidget {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: AppColors.textMuted,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 20),

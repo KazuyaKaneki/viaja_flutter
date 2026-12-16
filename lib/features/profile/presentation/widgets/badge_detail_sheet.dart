@@ -5,6 +5,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/presentation/providers/feed_badge_providers.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_create_post_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
@@ -21,7 +22,7 @@ class BadgeDetailSheet extends StatelessWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -47,7 +48,7 @@ class BadgeDetailSheet extends StatelessWidget {
                 width: 48,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: context.borderColor,
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),
@@ -60,10 +61,10 @@ class BadgeDetailSheet extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: _getCategoryBg(badge.category),
+                    color: _getCategoryBg(context, badge.category),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: _getCategoryBorder(badge.category),
+                      color: _getCategoryBorder(context, badge.category),
                     ),
                   ),
                   child: Row(
@@ -72,7 +73,7 @@ class BadgeDetailSheet extends StatelessWidget {
                       Icon(
                         _getCategoryIcon(badge.category),
                         size: 13,
-                        color: _getCategoryText(badge.category),
+                        color: _getCategoryText(context, badge.category),
                       ),
                       const SizedBox(width: 4),
                       Flexible(
@@ -83,7 +84,7 @@ class BadgeDetailSheet extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: _getCategoryText(badge.category),
+                            color: _getCategoryText(context, badge.category),
                           ),
                         ),
                       ),
@@ -126,15 +127,17 @@ class BadgeDetailSheet extends StatelessWidget {
                           ? AppColors.streakOrange
                           : badge.isUnlocked
                           ? AppColors.successGreen
-                          : AppColors.slateTextMuted,
+                          : context.textSecondary,
                       borderRadius: BorderRadius.circular(999),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.shadowLight,
-                          blurRadius: 4,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
+                      boxShadow: context.isDarkMode
+                          ? null
+                          : const [
+                              BoxShadow(
+                                color: AppColors.shadowLight,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -173,17 +176,17 @@ class BadgeDetailSheet extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.location_on,
                     size: 13,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                   const SizedBox(width: 4),
                   Flexible(
@@ -192,7 +195,7 @@ class BadgeDetailSheet extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                     ),
                   ),
@@ -206,7 +209,7 @@ class BadgeDetailSheet extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMedium,
+                    color: context.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -219,13 +222,17 @@ class BadgeDetailSheet extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: badge.isUnlocked
-                      ? AppColors.rewardAmberPastel
-                      : AppColors.pageBackgroundAlt,
+                      ? (context.isDarkMode
+                            ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                            : AppColors.rewardAmberPastel)
+                      : context.subtleBg,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                     color: badge.isUnlocked
-                        ? AppColors.rewardAmberBorder
-                        : AppColors.slateBorder,
+                        ? (context.isDarkMode
+                              ? AppColors.rewardAmber.withValues(alpha: 0.4)
+                              : AppColors.rewardAmberBorder)
+                        : context.borderColor,
                   ),
                 ),
                 child: Row(
@@ -235,8 +242,10 @@ class BadgeDetailSheet extends StatelessWidget {
                       Icons.bolt_rounded,
                       size: 15,
                       color: badge.isUnlocked
-                          ? AppColors.rewardAmberText
-                          : AppColors.slateTextMuted,
+                          ? (context.isDarkMode
+                                ? AppColors.rewardAmber
+                                : AppColors.rewardAmberText)
+                          : context.textSecondary,
                     ),
                     const SizedBox(width: 2),
                     Text(
@@ -247,8 +256,10 @@ class BadgeDetailSheet extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: badge.isUnlocked
-                            ? AppColors.rewardAmberText
-                            : AppColors.slateTextMuted,
+                            ? (context.isDarkMode
+                                  ? AppColors.rewardAmber
+                                  : AppColors.rewardAmberText)
+                            : context.textSecondary,
                       ),
                     ),
                   ],
@@ -259,6 +270,7 @@ class BadgeDetailSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildStatBox(
+                      context,
                       title: 'Tingkat Kesulitan',
                       icon: Icons.local_fire_department_rounded,
                       value: _getDifficultyLabel(badge.difficulty),
@@ -272,7 +284,7 @@ class BadgeDetailSheet extends StatelessWidget {
                                 size: 6,
                                 color: i < _getDifficultyLevel(badge.difficulty)
                                     ? AppColors.streakOrange
-                                    : AppColors.slateBorder,
+                                    : context.borderColor,
                               ),
                             ),
                         ],
@@ -282,6 +294,7 @@ class BadgeDetailSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildStatBox(
+                      context,
                       title: 'Tanggal Selesai',
                       icon: Icons.event_rounded,
                       value: badge.completionDate == '-'
@@ -292,8 +305,10 @@ class BadgeDetailSheet extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 10,
                           color: badge.isUnlocked
-                              ? AppColors.successGreenText
-                              : AppColors.slateTextLight,
+                              ? (context.isDarkMode
+                                    ? AppColors.successGreen
+                                    : AppColors.successGreenText)
+                              : context.textMuted,
                         ),
                       ),
                     ),
@@ -305,6 +320,7 @@ class BadgeDetailSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildStatBox(
+                      context,
                       title: 'Penakluk Lencana',
                       icon: Icons.groups_rounded,
                       value: '${badge.collectorsCount} Penjelajah',
@@ -312,14 +328,14 @@ class BadgeDetailSheet extends StatelessWidget {
                       subtitleWidget: Row(
                         children: [
                           for (final init in badge.collectorInitials)
-                            _buildAvatarCircle(init, _getCollectorColor(init)),
+                            _buildAvatarCircle(context, init, _getCollectorColor(init)),
                           const SizedBox(width: 4),
                           if (badge.collectorsCount > 0)
                             Text(
                               '+${badge.collectorsCount}',
                               style: GoogleFonts.poppins(
                                 fontSize: 9,
-                                color: AppColors.slateTextLight,
+                                color: context.textMuted,
                               ),
                             ),
                         ],
@@ -329,21 +345,24 @@ class BadgeDetailSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _buildStatBox(
+                      context,
                       title: 'Validasi Sistem',
                       icon: Icons.verified_rounded,
                       value: badge.isUnlocked
                           ? 'Terverifikasi'
                           : 'Belum diraih',
                       valueColor: badge.isUnlocked
-                          ? AppColors.successGreenText
-                          : AppColors.slateTextMuted,
+                          ? (context.isDarkMode
+                                ? AppColors.successGreen
+                                : AppColors.successGreenText)
+                          : context.textSecondary,
                       subtitleWidget: Text(
                         badge.verificationMethod,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 10,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -355,9 +374,9 @@ class BadgeDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.pageBackgroundAlt,
+                  color: context.subtleBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.slateDivider),
+                  border: Border.all(color: context.dividerColor),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,10 +384,10 @@ class BadgeDetailSheet extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.checklist_rounded,
                           size: 16,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -379,7 +398,7 @@ class BadgeDetailSheet extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -391,8 +410,10 @@ class BadgeDetailSheet extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: badge.isUnlocked
-                                ? AppColors.successGreenPastel
-                                : AppColors.slateDivider,
+                                ? (context.isDarkMode
+                                      ? AppColors.successGreen.withValues(alpha: 0.16)
+                                      : AppColors.successGreenPastel)
+                                : context.dividerColor,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -401,8 +422,10 @@ class BadgeDetailSheet extends StatelessWidget {
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                               color: badge.isUnlocked
-                                  ? AppColors.successGreenText
-                                  : AppColors.slateTextMuted,
+                                  ? (context.isDarkMode
+                                        ? AppColors.successGreen
+                                        : AppColors.successGreenText)
+                                  : context.textSecondary,
                             ),
                           ),
                         ),
@@ -422,7 +445,7 @@ class BadgeDetailSheet extends StatelessWidget {
                               size: 14,
                               color: req.isCompleted
                                   ? AppColors.successGreen
-                                  : AppColors.slateTextLight,
+                                  : context.textMuted,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -431,8 +454,8 @@ class BadgeDetailSheet extends StatelessWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
                                   color: req.isCompleted
-                                      ? AppColors.slateTextMedium
-                                      : AppColors.slateTextLight,
+                                      ? context.textSecondary
+                                      : context.textMuted,
                                   height: 1.3,
                                 ),
                               ),
@@ -452,8 +475,8 @@ class BadgeDetailSheet extends StatelessWidget {
                     key: const ValueKey('badge-share-to-feeds-button'),
                     onPressed: () => _shareToFeeds(context),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.brandBlue,
-                      side: const BorderSide(color: AppColors.brandBlue),
+                      foregroundColor: context.brandColor,
+                      side: BorderSide(color: context.brandColor),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -517,7 +540,8 @@ class BadgeDetailSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildStatBox({
+  Widget _buildStatBox(
+    BuildContext context, {
     required String title,
     required IconData icon,
     required String value,
@@ -528,9 +552,9 @@ class BadgeDetailSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateDivider),
+        border: Border.all(color: context.dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,7 +562,7 @@ class BadgeDetailSheet extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 13, color: AppColors.slateTextLight),
+              Icon(icon, size: 13, color: context.textMuted),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -548,7 +572,7 @@ class BadgeDetailSheet extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -559,7 +583,9 @@ class BadgeDetailSheet extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -567,7 +593,9 @@ class BadgeDetailSheet extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.brandBlueDark,
+                      color: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark,
                     ),
                   ),
                 ),
@@ -581,7 +609,7 @@ class BadgeDetailSheet extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: valueColor ?? AppColors.slateTextDark,
+              color: valueColor ?? context.textPrimary,
             ),
           ),
           if (subtitleWidget != null) ...[
@@ -593,7 +621,7 @@ class BadgeDetailSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildAvatarCircle(String label, Color color) {
+  Widget _buildAvatarCircle(BuildContext context, String label, Color color) {
     return Container(
       width: 16,
       height: 16,
@@ -601,7 +629,7 @@ class BadgeDetailSheet extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: color.withValues(alpha: 0.2),
-        border: Border.all(color: AppColors.cardWhite, width: 1),
+        border: Border.all(color: context.cardBg, width: 1),
       ),
       alignment: Alignment.center,
       child: Text(
@@ -693,7 +721,10 @@ class BadgeDetailSheet extends StatelessWidget {
     }
   }
 
-  Color _getCategoryBg(BadgeCategory cat) {
+  Color _getCategoryBg(BuildContext context, BadgeCategory cat) {
+    if (context.isDarkMode) {
+      return _getCategoryText(context, cat).withValues(alpha: 0.16);
+    }
     switch (cat) {
       case BadgeCategory.rareAndEvent:
         return AppColors.rewardAmberPastel;
@@ -716,7 +747,10 @@ class BadgeDetailSheet extends StatelessWidget {
     }
   }
 
-  Color _getCategoryBorder(BadgeCategory cat) {
+  Color _getCategoryBorder(BuildContext context, BadgeCategory cat) {
+    if (context.isDarkMode) {
+      return _getCategoryText(context, cat).withValues(alpha: 0.35);
+    }
     switch (cat) {
       case BadgeCategory.rareAndEvent:
         return AppColors.rewardAmberBorder.withValues(alpha: 0.5);
@@ -739,7 +773,26 @@ class BadgeDetailSheet extends StatelessWidget {
     }
   }
 
-  Color _getCategoryText(BadgeCategory cat) {
+  Color _getCategoryText(BuildContext context, BadgeCategory cat) {
+    if (context.isDarkMode) {
+      switch (cat) {
+        case BadgeCategory.rareAndEvent:
+          return AppColors.rewardAmber;
+        case BadgeCategory.unesco:
+        case BadgeCategory.distance:
+          return AppColors.successGreen;
+        case BadgeCategory.volcanic:
+        case BadgeCategory.streak:
+          return AppColors.streakOrange;
+        case BadgeCategory.marine:
+          return AppColors.infoCyan;
+        case BadgeCategory.regional:
+          return AppColors.missionPurple;
+        case BadgeCategory.mission:
+        case BadgeCategory.all:
+          return context.brandColor;
+      }
+    }
     switch (cat) {
       case BadgeCategory.rareAndEvent:
         return AppColors.rewardAmberText;

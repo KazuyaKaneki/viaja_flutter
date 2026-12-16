@@ -7,6 +7,8 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/widgets/viaja_animations.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_clock_provider.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_providers.dart';
 import 'package:viaja_app/features/exploration/presentation/view_models/exploration_active_mission_view_model.dart';
@@ -215,7 +217,7 @@ class _ExplorationMissionCompletedViewState
     final stampMission = _buildPassportStampModel(state);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       body: Column(
         children: [
           _buildHeroHeader(context, state, stampMission),
@@ -227,16 +229,31 @@ class _ExplorationMissionCompletedViewState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildRewardCard(state),
+                    ViajaStaggeredItem(
+                      index: 0,
+                      child: _buildRewardCard(state),
+                    ),
                     const SizedBox(height: 14),
                     if (!state.isPracticeReplay)
-                      state.unlockedBadge != null
-                          ? _buildUnlockedBadgeCard(context, state.unlockedBadge!)
-                          : _buildHistoryRecordCard(),
+                      ViajaStaggeredItem(
+                        index: 1,
+                        child: state.unlockedBadge != null
+                            ? _buildUnlockedBadgeCard(
+                                context,
+                                state.unlockedBadge!,
+                              )
+                            : _buildHistoryRecordCard(),
+                      ),
                     const SizedBox(height: 14),
-                    _buildStatsRow(state),
+                    ViajaStaggeredItem(
+                      index: 2,
+                      child: _buildStatsRow(state),
+                    ),
                     const SizedBox(height: 18),
-                    _buildBottomActions(state),
+                    ViajaStaggeredItem(
+                      index: 3,
+                      child: _buildBottomActions(state),
+                    ),
                   ],
                 ),
               ),
@@ -339,10 +356,10 @@ class _ExplorationMissionCompletedViewState
               Container(
                 key: const ValueKey('mission-completed-passport-stamp'),
                 padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.cardWhite,
-                  boxShadow: [
+                  color: context.cardBg,
+                  boxShadow: const [
                     BoxShadow(
                       color: AppColors.shadowMedium,
                       blurRadius: 16,
@@ -393,15 +410,21 @@ class _ExplorationMissionCompletedViewState
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.brandBluePastel,
+          color: context.isDarkMode
+              ? context.brandColor.withValues(alpha: 0.14)
+              : AppColors.brandBluePastel,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.3)),
+          border: Border.all(
+            color: context.brandColor.withValues(alpha: 0.3),
+          ),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.school_rounded,
-              color: AppColors.brandBlueDark,
+              color: context.isDarkMode
+                  ? context.brandColor
+                  : AppColors.brandBlueDark,
               size: 26,
             ),
             const SizedBox(width: 12),
@@ -411,7 +434,9 @@ class _ExplorationMissionCompletedViewState
                 style: GoogleFonts.poppins(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlueDark,
+                  color: context.isDarkMode
+                      ? context.brandColor
+                      : AppColors.brandBlueDark,
                 ),
               ),
             ),
@@ -424,13 +449,23 @@ class _ExplorationMissionCompletedViewState
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.rewardAmberPastel, Color(0xFFFEF0B8)],
+        gradient: LinearGradient(
+          colors: context.isDarkMode
+              ? [
+                  AppColors.rewardAmber.withValues(alpha: 0.18),
+                  AppColors.rewardAmber.withValues(alpha: 0.10),
+                ]
+              : const [AppColors.rewardAmberPastel, Color(0xFFFEF0B8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.rewardAmberBorder, width: 1.2),
+        border: Border.all(
+          color: context.isDarkMode
+              ? AppColors.rewardAmber.withValues(alpha: 0.35)
+              : AppColors.rewardAmberBorder,
+          width: 1.2,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -443,7 +478,9 @@ class _ExplorationMissionCompletedViewState
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.rewardAmberText,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber
+                        : AppColors.rewardAmberText,
                   ),
                 ),
               ),
@@ -452,13 +489,20 @@ class _ExplorationMissionCompletedViewState
                 style: GoogleFonts.poppins(
                   fontSize: 21,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.rewardAmberDark,
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber
+                      : AppColors.rewardAmberDark,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Container(height: 1, color: AppColors.rewardAmberBorder),
+          Container(
+            height: 1,
+            color: context.isDarkMode
+                ? AppColors.rewardAmber.withValues(alpha: 0.25)
+                : AppColors.rewardAmberBorder,
+          ),
           const SizedBox(height: 10),
           _buildBreakdownRow(
             '${state.totalWaypoints} Waypoint Terkonfirmasi',
@@ -490,7 +534,9 @@ class _ExplorationMissionCompletedViewState
             label,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.rewardAmberText,
+              color: context.isDarkMode
+                  ? context.textSecondary
+                  : AppColors.rewardAmberText,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -502,7 +548,9 @@ class _ExplorationMissionCompletedViewState
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: AppColors.rewardAmberDark,
+            color: context.isDarkMode
+                ? AppColors.rewardAmber
+                : AppColors.rewardAmberDark,
           ),
         ),
       ],
@@ -515,10 +563,12 @@ class _ExplorationMissionCompletedViewState
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.brandBluePastel.withValues(alpha: 0.45),
+        color: context.isDarkMode
+            ? context.brandColor.withValues(alpha: 0.14)
+            : AppColors.brandBluePastel.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.brandBlue.withValues(alpha: 0.28),
+          color: context.brandColor.withValues(alpha: 0.28),
         ),
       ),
       child: Row(
@@ -527,13 +577,17 @@ class _ExplorationMissionCompletedViewState
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.brandBluePastel,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.18)
+                  : AppColors.brandBluePastel,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.menu_book_rounded,
               size: 22,
-              color: AppColors.brandBlueDark,
+              color: context.isDarkMode
+                  ? context.brandColor
+                  : AppColors.brandBlueDark,
             ),
           ),
           const SizedBox(width: 12),
@@ -546,7 +600,9 @@ class _ExplorationMissionCompletedViewState
                   style: GoogleFonts.poppins(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -554,7 +610,7 @@ class _ExplorationMissionCompletedViewState
                   'Misi ini hanya mencetak Cap Paspor (belum ditautkan lencana khusus admin).',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMedium,
+                    color: context.textSecondary,
                     height: 1.35,
                   ),
                 ),
@@ -572,7 +628,7 @@ class _ExplorationMissionCompletedViewState
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.rewardAmber, width: 1.3),
         boxShadow: const [
@@ -627,7 +683,9 @@ class _ExplorationMissionCompletedViewState
                         style: GoogleFonts.poppins(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberDark,
+                          color: context.isDarkMode
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberDark,
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -642,7 +700,7 @@ class _ExplorationMissionCompletedViewState
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -650,7 +708,7 @@ class _ExplorationMissionCompletedViewState
                   'Terbuka di koleksi Badge → Lencana Misi · +${badge.xpReward} XP',
                   style: GoogleFonts.poppins(
                     fontSize: 11,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     height: 1.35,
                   ),
                 ),
@@ -669,9 +727,9 @@ class _ExplorationMissionCompletedViewState
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: Row(
               children: [
@@ -679,13 +737,15 @@ class _ExplorationMissionCompletedViewState
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.schedule_rounded,
                     size: 18,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -697,7 +757,7 @@ class _ExplorationMissionCompletedViewState
                         'Durasi',
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                       Text(
@@ -707,7 +767,7 @@ class _ExplorationMissionCompletedViewState
                         style: GoogleFonts.poppins(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ],
@@ -722,9 +782,9 @@ class _ExplorationMissionCompletedViewState
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: Row(
               children: [
@@ -732,7 +792,9 @@ class _ExplorationMissionCompletedViewState
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.successGreenPastel,
+                    color: context.isDarkMode
+                        ? AppColors.successGreen.withValues(alpha: 0.16)
+                        : AppColors.successGreenPastel,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
@@ -750,7 +812,7 @@ class _ExplorationMissionCompletedViewState
                         'Konfirmasi',
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                       ),
                       Text(
@@ -760,7 +822,7 @@ class _ExplorationMissionCompletedViewState
                         style: GoogleFonts.poppins(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ],
@@ -822,7 +884,7 @@ class _ExplorationMissionCompletedViewState
                   size: 18,
                   color: _hasSharedToFeeds
                       ? AppColors.successGreen
-                      : AppColors.brandBlue,
+                      : context.brandColor,
                 ),
                 label: Text(
                   _hasSharedToFeeds ? 'Sudah Dibagikan ke Feeds' : 'Bagikan ke Feeds',
@@ -830,16 +892,20 @@ class _ExplorationMissionCompletedViewState
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: _hasSharedToFeeds
-                        ? AppColors.successGreenDark
-                        : AppColors.brandBlueDark,
+                        ? (context.isDarkMode
+                            ? const Color(0xFF4ADE80)
+                            : AppColors.successGreenDark)
+                        : (context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark),
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: AppColors.cardWhite,
+                  backgroundColor: context.cardBg,
                   side: BorderSide(
                     color: _hasSharedToFeeds
                         ? AppColors.successGreen
-                        : AppColors.brandBlue,
+                        : context.brandColor,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -857,7 +923,7 @@ class _ExplorationMissionCompletedViewState
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ),

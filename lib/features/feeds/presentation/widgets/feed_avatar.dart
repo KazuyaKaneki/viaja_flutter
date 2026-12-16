@@ -2,6 +2,7 @@ import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_
 
 import 'package:flutter/material.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 
 class FeedAvatar extends StatelessWidget {
@@ -18,21 +19,23 @@ class FeedAvatar extends StatelessWidget {
     super.key,
   });
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
     return Container(
       width: size,
       height: size,
-      color: AppColors.brandBluePastel,
+      color: context.isDarkMode
+          ? AppColors.brandBlue.withValues(alpha: 0.16)
+          : AppColors.brandBluePastel,
       alignment: Alignment.center,
       child: Icon(
         Icons.person_rounded,
         size: size * 0.58,
-        color: AppColors.brandBlue,
+        color: context.brandColor,
       ),
     );
   }
 
-  Widget _buildImage() {
+  Widget _buildImage(BuildContext context) {
     if (FeedMediaPickerHelper.isNetworkPath(imagePath)) {
       return Image.network(
         imagePath,
@@ -40,7 +43,7 @@ class FeedAvatar extends StatelessWidget {
         height: size,
         fit: BoxFit.cover,
         webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-        errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+        errorBuilder: (ctx, error, stackTrace) => _buildPlaceholder(ctx),
       );
     }
     if (imagePath.startsWith('assets/')) {
@@ -49,7 +52,7 @@ class FeedAvatar extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+        errorBuilder: (ctx, error, stackTrace) => _buildPlaceholder(ctx),
       );
     }
     return AppImagePath.image(
@@ -57,13 +60,13 @@ class FeedAvatar extends StatelessWidget {
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+      errorBuilder: (ctx, error, stackTrace) => _buildPlaceholder(ctx),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final image = ClipOval(child: _buildImage());
+    final image = ClipOval(child: _buildImage(context));
 
     if (!showStoryRing) return image;
 
@@ -78,12 +81,12 @@ class FeedAvatar extends StatelessWidget {
             : const LinearGradient(
                 colors: [AppColors.brandBlue, AppColors.infoCyan],
               ),
-        color: isViewed ? AppColors.slateBorder : null,
+        color: isViewed ? context.borderColor : null,
       ),
       child: Container(
         padding: const EdgeInsets.all(1.5),
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
+        decoration: BoxDecoration(
+          color: context.cardBg,
           shape: BoxShape.circle,
         ),
         child: image,

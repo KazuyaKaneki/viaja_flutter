@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/views/forgot_password_view.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -55,7 +56,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
     final state = ref.watch(profileViewModelProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -93,20 +94,24 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
               height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.brandBluePastel,
-                border: Border.all(color: AppColors.cardWhite, width: 3),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.shadowLight,
-                    blurRadius: 10,
-                    offset: Offset(0, 4),
-                  ),
-                ],
+                color: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.brandBluePastel,
+                border: Border.all(color: context.cardBg, width: 3),
+                boxShadow: context.isDarkMode
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: AppColors.shadowLight,
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_reset_rounded,
                 size: 38,
-                color: AppColors.brandBlue,
+                color: context.brandColor,
               ),
             ),
             const SizedBox(height: 16),
@@ -115,7 +120,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.slateTextDark,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -126,7 +131,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.slateTextMuted,
+                  color: context.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -135,16 +140,18 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.slateDivider),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.shadowLight,
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ],
+                border: Border.all(color: context.dividerColor),
+                boxShadow: context.isDarkMode
+                    ? null
+                    : const [
+                        BoxShadow(
+                          color: AppColors.shadowLight,
+                          blurRadius: 4,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,7 +167,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -178,7 +185,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                           style: GoogleFonts.poppins(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ),
@@ -205,7 +212,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -218,7 +225,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                               'Kekuatan: ',
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.slateTextLight,
+                                color: context.textMuted,
                               ),
                             ),
                             Text(
@@ -265,7 +272,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                                   _strength == PasswordStrength.medium ||
                                       _strength == PasswordStrength.strong
                                   ? _getStrengthColor(_strength)
-                                  : AppColors.slateBorder,
+                                  : context.borderColor,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -277,7 +284,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                             decoration: BoxDecoration(
                               color: _strength == PasswordStrength.strong
                                   ? AppColors.successGreen
-                                  : AppColors.slateBorder,
+                                  : context.borderColor,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -291,7 +298,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -307,16 +314,18 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel.withValues(alpha: 0.4),
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.14)
+                          : AppColors.brandBluePastel.withValues(alpha: 0.4),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.info_outline_rounded,
                           size: 16,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -324,7 +333,9 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                             'Gunakan minimal 8 karakter termasuk huruf besar, huruf kecil, angka, dan simbol.',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.brandBlueDark,
+                              color: context.isDarkMode
+                                  ? context.textSecondary
+                                  : AppColors.brandBlueDark,
                               height: 1.3,
                             ),
                           ),
@@ -444,7 +455,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                     child: OutlinedButton(
                       onPressed: () => AppNav.pop(context),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.slateBorder),
+                        side: BorderSide(color: context.borderColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -454,7 +465,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.slateTextMuted,
+                          color: context.textSecondary,
                         ),
                       ),
                     ),
@@ -468,7 +479,7 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
                 letterSpacing: 0.3,
               ),
             ),
@@ -489,9 +500,9 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.isDarkMode ? context.subtleBg : AppColors.cardWhite,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: TextField(
         controller: controller,
@@ -500,13 +511,14 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
         style: GoogleFonts.poppins(
           fontSize: 13,
           fontWeight: FontWeight.w500,
-          color: AppColors.slateTextDark,
+          color: context.textPrimary,
         ),
         decoration: InputDecoration(
-          prefixIcon: const Icon(
+          filled: false,
+          prefixIcon: Icon(
             Icons.lock_outline_rounded,
             size: 20,
-            color: AppColors.brandBlue,
+            color: context.brandColor,
           ),
           suffixIcon: IconButton(
             onPressed: onToggleObscure,
@@ -515,15 +527,17 @@ class _ChangePasswordViewState extends ConsumerState<ChangePasswordView> {
                   ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
               size: 20,
-              color: AppColors.slateTextMuted,
+              color: context.textSecondary,
             ),
           ),
           hintText: hint,
           hintStyle: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 12,

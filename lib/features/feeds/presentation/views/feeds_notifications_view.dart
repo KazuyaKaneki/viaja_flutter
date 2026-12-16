@@ -7,6 +7,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
 import 'package:viaja_app/features/feeds/presentation/views/feed_other_user_profile_view.dart';
@@ -35,13 +36,17 @@ class FeedsNotificationsView extends ConsumerWidget {
     final older = notifications.where((item) => item.isOlder).toList();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.cardWhite,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+      value: SystemUiOverlayStyle(
+        statusBarColor: context.cardBg,
+        statusBarIconBrightness: context.isDarkMode
+            ? Brightness.light
+            : Brightness.dark,
+        statusBarBrightness: context.isDarkMode
+            ? Brightness.dark
+            : Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.pageBackground,
+        backgroundColor: context.pageBg,
         body: Column(
           children: [
             _NotificationHeader(
@@ -223,9 +228,9 @@ class _NotificationHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(bottom: BorderSide(color: AppColors.slateDivider)),
+      decoration: BoxDecoration(
+        color: context.cardBg,
+        border: Border(bottom: BorderSide(color: context.dividerColor)),
       ),
       padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 14),
       child: ResponsiveCenter(
@@ -234,8 +239,8 @@ class _NotificationHeader extends StatelessWidget {
           children: [
             FeedBackButton(
               onPressed: onBack,
-              backgroundColor: AppColors.pageBackground,
-              iconColor: AppColors.slateTextDark,
+              backgroundColor: context.pageBg,
+              iconColor: context.textPrimary,
               isCircle: true,
               iconSize: 22,
             ),
@@ -246,22 +251,24 @@ class _NotificationHeader extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.navyDarkText,
+                  color: context.textPrimary,
                 ),
               ),
             ),
             Material(
-              color: AppColors.brandBluePastel.withValues(alpha: 0.7),
+              color: context.isDarkMode
+                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel.withValues(alpha: 0.7),
               shape: const CircleBorder(),
               child: InkWell(
                 onTap: onMarkAllRead,
                 customBorder: const CircleBorder(),
-                child: const SizedBox(
+                child: SizedBox(
                   width: 38,
                   height: 38,
                   child: Icon(
                     Icons.done_all_rounded,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                     size: 20,
                   ),
                 ),
@@ -286,7 +293,7 @@ class _NotificationGroupTitle extends StatelessWidget {
       style: GoogleFonts.poppins(
         fontSize: 13.5,
         fontWeight: FontWeight.w700,
-        color: AppColors.navyDarkText,
+        color: context.textPrimary,
       ),
     );
   }
@@ -303,7 +310,7 @@ class _NotificationGroup extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -318,10 +325,10 @@ class _NotificationGroup extends StatelessWidget {
         children: [
           for (var index = 0; index < items.length; index++) ...[
             if (index > 0)
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
-                color: AppColors.slateDivider,
+                color: context.dividerColor,
                 indent: 68,
               ),
             _NotificationTile(
@@ -343,8 +350,16 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final unreadBg = context.isDarkMode
+        ? AppColors.brandBlue.withValues(alpha: 0.10)
+        : const Color(0xFFF0F7FF);
+    final tileBg = item.isUnread ? unreadBg : context.cardBg;
+    final destColor = context.isDarkMode
+        ? context.brandColor
+        : AppColors.brandBlueDark;
+
     return Material(
-      color: item.isUnread ? const Color(0xFFF0F7FF) : AppColors.cardWhite,
+      color: tileBg,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -369,9 +384,7 @@ class _NotificationTile extends StatelessWidget {
                           color: _activityColor(item.type),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: item.isUnread
-                                ? const Color(0xFFF0F7FF)
-                                : AppColors.cardWhite,
+                            color: tileBg,
                             width: 1.8,
                           ),
                         ),
@@ -403,7 +416,7 @@ class _NotificationTile extends StatelessWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.navyDarkText,
+                                color: context.textPrimary,
                               ),
                             ),
                           ),
@@ -414,7 +427,9 @@ class _NotificationTile extends StatelessWidget {
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.brandBluePastel,
+                              color: context.isDarkMode
+                                  ? AppColors.brandBlue.withValues(alpha: 0.16)
+                                  : AppColors.brandBluePastel,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -422,7 +437,7 @@ class _NotificationTile extends StatelessWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.brandBlueDark,
+                                color: destColor,
                               ),
                             ),
                           ),
@@ -436,7 +451,7 @@ class _NotificationTile extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             height: 1.35,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                           children: [
                             if (item.extraActor != null)
@@ -455,9 +470,9 @@ class _NotificationTile extends StatelessWidget {
                             if (item.destination != null)
                               TextSpan(
                                 text: ' ${item.destination}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.brandBlueDark,
+                                  color: destColor,
                                 ),
                               ),
                           ],
@@ -471,7 +486,7 @@ class _NotificationTile extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             height: 1.35,
-                            color: AppColors.navyDarkText,
+                            color: context.textPrimary,
                           ),
                           children: [
                             TextSpan(
@@ -498,9 +513,9 @@ class _NotificationTile extends StatelessWidget {
                             if (item.destination != null)
                               TextSpan(
                                 text: ' ${item.destination}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.brandBlueDark,
+                                  color: destColor,
                                 ),
                               ),
                           ],
@@ -516,7 +531,7 @@ class _NotificationTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
                               fontSize: 10.5,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ),
@@ -525,8 +540,8 @@ class _NotificationTile extends StatelessWidget {
                           Container(
                             width: 6,
                             height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.brandBlue,
+                            decoration: BoxDecoration(
+                              color: context.brandColor,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -551,13 +566,15 @@ class _NotificationTile extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel,
+                        color: context.isDarkMode
+                            ? AppColors.brandBlue.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.landscape_rounded,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                         size: 20,
                       ),
                     ),

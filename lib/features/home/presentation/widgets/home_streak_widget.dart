@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/streak/domain/models/streak_models.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
 import 'package:viaja_app/features/streak/presentation/views/streak_view.dart';
@@ -20,7 +21,7 @@ class HomeStreakWidget extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       child: Material(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: const ValueKey('home-streak-card'),
@@ -33,16 +34,18 @@ class HomeStreakWidget extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.all(16.0),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.slateBorder),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.black.withValues(alpha: 0.024),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: Border.all(color: context.borderColor),
+          boxShadow: context.isDarkMode
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.black.withValues(alpha: 0.024),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
         ),
         child: Column(
           children: [
@@ -55,7 +58,9 @@ class HomeStreakWidget extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: AppColors.streakOrangePastel,
+                          color: context.isDarkMode
+                              ? AppColors.streakOrange.withValues(alpha: 0.16)
+                              : AppColors.streakOrangePastel,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
@@ -76,7 +81,7 @@ class HomeStreakWidget extends ConsumerWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.slateTextDark,
+                                color: context.textPrimary,
                               ),
                             ),
                             Text(
@@ -87,7 +92,7 @@ class HomeStreakWidget extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.slateTextMuted,
+                                color: context.textMuted,
                               ),
                             ),
                           ],
@@ -103,7 +108,9 @@ class HomeStreakWidget extends ConsumerWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                        : AppColors.rewardAmberPastel,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -111,7 +118,9 @@ class HomeStreakWidget extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.rewardAmberDark,
+                      color: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberDark,
                     ),
                   ),
                 ),
@@ -136,8 +145,10 @@ class HomeStreakWidget extends ConsumerWidget {
                         color: isFlame
                             ? AppColors.streakOrange
                             : isActive
-                            ? AppColors.skyBlueBadge
-                            : AppColors.slateDivider,
+                            ? (context.isDarkMode
+                                  ? context.brandColor.withValues(alpha: 0.18)
+                                  : AppColors.skyBlueBadge)
+                            : context.dividerColor,
                         shape: BoxShape.circle,
                         border: isFlame
                             ? Border.all(
@@ -146,7 +157,9 @@ class HomeStreakWidget extends ConsumerWidget {
                               )
                             : isActive
                             ? Border.all(
-                                color: AppColors.brandBluePastel,
+                                color: context.isDarkMode
+                                    ? context.brandColor.withValues(alpha: 0.45)
+                                    : AppColors.brandBluePastel,
                                 width: 1.5,
                               )
                             : null,
@@ -159,17 +172,17 @@ class HomeStreakWidget extends ConsumerWidget {
                                 color: AppColors.cardWhite,
                               )
                             : isActive
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_rounded,
                                 size: 18,
-                                color: AppColors.brandBlue,
+                                color: context.brandColor,
                               )
                             : Text(
                                 '·',
                                 style: GoogleFonts.poppins(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.slateTextLight,
+                                  color: context.textMuted,
                                 ),
                               ),
                       ),
@@ -183,8 +196,8 @@ class HomeStreakWidget extends ConsumerWidget {
                             ? FontWeight.w600
                             : FontWeight.w400,
                         color: isActive
-                            ? AppColors.slateTextDark
-                            : AppColors.slateTextLight,
+                            ? context.textPrimary
+                            : context.textMuted,
                       ),
                     ),
                   ],

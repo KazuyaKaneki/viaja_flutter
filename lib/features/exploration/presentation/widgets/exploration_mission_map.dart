@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/data/destination_catalog.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_waypoint_task.dart';
 import 'package:viaja_app/features/exploration/domain/utils/haversine_distance_calculator.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_debug_provider.dart';
@@ -195,7 +196,7 @@ class _ExplorationMissionMapState
         polylines.add(
           Polyline(
             points: [p1, p2],
-            color: AppColors.slateBorder,
+            color: context.borderColor,
             strokeWidth: 3.0,
           ),
         );
@@ -328,16 +329,16 @@ class _ExplorationMissionMapState
                         width: 28,
                         height: 28,
                         decoration: BoxDecoration(
-                          color: AppColors.slateDivider,
+                          color: context.subtleBg,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.cardWhite,
+                            color: context.cardBg,
                             width: 1.5,
                           ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.lock_outline_rounded,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                           size: 14,
                         ),
                       ),
@@ -347,9 +348,9 @@ class _ExplorationMissionMapState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
-                  color: AppColors.cardWhite.withValues(alpha: 0.9),
+                  color: context.cardBg.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppColors.slateBorderLight),
+                  border: Border.all(color: context.borderLight),
                 ),
                 child: Text(
                   'WP #${wp.number}',
@@ -357,10 +358,14 @@ class _ExplorationMissionMapState
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
                     color: isActive
-                        ? AppColors.missionPurpleText
+                        ? (context.isDarkMode
+                            ? const Color(0xFFC084FC)
+                            : AppColors.missionPurpleText)
                         : isCompleted
-                        ? AppColors.successGreenText
-                        : AppColors.slateTextMuted,
+                        ? (context.isDarkMode
+                            ? const Color(0xFF4ADE80)
+                            : AppColors.successGreenText)
+                        : context.textMuted,
                   ),
                 ),
               ),
@@ -480,9 +485,9 @@ class _ExplorationMissionMapState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
+                  color: context.cardBg,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.slateBorder),
+                  border: Border.all(color: context.borderColor),
                   boxShadow: const [
                     BoxShadow(
                       color: AppColors.shadowLight,
@@ -508,7 +513,7 @@ class _ExplorationMissionMapState
                       style: GoogleFonts.poppins(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextMedium,
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -518,9 +523,9 @@ class _ExplorationMissionMapState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.cardWhite.withValues(alpha: 0.9),
+                  color: context.cardBg.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppColors.slateBorderLight),
+                  border: Border.all(color: context.borderLight),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -528,7 +533,7 @@ class _ExplorationMissionMapState
                     Container(
                       width: 24,
                       height: 3,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -536,7 +541,7 @@ class _ExplorationMissionMapState
                       style: GoogleFonts.poppins(
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                   ],
@@ -607,7 +612,7 @@ class _ExplorationMissionMapState
   }) {
     return Material(
       key: key,
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       shape: const CircleBorder(),
       elevation: 2,
       shadowColor: AppColors.shadowLight,
@@ -617,7 +622,7 @@ class _ExplorationMissionMapState
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Icon(icon, size: 20, color: AppColors.slateTextDark),
+          child: Icon(icon, size: 20, color: context.textPrimary),
         ),
       ),
     );

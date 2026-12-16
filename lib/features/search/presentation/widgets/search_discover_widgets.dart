@@ -2,6 +2,7 @@ import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/search/domain/models/destination.dart';
 
@@ -27,7 +28,7 @@ class SearchSectionHeader extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
         ),
@@ -42,7 +43,7 @@ class SearchSectionHeader extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
               ),
             ),
@@ -67,7 +68,7 @@ class SearchHistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -76,13 +77,13 @@ class SearchHistoryTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.access_time_rounded,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
                 size: 18,
               ),
               const SizedBox(width: 12),
@@ -94,7 +95,7 @@ class SearchHistoryTile extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -102,11 +103,11 @@ class SearchHistoryTile extends StatelessWidget {
                 key: ValueKey('search-history-remove-$item'),
                 onTap: onRemove,
                 borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(4),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
                   child: Icon(
                     Icons.close_rounded,
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                     size: 18,
                   ),
                 ),
@@ -135,7 +136,7 @@ class TrendingDestinationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isTop = rank == 1;
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -144,7 +145,7 @@ class TrendingDestinationTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           child: Row(
             children: [
@@ -154,8 +155,12 @@ class TrendingDestinationTile extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isTop
-                      ? AppColors.streakOrangePastel
-                      : AppColors.brandBluePastel,
+                      ? (context.isDarkMode
+                          ? AppColors.streakOrange.withValues(alpha: 0.16)
+                          : AppColors.streakOrangePastel)
+                      : (context.isDarkMode
+                          ? AppColors.brandBlue.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel),
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -164,8 +169,12 @@ class TrendingDestinationTile extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: isTop
-                        ? AppColors.streakOrangeText
-                        : AppColors.brandBlueDark,
+                        ? (context.isDarkMode
+                            ? AppColors.streakOrange
+                            : AppColors.streakOrangeText)
+                        : (context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.brandBlueDark),
                   ),
                 ),
               ),
@@ -181,7 +190,7 @@ class TrendingDestinationTile extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -191,7 +200,7 @@ class TrendingDestinationTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 10,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -201,7 +210,9 @@ class TrendingDestinationTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.streakOrangePastel,
+                  color: context.isDarkMode
+                      ? AppColors.streakOrange.withValues(alpha: 0.16)
+                      : AppColors.streakOrangePastel,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -218,7 +229,9 @@ class TrendingDestinationTile extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.streakOrangeText,
+                        color: context.isDarkMode
+                            ? AppColors.streakOrange
+                            : AppColors.streakOrangeText,
                       ),
                     ),
                   ],
@@ -249,7 +262,7 @@ class PopularDestinationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -258,7 +271,7 @@ class PopularDestinationCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           child: Row(
             children: [
@@ -337,7 +350,7 @@ class PopularDestinationCard extends StatelessWidget {
                             ' • ',
                             style: GoogleFonts.poppins(
                               fontSize: 11,
-                              color: AppColors.slateTextLight,
+                              color: context.textMuted,
                             ),
                           ),
                           Flexible(
@@ -347,7 +360,7 @@ class PopularDestinationCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
-                                color: AppColors.slateTextLight,
+                                color: context.textMuted,
                               ),
                             ),
                           ),
@@ -362,16 +375,16 @@ class PopularDestinationCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.explore_outlined,
                           size: 13,
-                          color: AppColors.slateTextMuted,
+                          color: context.textMuted,
                         ),
                         const SizedBox(width: 4),
                         Flexible(
@@ -381,7 +394,7 @@ class PopularDestinationCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
                               fontSize: 10,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ),
@@ -393,7 +406,7 @@ class PopularDestinationCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ),
                   ],

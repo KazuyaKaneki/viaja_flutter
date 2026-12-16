@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/laravel_storage_helper.dart';
 
 ImageProvider destinationImageProvider(String path) {
@@ -31,12 +31,12 @@ class DestinationImagePlaceholder extends StatelessWidget {
     final container = Container(
       width: width,
       height: height,
-      color: backgroundColor ?? AppColors.slateDivider,
+      color: backgroundColor ?? context.dividerColor,
       alignment: Alignment.center,
       child: Icon(
         icon,
         size: iconSize,
-        color: iconColor ?? AppColors.slateTextMuted,
+        color: iconColor ?? context.textMuted,
       ),
     );
     if (borderRadius != null) {

@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_focus_provider.dart';
 import 'package:viaja_app/features/home/presentation/view_models/home_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -23,12 +23,25 @@ void openMissionHistory(BuildContext context) {
   );
 }
 
-class MissionHistoryView extends ConsumerWidget {
+class MissionHistoryView extends ConsumerStatefulWidget {
   const MissionHistoryView({super.key});
+
+  @override
+  ConsumerState<MissionHistoryView> createState() => _MissionHistoryViewState();
+}
+
+class _MissionHistoryViewState extends ConsumerState<MissionHistoryView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _openDetail(
     BuildContext context,
-    WidgetRef ref,
     CompletedMission mission,
   ) {
     showMissionHistoryDetail(
@@ -51,15 +64,35 @@ class MissionHistoryView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(missionHistoryViewModelProvider);
     final viewModel = ref.read(missionHistoryViewModelProvider.notifier);
-    final months = state.months;
+    final q = _searchQuery.trim().toLowerCase();
+    final months = q.isEmpty
+        ? state.months
+        : [
+            for (final month in state.months)
+              if (month.missions.any(
+                (m) =>
+                    m.title.toLowerCase().contains(q) ||
+                    m.destinationName.toLowerCase().contains(q),
+              ))
+                MissionHistoryMonth(
+                  month: month.month,
+                  missions: month.missions
+                      .where(
+                        (m) =>
+                            m.title.toLowerCase().contains(q) ||
+                            m.destinationName.toLowerCase().contains(q),
+                      )
+                      .toList(),
+                ),
+          ];
     final isWide = ResponsiveLayout.isTabletOrDesktop(context);
     final horizontalPad = ResponsiveLayout.horizontalPadding(context);
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(serverMissionHistoryProvider.notifier).refresh();
@@ -95,7 +128,7 @@ class MissionHistoryView extends ConsumerWidget {
                   maxWidth: 1080,
                   child: MissionStampWall(
                     missions: state.missions,
-                    onOpen: (mission) => _openDetail(context, ref, mission),
+                    onOpen: (mission) => _openDetail(context, mission),
                   ),
                 ),
               ),
@@ -124,6 +157,78 @@ class MissionHistoryView extends ConsumerWidget {
                 ),
               ),
             ),
+            if (state.missions.isNotEmpty)
+              SliverToBoxAdapter(
+                child: ResponsiveCenter(
+                  maxWidth: 1080,
+                  padding: EdgeInsets.fromLTRB(
+                    isWide ? horizontalPad : 20,
+                    10,
+                    isWide ? horizontalPad : 20,
+                    4,
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) => setState(() => _searchQuery = val),
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: context.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Cari misi atau destinasi…',
+                      hintStyle: GoogleFonts.poppins(
+                        fontSize: 12.5,
+                        color: context.textMuted,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        size: 19,
+                        color: context.textMuted,
+                      ),
+                      suffixIcon: _searchQuery.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Hapus pencarian',
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: context.textMuted,
+                              ),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            ),
+                      filled: true,
+                      fillColor: context.cardBg,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: context.borderColor,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: context.borderColor,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: context.brandColor,
+                          width: 1.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (months.isEmpty)
               SliverToBoxAdapter(
                 child: ResponsiveCenter(
@@ -162,7 +267,6 @@ class MissionHistoryView extends ConsumerWidget {
                                 isLast: true,
                                 onTap: () => _openDetail(
                                   context,
-                                  ref,
                                   month.missions[leftIdx],
                                 ),
                               ),
@@ -175,7 +279,6 @@ class MissionHistoryView extends ConsumerWidget {
                                       isLast: true,
                                       onTap: () => _openDetail(
                                         context,
-                                        ref,
                                         month.missions[rightIdx],
                                       ),
                                     )
@@ -194,7 +297,7 @@ class MissionHistoryView extends ConsumerWidget {
                       return MissionHistoryEntry(
                         mission: mission,
                         isLast: index == month.missions.length - 1,
-                        onTap: () => _openDetail(context, ref, mission),
+                        onTap: () => _openDetail(context, mission),
                       );
                     },
                   ),
@@ -225,7 +328,7 @@ class _SectionLabel extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.slateTextDark,
+            color: context.textPrimary,
           ),
         ),
         const SizedBox(width: 8),
@@ -238,7 +341,7 @@ class _SectionLabel extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
           ),

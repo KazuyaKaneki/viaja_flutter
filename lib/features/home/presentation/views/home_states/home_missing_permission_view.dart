@@ -2,6 +2,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/features/event/presentation/views/event_view.dart';
@@ -89,15 +90,23 @@ class HomeMissingPermissionView extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
       decoration: BoxDecoration(
-        color: AppColors.rewardAmberPastel,
+        color: context.isDarkMode
+            ? AppColors.rewardAmberDark.withValues(alpha: 0.16)
+            : AppColors.rewardAmberPastel,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.rewardAmberBorder),
+        border: Border.all(
+          color: context.isDarkMode
+              ? AppColors.rewardAmberDark.withValues(alpha: 0.4)
+              : AppColors.rewardAmberBorder,
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.warning_amber_rounded,
-            color: AppColors.rewardAmberDark,
+            color: context.isDarkMode
+                ? AppColors.rewardAmber
+                : AppColors.rewardAmberDark,
             size: 22,
           ),
           const SizedBox(width: 10),
@@ -107,7 +116,9 @@ class HomeMissingPermissionView extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: AppColors.rewardAmberText,
+                color: context.isDarkMode
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberText,
               ),
             ),
           ),

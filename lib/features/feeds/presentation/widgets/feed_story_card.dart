@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_avatar.dart';
 import 'package:viaja_app/features/feeds/presentation/widgets/feed_media_picker_helper.dart';
 
@@ -37,10 +38,16 @@ class FeedStoryCard extends StatelessWidget {
         width: itemWidth,
         height: itemHeight,
         child: Material(
-          color: AppColors.brandBluePastel,
+          color: context.isDarkMode
+              ? AppColors.brandBlue.withValues(alpha: 0.16)
+              : AppColors.brandBluePastel,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(cardRadius),
-            side: const BorderSide(color: Color(0xFFBAE6FD)),
+            side: BorderSide(
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.4)
+                  : const Color(0xFFBAE6FD),
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -74,7 +81,7 @@ class FeedStoryCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.navyDarkText,
+                      color: context.textPrimary,
                     ),
                   ),
                 ],
@@ -89,7 +96,9 @@ class FeedStoryCard extends StatelessWidget {
       width: itemWidth,
       height: itemHeight,
       child: Material(
-        color: AppColors.brandBluePastel,
+        color: context.isDarkMode
+            ? context.subtleBg
+            : AppColors.brandBluePastel,
         borderRadius: BorderRadius.circular(cardRadius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -102,11 +111,13 @@ class FeedStoryCard extends StatelessWidget {
                 coverImagePath.isNotEmpty ? coverImagePath : avatarPath,
                 fit: BoxFit.cover,
                 errorPlaceholder: Container(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? AppColors.brandBlue.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     Icons.landscape_rounded,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                     size: 28,
                   ),
                 ),
@@ -193,10 +204,10 @@ class FeedAddFriendStoryCard extends StatelessWidget {
       width: FeedStoryCard.itemWidth,
       height: FeedStoryCard.itemHeight,
       child: Material(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(FeedStoryCard.cardRadius),
-          side: const BorderSide(color: AppColors.slateBorder),
+          side: BorderSide(color: context.borderColor),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -210,15 +221,17 @@ class FeedAddFriendStoryCard extends StatelessWidget {
                 Container(
                   width: 34,
                   height: 34,
-                  decoration: const BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                  decoration: BoxDecoration(
+                    color: context.isDarkMode
+                        ? AppColors.brandBlue.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     Icons.person_add_alt_1_rounded,
                     size: 17,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -230,7 +243,9 @@ class FeedAddFriendStoryCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
               ],

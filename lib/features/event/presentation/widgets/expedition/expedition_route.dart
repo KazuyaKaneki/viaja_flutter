@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
 import 'package:viaja_app/features/home/presentation/widgets/event_hero/event_hero_parts.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -58,10 +59,10 @@ class _RouteStop extends StatelessWidget {
     required this.onClue,
   });
 
-  Color get _nodeColor {
+  Color _nodeColor(BuildContext context) {
     if (stop.isClaimed) return AppColors.successGreen;
     if (stop.isInRange) return AppColors.infoCyanDark;
-    return AppColors.eventNavyEnd;
+    return context.isDarkMode ? context.brandColor : AppColors.eventNavyEnd;
   }
 
   @override
@@ -77,7 +78,7 @@ class _RouteStop extends StatelessWidget {
                 const SizedBox(height: 14),
                 _RouteNode(
                   label: '${stop.location.orderIndex}',
-                  color: _nodeColor,
+                  color: _nodeColor(context),
                   isClaimed: stop.isClaimed,
                   isPulsing: stop.canScan,
                 ),
@@ -89,7 +90,7 @@ class _RouteStop extends StatelessWidget {
                         axis: Axis.vertical,
                         color: stop.isClaimed
                             ? AppColors.successGreen
-                            : AppColors.slateBorderLight,
+                            : context.borderLight,
                         dash: 5,
                         gap: 4,
                         thickness: 2,
@@ -139,7 +140,7 @@ class _RouteNode extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.cardWhite, width: 3),
+        border: Border.all(color: context.cardBg, width: 3),
         boxShadow: [
           BoxShadow(
             color: color.withValues(alpha: 0.35),
@@ -289,19 +290,21 @@ class _StopCard extends StatelessWidget {
     final claimedAt = location.claimedAt;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: stop.canScan
               ? AppColors.infoCyan.withValues(alpha: 0.7)
-              : AppColors.slateBorder,
+              : context.borderColor,
           width: stop.canScan ? 1.5 : 1,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: AppColors.shadowLight,
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.24)
+                : AppColors.shadowLight,
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -383,17 +386,19 @@ class _StopCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
                 if (location.spotLabel.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.qr_code_2_rounded,
                         size: 14,
-                        color: AppColors.eventNavyEnd,
+                        color: context.isDarkMode
+                            ? context.brandColor
+                            : AppColors.eventNavyEnd,
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -404,7 +409,7 @@ class _StopCard extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -416,18 +421,22 @@ class _StopCard extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    _statusChip(claimedAt),
+                    _statusChip(context, claimedAt),
                     ViajaChip(
                       label: 'Radius ${location.radiusMeters.round()} m',
                       icon: Icons.radar_rounded,
-                      backgroundColor: AppColors.eventNavyTint,
-                      textColor: AppColors.eventNavyEnd,
+                      backgroundColor: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.eventNavyTint,
+                      textColor: context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.eventNavyEnd,
                       fontSize: 10.5,
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                _buildActions(),
+                _buildActions(context),
               ],
             ),
           ),
@@ -436,7 +445,8 @@ class _StopCard extends StatelessWidget {
     );
   }
 
-  Widget _statusChip(DateTime? claimedAt) {
+  Widget _statusChip(BuildContext context, DateTime? claimedAt) {
+    final isDark = context.isDarkMode;
     if (stop.isClaimed) {
       return ViajaChip(
         key: ValueKey('stop-status-${stop.location.id}'),
@@ -444,8 +454,12 @@ class _StopCard extends StatelessWidget {
             ? 'Kode ditemukan'
             : 'Ditemukan ${_formatTime(claimedAt)}',
         icon: Icons.check_circle_rounded,
-        backgroundColor: AppColors.successGreenPastel,
-        textColor: AppColors.successGreenText,
+        backgroundColor: isDark
+            ? AppColors.successGreen.withValues(alpha: 0.16)
+            : AppColors.successGreenPastel,
+        textColor: isDark
+            ? const Color(0xFF4ADE80)
+            : AppColors.successGreenText,
         fontSize: 10.5,
       );
     }
@@ -454,8 +468,10 @@ class _StopCard extends StatelessWidget {
         key: ValueKey('stop-status-${stop.location.id}'),
         label: 'Di lokasi · siap pindai',
         icon: Icons.my_location_rounded,
-        backgroundColor: AppColors.infoCyanPastel,
-        textColor: AppColors.infoCyanText,
+        backgroundColor: isDark
+            ? AppColors.infoCyan.withValues(alpha: 0.16)
+            : AppColors.infoCyanPastel,
+        textColor: isDark ? AppColors.infoCyan : AppColors.infoCyanText,
         fontSize: 10.5,
       );
     }
@@ -463,13 +479,15 @@ class _StopCard extends StatelessWidget {
       key: ValueKey('stop-status-${stop.location.id}'),
       label: '${stop.distanceLabel} dari kamu',
       icon: Icons.near_me_rounded,
-      backgroundColor: AppColors.streakOrangePastel,
-      textColor: AppColors.streakOrangeText,
+      backgroundColor: isDark
+          ? AppColors.streakOrange.withValues(alpha: 0.16)
+          : AppColors.streakOrangePastel,
+      textColor: isDark ? AppColors.streakOrange : AppColors.streakOrangeText,
       fontSize: 10.5,
     );
   }
 
-  Widget _buildActions() {
+  Widget _buildActions(BuildContext context) {
     if (stop.isClaimed) {
       return SizedBox(
         width: double.infinity,
@@ -477,7 +495,7 @@ class _StopCard extends StatelessWidget {
           onPressed: onNavigate,
           icon: const Icon(Icons.map_outlined, size: 16),
           label: const Text('Lihat di Peta'),
-          style: _outlinedStyle(),
+          style: _outlinedStyle(context),
         ),
       );
     }
@@ -490,7 +508,7 @@ class _StopCard extends StatelessWidget {
             onPressed: onNavigate,
             icon: const Icon(Icons.near_me_rounded, size: 16),
             label: const Text('Navigasi'),
-            style: _outlinedStyle(),
+            style: _outlinedStyle(context),
           ),
         ),
         const SizedBox(width: 8),
@@ -504,10 +522,14 @@ class _StopCard extends StatelessWidget {
             ),
             label: Text(canScan ? 'Pindai Kode' : 'Pindai'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.eventNavyEnd,
-              foregroundColor: AppColors.cardWhite,
-              disabledBackgroundColor: AppColors.slateDivider,
-              disabledForegroundColor: AppColors.slateTextLight,
+              backgroundColor: context.isDarkMode
+                  ? context.brandColor
+                  : AppColors.eventNavyEnd,
+              foregroundColor: context.isDarkMode
+                  ? const Color(0xFF082F49)
+                  : AppColors.cardWhite,
+              disabledBackgroundColor: context.dividerColor,
+              disabledForegroundColor: context.textMuted,
               elevation: 0,
               minimumSize: const Size.fromHeight(44),
               textStyle: GoogleFonts.poppins(
@@ -524,10 +546,12 @@ class _StopCard extends StatelessWidget {
     );
   }
 
-  ButtonStyle _outlinedStyle() {
+  ButtonStyle _outlinedStyle(BuildContext context) {
     return OutlinedButton.styleFrom(
-      foregroundColor: AppColors.eventNavyEnd,
-      side: const BorderSide(color: AppColors.slateBorderLight),
+      foregroundColor: context.isDarkMode
+          ? context.brandColor
+          : AppColors.eventNavyEnd,
+      side: BorderSide(color: context.borderLight),
       minimumSize: const Size.fromHeight(44),
       textStyle: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

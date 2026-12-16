@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/data/category_visuals.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
 /// Shared category chip used across all category displays and form/filter fields.
@@ -77,7 +77,7 @@ class CategoryChip extends StatelessWidget {
         vertical: verticalPad,
       ),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite.withValues(alpha: 0.94),
+        color: context.cardBg.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: color.withValues(alpha: 0.45)),
       ),

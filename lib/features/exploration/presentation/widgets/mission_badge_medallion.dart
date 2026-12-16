@@ -2,21 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
 class MissionBadgeColors {
   const MissionBadgeColors._();
 
-  static (Color background, Color text) rarity(MissionBadgeRarity rarity) {
+  static (Color background, Color text) rarity(
+    MissionBadgeRarity rarity, {
+    bool isDark = false,
+  }) {
     switch (rarity) {
       case MissionBadgeRarity.common:
-        return (AppColors.rarityCommonPastel, AppColors.rarityCommonText);
+        return isDark
+            ? (AppColors.rarityCommonText.withValues(alpha: 0.22), const Color(0xFF94A3B8))
+            : (AppColors.rarityCommonPastel, AppColors.rarityCommonText);
       case MissionBadgeRarity.rare:
-        return (AppColors.rarityRarePastel, AppColors.rarityRareText);
+        return isDark
+            ? (AppColors.rarityRareText.withValues(alpha: 0.22), const Color(0xFF38BDF8))
+            : (AppColors.rarityRarePastel, AppColors.rarityRareText);
       case MissionBadgeRarity.epic:
-        return (AppColors.rarityEpicPastel, AppColors.rarityEpicText);
+        return isDark
+            ? (AppColors.rarityEpicText.withValues(alpha: 0.22), const Color(0xFFC084FC))
+            : (AppColors.rarityEpicPastel, AppColors.rarityEpicText);
       case MissionBadgeRarity.legendary:
-        return (AppColors.rarityLegendaryPastel, AppColors.rarityLegendaryText);
+        return isDark
+            ? (AppColors.rarityLegendaryText.withValues(alpha: 0.22), const Color(0xFFFBBF24))
+            : (AppColors.rarityLegendaryPastel, AppColors.rarityLegendaryText);
     }
   }
 }
@@ -25,18 +37,19 @@ class MissionBadgeMedallion extends StatelessWidget {
   final MissionBadgeReward badge;
   final double size;
   final bool isEarned;
-  final Color ringColor;
+  final Color? ringColor;
 
   const MissionBadgeMedallion({
     super.key,
     required this.badge,
     this.size = 40,
     this.isEarned = true,
-    this.ringColor = AppColors.cardWhite,
+    this.ringColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveRingColor = ringColor ?? context.cardBg;
     return Semantics(
       label: 'Lencana ${badge.fullName}',
       child: Container(
@@ -45,7 +58,7 @@ class MissionBadgeMedallion extends StatelessWidget {
         padding: EdgeInsets.all(size * 0.07),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: ringColor,
+          color: effectiveRingColor,
           boxShadow: const [
             BoxShadow(
               color: AppColors.shadowMedium,
@@ -88,7 +101,8 @@ class MissionBadgeRarityPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, text) = MissionBadgeColors.rarity(rarity);
+    final (background, text) =
+        MissionBadgeColors.rarity(rarity, isDark: context.isDarkMode);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
@@ -126,7 +140,7 @@ class MissionBadgeStrip extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
       decoration: BoxDecoration(
         color: onLight
-            ? AppColors.cardWhite
+            ? context.cardBg
             : AppColors.cardWhite.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
@@ -141,7 +155,9 @@ class MissionBadgeStrip extends StatelessWidget {
             badge: badge,
             size: 38,
             ringColor: onLight
-                ? AppColors.successGreenPastel
+                ? (context.isDarkMode
+                    ? AppColors.successGreen.withValues(alpha: 0.20)
+                    : AppColors.successGreenPastel)
                 : AppColors.cardWhite,
           ),
           const SizedBox(width: 10),
@@ -157,7 +173,9 @@ class MissionBadgeStrip extends StatelessWidget {
                     letterSpacing: 0.6,
                     fontWeight: FontWeight.w700,
                     color: onLight
-                        ? AppColors.successGreenText
+                        ? (context.isDarkMode
+                            ? const Color(0xFF4ADE80)
+                            : AppColors.successGreenText)
                         : AppColors.cardWhite.withValues(alpha: 0.8),
                   ),
                 ),
@@ -168,9 +186,7 @@ class MissionBadgeStrip extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: onLight
-                        ? AppColors.slateTextDark
-                        : AppColors.cardWhite,
+                    color: onLight ? context.textPrimary : AppColors.cardWhite,
                   ),
                 ),
               ],

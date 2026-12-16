@@ -6,6 +6,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
@@ -55,7 +56,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textDark,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -77,7 +78,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.coastalSkyDeep,
+                        color: context.brandColor,
                       ),
                     ),
                   ),
@@ -98,13 +99,14 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: AppColors.slateDivider,
+                    color: context.dividerColor,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildTabButton(
+                        context,
                         key: const ValueKey('home-reco-tab-nearest'),
                         label: 'Terdekat',
                         isActive: filters.tab == HomeRecommendationTab.nearest,
@@ -112,6 +114,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                             viewModel.setTab(HomeRecommendationTab.nearest),
                       ),
                       _buildTabButton(
+                        context,
                         key: const ValueKey('home-reco-tab-popular'),
                         label: 'Populer',
                         isActive: filters.tab == HomeRecommendationTab.popular,
@@ -140,7 +143,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.slateDivider,
+                            color: context.dividerColor,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
@@ -154,14 +157,14 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                                   style: GoogleFonts.poppins(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.slateTextMedium,
+                                    color: context.textSecondary,
                                   ),
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.keyboard_arrow_down_rounded,
                                 size: 16,
-                                color: AppColors.slateTextMedium,
+                                color: context.textSecondary,
                               ),
                             ],
                           ),
@@ -179,6 +182,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
             child: Row(
               children: [
                 _buildSubFilterChip(
+                  context,
                   key: const ValueKey('home-reco-chip-favorite'),
                   label: 'Favorit',
                   icon: Icons.favorite_rounded,
@@ -191,6 +195,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 _buildSubFilterChip(
+                  context,
                   key: const ValueKey('home-reco-chip-visited'),
                   label: 'Sudah Dikunjungi',
                   icon: Icons.check_circle_rounded,
@@ -203,6 +208,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 _buildSubFilterChip(
+                  context,
                   key: const ValueKey('home-reco-chip-hidden-gems'),
                   label: 'Hidden Gems',
                   icon: Icons.auto_awesome_rounded,
@@ -329,7 +335,8 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildTabButton({
+  Widget _buildTabButton(
+    BuildContext context, {
     required Key key,
     required String label,
     required bool isActive,
@@ -349,7 +356,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: isActive ? AppColors.cardWhite : AppColors.slateTextMuted,
+              color: isActive ? AppColors.cardWhite : context.textMuted,
             ),
           ),
         ),
@@ -357,7 +364,8 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildSubFilterChip({
+  Widget _buildSubFilterChip(
+    BuildContext context, {
     required Key key,
     required String label,
     required IconData icon,
@@ -365,7 +373,11 @@ class HomeRecommendationsWidget extends ConsumerWidget {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: isActive ? AppColors.brandBluePastel : AppColors.cardWhite,
+      color: isActive
+          ? (context.isDarkMode
+                ? context.brandColor.withValues(alpha: 0.18)
+                : AppColors.brandBluePastel)
+          : context.cardBg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         key: key,
@@ -376,7 +388,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isActive ? AppColors.brandBlue : AppColors.slateBorder,
+              color: isActive ? context.brandColor : context.borderColor,
             ),
           ),
           child: Row(
@@ -385,9 +397,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
               Icon(
                 icon,
                 size: 13,
-                color: isActive
-                    ? AppColors.brandBlueDark
-                    : AppColors.slateTextMuted,
+                color: isActive ? context.brandColor : context.textMuted,
               ),
               const SizedBox(width: 4),
               Text(
@@ -395,9 +405,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isActive
-                      ? AppColors.brandBlueDark
-                      : AppColors.slateTextMuted,
+                  color: isActive ? context.brandColor : context.textMuted,
                 ),
               ),
             ],
@@ -416,16 +424,16 @@ class HomeRecommendationsWidget extends ConsumerWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.travel_explore_rounded,
             size: 28,
-            color: AppColors.slateTextLight,
+            color: context.textMuted,
           ),
           const SizedBox(height: 6),
           Text(
@@ -435,7 +443,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -446,7 +454,7 @@ class HomeRecommendationsWidget extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
         ],

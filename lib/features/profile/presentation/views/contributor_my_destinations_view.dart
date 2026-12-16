@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -261,7 +262,7 @@ class _DestinationCard extends StatelessWidget {
     final rating = entry.averageRating;
     return Material(
       key: ValueKey('contributor-destination-${entry.key}'),
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
@@ -269,7 +270,7 @@ class _DestinationCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -279,19 +280,19 @@ class _DestinationCard extends StatelessWidget {
             height: 120,
             width: double.infinity,
             child: cover == null
-                ? const ColoredBox(
-                    color: AppColors.pageBackground,
+                ? ColoredBox(
+                    color: context.subtleBg,
                     child: Icon(
                       Icons.image_outlined,
                       size: 36,
-                      color: AppColors.slateTextLight,
+                      color: context.textMuted,
                     ),
                   )
                 : Image(
                     image: destinationImageProvider(cover),
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) =>
-                        const ColoredBox(color: AppColors.pageBackground),
+                        ColoredBox(color: context.subtleBg),
                   ),
           ),
           Padding(
@@ -310,7 +311,7 @@ class _DestinationCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -325,7 +326,7 @@ class _DestinationCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextMuted,
+                    color: context.textSecondary,
                   ),
                 ),
                 if (entry.destinationId != null) ...[
@@ -358,7 +359,7 @@ class _DestinationCard extends StatelessWidget {
                     'saat diputuskan.',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.slateTextMuted,
+                      color: context.textSecondary,
                     ),
                   ),
                 ],
@@ -438,13 +439,13 @@ class _Stat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColors.slateTextMuted),
+        Icon(icon, size: 14, color: context.textSecondary),
         const SizedBox(width: 4),
         Text(
           text,
           style: GoogleFonts.poppins(
             fontSize: 11,
-            color: AppColors.slateTextMedium,
+            color: context.textSecondary,
           ),
         ),
       ],

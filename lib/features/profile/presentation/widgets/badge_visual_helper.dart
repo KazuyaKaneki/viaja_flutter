@@ -130,7 +130,37 @@ class BadgeVisualHelper {
     }
   }
 
-  static Color getBadgeBg(String key, {BadgeCategory? category}) {
+  static Color getBadgeBg(
+    String key, {
+    BadgeCategory? category,
+    bool isDarkMode = false,
+  }) {
+    if (isDarkMode) {
+      switch (key) {
+        case 'ice':
+        case 'water':
+        case 'mountain_lake':
+        case 'island':
+          return AppColors.infoCyan.withValues(alpha: 0.16);
+        case 'pin':
+        case 'map':
+          return AppColors.missionPurple.withValues(alpha: 0.16);
+        case 'leaf':
+        case 'forest':
+        case 'route':
+          return AppColors.successGreen.withValues(alpha: 0.16);
+        case 'museum':
+        case 'fire':
+        case 'mountain':
+        case 'flame':
+          return AppColors.streakOrange.withValues(alpha: 0.16);
+        case 'sailboat':
+          return AppColors.brandBlueLight.withValues(alpha: 0.16);
+        case 'star':
+        default:
+          return AppColors.rewardAmber.withValues(alpha: 0.16);
+      }
+    }
     switch (key) {
       case 'ice':
         return AppColors.infoCyanPastel.withValues(alpha: 0.45);

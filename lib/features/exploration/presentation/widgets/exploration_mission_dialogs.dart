@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 Future<void> showExplorationPauseMissionDialog(
@@ -17,7 +18,7 @@ Future<void> showExplorationPauseMissionDialog(
     builder: (dialogContext) {
       return Dialog(
         key: const ValueKey('pause-mission-dialog'),
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: dialogContext.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
@@ -35,13 +36,15 @@ Future<void> showExplorationPauseMissionDialog(
                 child: Container(
                   width: 56,
                   height: 56,
-                  decoration: const BoxDecoration(
-                    color: AppColors.brandBluePastel,
+                  decoration: BoxDecoration(
+                    color: dialogContext.isDarkMode
+                        ? dialogContext.brandColor.withValues(alpha: 0.16)
+                        : AppColors.brandBluePastel,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.pause_rounded,
-                    color: AppColors.brandBlue,
+                    color: dialogContext.brandColor,
                     size: 32,
                   ),
                 ),
@@ -53,7 +56,7 @@ Future<void> showExplorationPauseMissionDialog(
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: dialogContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -63,7 +66,7 @@ Future<void> showExplorationPauseMissionDialog(
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
+                  color: dialogContext.textMuted,
                   height: 1.4,
                 ),
               ),
@@ -104,8 +107,8 @@ Future<void> showExplorationPauseMissionDialog(
                   onSaveAndExit();
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.slateTextMedium,
-                  side: const BorderSide(color: AppColors.slateBorder),
+                  foregroundColor: dialogContext.textSecondary,
+                  side: BorderSide(color: dialogContext.borderColor),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -162,7 +165,7 @@ Future<void> showExplorationCancelMissionDialog(
     builder: (dialogContext) {
       return Dialog(
         key: const ValueKey('cancel-mission-dialog'),
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: dialogContext.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
@@ -180,8 +183,10 @@ Future<void> showExplorationCancelMissionDialog(
                 child: Container(
                   width: 56,
                   height: 56,
-                  decoration: const BoxDecoration(
-                    color: AppColors.errorRedPastel,
+                  decoration: BoxDecoration(
+                    color: dialogContext.isDarkMode
+                        ? AppColors.badgeRed.withValues(alpha: 0.16)
+                        : AppColors.errorRedPastel,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -198,7 +203,7 @@ Future<void> showExplorationCancelMissionDialog(
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: dialogContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -208,7 +213,7 @@ Future<void> showExplorationCancelMissionDialog(
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
+                  color: dialogContext.textMuted,
                   height: 1.4,
                 ),
               ),
@@ -216,7 +221,9 @@ Future<void> showExplorationCancelMissionDialog(
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.errorRedPastel,
+                  color: dialogContext.isDarkMode
+                      ? AppColors.badgeRed.withValues(alpha: 0.14)
+                      : AppColors.errorRedPastel,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: AppColors.badgeRed.withValues(alpha: 0.25),
@@ -274,8 +281,8 @@ Future<void> showExplorationCancelMissionDialog(
                 key: const ValueKey('back-to-mission-button'),
                 onPressed: () => AppNav.pop(dialogContext),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.slateTextMedium,
-                  side: const BorderSide(color: AppColors.slateBorder),
+                  foregroundColor: dialogContext.textSecondary,
+                  side: BorderSide(color: dialogContext.borderColor),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -310,7 +317,7 @@ Future<void> showExplorationTimeUpDialog(
     builder: (dialogContext) {
       return Dialog(
         key: const ValueKey('time-up-dialog'),
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: dialogContext.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: ConstrainedBox(
@@ -328,13 +335,17 @@ Future<void> showExplorationTimeUpDialog(
                 child: Container(
                   width: 56,
                   height: 56,
-                  decoration: const BoxDecoration(
-                    color: AppColors.rewardAmberPastel,
+                  decoration: BoxDecoration(
+                    color: dialogContext.isDarkMode
+                        ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                        : AppColors.rewardAmberPastel,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.alarm_off_rounded,
-                    color: AppColors.rewardAmberDark,
+                    color: dialogContext.isDarkMode
+                        ? AppColors.rewardAmber
+                        : AppColors.rewardAmberDark,
                     size: 32,
                   ),
                 ),
@@ -346,7 +357,7 @@ Future<void> showExplorationTimeUpDialog(
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: dialogContext.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -356,7 +367,7 @@ Future<void> showExplorationTimeUpDialog(
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
+                  color: dialogContext.textMuted,
                   height: 1.4,
                 ),
               ),
@@ -364,17 +375,19 @@ Future<void> showExplorationTimeUpDialog(
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: dialogContext.isDarkMode
+                      ? dialogContext.brandColor.withValues(alpha: 0.14)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: AppColors.brandBlue.withValues(alpha: 0.25),
+                    color: dialogContext.brandColor.withValues(alpha: 0.25),
                   ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
-                      color: AppColors.brandBlue,
+                      color: dialogContext.brandColor,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -384,7 +397,9 @@ Future<void> showExplorationTimeUpDialog(
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.brandBlueDark,
+                          color: dialogContext.isDarkMode
+                              ? dialogContext.brandColor
+                              : AppColors.brandBlueDark,
                           height: 1.35,
                         ),
                       ),
@@ -424,8 +439,8 @@ Future<void> showExplorationTimeUpDialog(
                   onExitMission();
                 },
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.slateTextMedium,
-                  side: const BorderSide(color: AppColors.slateBorder),
+                  foregroundColor: dialogContext.textSecondary,
+                  side: BorderSide(color: dialogContext.borderColor),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),

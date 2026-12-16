@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/core/widgets/category_popup_selector.dart';
@@ -27,13 +28,13 @@ class ProfileGalleryPreview extends ConsumerWidget {
     this.onPhotoTap,
   });
 
-  Widget _buildThumbnailImage(String path) {
+  Widget _buildThumbnailImage(BuildContext context, String path) {
     return AppPathImage(
       path: path,
       filterQuality: FilterQuality.high,
       fallback: Container(
-        color: AppColors.slateDivider,
-        child: const Icon(Icons.image, color: AppColors.slateTextLight),
+        color: context.dividerColor,
+        child: Icon(Icons.image, color: context.textMuted),
       ),
     );
   }
@@ -58,16 +59,18 @@ class ProfileGalleryPreview extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        border: Border.all(color: context.dividerColor),
+        boxShadow: context.isDarkMode
+            ? null
+            : const [
+                BoxShadow(
+                  color: AppColors.shadowLight,
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,7 +93,7 @@ class ProfileGalleryPreview extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -98,9 +101,9 @@ class ProfileGalleryPreview extends ConsumerWidget {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                       ],
@@ -110,7 +113,7 @@ class ProfileGalleryPreview extends ConsumerWidget {
                       'Dokumentasi visual perjalanan & checkpoint',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -132,13 +135,13 @@ class ProfileGalleryPreview extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right,
                         size: 14,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ],
                   ),
@@ -188,7 +191,7 @@ class ProfileGalleryPreview extends ConsumerWidget {
             : ProfileGalleryPreview.columns;
         final cells = <Widget>[
           for (final photo in displayedPhotos.take(maxPhotoCells))
-            _buildPhotoThumbnail(photo),
+            _buildPhotoThumbnail(context, photo),
           _buildUploadActionButton(),
         ];
         final rows = <Widget>[];
@@ -214,7 +217,7 @@ class ProfileGalleryPreview extends ConsumerWidget {
     );
   }
 
-  Widget _buildPhotoThumbnail(ProfilePhoto photo) {
+  Widget _buildPhotoThumbnail(BuildContext context, ProfilePhoto photo) {
     return InkWell(
       onTap: onPhotoTap != null ? () => onPhotoTap!(photo) : null,
       borderRadius: BorderRadius.circular(12),
@@ -223,7 +226,7 @@ class ProfileGalleryPreview extends ConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            _buildThumbnailImage(photo.imagePath),
+            _buildThumbnailImage(context, photo.imagePath),
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

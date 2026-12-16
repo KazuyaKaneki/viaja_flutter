@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/widgets/viaja_overlays.dart';
 
 class ProfileDialogs {
@@ -25,7 +28,7 @@ class ProfileDialogs {
           width: 348,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: ctx.cardBg,
             borderRadius: BorderRadius.circular(24),
             boxShadow: const [
               BoxShadow(
@@ -42,19 +45,25 @@ class ProfileDialogs {
                 width: 50,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: ctx.borderColor,
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),
-              const SizedBox(height: 20),
-              const StatusDialogLogo(),
               const SizedBox(height: 16),
+              const ViajaLottie(
+                asset: ViajaLottieAssets.successCheck,
+                width: 84,
+                height: 84,
+                repeat: false,
+                fallback: StatusDialogLogo(),
+              ),
+              const SizedBox(height: 12),
               Text(
                 title,
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: ctx.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -64,7 +73,7 @@ class ProfileDialogs {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
+                  color: ctx.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -121,7 +130,7 @@ class ProfileDialogs {
           width: 348,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: ctx.cardBg,
             borderRadius: BorderRadius.circular(24),
             boxShadow: const [
               BoxShadow(
@@ -138,31 +147,29 @@ class ProfileDialogs {
                 width: 50,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.slateBorder,
+                  color: ctx.borderColor,
                   borderRadius: BorderRadius.circular(100),
                 ),
               ),
-              const SizedBox(height: 20),
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.socialPinkPastel.withValues(alpha: 0.5),
-                ),
-                child: const Icon(
+              const SizedBox(height: 16),
+              const ViajaLottie(
+                asset: ViajaLottieAssets.connectionError,
+                width: 84,
+                height: 84,
+                repeat: false,
+                fallback: Icon(
                   Icons.error_outline_rounded,
                   size: 44,
                   color: AppColors.badgeRed,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Text(
                 title,
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: ctx.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -172,7 +179,7 @@ class ProfileDialogs {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
+                  color: ctx.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -222,7 +229,7 @@ class ProfileDialogs {
           width: 320,
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: ctx.cardBg,
             borderRadius: BorderRadius.circular(20),
             boxShadow: const [
               BoxShadow(
@@ -240,7 +247,9 @@ class ProfileDialogs {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.socialPinkPastel.withValues(alpha: 0.5),
+                  color: ctx.isDarkMode
+                      ? AppColors.badgeRed.withValues(alpha: 0.16)
+                      : AppColors.socialPinkPastel.withValues(alpha: 0.5),
                 ),
                 child: const Icon(
                   Icons.logout_rounded,
@@ -254,7 +263,7 @@ class ProfileDialogs {
                 style: GoogleFonts.poppins(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: ctx.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -264,7 +273,7 @@ class ProfileDialogs {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: AppColors.slateTextMuted,
+                  color: ctx.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -277,7 +286,7 @@ class ProfileDialogs {
                       child: OutlinedButton(
                         onPressed: () => AppNav.pop(ctx, false),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.slateBorder),
+                          side: BorderSide(color: ctx.borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -287,7 +296,7 @@ class ProfileDialogs {
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: ctx.textPrimary,
                           ),
                         ),
                       ),
@@ -399,7 +408,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         width: 348,
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(20),
           boxShadow: const [
             BoxShadow(
@@ -420,7 +429,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                   height: 48,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.socialPinkPastel.withValues(alpha: 0.5),
+                    color: context.isDarkMode
+                        ? AppColors.badgeRed.withValues(alpha: 0.16)
+                        : AppColors.socialPinkPastel.withValues(alpha: 0.5),
                   ),
                   child: const Icon(
                     Icons.delete_forever_rounded,
@@ -437,7 +448,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                   style: GoogleFonts.poppins(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -448,7 +459,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 '• Riwayat klaim event dan progres klasemen akan dianonimkan sebagai "Penjelajah terhapus".',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.slateTextMuted,
+                  color: context.textSecondary,
                   height: 1.45,
                 ),
               ),
@@ -458,7 +469,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -474,33 +485,33 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 },
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
                 decoration: InputDecoration(
                   hintText: 'Masukkan kata sandi kamu',
                   hintStyle: GoogleFonts.poppins(
                     fontSize: 12,
-                    color: AppColors.slateTextLight,
+                    color: context.textMuted,
                   ),
                   errorText: _inlineError,
                   errorMaxLines: 2,
                   filled: true,
-                  fillColor: AppColors.pageBackgroundAlt,
+                  fillColor: context.subtleBg,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 12,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.slateBorder),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.slateBorder),
+                    borderSide: BorderSide(color: context.borderColor),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.brandBlue),
+                    borderSide: BorderSide(color: context.brandColor),
                   ),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -508,7 +519,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
                       size: 18,
-                      color: AppColors.slateTextMuted,
+                      color: context.textSecondary,
                     ),
                     onPressed: () {
                       setState(() => _obscurePassword = !_obscurePassword);
@@ -528,7 +539,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                             ? null
                             : () => AppNav.pop(context, false),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.slateBorder),
+                          side: BorderSide(color: context.borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -538,7 +549,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),

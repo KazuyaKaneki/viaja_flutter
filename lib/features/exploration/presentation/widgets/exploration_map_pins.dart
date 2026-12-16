@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_destination.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 
@@ -136,7 +137,7 @@ class ExplorationCategoryMarker extends ConsumerWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             shape: BoxShape.circle,
             border: Border.all(
               color: borderColor,
@@ -220,23 +221,23 @@ class ExplorationTrendingMarker extends StatelessWidget {
                         image: destinationImageProvider(destination.assetPath!),
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
-                          color: AppColors.cardWhite,
-                          child: const Center(
+                          color: context.cardBg,
+                          child: Center(
                             child: Icon(
                               Icons.image_outlined,
                               size: 18,
-                              color: AppColors.slateTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ),
                       )
                     : Container(
-                        color: AppColors.cardWhite,
-                        child: const Center(
+                        color: context.cardBg,
+                        child: Center(
                           child: Icon(
                             Icons.image_outlined,
                             size: 18,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -392,7 +393,7 @@ class ExplorationCheckInRadiusLabel extends StatelessWidget {
         height: 22,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: context.cardBg,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: AppColors.successGreen, width: 1.5),
           boxShadow: const [
@@ -420,7 +421,9 @@ class ExplorationCheckInRadiusLabel extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: AppColors.successGreenDark,
+                color: context.isDarkMode
+                    ? const Color(0xFF4ADE80)
+                    : AppColors.successGreenDark,
               ),
             ),
           ],

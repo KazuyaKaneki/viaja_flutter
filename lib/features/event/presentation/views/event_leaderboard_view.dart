@@ -11,11 +11,26 @@ import 'package:viaja_app/features/event/presentation/view_models/event_view_mod
 import 'package:viaja_app/features/event/presentation/widgets/event_leaderboard_podium_widget.dart';
 import 'package:viaja_app/features/event/presentation/widgets/event_leaderboard_row_widget.dart';
 
-class EventLeaderboardView extends ConsumerWidget {
+class EventLeaderboardView extends ConsumerStatefulWidget {
   const EventLeaderboardView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventLeaderboardView> createState() =>
+      _EventLeaderboardViewState();
+}
+
+class _EventLeaderboardViewState extends ConsumerState<EventLeaderboardView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(eventViewModelProvider);
     final leaderboard = state.leaderboard;
     final topThree = leaderboard
@@ -26,6 +41,12 @@ class EventLeaderboardView extends ConsumerWidget {
     final restEntries = leaderboard
         .where((e) => !podiumKeys.contains('${e.rank}:${e.name}'))
         .toList();
+    final q = _searchQuery.trim().toLowerCase();
+    final visibleEntries = q.isEmpty
+        ? restEntries
+        : leaderboard
+              .where((e) => e.name.toLowerCase().contains(q))
+              .toList();
     final currentUser = state.currentUserEntry;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -96,12 +117,91 @@ class EventLeaderboardView extends ConsumerWidget {
                                     topThree: topThree,
                                   ),
                                 ),
-                                if (restEntries.isNotEmpty) ...[
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      14,
+                                      20,
+                                      6,
+                                    ),
+                                    child: TextField(
+                                      controller: _searchController,
+                                      onChanged: (val) =>
+                                          setState(() => _searchQuery = val),
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        color: AppColors.cardWhite,
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: 'Cari nama peserta…',
+                                        hintStyle: GoogleFonts.poppins(
+                                          fontSize: 12.5,
+                                          color: AppColors.cardWhite.withValues(
+                                            alpha: 0.55,
+                                          ),
+                                        ),
+                                        prefixIcon: Icon(
+                                          Icons.search_rounded,
+                                          size: 19,
+                                          color: AppColors.cardWhite.withValues(
+                                            alpha: 0.7,
+                                          ),
+                                        ),
+                                        suffixIcon: _searchQuery.isEmpty
+                                            ? null
+                                            : IconButton(
+                                                tooltip: 'Hapus pencarian',
+                                                icon: Icon(
+                                                  Icons.close_rounded,
+                                                  size: 18,
+                                                  color: AppColors.cardWhite
+                                                      .withValues(alpha: 0.7),
+                                                ),
+                                                onPressed: () {
+                                                  _searchController.clear();
+                                                  setState(
+                                                    () => _searchQuery = '',
+                                                  );
+                                                },
+                                              ),
+                                        filled: true,
+                                        fillColor: AppColors.cardWhite
+                                            .withValues(alpha: 0.08),
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 10,
+                                            ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: AppColors.cardWhite
+                                                .withValues(alpha: 0.15),
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: AppColors.cardWhite
+                                                .withValues(alpha: 0.15),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (visibleEntries.isNotEmpty) ...[
                                   SliverToBoxAdapter(
                                     child: Padding(
                                       padding: const EdgeInsets.fromLTRB(
                                         20,
-                                        16,
+                                        10,
                                         20,
                                         10,
                                       ),
@@ -153,11 +253,29 @@ class EventLeaderboardView extends ConsumerWidget {
                                       index,
                                     ) {
                                       return EventLeaderboardRowWidget(
-                                        entry: restEntries[index],
+                                        entry: visibleEntries[index],
                                       );
-                                    }, childCount: restEntries.length),
+                                    }, childCount: visibleEntries.length),
                                   ),
-                                ],
+                                ] else if (q.isNotEmpty)
+                                  SliverToBoxAdapter(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 28,
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          'Peserta tidak ditemukan.',
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 13,
+                                            color: AppColors.cardWhite
+                                                .withValues(alpha: 0.65),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 const SliverToBoxAdapter(
                                   child: SizedBox(height: 96),
                                 ),

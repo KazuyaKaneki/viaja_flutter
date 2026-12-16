@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/data/repositories/feeds_remote_repository.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
@@ -121,7 +122,7 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         foregroundColor: AppColors.cardWhite,
@@ -142,10 +143,10 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.article_outlined,
                       size: 48,
-                      color: AppColors.slateTextLight,
+                      color: context.textMuted,
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -153,7 +154,7 @@ class _FeedPostDetailViewState extends ConsumerState<FeedPostDetailView> {
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(height: 16),

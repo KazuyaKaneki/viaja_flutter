@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_detail_sheet.dart';
@@ -20,6 +21,13 @@ class HomeUnlockRingCard extends ConsumerWidget {
     // Nothing collected yet is not "almost" unlocked.
     final started = (badge.progressCurrent ?? 0) > 0;
 
+    final isDark = context.isDarkMode;
+    final amberText = isDark
+        ? AppColors.rewardAmber
+        : AppColors.rewardAmberDark;
+    final amberBorder = isDark
+        ? AppColors.rewardAmberDark.withValues(alpha: 0.4)
+        : AppColors.rewardAmberBorder;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Material(
@@ -32,11 +40,13 @@ class HomeUnlockRingCard extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppColors.rewardAmberBorder),
-              gradient: const LinearGradient(
+              border: Border.all(color: amberBorder),
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppColors.streakFlameCream, AppColors.cardWhite],
+                colors: isDark
+                    ? [const Color(0xFF2B1F0F), context.cardBg]
+                    : const [AppColors.streakFlameCream, AppColors.cardWhite],
               ),
             ),
             child: Column(
@@ -56,7 +66,7 @@ class HomeUnlockRingCard extends ConsumerWidget {
                               fontSize: 9.5,
                               letterSpacing: 1.2,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.rewardAmberDark,
+                              color: amberText,
                             ),
                           ),
                           Text(
@@ -67,7 +77,7 @@ class HomeUnlockRingCard extends ConsumerWidget {
                               fontSize: started ? 20 : 15,
                               height: 1.2,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -80,7 +90,7 @@ class HomeUnlockRingCard extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11.5,
                               height: 1.35,
-                              color: AppColors.streakBodyText,
+                              color: context.textSecondary,
                             ),
                           ),
                         ],
@@ -102,7 +112,9 @@ class HomeUnlockRingCard extends ConsumerWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.rewardAmberPastel,
+                        color: isDark
+                            ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                            : AppColors.rewardAmberPastel,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -110,7 +122,9 @@ class HomeUnlockRingCard extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.rewardAmberText,
+                          color: isDark
+                              ? AppColors.rewardAmber
+                              : AppColors.rewardAmberText,
                         ),
                       ),
                     ),
@@ -120,13 +134,13 @@ class HomeUnlockRingCard extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.rewardAmberDark,
+                        color: amberText,
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
-                      color: AppColors.rewardAmberDark,
+                      color: amberText,
                     ),
                   ],
                 ),
@@ -146,6 +160,7 @@ class _UnlockRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return SizedBox(
       width: 78,
       height: 78,
@@ -157,7 +172,9 @@ class _UnlockRing extends StatelessWidget {
               value: badge.progressRatio,
               strokeWidth: 6,
               strokeCap: StrokeCap.round,
-              backgroundColor: AppColors.rewardAmberPastel,
+              backgroundColor: isDark
+                  ? AppColors.rewardAmberDark.withValues(alpha: 0.2)
+                  : AppColors.rewardAmberPastel,
               valueColor: const AlwaysStoppedAnimation(
                 AppColors.rewardAmberDark,
               ),
@@ -187,13 +204,19 @@ class _UnlockRing extends StatelessWidget {
               height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.cardWhite,
-                border: Border.all(color: AppColors.rewardAmberBorder),
+                color: context.cardBg,
+                border: Border.all(
+                  color: isDark
+                      ? AppColors.rewardAmberDark.withValues(alpha: 0.4)
+                      : AppColors.rewardAmberBorder,
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_rounded,
                 size: 12,
-                color: AppColors.rewardAmberDark,
+                color: isDark
+                    ? AppColors.rewardAmber
+                    : AppColors.rewardAmberDark,
               ),
             ),
           ),
@@ -212,6 +235,13 @@ class _ProgressPips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (target <= 0) return const SizedBox.shrink();
+    final isDark = context.isDarkMode;
+    final amberText = isDark
+        ? AppColors.rewardAmber
+        : AppColors.rewardAmberDark;
+    final amberBorder = isDark
+        ? AppColors.rewardAmberDark.withValues(alpha: 0.4)
+        : AppColors.rewardAmberBorder;
     return Semantics(
       label: '$current dari $target',
       child: Row(
@@ -224,12 +254,10 @@ class _ProgressPips extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: i < current
                       ? AppColors.rewardAmberDark
-                      : AppColors.cardWhite,
+                      : context.cardBg,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: i < current
-                        ? AppColors.rewardAmberDark
-                        : AppColors.rewardAmberBorder,
+                    color: i < current ? AppColors.rewardAmberDark : amberBorder,
                   ),
                 ),
               ),
@@ -241,7 +269,7 @@ class _ProgressPips extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.rewardAmberDark,
+              color: amberText,
             ),
           ),
         ],

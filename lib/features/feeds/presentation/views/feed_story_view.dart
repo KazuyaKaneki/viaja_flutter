@@ -6,6 +6,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -148,21 +149,21 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     final confirmed = await showViajaDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: ctx.cardBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Hapus Cerita Ini?',
           style: GoogleFonts.poppins(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.navyDarkText,
+            color: ctx.textPrimary,
           ),
         ),
         content: Text(
           'Cerita ini akan dihapus secara permanen dari linimasa Ceritamu.',
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: AppColors.slateTextDark,
+            color: ctx.textSecondary,
           ),
         ),
         actions: [
@@ -173,7 +174,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
               style: GoogleFonts.poppins(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.slateTextMuted,
+                color: ctx.textMuted,
               ),
             ),
           ),
@@ -229,7 +230,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
     await showViajaBottomSheet<void>(
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -245,7 +246,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.slateDivider,
+                    color: sheetContext.dividerColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -253,10 +254,10 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.visibility_rounded,
                     size: 20,
-                    color: AppColors.brandBlue,
+                    color: sheetContext.brandColor,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -265,7 +266,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                       style: GoogleFonts.poppins(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
+                        color: sheetContext.textPrimary,
                       ),
                     ),
                   ),
@@ -280,7 +281,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                       'Belum ada penjelajah yang melihat cerita ini',
                       style: GoogleFonts.poppins(
                         fontSize: 13,
-                        color: AppColors.slateTextMuted,
+                        color: sheetContext.textMuted,
                       ),
                     ),
                   ),
@@ -291,7 +292,7 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                     shrinkWrap: true,
                     itemCount: item.viewers.length,
                     separatorBuilder: (context, index) =>
-                        const Divider(height: 1, color: AppColors.slateBorder),
+                        Divider(height: 1, color: context.borderColor),
                     itemBuilder: (context, index) {
                       final viewer = item.viewers[index];
                       return ListTile(
@@ -305,21 +306,21 @@ class _FeedStoryViewState extends ConsumerState<FeedStoryView>
                           style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.navyDarkText,
+                            color: context.textPrimary,
                           ),
                         ),
                         subtitle: Text(
                           viewer.handle,
                           style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                         trailing: Text(
                           viewer.timeAgo,
                           style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: AppColors.slateTextLight,
+                            color: context.textMuted,
                           ),
                         ),
                       );

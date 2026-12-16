@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/category_names_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/profile_view_model.dart';
@@ -52,7 +53,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
         : state.photos.where((p) => filters.contains(p.categoryTag)).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         elevation: 0,
@@ -90,16 +91,18 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
+                  color: context.cardBg,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.slateDivider),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppColors.shadowLight,
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+                  border: Border.all(color: context.dividerColor),
+                  boxShadow: context.isDarkMode
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: AppColors.shadowLight,
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
                 ),
                 child: Column(
                   children: [
@@ -138,15 +141,15 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                             style: GoogleFonts.poppins(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700,
-                                              color: AppColors.slateTextDark,
+                                              color: context.textPrimary,
                                             ),
                                           ),
                                         ),
                                         const SizedBox(width: 4),
-                                        const Icon(
+                                        Icon(
                                           Icons.verified,
                                           size: 13,
-                                          color: AppColors.brandBlue,
+                                          color: context.brandColor,
                                         ),
                                       ],
                                     ),
@@ -154,7 +157,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                       '@${profile.username}',
                                       style: GoogleFonts.poppins(
                                         fontSize: 11,
-                                        color: AppColors.slateTextMuted,
+                                        color: context.textSecondary,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -164,7 +167,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.brandBluePastel,
+                                        color: context.isDarkMode
+                                            ? context.brandColor.withValues(alpha: 0.16)
+                                            : AppColors.brandBluePastel,
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
@@ -174,7 +179,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                         style: GoogleFonts.poppins(
                                           fontSize: 9,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.brandBlueDark,
+                                          color: context.isDarkMode
+                                              ? context.brandColor
+                                              : AppColors.brandBlueDark,
                                         ),
                                       ),
                                     ),
@@ -273,17 +280,17 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.cardWhite,
+                        color: context.cardBg,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.slateDivider),
+                        border: Border.all(color: context.dividerColor),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.swap_vert_rounded,
                             size: 16,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -291,7 +298,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],
@@ -303,9 +310,9 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       Container(
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: AppColors.cardWhite,
+                          color: context.cardBg,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.slateDivider),
+                          border: Border.all(color: context.dividerColor),
                         ),
                         child: Row(
                           children: [
@@ -328,7 +335,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                   size: 16,
                                   color: isTwoColumn
                                       ? AppColors.cardWhite
-                                      : AppColors.slateTextMuted,
+                                      : context.textSecondary,
                                 ),
                               ),
                             ),
@@ -351,7 +358,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                                   size: 16,
                                   color: !isTwoColumn
                                       ? AppColors.cardWhite
-                                      : AppColors.slateTextMuted,
+                                      : context.textSecondary,
                                 ),
                               ),
                             ),
@@ -400,7 +407,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         fontSize: 13,
-                        color: AppColors.slateTextLight,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -516,23 +523,25 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.cardWhite,
+                    color: context.cardBg,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.slateDivider),
+                    border: Border.all(color: context.dividerColor),
                   ),
                   child: Column(
                     children: [
                       Container(
                         width: 44,
                         height: 44,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.brandBluePastel,
+                          color: context.isDarkMode
+                              ? context.brandColor.withValues(alpha: 0.16)
+                              : AppColors.brandBluePastel,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.explore_rounded,
                           size: 22,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -541,7 +550,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.slateTextDark,
+                          color: context.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -550,7 +559,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextLight,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -573,23 +582,23 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.slateDivider),
+        border: Border.all(color: context.dividerColor),
       ),
       child: Column(
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 14, color: AppColors.brandBlue),
+              Icon(icon, size: 14, color: context.brandColor),
               const SizedBox(width: 4),
               Text(
                 value,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
             ],
@@ -599,7 +608,7 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
             label,
             style: GoogleFonts.poppins(
               fontSize: 9,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
           ),
         ],
@@ -612,8 +621,8 @@ class _GalleryViewState extends ConsumerState<GalleryView> {
       path: path,
       filterQuality: FilterQuality.high,
       fallback: Container(
-        color: AppColors.slateDivider,
-        child: const Icon(Icons.image, color: AppColors.slateTextLight),
+        color: context.dividerColor,
+        child: Icon(Icons.image, color: context.textMuted),
       ),
     );
   }

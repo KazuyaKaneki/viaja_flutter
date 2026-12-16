@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/features/event/domain/models/event_leaderboard_entry.dart';
 import 'package:viaja_app/features/event/presentation/providers/event_location_providers.dart';
@@ -36,7 +37,7 @@ class ExpeditionSectionTitle extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
             ),
@@ -44,7 +45,7 @@ class ExpeditionSectionTitle extends StatelessWidget {
               TextButton(
                 onPressed: onAction,
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.brandBlue,
+                  foregroundColor: context.brandColor,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   minimumSize: const Size(44, 36),
                 ),
@@ -65,7 +66,7 @@ class ExpeditionSectionTitle extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12.5,
               height: 1.45,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
         ],
@@ -252,9 +253,9 @@ class ExpeditionPrizeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,9 +266,15 @@ class ExpeditionPrizeCard extends StatelessWidget {
                 width: 60,
                 height: 60,
                 decoration: BoxDecoration(
-                  color: AppColors.rewardAmberPastel,
+                  color: context.isDarkMode
+                      ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                      : AppColors.rewardAmberPastel,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.rewardAmberBorder),
+                  border: Border.all(
+                    color: context.isDarkMode
+                        ? AppColors.rewardAmber.withValues(alpha: 0.4)
+                        : AppColors.rewardAmberBorder,
+                  ),
                 ),
                 child: const Icon(
                   Icons.emoji_events_rounded,
@@ -285,7 +292,9 @@ class ExpeditionPrizeCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.rewardAmberText,
+                        color: context.isDarkMode
+                            ? AppColors.rewardAmber
+                            : AppColors.rewardAmberText,
                       ),
                     ),
                     Text(
@@ -296,7 +305,7 @@ class ExpeditionPrizeCard extends StatelessWidget {
                         fontSize: 17,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
@@ -305,7 +314,7 @@ class ExpeditionPrizeCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -326,8 +335,12 @@ class ExpeditionPrizeCard extends StatelessWidget {
               ViajaChip(
                 label: 'Pemegang kunci +${babak.keyHolderBonusXp} XP',
                 icon: Icons.vpn_key_rounded,
-                backgroundColor: AppColors.eventNavyTint,
-                textColor: AppColors.eventNavyEnd,
+                backgroundColor: context.isDarkMode
+                    ? context.brandColor.withValues(alpha: 0.16)
+                    : AppColors.eventNavyTint,
+                textColor: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.eventNavyEnd,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               ),
             ],
@@ -354,9 +367,9 @@ class ExpeditionLeaderboardPreview extends StatelessWidget {
     final me = state.currentUserEntry;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
       child: Column(
@@ -366,7 +379,7 @@ class ExpeditionLeaderboardPreview extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: EventHeroDashedLine(
-              color: AppColors.slateBorderLight,
+              color: context.borderLight,
               dash: 4,
               gap: 4,
             ),
@@ -378,7 +391,7 @@ class ExpeditionLeaderboardPreview extends StatelessWidget {
             child: TextButton(
               onPressed: onOpen,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.brandBlue,
+                foregroundColor: context.brandColor,
                 minimumSize: const Size.fromHeight(44),
               ),
               child: Text(
@@ -407,16 +420,16 @@ class _BoardRow extends StatelessWidget {
     this.highlight = false,
   });
 
-  Color get _medal {
+  Color _medal(BuildContext context) {
     switch (entry.rank) {
       case 1:
         return AppColors.rewardAmber;
       case 2:
-        return AppColors.slateTextLight;
+        return context.textMuted;
       case 3:
         return AppColors.streakOrange;
       default:
-        return AppColors.eventNavyEnd;
+        return context.isDarkMode ? context.brandColor : AppColors.eventNavyEnd;
     }
   }
 
@@ -432,6 +445,7 @@ class _BoardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final medal = _medal(context);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: EdgeInsets.symmetric(
@@ -440,7 +454,9 @@ class _BoardRow extends StatelessWidget {
       ),
       decoration: highlight
           ? BoxDecoration(
-              color: AppColors.brandBluePastel,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               borderRadius: BorderRadius.circular(14),
             )
           : null,
@@ -450,7 +466,7 @@ class _BoardRow extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: _medal.withValues(alpha: entry.rank <= 3 ? 1 : 0.12),
+              color: medal.withValues(alpha: entry.rank <= 3 ? 1 : 0.12),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -459,7 +475,7 @@ class _BoardRow extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: entry.rank <= 3 ? AppColors.cardWhite : _medal,
+                color: entry.rank <= 3 ? AppColors.cardWhite : medal,
               ),
             ),
           ),
@@ -476,15 +492,17 @@ class _BoardRow extends StatelessWidget {
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: highlight
-                        ? AppColors.brandBlueDark
-                        : AppColors.slateTextDark,
+                        ? (context.isDarkMode
+                              ? context.brandColor
+                              : AppColors.brandBlueDark)
+                        : context.textPrimary,
                   ),
                 ),
                 Text(
                   '${entry.keysCount}/$total kode',
                   style: GoogleFonts.poppins(
                     fontSize: 11.5,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -493,10 +511,10 @@ class _BoardRow extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.timer_outlined,
                 size: 14,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
               const SizedBox(width: 4),
               Text(
@@ -504,7 +522,7 @@ class _BoardRow extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
             ],
@@ -538,19 +556,19 @@ class ExpeditionDemoPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorderLight),
+        border: Border.all(color: context.borderLight),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.science_outlined,
                 size: 16,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
               const SizedBox(width: 6),
               Text(
@@ -558,7 +576,7 @@ class ExpeditionDemoPanel extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
             ],
@@ -568,7 +586,7 @@ class ExpeditionDemoPanel extends StatelessWidget {
             'Jumlah destinasi event',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 6),
@@ -589,7 +607,7 @@ class ExpeditionDemoPanel extends StatelessWidget {
             'Simulasi posisi kamu',
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 6),
@@ -646,13 +664,15 @@ class ExpeditionBottomBar extends StatelessWidget {
         16,
         MediaQuery.paddingOf(context).bottom + 12,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
+      decoration: BoxDecoration(
+        color: context.cardBg,
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadowLight,
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.3)
+                : AppColors.shadowLight,
             blurRadius: 16,
-            offset: Offset(0, -4),
+            offset: const Offset(0, -4),
           ),
         ],
       ),
@@ -669,7 +689,7 @@ class ExpeditionBottomBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.poppins(
                 fontSize: 11.5,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 8),
@@ -683,8 +703,12 @@ class ExpeditionBottomBar extends StatelessWidget {
               icon: Icon(icon, size: 18),
               label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.eventNavyEnd,
-                foregroundColor: AppColors.cardWhite,
+                backgroundColor: context.isDarkMode
+                    ? context.brandColor
+                    : AppColors.eventNavyEnd,
+                foregroundColor: context.isDarkMode
+                    ? const Color(0xFF082F49)
+                    : AppColors.cardWhite,
                 elevation: 0,
                 textStyle: GoogleFonts.poppins(
                   fontSize: 15,

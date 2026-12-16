@@ -7,6 +7,7 @@ import 'package:viaja_app/core/widgets/discard_changes_guard.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
@@ -236,14 +237,9 @@ class _ContributorEventFormViewState
         .where((o) => o.hasCoordinates)
         .where((o) => !_posts.any((p) => p.destination.id == o.id))
         .toList();
-    final picked = await showViajaBottomSheet<DestinationOption>(
+    final picked = await showViajaAdaptivePicker<DestinationOption>(
       context: context,
-      constraints: ResponsiveLayout.sheetConstraints(context),
-      isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      maxDialogWidth: 500,
       builder: (_) =>
           _DestinationPickerSheet(options: options, nearPoints: _postPoints),
     );
@@ -469,7 +465,7 @@ class _ContributorEventFormViewState
                 fontSize: 12,
                 color: problem != null
                     ? AppColors.badgeRed
-                    : AppColors.slateTextMedium,
+                    : context.textSecondary,
               ),
             ),
           ],
@@ -537,7 +533,7 @@ class _ContributorEventFormViewState
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.pageBackground,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -574,7 +570,7 @@ class _ContributorEventFormViewState
                         post.destination.region,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                          color: context.textSecondary,
                         ),
                       ),
                   ],
@@ -672,7 +668,7 @@ class _ContributorEventFormViewState
           maxLines: 2,
         ),
         Material(
-          color: AppColors.pageBackground,
+          color: context.subtleBg,
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -683,7 +679,7 @@ class _ContributorEventFormViewState
               width: double.infinity,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.slateBorder),
+                border: Border.all(color: context.borderColor),
               ),
             child: _isUploading
                 ? const Center(child: CircularProgressIndicator())
@@ -693,7 +689,7 @@ class _ContributorEventFormViewState
                       'Unggah foto hadiah',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                     ),
                   )
@@ -795,7 +791,7 @@ class _DestinationPickerSheetState extends State<_DestinationPickerSheet> {
                               fontSize: 11,
                               color: tooFar
                                   ? AppColors.badgeRed
-                                  : AppColors.slateTextMuted,
+                                  : context.textSecondary,
                             ),
                           ),
                           onTap: tooFar

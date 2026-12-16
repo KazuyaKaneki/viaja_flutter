@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/profile_models.dart';
 import 'package:viaja_app/features/profile/presentation/widgets/badge_visual_helper.dart';
 
@@ -43,7 +44,9 @@ class BadgeTrailSection extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: AppColors.brandBlue,
                   border: Border.all(
-                    color: AppColors.brandBluePastel,
+                    color: context.isDarkMode
+                        ? context.brandColor.withValues(alpha: 0.35)
+                        : AppColors.brandBluePastel,
                     width: 3,
                   ),
                 ),
@@ -58,7 +61,7 @@ class BadgeTrailSection extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -66,7 +69,7 @@ class BadgeTrailSection extends StatelessWidget {
                 TextButton(
                   onPressed: onLink,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.brandBlue,
+                    foregroundColor: context.brandColor,
                     minimumSize: const Size(0, 32),
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                   ),
@@ -84,7 +87,9 @@ class BadgeTrailSection extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
             ],
@@ -168,7 +173,7 @@ class BadgePatch extends StatelessWidget {
             badge.iconKey,
             category: badge.category,
           ).withValues(alpha: 1)
-        : AppColors.slateBorder;
+        : context.borderColor;
     return Semantics(
       button: true,
       label: '${badge.name} ${unlocked ? 'terbuka' : 'terkunci'}',
@@ -190,6 +195,7 @@ class BadgePatch extends StatelessWidget {
                     size: const Size(76, 76),
                     painter: _PatchPainter(
                       stitch: stitch,
+                      fillColor: context.cardBg,
                       progress: badge.hasProgress ? badge.progressRatio : null,
                     ),
                   ),
@@ -253,7 +259,7 @@ class BadgePatch extends StatelessWidget {
                   horizontal: 10,
                   vertical: 3,
                 ),
-                color: unlocked ? AppColors.brandBlue : AppColors.slateDivider,
+                color: unlocked ? AppColors.brandBlue : context.dividerColor,
                 child: Text(
                   badge.name,
                   maxLines: 2,
@@ -265,7 +271,7 @@ class BadgePatch extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: unlocked
                         ? AppColors.cardWhite
-                        : AppColors.slateTextMuted,
+                        : context.textSecondary,
                   ),
                 ),
               ),
@@ -280,7 +286,7 @@ class BadgePatch extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 10,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
               ),
             ),
           ],
@@ -293,15 +299,20 @@ class BadgePatch extends StatelessWidget {
 
 class _PatchPainter extends CustomPainter {
   final Color stitch;
+  final Color fillColor;
   final double? progress;
 
-  const _PatchPainter({required this.stitch, this.progress});
+  const _PatchPainter({
+    required this.stitch,
+    required this.fillColor,
+    this.progress,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
     final radius = size.shortestSide / 2 - 3;
-    canvas.drawCircle(center, radius, Paint()..color = AppColors.cardWhite);
+    canvas.drawCircle(center, radius, Paint()..color = fillColor);
     canvas.drawCircle(
       center,
       radius,
@@ -343,7 +354,9 @@ class _PatchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PatchPainter oldDelegate) =>
-      oldDelegate.stitch != stitch || oldDelegate.progress != progress;
+      oldDelegate.stitch != stitch ||
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.progress != progress;
 }
 
 class _RibbonClipper extends CustomClipper<Path> {

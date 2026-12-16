@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/clipped_sheet_surface.dart';
 import 'package:viaja_app/core/widgets/dashed_border_container.dart';
 import 'package:viaja_app/features/streak/presentation/view_models/streak_view_model.dart';
@@ -21,6 +22,7 @@ class StreakShieldCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return StreakCard(
       key: const ValueKey('streak-shield-card'),
       borderColor: AppColors.coastalSkyBorder,
@@ -30,14 +32,14 @@ class StreakShieldCard extends StatelessWidget {
         children: [
           _MonthlyStatsPills(state: state, onShieldTap: onShowInfo),
           const SizedBox(height: 12),
-          Container(height: 1, color: AppColors.slateBorder),
+          Container(height: 1, color: context.borderColor),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.shield_outlined,
                 size: 18,
-                color: AppColors.streakPrimaryBlue,
+                color: context.brandColor,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -48,7 +50,7 @@ class StreakShieldCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -59,7 +61,9 @@ class StreakShieldCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.coastalSkyLight,
+                  color: isDark
+                      ? AppColors.rewardAmberDark.withValues(alpha: 0.18)
+                      : AppColors.coastalSkyLight,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -67,7 +71,9 @@ class StreakShieldCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.durationText,
+                    color: isDark
+                        ? AppColors.rewardAmber
+                        : AppColors.durationText,
                   ),
                 ),
               ),
@@ -79,7 +85,7 @@ class StreakShieldCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               height: 1.4,
-              color: AppColors.streakBodyText,
+              color: context.textSecondary,
             ),
           ),
           if (state.shieldCapacity > 0) ...[
@@ -122,14 +128,14 @@ class StreakShieldCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.coastalSkyDeep,
+                          color: context.brandColor,
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         size: 18,
-                        color: AppColors.coastalSkyDeep,
+                        color: context.brandColor,
                       ),
                     ],
                   ),
@@ -154,6 +160,7 @@ class _MonthlyStatsPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     return Row(
       children: [
         Expanded(
@@ -161,7 +168,9 @@ class _MonthlyStatsPills extends StatelessWidget {
             key: const ValueKey('streak-stat-active-days'),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.sunrisePeachSoft,
+              color: isDark
+                  ? AppColors.streakOrange.withValues(alpha: 0.16)
+                  : AppColors.sunrisePeachSoft,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -180,7 +189,9 @@ class _MonthlyStatsPills extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.statPeachText,
+                      color: isDark
+                          ? const Color(0xFFFB923C)
+                          : AppColors.statPeachText,
                     ),
                   ),
                 ),
@@ -191,7 +202,9 @@ class _MonthlyStatsPills extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Material(
-            color: AppColors.coastalSkyLight,
+            color: isDark
+                ? context.brandColor.withValues(alpha: 0.16)
+                : AppColors.coastalSkyLight,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               key: const ValueKey('streak-stat-shields'),
@@ -204,10 +217,10 @@ class _MonthlyStatsPills extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.shield_outlined,
                       size: 15,
-                      color: AppColors.streakPrimaryBlue,
+                      color: context.brandColor,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -218,7 +231,9 @@ class _MonthlyStatsPills extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.coastalNavy,
+                          color: isDark
+                              ? context.textPrimary
+                              : AppColors.coastalNavy,
                         ),
                       ),
                     ),
@@ -249,7 +264,7 @@ class StreakShieldSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: isFilled ? 'Pelindung tersedia' : 'Slot pelindung kosong',
-      child: isFilled ? _buildFilled() : _buildEmpty(),
+      child: isFilled ? _buildFilled() : _buildEmpty(context),
     );
   }
 
@@ -289,12 +304,13 @@ class StreakShieldSlot extends StatelessWidget {
     );
   }
 
-  Widget _buildEmpty() {
+  Widget _buildEmpty(BuildContext context) {
+    final isDark = context.isDarkMode;
     return DashedBorderContainer(
       height: height,
       borderRadius: 14,
-      backgroundColor: AppColors.coastalSkySoft,
-      color: AppColors.coastalSkyStrongBorder,
+      backgroundColor: isDark ? context.subtleBg : AppColors.coastalSkySoft,
+      color: isDark ? context.borderLight : AppColors.coastalSkyStrongBorder,
       strokeWidth: 1.5,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -302,7 +318,7 @@ class StreakShieldSlot extends StatelessWidget {
           Icon(
             Icons.shield_outlined,
             size: showLabel ? 20 : height * 0.52,
-            color: AppColors.durationText,
+            color: isDark ? context.textSecondary : AppColors.durationText,
           ),
           if (showLabel) ...[
             const SizedBox(height: 3),
@@ -311,7 +327,7 @@ class StreakShieldSlot extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: AppColors.durationText,
+                color: isDark ? context.textSecondary : AppColors.durationText,
               ),
             ),
           ],
@@ -341,7 +357,7 @@ class _NextShieldProgress extends StatelessWidget {
           width: double.infinity,
           height: 8,
           decoration: BoxDecoration(
-            color: AppColors.slateBorder,
+            color: context.borderColor,
             borderRadius: BorderRadius.circular(999),
           ),
           alignment: Alignment.centerLeft,
@@ -367,7 +383,7 @@ class _NextShieldProgress extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 11.5,
             fontWeight: FontWeight.w500,
-            color: AppColors.streakBodyText,
+            color: context.textSecondary,
           ),
         ),
       ],
@@ -382,12 +398,17 @@ class _ProtectionStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
     final background = isProtected
-        ? AppColors.statMintPastel
-        : AppColors.sunrisePeachSoft;
+        ? (isDark
+              ? AppColors.successGreen.withValues(alpha: 0.16)
+              : AppColors.statMintPastel)
+        : (isDark
+              ? AppColors.streakOrange.withValues(alpha: 0.16)
+              : AppColors.sunrisePeachSoft);
     final foreground = isProtected
-        ? AppColors.statMintText
-        : AppColors.statPeachText;
+        ? (isDark ? const Color(0xFF4ADE80) : AppColors.statMintText)
+        : (isDark ? const Color(0xFFFB923C) : AppColors.statPeachText);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -402,7 +423,9 @@ class _ProtectionStatus extends StatelessWidget {
                 ? Icons.verified_user_outlined
                 : Icons.info_outline_rounded,
             size: 16,
-            color: isProtected ? AppColors.sunriseSafeGreen : foreground,
+            color: isProtected
+                ? (isDark ? const Color(0xFF4ADE80) : AppColors.sunriseSafeGreen)
+                : foreground,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -464,7 +487,7 @@ class _StreakShieldInfoSheet extends StatelessWidget {
     return ClippedSheetSurface(
       key: const ValueKey('streak-shield-sheet'),
       constraints: BoxConstraints(maxHeight: maxHeight),
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20, 14, 20, 24 + bottom),
@@ -477,7 +500,7 @@ class _StreakShieldInfoSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.slateBorder,
+                color: context.borderColor,
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
@@ -506,14 +529,14 @@ class _StreakShieldInfoSheet extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
                       '${state.shieldsOwned} tersimpan · ${state.shieldsUsed} digunakan',
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: AppColors.slateTextMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -532,13 +555,15 @@ class _StreakShieldInfoSheet extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: AppColors.brandBluePastel,
+                      color: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       step.$1,
                       size: 18,
-                      color: AppColors.streakPrimaryBlue,
+                      color: context.brandColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -551,7 +576,7 @@ class _StreakShieldInfoSheet extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.slateTextDark,
+                            color: context.textPrimary,
                           ),
                         ),
                         Text(
@@ -559,7 +584,7 @@ class _StreakShieldInfoSheet extends StatelessWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             height: 1.4,
-                            color: AppColors.streakBodyText,
+                            color: context.textSecondary,
                           ),
                         ),
                       ],

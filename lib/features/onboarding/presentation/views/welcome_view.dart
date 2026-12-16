@@ -6,6 +6,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_logo.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/auth_view_model.dart';
 import 'package:viaja_app/features/auth/presentation/views/login_view.dart';
@@ -26,7 +27,7 @@ class WelcomeView extends ConsumerWidget {
         statusBarColor: AppColors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.coastalPageBg,
+        backgroundColor: context.pageBg,
         body: LayoutBuilder(
           builder: (context, constraints) {
             if (isDesktop) {
@@ -93,13 +94,9 @@ class WelcomeView extends ConsumerWidget {
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    AppColors.coastalPageBg.withValues(
-                                      alpha: 0.0,
-                                    ),
-                                    AppColors.coastalPageBg.withValues(
-                                      alpha: 0.85,
-                                    ),
-                                    AppColors.coastalPageBg,
+                                    context.pageBg.withValues(alpha: 0.0),
+                                    context.pageBg.withValues(alpha: 0.85),
+                                    context.pageBg,
                                   ],
                                   stops: const [0.0, 0.72, 1.0],
                                 ),
@@ -387,12 +384,18 @@ class _WelcomeActionCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.coastalSkyBorder),
+        border: Border.all(
+          color: context.isDarkMode
+              ? context.borderColor
+              : AppColors.coastalSkyBorder,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.coastalSkyDeep.withValues(alpha: 0.12),
+            color: context.isDarkMode
+                ? Colors.black.withValues(alpha: 0.32)
+                : AppColors.coastalSkyDeep.withValues(alpha: 0.12),
             blurRadius: 32,
             offset: const Offset(0, 12),
           ),
@@ -405,16 +408,20 @@ class _WelcomeActionCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.coastalSkyLight,
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.coastalSkyLight,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.explore_outlined,
                   size: 14,
-                  color: AppColors.coastalNavy,
+                  color: context.isDarkMode
+                      ? context.brandColor
+                      : AppColors.coastalNavy,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -422,7 +429,9 @@ class _WelcomeActionCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.coastalNavy,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.coastalNavy,
                   ),
                 ),
               ],
@@ -434,7 +443,7 @@ class _WelcomeActionCard extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
               height: 1.25,
             ),
           ),
@@ -443,7 +452,7 @@ class _WelcomeActionCard extends StatelessWidget {
             'Jelajahi destinasi tersembunyi di sekitarmu, selesaikan misi GPS, dan kumpulkan reward XP di setiap langkah.',
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: AppColors.streakBodyText,
+              color: context.textSecondary,
               height: 1.55,
             ),
           ),
@@ -462,10 +471,10 @@ class _WelcomeActionCard extends StatelessWidget {
             child: OutlinedButton(
               onPressed: onRegister,
               style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.cardWhite,
-                foregroundColor: AppColors.coastalSkyDeep,
-                side: const BorderSide(
-                  color: AppColors.coastalSkyDeep,
+                backgroundColor: context.cardBg,
+                foregroundColor: context.brandColor,
+                side: BorderSide(
+                  color: context.brandColor,
                   width: 1.5,
                 ),
                 shape: RoundedRectangleBorder(

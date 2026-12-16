@@ -6,6 +6,7 @@ import 'package:viaja_app/core/geo/geo_place.dart';
 import 'package:viaja_app/core/geo/location_search_results.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/category_chip.dart';
 import 'package:viaja_app/core/widgets/region_dropdown_selector.dart';
 import 'package:viaja_app/features/exploration/presentation/providers/exploration_region_provider.dart';
@@ -61,145 +62,189 @@ class _ExplorationHeaderWidgetState
         explorationState.filters.selectedCategoryNames;
     final selectedRegion = ref.watch(explorationSelectedRegionProvider);
 
+    final isWideHeader = ResponsiveLayout.isTabletOrDesktop(context);
+
+    final regionSelector = RegionDropdownSelector(
+      triggerKey: const ValueKey('exploration-header-wilayah'),
+      keyPrefix: 'exploration-region',
+      placeActionKeyPrefix: 'exploration',
+      controller: widget.regionDropdownController,
+      showTriggerBorder: false,
+      items: ref.watch(explorationRegionOptionsProvider),
+      selectedId: selectedRegion.id,
+      selectedLabel: selectedRegion.name,
+      hasSearchedPlace: ref.watch(explorationSearchedPlaceProvider) != null,
+      onClearSearchedPlace: widget.onClearSearchedPlace,
+      onPlaceSelected: widget.onPlaceSelected,
+      searchNear: widget.searchNear,
+      localSearch: widget.localSearch,
+      onLocalSelected: widget.onLocalSelected,
+      onSelected: (item) {
+        final region = ref
+            .read(explorationPickedRegionProvider.notifier)
+            .selectById(item.id);
+        if (region != null) widget.onRegionSelected?.call(region);
+      },
+    );
+
+    final searchField = _HeaderSearchField(
+      query: explorationState.searchQuery,
+      onTap: () => openSearchEntry(context),
+      onClear: () => viewModel.setSearchQuery(''),
+    );
+
+    final filterButton = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        key: const ValueKey('exploration-header-filter'),
+        onTap: widget.onFilterTap ?? () => showExplorationFilter(context),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: context.isDarkMode
+                    ? context.cardBg
+                    : AppColors.brandBluePastel,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.shadowLight,
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.tune_rounded,
+                size: 20,
+                color: context.brandColor,
+              ),
+            ),
+            if (hasActiveFilters)
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: AppColors.rewardAmber,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: context.cardBg,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    final isDark = context.isDarkMode;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.brandBlue,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        color: isDark ? const Color(0xFF0F172A) : AppColors.brandBlue,
+        border: isDark
+            ? Border(bottom: BorderSide(color: context.borderColor))
+            : null,
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(isWideHeader ? 18 : 28),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandBlue.withValues(alpha: 0.15),
+            color: (isDark ? Colors.black : AppColors.brandBlue).withValues(
+              alpha: isDark ? 0.28 : 0.15,
+            ),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
         ],
       ),
-      padding: EdgeInsets.fromLTRB(20, topInset + 10, 20, 16),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        topInset + 10,
+        20,
+        isWideHeader ? 12 : 16,
+      ),
       child: ResponsiveCenter(
         maxWidth: 1200,
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Eksplorasi',
-            style: GoogleFonts.poppins(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: AppColors.cardWhite,
-              letterSpacing: -0.3,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 12),
-          RegionDropdownSelector(
-            triggerKey: const ValueKey('exploration-header-wilayah'),
-            keyPrefix: 'exploration-region',
-            placeActionKeyPrefix: 'exploration',
-            controller: widget.regionDropdownController,
-            showTriggerBorder: false,
-            items: ref.watch(explorationRegionOptionsProvider),
-            selectedId: selectedRegion.id,
-            selectedLabel: selectedRegion.name,
-            hasSearchedPlace:
-                ref.watch(explorationSearchedPlaceProvider) != null,
-            onClearSearchedPlace: widget.onClearSearchedPlace,
-            onPlaceSelected: widget.onPlaceSelected,
-            searchNear: widget.searchNear,
-            localSearch: widget.localSearch,
-            onLocalSelected: widget.onLocalSelected,
-            onSelected: (item) {
-              final region = ref
-                  .read(explorationPickedRegionProvider.notifier)
-                  .selectById(item.id);
-              if (region != null) widget.onRegionSelected?.call(region);
-            },
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _HeaderSearchField(
-                  query: explorationState.searchQuery,
-                  onTap: () => openSearchEntry(context),
-                  onClear: () => viewModel.setSearchQuery(''),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  key: const ValueKey('exploration-header-filter'),
-                onTap:
-                    widget.onFilterTap ?? () => showExplorationFilter(context),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.brandBluePastel,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.shadowLight,
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.tune_rounded,
-                        size: 20,
-                        color: AppColors.brandBlue,
-                      ),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (isWideHeader)
+              Row(
+                children: [
+                  Text(
+                    'Eksplorasi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.cardWhite,
+                      letterSpacing: -0.3,
                     ),
-                    if (hasActiveFilters)
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: AppColors.rewardAmber,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColors.cardWhite,
-                              width: 1.5,
-                            ),
-                          ),
+                  ),
+                  const SizedBox(width: 16),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 260),
+                    child: regionSelector,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: searchField),
+                  const SizedBox(width: 10),
+                  filterButton,
+                ],
+              )
+            else ...[
+              Text(
+                'Eksplorasi',
+                style: GoogleFonts.poppins(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.cardWhite,
+                  letterSpacing: -0.3,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 12),
+              regionSelector,
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: searchField),
+                  const SizedBox(width: 10),
+                  filterButton,
+                ],
+              ),
+            ],
+            if (selectedCategoryNames.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final name in selectedCategoryNames)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: CategoryChip(
+                          label: name,
+                          compact: true,
+                          onRemove: () =>
+                              viewModel.removeCategoryNameFilter(name),
                         ),
                       ),
                   ],
                 ),
-                ),
               ),
             ],
-          ),
-          if (selectedCategoryNames.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final name in selectedCategoryNames)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: CategoryChip(
-                        label: name,
-                        compact: true,
-                        onRemove: () =>
-                            viewModel.removeCategoryNameFilter(name),
-                      ),
-                    ),
-                ],
-              ),
-            ),
           ],
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -220,7 +265,7 @@ class _HeaderSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasQuery = query.isNotEmpty;
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         key: const ValueKey('exploration-header-search'),
@@ -241,10 +286,10 @@ class _HeaderSearchField extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.search_rounded,
                 size: 20,
-                color: AppColors.slateTextMuted,
+                color: context.textMuted,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -255,9 +300,7 @@ class _HeaderSearchField extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: hasQuery ? FontWeight.w600 : FontWeight.w400,
-                    color: hasQuery
-                        ? AppColors.slateTextDark
-                        : AppColors.slateTextMuted,
+                    color: hasQuery ? context.textPrimary : context.textMuted,
                   ),
                 ),
               ),
@@ -266,10 +309,10 @@ class _HeaderSearchField extends StatelessWidget {
                   key: const ValueKey('exploration-header-search-clear'),
                   onPressed: onClear,
                   tooltip: 'Hapus pencarian',
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close_rounded,
                     size: 18,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 )
               else

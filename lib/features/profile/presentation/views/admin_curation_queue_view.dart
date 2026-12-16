@@ -6,6 +6,7 @@ import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/routing/route_arguments.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/destination_image.dart';
 import 'package:viaja_app/features/profile/domain/models/admin_curation_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/admin_curation_view_model.dart';
@@ -113,15 +114,19 @@ class _AdminCurationQueueViewState
               ),
               selected: _selectedTab == idx,
               onSelected: (_) => setState(() => _selectedTab = idx),
-              selectedColor: AppColors.brandBluePastel,
+              selectedColor: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.2)
+                  : AppColors.brandBluePastel,
               labelStyle: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: _selectedTab == idx
                     ? FontWeight.w700
                     : FontWeight.w500,
                 color: _selectedTab == idx
-                    ? AppColors.brandBlueDark
-                    : AppColors.slateTextMedium,
+                    ? (context.isDarkMode
+                          ? context.brandColor
+                          : AppColors.brandBlueDark)
+                    : context.textSecondary,
               ),
             ),
           ),
@@ -282,7 +287,7 @@ class _QueueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.cardWhite,
+      color: context.cardBg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -291,7 +296,7 @@ class _QueueCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           child: Row(
             children: [
@@ -300,18 +305,20 @@ class _QueueCard extends StatelessWidget {
                 child: Container(
                   width: 64,
                   height: 64,
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   child: coverUrl != null && coverUrl!.isNotEmpty
                       ? Image(
                           image: destinationImageProvider(coverUrl!),
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => Icon(
                             fallbackIcon,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                             size: 26,
                           ),
                         )
-                      : Icon(fallbackIcon, color: AppColors.brandBlue, size: 26),
+                      : Icon(fallbackIcon, color: context.brandColor, size: 26),
                 ),
               ),
               const SizedBox(width: 12),
@@ -327,7 +334,9 @@ class _QueueCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.rewardAmberPastel,
+                            color: context.isDarkMode
+                                ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                                : AppColors.rewardAmberPastel,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -335,7 +344,9 @@ class _QueueCard extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.rewardAmberText,
+                              color: context.isDarkMode
+                                  ? AppColors.rewardAmber
+                                  : AppColors.rewardAmberText,
                             ),
                           ),
                         ),
@@ -347,7 +358,7 @@ class _QueueCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.poppins(
                               fontSize: 10,
-                              color: AppColors.slateTextLight,
+                              color: context.textMuted,
                             ),
                           ),
                         ),
@@ -361,7 +372,7 @@ class _QueueCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -371,16 +382,16 @@ class _QueueCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.slateTextLight,
+                color: context.textMuted,
                 size: 20,
               ),
             ],

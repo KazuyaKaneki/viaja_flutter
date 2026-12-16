@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:viaja_app/core/animations/viaja_lottie_assets.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
+import 'package:viaja_app/core/widgets/viaja_lottie.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/rating_stars.dart';
 import 'package:viaja_app/core/widgets/infinite_scroll_listener.dart';
 import 'package:viaja_app/features/search/presentation/view_models/search_view_model.dart';
@@ -62,7 +65,7 @@ class _DestinationReviewsViewState
     });
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       appBar: AppBar(
         backgroundColor: AppColors.brandBlue,
         foregroundColor: AppColors.cardWhite,
@@ -179,18 +182,23 @@ class _EmptyReviews extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 20),
       child: Column(
         children: [
-          const Icon(
-            Icons.rate_review_outlined,
-            size: 34,
-            color: AppColors.brandBlue,
+          ViajaLottie(
+            asset: ViajaLottieAssets.emptySearch,
+            width: 96,
+            height: 96,
+            fallback: Icon(
+              Icons.rate_review_outlined,
+              size: 34,
+              color: context.brandColor,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             'Belum ada ulasan untuk destinasi ini.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 12),
@@ -231,9 +239,9 @@ class _RatingSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Row(
         children: [
@@ -244,7 +252,7 @@ class _RatingSummary extends StatelessWidget {
                 Text(
                   rating.toStringAsFixed(1),
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                     fontSize: 31,
                     fontWeight: FontWeight.w700,
                   ),
@@ -254,7 +262,7 @@ class _RatingSummary extends StatelessWidget {
                 Text(
                   '$total ulasan',
                   style: GoogleFonts.poppins(
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                     fontSize: 9,
                   ),
                 ),
@@ -275,7 +283,7 @@ class _RatingSummary extends StatelessWidget {
                         child: Text(
                           '$star',
                           style: GoogleFonts.poppins(
-                            color: AppColors.slateTextMuted,
+                            color: context.textMuted,
                             fontSize: 9,
                           ),
                         ),
@@ -292,7 +300,7 @@ class _RatingSummary extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: distribution[index].clamp(0.0, 1.0),
                             minHeight: 6,
-                            backgroundColor: AppColors.slateDivider,
+                            backgroundColor: context.dividerColor,
                             color: AppColors.rewardAmber,
                           ),
                         ),
@@ -324,7 +332,7 @@ class _ReviewsNotFoundView extends StatelessWidget {
       body: Center(
         child: Text(
           'Destinasi tidak ditemukan',
-          style: GoogleFonts.poppins(color: AppColors.slateTextMedium),
+          style: GoogleFonts.poppins(color: context.textSecondary),
         ),
       ),
     );

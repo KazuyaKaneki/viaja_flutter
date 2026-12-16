@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/home/domain/models/weather_models.dart';
 import 'package:viaja_app/features/home/presentation/providers/home_clock_provider.dart';
 import 'package:viaja_app/features/home/presentation/providers/weather_provider.dart';
@@ -55,9 +56,15 @@ class HomeWeatherWidget extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       padding: const EdgeInsets.all(14.0),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F9FF),
+        color: context.isDarkMode
+            ? const Color(0xFF0F223A)
+            : const Color(0xFFF0F9FF),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBAE6FD)),
+        border: Border.all(
+          color: context.isDarkMode
+              ? const Color(0xFF1E3A5F)
+              : const Color(0xFFBAE6FD),
+        ),
       ),
       child: AnimatedSwitcher(
         duration: AppMotion.isReducedMotion(context)
@@ -73,9 +80,13 @@ class HomeWeatherWidget extends ConsumerWidget {
                 icon: icon,
                 condition: condition,
                 phase: phase,
-                backgroundColor: const Color(0xFFE0F2FE),
+                backgroundColor: context.isDarkMode
+                    ? const Color(0xFF38BDF8).withValues(alpha: 0.16)
+                    : const Color(0xFFE0F2FE),
                 glow: const Color(0xFF38BDF8),
-                iconColor: const Color(0xFF0284C7),
+                iconColor: context.isDarkMode
+                    ? const Color(0xFF38BDF8)
+                    : const Color(0xFF0284C7),
                 size: 40,
                 iconSize: 24,
                 animate: animate,
@@ -84,10 +95,18 @@ class HomeWeatherWidget extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE0F2FE),
+                  color: context.isDarkMode
+                      ? const Color(0xFF38BDF8).withValues(alpha: 0.16)
+                      : const Color(0xFFE0F2FE),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: const Color(0xFF0284C7), size: 24),
+                child: Icon(
+                  icon,
+                  color: context.isDarkMode
+                      ? const Color(0xFF38BDF8)
+                      : const Color(0xFF0284C7),
+                  size: 24,
+                ),
               ),
             const SizedBox(width: 12),
             Expanded(
@@ -99,7 +118,9 @@ class HomeWeatherWidget extends ConsumerWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0369A1),
+                      color: context.isDarkMode
+                          ? const Color(0xFF7DD3FC)
+                          : const Color(0xFF0369A1),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -107,7 +128,9 @@ class HomeWeatherWidget extends ConsumerWidget {
                     detail,
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: const Color(0xFF0284C7),
+                      color: context.isDarkMode
+                          ? context.textSecondary
+                          : const Color(0xFF0284C7),
                     ),
                   ),
                 ],

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/utils/app_number_formatter.dart';
 import 'package:viaja_app/core/widgets/app_path_image.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
@@ -278,7 +279,7 @@ class MissionPassportStamp extends StatelessWidget {
                 MissionBadgeMedallion(
                   badge: mission.badge,
                   size: size * 0.32,
-                  ringColor: AppColors.cardWhite,
+                  ringColor: context.cardBg,
                 ),
                 SizedBox(height: size * 0.02),
                 // Nama destinasi, supaya tiap cap bisa dibedakan.
@@ -454,8 +455,11 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeFg = context.isDarkMode
+        ? const Color(0xFF082F49)
+        : AppColors.cardWhite;
     return Material(
-      color: selected ? AppColors.brandBlue : AppColors.cardWhite,
+      color: selected ? context.brandColor : context.cardBg,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -466,7 +470,7 @@ class _FilterChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: selected ? AppColors.brandBlue : AppColors.slateBorder,
+              color: selected ? context.brandColor : context.borderColor,
             ),
           ),
           child: Row(
@@ -477,9 +481,7 @@ class _FilterChip extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: selected
-                      ? AppColors.cardWhite
-                      : AppColors.slateTextDark,
+                  color: selected ? activeFg : context.textPrimary,
                 ),
               ),
               const SizedBox(width: 6),
@@ -489,8 +491,8 @@ class _FilterChip extends StatelessWidget {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: selected
-                      ? AppColors.cardWhite.withValues(alpha: 0.8)
-                      : AppColors.slateTextLight,
+                      ? activeFg.withValues(alpha: 0.8)
+                      : context.textMuted,
                 ),
               ),
             ],
@@ -525,7 +527,7 @@ class MissionHistoryMonthHeader extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 Text(
@@ -535,7 +537,7 @@ class MissionHistoryMonthHeader extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextMuted,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -577,7 +579,7 @@ class MissionHistoryEntry extends StatelessWidget {
                     fontSize: 18,
                     height: 1,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
                 Text(
@@ -595,7 +597,7 @@ class MissionHistoryEntry extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: ink,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.cardWhite, width: 2),
+                    border: Border.all(color: context.cardBg, width: 2),
                   ),
                 ),
                 if (!isLast)
@@ -603,7 +605,7 @@ class MissionHistoryEntry extends StatelessWidget {
                     child: Container(
                       width: 2,
                       margin: const EdgeInsets.only(top: 4),
-                      color: AppColors.slateBorder,
+                      color: context.borderColor,
                     ),
                   ),
               ],
@@ -613,7 +615,7 @@ class MissionHistoryEntry extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(right: 20, bottom: 12),
               child: Material(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(18),
                 child: InkWell(
                   key: ValueKey('mission-history-entry-${mission.id}'),
@@ -622,7 +624,7 @@ class MissionHistoryEntry extends StatelessWidget {
                   child: Ink(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.slateBorder),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Stack(
                       clipBehavior: Clip.none,
@@ -640,7 +642,7 @@ class MissionHistoryEntry extends StatelessWidget {
                                   fallback: Container(
                                     width: 66,
                                     height: 74,
-                                    color: AppColors.slateDivider,
+                                    color: context.dividerColor,
                                   ),
                                 ),
                               ),
@@ -661,7 +663,7 @@ class MissionHistoryEntry extends StatelessWidget {
                                           fontSize: 13.5,
                                           height: 1.25,
                                           fontWeight: FontWeight.w700,
-                                          color: AppColors.slateTextDark,
+                                          color: context.textPrimary,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -671,7 +673,7 @@ class MissionHistoryEntry extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.poppins(
                                           fontSize: 11,
-                                          color: AppColors.slateTextMuted,
+                                          color: context.textMuted,
                                         ),
                                       ),
                                       const SizedBox(height: 6),
@@ -743,11 +745,19 @@ class _MiniFact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = highlight ? AppColors.rewardAmberText : AppColors.slateTextMuted;
+    final fg = highlight
+        ? (context.isDarkMode
+              ? AppColors.rewardAmber
+              : AppColors.rewardAmberText)
+        : context.textMuted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: highlight ? AppColors.rewardAmberPastel : AppColors.slateDivider,
+        color: highlight
+            ? (context.isDarkMode
+                  ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                  : AppColors.rewardAmberPastel)
+            : context.dividerColor,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -786,12 +796,12 @@ class MissionHistoryEmpty extends StatelessWidget {
             height: 84,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.slateBorder, width: 2),
+              border: Border.all(color: context.borderColor, width: 2),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.approval_rounded,
               size: 36,
-              color: AppColors.slateTextLight,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 12),
@@ -803,7 +813,7 @@ class MissionHistoryEmpty extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.slateTextDark,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -814,7 +824,7 @@ class MissionHistoryEmpty extends StatelessWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: AppColors.slateTextMuted,
+              color: context.textMuted,
             ),
           ),
         ],

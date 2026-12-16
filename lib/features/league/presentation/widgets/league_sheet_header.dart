@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class LeagueSheetHeader extends StatelessWidget {
   final VoidCallback onBack;
@@ -108,7 +109,7 @@ class _HeaderButton extends StatelessWidget {
       button: true,
       label: tooltip,
       child: Material(
-        color: AppColors.cardWhite,
+        color: context.isDarkMode ? context.elevatedBg : AppColors.cardWhite,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -116,7 +117,7 @@ class _HeaderButton extends StatelessWidget {
           child: SizedBox(
             width: 40,
             height: 40,
-            child: Icon(icon, color: AppColors.brandBlue, size: 24),
+            child: Icon(icon, color: context.brandColor, size: 24),
           ),
         ),
       ),

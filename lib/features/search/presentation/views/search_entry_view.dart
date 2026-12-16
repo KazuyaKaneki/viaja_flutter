@@ -4,8 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
-import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_dimensions.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_search_bar.dart';
 import 'package:viaja_app/core/widgets/app_search_header.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_tab.dart';
@@ -79,7 +79,7 @@ class _SearchEntryViewState extends ConsumerState<SearchEntryView> {
     final popular = viewModel.popularDestinations;
 
     return Scaffold(
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.cardBg,
       body: Column(
         children: [
           AppSearchHeader(
@@ -192,8 +192,8 @@ class _EmptySectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border.all(color: AppColors.slateBorder),
+        color: context.cardBg,
+        border: Border.all(color: context.borderColor),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
@@ -201,7 +201,7 @@ class _EmptySectionCard extends StatelessWidget {
         textAlign: TextAlign.center,
         style: GoogleFonts.poppins(
           fontSize: 10,
-          color: AppColors.slateTextMuted,
+          color: context.textMuted,
         ),
       ),
     );

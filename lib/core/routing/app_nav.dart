@@ -7,6 +7,29 @@ import 'package:go_router/go_router.dart';
 class AppNav {
   const AppNav._();
 
+  static String? _lastPushLocation;
+  static DateTime? _lastPushAt;
+  static const Duration _duplicatePushCooldown = Duration(milliseconds: 300);
+
+  static bool _isDuplicatePush(String location) {
+    final now = DateTime.now();
+    if (_lastPushLocation == location &&
+        _lastPushAt != null &&
+        now.difference(_lastPushAt!) < _duplicatePushCooldown) {
+      return true;
+    }
+    _lastPushLocation = location;
+    _lastPushAt = now;
+    return false;
+  }
+
+  /// Resets the rapid-tap duplicate guard (useful in tests).
+  @visibleForTesting
+  static void resetPushGuard() {
+    _lastPushLocation = null;
+    _lastPushAt = null;
+  }
+
   static void go(
     BuildContext context,
     String location, {
@@ -42,6 +65,7 @@ class AppNav {
     WidgetBuilder? builder,
     VoidCallback? fallback,
   }) {
+    if (_isDuplicatePush(location)) return;
     final router = GoRouter.maybeOf(context);
     if (router != null) {
       router.push<void>(location, extra: extra);
@@ -90,6 +114,9 @@ class AppNav {
     Object? extra,
     bool replace = false,
   }) {
+    if (!replace && _isDuplicatePush(location)) {
+      return Future<T?>.value(null);
+    }
     final router = GoRouter.maybeOf(context);
     if (router != null) {
       return replace

@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/profile/domain/models/contributor_models.dart';
 import 'package:viaja_app/features/profile/presentation/view_models/contributor_view_model.dart';
 import 'package:viaja_app/features/profile/presentation/views/contributor_event_form_view.dart';
@@ -36,8 +37,25 @@ String contributorDateText(DateTime? time) {
 }
 
 /// The contributor's event proposals and published events.
-class ContributorMyEventsView extends ConsumerWidget {
+class ContributorMyEventsView extends ConsumerStatefulWidget {
   const ContributorMyEventsView({super.key});
+
+  @override
+  ConsumerState<ContributorMyEventsView> createState() =>
+      _ContributorMyEventsViewState();
+}
+
+class _ContributorMyEventsViewState
+    extends ConsumerState<ContributorMyEventsView> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  ContributionStatus? _statusFilter;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _openForm(BuildContext context, {ContributorEvent? event}) {
     AppNav.pushPage(
@@ -50,7 +68,6 @@ class ContributorMyEventsView extends ConsumerWidget {
 
   Future<void> _delete(
     BuildContext context,
-    WidgetRef ref,
     ContributorEvent event,
   ) async {
     final confirmed = await confirmContributorAction(
@@ -70,14 +87,27 @@ class ContributorMyEventsView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final state = ref.watch(contributorViewModelProvider);
-    final events = state.events;
+    final allEvents = state.events;
+    final q = _searchQuery.trim().toLowerCase();
+    final events = allEvents
+        .where((e) {
+          if (_statusFilter != null && e.status != _statusFilter) return false;
+          if (q.isNotEmpty) {
+            final matches =
+                e.title.toLowerCase().contains(q) ||
+                (e.description ?? '').toLowerCase().contains(q);
+            if (!matches) return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
 
     Widget body;
-    if (state.isLoading && events.isEmpty) {
+    if (state.isLoading && allEvents.isEmpty) {
       body = const Center(child: CircularProgressIndicator());
-    } else if (state.errorMessage != null && events.isEmpty) {
+    } else if (state.errorMessage != null && allEvents.isEmpty) {
       body = ContributorMessageView(
         icon: Icons.cloud_off_rounded,
         title: 'Gagal memuat event',
@@ -85,7 +115,7 @@ class ContributorMyEventsView extends ConsumerWidget {
         actionLabel: 'Coba Lagi',
         onAction: () => ref.read(contributorViewModelProvider.notifier).load(),
       );
-    } else if (events.isEmpty) {
+    } else if (allEvents.isEmpty) {
       body = const ContributorMessageView(
         icon: Icons.flag_outlined,
         title: 'Belum ada event',
@@ -94,7 +124,99 @@ class ContributorMyEventsView extends ConsumerWidget {
             'Admin meninjau jadwal dan pos sebelum event terbit.',
       );
     } else {
-      body = RefreshIndicator(
+      body = Column(
+        children: [
+          ResponsiveCenter(
+            maxWidth: 1120,
+            padding: EdgeInsets.fromLTRB(
+              ResponsiveLayout.horizontalPadding(context),
+              12,
+              ResponsiveLayout.horizontalPadding(context),
+              4,
+            ),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _searchController,
+                  onChanged: (val) => setState(() => _searchQuery = val),
+                  style: GoogleFonts.poppins(fontSize: 13, color: context.textPrimary),
+                  decoration: InputDecoration(
+                    hintText: 'Cari judul atau deskripsi event…',
+                    hintStyle: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      color: context.textSecondary,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 19,
+                      color: context.textSecondary,
+                    ),
+                    suffixIcon: _searchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Hapus pencarian',
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: context.textSecondary,
+                            ),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          ),
+                    filled: true,
+                    fillColor: context.cardBg,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: context.borderColor),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: context.borderColor),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final entry
+                          in <(String, ContributionStatus?)>[
+                            ('Semua', null),
+                            ('Terbit', ContributionStatus.published),
+                            ('Menunggu', ContributionStatus.pending),
+                            ('Ditolak', ContributionStatus.rejected),
+                          ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(entry.$1),
+                            selected: _statusFilter == entry.$2,
+                            onSelected: (_) =>
+                                setState(() => _statusFilter = entry.$2),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: events.isEmpty
+                ? const ContributorMessageView(
+                    icon: Icons.search_off_rounded,
+                    title: 'Event tidak ditemukan',
+                    message: 'Coba ubah kata kunci pencarian atau filter status.',
+                  )
+                : RefreshIndicator(
         onRefresh: () => ref.read(contributorViewModelProvider.notifier).load(),
         child: ResponsiveCenter(
           maxWidth: 1120,
@@ -146,7 +268,7 @@ class ContributorMyEventsView extends ConsumerWidget {
                                     (event.status !=
                                             ContributionStatus.published ||
                                         !event.hasStarted)
-                                    ? () => _delete(context, ref, event)
+                                    ? () => _delete(context, event)
                                     : null,
                               ),
                             ),
@@ -182,12 +304,15 @@ class ContributorMyEventsView extends ConsumerWidget {
                             )
                           : null,
                       onDelete: canDelete
-                          ? () => _delete(context, ref, event)
+                          ? () => _delete(context, event)
                           : null,
                     );
                   },
                 ),
         ),
+      ),
+      ),
+        ],
       );
     }
 
@@ -235,9 +360,9 @@ class _EventCard extends StatelessWidget {
       key: ValueKey('contributor-event-${event.id}'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,7 +378,7 @@ class _EventCard extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -295,7 +420,7 @@ class _EventCard extends StatelessWidget {
               'diputuskan.',
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color: AppColors.slateTextMuted,
+                color: context.textSecondary,
               ),
             ),
           ],
@@ -364,14 +489,14 @@ class _Fact extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 14, color: AppColors.slateTextMuted),
+          Icon(icon, size: 14, color: context.textSecondary),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
               text,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.slateTextMedium,
+                color: context.textSecondary,
               ),
             ),
           ),

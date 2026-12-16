@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class ExplorationGpsStatusChip extends StatelessWidget {
   const ExplorationGpsStatusChip({
@@ -38,7 +39,7 @@ class ExplorationGpsStatusChip extends StatelessWidget {
             key: const ValueKey('exploration-gps-disabled-chip'),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
@@ -54,8 +55,8 @@ class ExplorationGpsStatusChip extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.slateTextLight,
+                  decoration: BoxDecoration(
+                    color: context.textMuted,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -66,16 +67,16 @@ class ExplorationGpsStatusChip extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.slateTextDark,
+                      color: context.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.location_off_outlined,
                   size: 14,
-                  color: AppColors.slateTextMuted,
+                  color: context.textMuted,
                 ),
               ],
             ),
@@ -85,7 +86,7 @@ class ExplorationGpsStatusChip extends StatelessWidget {
             key: const ValueKey('exploration-radius-chip'),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.cardWhite,
+              color: context.cardBg,
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
@@ -98,10 +99,10 @@ class ExplorationGpsStatusChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.radar_rounded,
                   size: 14,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -109,7 +110,7 @@ class ExplorationGpsStatusChip extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ),
               ],
@@ -120,11 +121,15 @@ class ExplorationGpsStatusChip extends StatelessWidget {
     }
 
     final backgroundColor = isAtLocation
-        ? AppColors.successGreenPastel
-        : AppColors.cardWhite;
+        ? (context.isDarkMode
+            ? AppColors.successGreen.withValues(alpha: 0.20)
+            : AppColors.successGreenPastel)
+        : context.cardBg;
     final textColor = isAtLocation
-        ? AppColors.successGreenDark
-        : AppColors.slateTextDark;
+        ? (context.isDarkMode
+            ? const Color(0xFF4ADE80)
+            : AppColors.successGreenDark)
+        : context.textPrimary;
     final accuracy = accuracyMeters;
     final accuracyText = accuracy == null
         ? 'akurasi -'

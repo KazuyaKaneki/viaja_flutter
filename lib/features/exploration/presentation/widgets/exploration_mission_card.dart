@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/data/mission_badge_catalog.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/exploration/domain/models/exploration_mission.dart';
 import 'package:viaja_app/features/exploration/presentation/widgets/mission_badge_medallion.dart';
 import 'package:viaja_app/features/home/presentation/widgets/viaja_chip.dart';
@@ -118,7 +119,9 @@ class ExplorationMissionCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.successGreenPastel,
+            color: context.isDarkMode
+                ? AppColors.successGreen.withValues(alpha: 0.14)
+                : AppColors.successGreenPastel,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: AppColors.successGreen.withValues(alpha: 0.35),
@@ -155,8 +158,12 @@ class ExplorationMissionCard extends StatelessWidget {
                   _xpChipSlot(
                     ViajaChip(
                       label: '+${formatXp(mission.xpReward)} XP',
-                      backgroundColor: AppColors.rewardAmberPastel,
-                      textColor: AppColors.rewardAmberText,
+                      backgroundColor: context.isDarkMode
+                          ? AppColors.rewardAmber.withValues(alpha: 0.16)
+                          : AppColors.rewardAmberPastel,
+                      textColor: context.isDarkMode
+                          ? AppColors.rewardAmber
+                          : AppColors.rewardAmberText,
                       fontSize: 11,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -172,7 +179,7 @@ class ExplorationMissionCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -181,7 +188,7 @@ class ExplorationMissionCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.slateTextMedium,
+                  color: context.textSecondary,
                 ),
               ),
               if (!compact) ...[
@@ -203,8 +210,10 @@ class ExplorationMissionCard extends StatelessWidget {
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.successGreenDark,
-                        backgroundColor: AppColors.cardWhite,
+                        foregroundColor: context.isDarkMode
+                            ? const Color(0xFF4ADE80)
+                            : AppColors.successGreenDark,
+                        backgroundColor: context.cardBg,
                         side: BorderSide(
                           color: AppColors.successGreen.withValues(alpha: 0.45),
                         ),
@@ -220,7 +229,9 @@ class ExplorationMissionCard extends StatelessWidget {
             ],
           ),
         ),
-        AppColors.successGreenPastel,
+        context.isDarkMode
+            ? AppColors.successGreen.withValues(alpha: 0.22)
+            : AppColors.successGreenPastel,
       );
     }
 

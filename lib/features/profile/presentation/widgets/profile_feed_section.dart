@@ -5,6 +5,7 @@ import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/feeds/domain/models/feed_models.dart';
 import 'package:viaja_app/features/feeds/presentation/view_models/feeds_view_model.dart';
@@ -37,16 +38,18 @@ class ProfileFeedSection extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.slateDivider),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.shadowLight,
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.dividerColor),
+        boxShadow: context.isDarkMode
+            ? null
+            : const [
+                BoxShadow(
+                  color: AppColors.shadowLight,
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,12 +60,14 @@ class ProfileFeedSection extends ConsumerWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.dynamic_feed_rounded,
-                  color: AppColors.brandBlue,
+                  color: context.brandColor,
                   size: 18,
                 ),
               ),
@@ -73,7 +78,7 @@ class ProfileFeedSection extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navyDarkText,
+                    color: context.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -82,7 +87,9 @@ class ProfileFeedSection extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.brandBluePastel,
+                  color: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -90,7 +97,9 @@ class ProfileFeedSection extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.brandBlueDark,
+                    color: context.isDarkMode
+                        ? context.brandColor
+                        : AppColors.brandBlueDark,
                   ),
                 ),
               ),
@@ -101,6 +110,7 @@ class ProfileFeedSection extends ConsumerWidget {
             children: [
               Expanded(
                 child: _buildInteractiveStatCard(
+                  context,
                   title: 'Riwayat Suka',
                   countText: '$likedCount Disukai',
                   icon: Icons.favorite_rounded,
@@ -122,11 +132,14 @@ class ProfileFeedSection extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildInteractiveStatCard(
+                  context,
                   title: 'Riwayat Simpan',
                   countText: '$savedCount Disimpan',
                   icon: Icons.bookmark_rounded,
-                  iconColor: AppColors.brandBlue,
-                  iconBgColor: AppColors.brandBluePastel,
+                  iconColor: context.brandColor,
+                  iconBgColor: context.isDarkMode
+                      ? context.brandColor.withValues(alpha: 0.16)
+                      : AppColors.brandBluePastel,
                   onTap: () {
                     AppNav.pushPage(
                       context,
@@ -148,12 +161,12 @@ class ProfileFeedSection extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
           if (myPosts.isEmpty)
-            _buildEmptyState()
+            _buildEmptyState(context)
           else ...[
             ...myPosts
                 .take(3)
@@ -176,8 +189,12 @@ class ProfileFeedSection extends ConsumerWidget {
                       );
                     },
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.brandBluePastel),
-                      backgroundColor: AppColors.pageBackgroundAlt,
+                      side: BorderSide(
+                        color: context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.35)
+                            : AppColors.brandBluePastel,
+                      ),
+                      backgroundColor: context.subtleBg,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -191,14 +208,14 @@ class ProfileFeedSection extends ConsumerWidget {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_rounded,
                           size: 14,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ],
                     ),
@@ -211,7 +228,8 @@ class ProfileFeedSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildInteractiveStatCard({
+  Widget _buildInteractiveStatCard(
+    BuildContext context, {
     required String title,
     required String countText,
     required IconData icon,
@@ -227,9 +245,9 @@ class ProfileFeedSection extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.pageBackgroundAlt,
+            color: context.subtleBg,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
           ),
           child: Row(
             children: [
@@ -252,7 +270,7 @@ class ProfileFeedSection extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.slateTextMuted,
+                        color: context.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -263,7 +281,7 @@ class ProfileFeedSection extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.navyDarkText,
+                        color: context.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -278,27 +296,29 @@ class ProfileFeedSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.slateBorder),
+        border: Border.all(color: context.borderColor),
       ),
       child: Column(
         children: [
           Container(
             width: 44,
             height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.brandBluePastel,
+            decoration: BoxDecoration(
+              color: context.isDarkMode
+                  ? context.brandColor.withValues(alpha: 0.16)
+                  : AppColors.brandBluePastel,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.photo_library_outlined,
-              color: AppColors.brandBlue,
+              color: context.brandColor,
               size: 22,
             ),
           ),
@@ -308,7 +328,7 @@ class ProfileFeedSection extends ConsumerWidget {
             style: GoogleFonts.poppins(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.navyDarkText,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -317,7 +337,7 @@ class ProfileFeedSection extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(
               fontSize: 11,
-              color: AppColors.slateTextMuted,
+              color: context.textSecondary,
               height: 1.4,
             ),
           ),
@@ -326,7 +346,7 @@ class ProfileFeedSection extends ConsumerWidget {
     );
   }
 
-  Widget _buildAvatarImage(String path, {double size = 14}) {
+  Widget _buildAvatarImage(BuildContext context, String path, {double size = 14}) {
     if (path.startsWith('assets/')) {
       return Image.asset(
         path,
@@ -336,7 +356,7 @@ class ProfileFeedSection extends ConsumerWidget {
         errorBuilder: (ctx, err, stack) => Icon(
           Icons.person_rounded,
           size: size,
-          color: AppColors.slateTextMuted,
+          color: ctx.textSecondary,
         ),
       );
     }
@@ -348,25 +368,25 @@ class ProfileFeedSection extends ConsumerWidget {
       errorBuilder: (ctx, err, stack) => Icon(
         Icons.person_rounded,
         size: size,
-        color: AppColors.slateTextMuted,
+        color: ctx.textSecondary,
       ),
     );
   }
 
-  Widget _buildThumbnailImage(String path, {double size = 60}) {
+  Widget _buildThumbnailImage(BuildContext context, String path, {double size = 60}) {
     if (path.startsWith('assets/')) {
       return Image.asset(
         path,
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
+        errorBuilder: (ctx, error, stackTrace) => Container(
           width: size,
           height: size,
-          color: AppColors.slateDivider,
-          child: const Icon(
+          color: ctx.dividerColor,
+          child: Icon(
             Icons.landscape_rounded,
-            color: AppColors.slateTextLight,
+            color: ctx.textMuted,
             size: 24,
           ),
         ),
@@ -377,13 +397,13 @@ class ProfileFeedSection extends ConsumerWidget {
       width: size,
       height: size,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => Container(
+      errorBuilder: (ctx, error, stackTrace) => Container(
         width: size,
         height: size,
-        color: AppColors.slateDivider,
-        child: const Icon(
+        color: ctx.dividerColor,
+        child: Icon(
           Icons.landscape_rounded,
-          color: AppColors.slateTextLight,
+          color: ctx.textMuted,
           size: 24,
         ),
       ),
@@ -400,7 +420,7 @@ class ProfileFeedSection extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: AppColors.pageBackgroundAlt,
+        color: context.subtleBg,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -409,13 +429,13 @@ class ProfileFeedSection extends ConsumerWidget {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.slateBorder),
+              border: Border.all(color: context.borderColor),
             ),
             child: Row(
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: _buildThumbnailImage(post.imagePath, size: thumbSize),
+                  child: _buildThumbnailImage(context, post.imagePath, size: thumbSize),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -428,6 +448,7 @@ class ProfileFeedSection extends ConsumerWidget {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(999),
                               child: _buildAvatarImage(
+                                context,
                                 post.avatarPath,
                                 size: 14,
                               ),
@@ -439,7 +460,9 @@ class ProfileFeedSection extends ConsumerWidget {
                                 style: GoogleFonts.poppins(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.brandBlueDark,
+                                  color: context.isDarkMode
+                                      ? context.brandColor
+                                      : AppColors.brandBlueDark,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -452,7 +475,7 @@ class ProfileFeedSection extends ConsumerWidget {
                                   post.handle,
                                   style: GoogleFonts.poppins(
                                     fontSize: 9,
-                                    color: AppColors.slateTextMuted,
+                                    color: context.textSecondary,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -468,7 +491,7 @@ class ProfileFeedSection extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.navyDarkText,
+                          color: context.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -478,7 +501,7 @@ class ProfileFeedSection extends ConsumerWidget {
                         post.caption,
                         style: GoogleFonts.poppins(
                           fontSize: 11,
-                          color: AppColors.slateTextMuted,
+                          color: context.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -497,14 +520,14 @@ class ProfileFeedSection extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextMuted,
+                              color: context.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Icon(
+                          Icon(
                             Icons.chat_bubble_outline_rounded,
                             size: 13,
-                            color: AppColors.brandBlue,
+                            color: context.brandColor,
                           ),
                           const SizedBox(width: 3),
                           Text(
@@ -512,7 +535,7 @@ class ProfileFeedSection extends ConsumerWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.slateTextMuted,
+                              color: context.textSecondary,
                             ),
                           ),
                           const Spacer(),
@@ -520,7 +543,7 @@ class ProfileFeedSection extends ConsumerWidget {
                             post.timeAgo,
                             style: GoogleFonts.poppins(
                               fontSize: 10,
-                              color: AppColors.slateTextLight,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -529,10 +552,10 @@ class ProfileFeedSection extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 13,
-                  color: AppColors.slateTextLight,
+                  color: context.textMuted,
                 ),
               ],
             ),
@@ -547,7 +570,7 @@ class ProfileFeedSection extends ConsumerWidget {
       context: context,
       constraints: ResponsiveLayout.sheetConstraints(context),
       isScrollControlled: true,
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: context.pageBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -571,7 +594,7 @@ class ProfileFeedSection extends ConsumerWidget {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.slateDivider,
+                        color: sheetContext.dividerColor,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

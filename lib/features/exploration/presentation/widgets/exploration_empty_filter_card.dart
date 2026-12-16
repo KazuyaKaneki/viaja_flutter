@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 
 class ExplorationEmptyFilterCard extends StatelessWidget {
   const ExplorationEmptyFilterCard({
@@ -51,9 +52,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 20),
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: context.cardBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.slateBorder),
+            border: Border.all(color: context.borderColor),
             boxShadow: const [
               BoxShadow(
                 color: AppColors.shadowMedium,
@@ -74,15 +75,17 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                     Container(
                       width: 68,
                       height: 68,
-                      decoration: const BoxDecoration(
-                        color: AppColors.brandBluePastel,
+                      decoration: BoxDecoration(
+                        color: context.isDarkMode
+                            ? context.brandColor.withValues(alpha: 0.16)
+                            : AppColors.brandBluePastel,
                         shape: BoxShape.circle,
                       ),
-                      child: const Center(
+                      child: Center(
                         child: Icon(
                           Icons.travel_explore_rounded,
                           size: 34,
-                          color: AppColors.brandBlue,
+                          color: context.brandColor,
                         ),
                       ),
                     ),
@@ -119,7 +122,7 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.slateTextDark,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -133,7 +136,7 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.slateTextMedium,
+                  color: context.textSecondary,
                   height: 1.45,
                 ),
               ),
@@ -186,21 +189,23 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                   child: ElevatedButton.icon(
                     key: const ValueKey('empty-filter-expand-radius-button'),
                     onPressed: onExpandRadiusTap,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.radar_rounded,
                       size: 16,
-                      color: AppColors.brandBlue,
+                      color: context.brandColor,
                     ),
                     label: Text(
                       'Perluas Radius (+$radiusDiff km)',
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.brandBlue,
+                        color: context.brandColor,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandBluePastel,
+                      backgroundColor: context.isDarkMode
+                          ? context.brandColor.withValues(alpha: 0.16)
+                          : AppColors.brandBluePastel,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -225,7 +230,7 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.slateTextMedium,
+                          color: context.textSecondary,
                         ),
                         children: [
                           const TextSpan(text: 'Dapatkan '),
@@ -233,7 +238,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                             text: '+150 XP',
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.rewardAmberText,
+                              color: context.isDarkMode
+                                  ? AppColors.rewardAmber
+                                  : AppColors.rewardAmberText,
                             ),
                           ),
                           const TextSpan(text: ' saat temukan spot baru!'),
@@ -260,9 +267,9 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 20),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: context.cardBg,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.slateBorder),
+                border: Border.all(color: context.borderColor),
                 boxShadow: const [
                   BoxShadow(
                     color: AppColors.shadowLight,
@@ -274,10 +281,10 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.near_me_rounded,
                     size: 14,
-                    color: AppColors.brandBlue,
+                    color: context.brandColor,
                   ),
                   const SizedBox(width: 8),
                   Flexible(
@@ -286,16 +293,16 @@ class ExplorationEmptyFilterCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.slateTextDark,
+                        color: context.textPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
-                    color: AppColors.slateTextDark,
+                    color: context.textPrimary,
                   ),
                 ],
               ),

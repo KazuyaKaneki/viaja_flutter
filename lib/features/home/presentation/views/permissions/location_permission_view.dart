@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lottie/lottie.dart';
 import 'package:viaja_app/core/location/user_location_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/camera_permission_view.dart';
@@ -38,7 +40,7 @@ class LocationPermissionView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: context.isDarkMode ? context.pageBg : AppColors.white,
       body: SafeArea(
         child: ResponsiveCenter(
           maxWidth: 560,
@@ -64,8 +66,8 @@ class LocationPermissionView extends ConsumerWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.slateBorder,
+                        decoration: BoxDecoration(
+                          color: context.borderColor,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -73,8 +75,8 @@ class LocationPermissionView extends ConsumerWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.slateBorder,
+                        decoration: BoxDecoration(
+                          color: context.borderColor,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -84,7 +86,7 @@ class LocationPermissionView extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -96,7 +98,7 @@ class LocationPermissionView extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -113,7 +115,9 @@ class LocationPermissionView extends ConsumerWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.skyBlueBadge,
+                          color: context.isDarkMode
+                              ? context.brandColor.withValues(alpha: 0.16)
+                              : AppColors.skyBlueBadge,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: AppColors.titleBlue.withValues(alpha: 0.35),
@@ -122,10 +126,10 @@ class LocationPermissionView extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.explore_rounded,
                               size: 14,
-                              color: AppColors.primaryBlue,
+                              color: context.brandColor,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -133,7 +137,7 @@ class LocationPermissionView extends ConsumerWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primaryBlue,
+                                color: context.brandColor,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -144,9 +148,15 @@ class LocationPermissionView extends ConsumerWidget {
                       SizedBox(
                         height: 220,
                         child: Center(
-                          child: Image.asset(
-                            'assets/images/illustration_permission_location.png',
+                          child: Lottie.asset(
+                            'assets/lottie/permission_location.json',
                             fit: BoxFit.contain,
+                            repeat: true,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 96,
+                              color: context.brandColor,
+                            ),
                           ),
                         ),
                       ),
@@ -156,7 +166,7 @@ class LocationPermissionView extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
+                          color: context.textPrimary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -166,7 +176,7 @@ class LocationPermissionView extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: AppColors.textMuted,
+                          color: context.textMuted,
                           height: 1.5,
                         ),
                         textAlign: TextAlign.center,
@@ -178,10 +188,10 @@ class LocationPermissionView extends ConsumerWidget {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColors.pageBackgroundAlt,
+                                color: context.subtleBg,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: AppColors.slateBorder,
+                                  color: context.borderColor,
                                 ),
                               ),
                               child: Row(
@@ -189,13 +199,17 @@ class LocationPermissionView extends ConsumerWidget {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppColors.skyBlueBadge,
+                                      color: context.isDarkMode
+                                          ? context.brandColor.withValues(
+                                              alpha: 0.16,
+                                            )
+                                          : AppColors.skyBlueBadge,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.near_me_rounded,
                                       size: 18,
-                                      color: AppColors.buttonBlue,
+                                      color: context.brandColor,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -209,14 +223,14 @@ class LocationPermissionView extends ConsumerWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.textDark,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         Text(
                                           'Radius 500m',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
-                                            color: AppColors.textMuted,
+                                            color: context.textMuted,
                                           ),
                                         ),
                                       ],
@@ -231,10 +245,10 @@ class LocationPermissionView extends ConsumerWidget {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColors.pageBackgroundAlt,
+                                color: context.subtleBg,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: AppColors.slateBorder,
+                                  color: context.borderColor,
                                 ),
                               ),
                               child: Row(
@@ -242,13 +256,18 @@ class LocationPermissionView extends ConsumerWidget {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppColors.rewardAmberPastel,
+                                      color: context.isDarkMode
+                                          ? AppColors.rewardAmberDark
+                                                .withValues(alpha: 0.18)
+                                          : AppColors.rewardAmberPastel,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.stars_rounded,
                                       size: 18,
-                                      color: AppColors.rewardAmberDark,
+                                      color: context.isDarkMode
+                                          ? AppColors.rewardAmber
+                                          : AppColors.rewardAmberDark,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -262,14 +281,14 @@ class LocationPermissionView extends ConsumerWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.textDark,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         Text(
                                           'Otomatis Klaim',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
-                                            color: AppColors.textMuted,
+                                            color: context.textMuted,
                                           ),
                                         ),
                                       ],
@@ -288,16 +307,16 @@ class LocationPermissionView extends ConsumerWidget {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pageBackgroundAlt,
+                          color: context.subtleBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.slateBorder),
+                          border: Border.all(color: context.borderColor),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.verified_user_outlined,
                               size: 16,
-                              color: AppColors.textMuted,
+                              color: context.textMuted,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -305,7 +324,7 @@ class LocationPermissionView extends ConsumerWidget {
                                 'Datamu aman. Kamu bisa mengubah izin kapan saja di Pengaturan.',
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
-                                  color: AppColors.textMuted,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),
@@ -349,7 +368,7 @@ class LocationPermissionView extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
