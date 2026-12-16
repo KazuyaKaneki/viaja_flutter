@@ -15,6 +15,8 @@ import 'package:viaja_app/core/responsive/app_scroll_behavior.dart';
 import 'package:viaja_app/core/routing/app_deep_link_handler.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_theme.dart';
+import 'package:viaja_app/core/theme/theme_preference.dart';
+import 'package:viaja_app/core/theme/theme_preference_provider.dart';
 import 'package:viaja_app/core/widgets/config_error_app.dart';
 import 'package:viaja_app/features/auth/domain/models/user_session.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
@@ -220,10 +222,14 @@ class _MyAppState extends ConsumerState<MyApp> {
       ref.read(sessionProvider.notifier).acknowledgeExpiry();
     });
 
+    final themePreference = ref.watch(themePreferenceProvider).value ?? AppThemePreference.system;
+
     return MaterialApp.router(
       title: 'Viaja',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themePreference.themeMode,
       // Teks bawaan Flutter (kalender, tombol dialog) ikut bahasa aplikasi.
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('id')],

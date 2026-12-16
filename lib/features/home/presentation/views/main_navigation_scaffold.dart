@@ -15,6 +15,7 @@ import 'package:viaja_app/core/network/network_status_provider.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
 import 'package:viaja_app/core/theme/app_motion.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/core/widgets/app_pressable.dart';
 import 'package:viaja_app/features/event/domain/models/event_demo_scenario.dart';
 import 'package:viaja_app/features/event/presentation/view_models/event_view_model.dart';
@@ -201,10 +202,10 @@ class MainNavigationScaffold extends ConsumerWidget {
 
                 return Scaffold(
                   extendBody: !useSideNav,
-                  backgroundColor: AppColors.pageBackground,
+                  backgroundColor: context.pageBg,
                   body: Column(
                     children: [
-                      if (!isOnline) _buildOfflineBanner(),
+                      if (!isOnline) _buildOfflineBanner(context),
                       Expanded(
                         child: useSideNav
                             ? Row(
@@ -218,10 +219,10 @@ class MainNavigationScaffold extends ConsumerWidget {
                                       activeIndex,
                                     ),
                                   ),
-                                  const VerticalDivider(
+                                  VerticalDivider(
                                     width: 1,
                                     thickness: 1,
-                                    color: AppColors.slateBorder,
+                                    color: context.borderColor,
                                   ),
                                   Expanded(child: animatedTabBody),
                                 ],
@@ -263,7 +264,7 @@ class MainNavigationScaffold extends ConsumerWidget {
     );
   }
 
-  Widget _buildOfflineBanner() {
+  Widget _buildOfflineBanner(BuildContext context) {
     return Material(
       color: AppColors.slateTextDark,
       child: SafeArea(
@@ -274,9 +275,9 @@ class MainNavigationScaffold extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.wifi_off_rounded,
-                color: AppColors.cardWhite,
+                color: Theme.of(context).colorScheme.surface,
                 size: 16,
               ),
               const SizedBox(width: 8),
@@ -286,7 +287,7 @@ class MainNavigationScaffold extends ConsumerWidget {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.cardWhite,
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -460,9 +461,9 @@ class MainNavigationScaffold extends ConsumerWidget {
             left: Radius.circular(12),
           ),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.layers_rounded,
-          color: AppColors.cardWhite,
+          color: Theme.of(context).colorScheme.surface,
           size: 14,
         ),
       ),
@@ -717,7 +718,7 @@ class MainBottomNavBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: AppColors.cardWhite,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: const [
                   BoxShadow(
@@ -896,20 +897,20 @@ class _MainSideNavigationRail extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Container(
-              color: AppColors.cardWhite,
+              color: Theme.of(context).colorScheme.surface,
               child: SafeArea(
                 right: false,
                 child: NavigationRail(
                   extended: extended,
                   minWidth: 80,
                   minExtendedWidth: 220,
-                  backgroundColor: AppColors.cardWhite,
+                  backgroundColor: context.cardBg,
                   selectedIndex: selectedIndex.clamp(0, 4),
                   onDestinationSelected: onSelect,
                   useIndicator: true,
                   indicatorColor: AppColors.brandBlue,
-                  selectedIconTheme: const IconThemeData(
-                    color: AppColors.cardWhite,
+                  selectedIconTheme: IconThemeData(
+                    color: Theme.of(context).colorScheme.surface,
                     size: 22,
                   ),
                   unselectedIconTheme: const IconThemeData(
@@ -954,7 +955,7 @@ class _MainSideNavigationRail extends StatelessWidget {
                             style: GoogleFonts.poppins(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.slateTextDark,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],

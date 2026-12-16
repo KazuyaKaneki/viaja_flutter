@@ -41,7 +41,7 @@ Future<T?> showViajaBottomSheet<T>({
 
   return showModalBottomSheet<T>(
     context: context,
-    backgroundColor: backgroundColor ?? AppColors.cardWhite,
+    backgroundColor: backgroundColor ?? Theme.of(context).colorScheme.surface,
     barrierLabel: barrierLabel,
     elevation: elevation,
     shape:
@@ -114,7 +114,7 @@ Future<T?> showViajaDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
-  Color barrierColor = Colors.black54,
+  Color barrierColor = const Color(0x8A000000),
   String? barrierLabel,
   bool useSafeArea = true,
   bool useRootNavigator = true,
@@ -159,6 +159,55 @@ Future<T?> showViajaDialog<T>({
         ),
       );
     },
+  );
+}
+
+/// Displays a usable bottom sheet on mobile (`< 600 px`) and a centered popup
+/// dialog on tablet and desktop (`>= 600 px`).
+Future<T?> showViajaAdaptivePicker<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  double maxDialogWidth = 520,
+  double maxDialogHeightFactor = 0.82,
+  Color? backgroundColor,
+  bool isDismissible = true,
+  bool useRootNavigator = true,
+}) {
+  if (ResponsiveLayout.isTabletOrDesktop(context)) {
+    final maxHeight =
+        (MediaQuery.sizeOf(context).height * maxDialogHeightFactor).clamp(
+          320.0,
+          720.0,
+        );
+    return showViajaDialog<T>(
+      context: context,
+      barrierDismissible: isDismissible,
+      useRootNavigator: useRootNavigator,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: backgroundColor ?? Theme.of(context).colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: maxDialogWidth,
+            maxHeight: maxHeight,
+          ),
+          child: builder(dialogContext),
+        ),
+      ),
+    );
+  }
+
+  return showViajaBottomSheet<T>(
+    context: context,
+    backgroundColor: backgroundColor ?? Theme.of(context).colorScheme.surface,
+    isScrollControlled: true,
+    isDismissible: isDismissible,
+    enableDrag: isDismissible,
+    useRootNavigator: useRootNavigator,
+    builder: builder,
   );
 }
 

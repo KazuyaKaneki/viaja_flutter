@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lottie/lottie.dart';
 import 'package:viaja_app/core/permissions/web_permissions.dart';
 import 'package:viaja_app/core/responsive/responsive_layout.dart';
 import 'package:viaja_app/core/routing/app_nav.dart';
 import 'package:viaja_app/core/routing/app_router.dart';
 import 'package:viaja_app/core/theme/app_colors.dart';
+import 'package:viaja_app/core/theme/app_theme.dart';
 import 'package:viaja_app/features/auth/presentation/view_models/session_view_model.dart';
 import 'package:viaja_app/features/home/presentation/views/main_navigation_scaffold.dart';
 import 'package:viaja_app/features/home/presentation/views/permissions/notification_permission_view.dart';
@@ -52,7 +54,7 @@ class CameraPermissionView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: context.isDarkMode ? context.pageBg : AppColors.white,
       body: SafeArea(
         child: ResponsiveCenter(
           maxWidth: 560,
@@ -69,8 +71,8 @@ class CameraPermissionView extends ConsumerWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.slateBorder,
+                        decoration: BoxDecoration(
+                          color: context.borderColor,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -87,8 +89,8 @@ class CameraPermissionView extends ConsumerWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.slateBorder,
+                        decoration: BoxDecoration(
+                          color: context.borderColor,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -98,7 +100,7 @@ class CameraPermissionView extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -110,7 +112,7 @@ class CameraPermissionView extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -127,7 +129,9 @@ class CameraPermissionView extends ConsumerWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.missionPurplePastel,
+                          color: context.isDarkMode
+                              ? AppColors.missionPurple.withValues(alpha: 0.18)
+                              : AppColors.missionPurplePastel,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: AppColors.missionPurple.withValues(
@@ -138,10 +142,12 @@ class CameraPermissionView extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.photo_camera_rounded,
                               size: 14,
-                              color: AppColors.missionPurpleDark,
+                              color: context.isDarkMode
+                                  ? const Color(0xFFC084FC)
+                                  : AppColors.missionPurpleDark,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -149,7 +155,9 @@ class CameraPermissionView extends ConsumerWidget {
                               style: GoogleFonts.poppins(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.missionPurpleDark,
+                                color: context.isDarkMode
+                                    ? const Color(0xFFC084FC)
+                                    : AppColors.missionPurpleDark,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -160,9 +168,15 @@ class CameraPermissionView extends ConsumerWidget {
                       SizedBox(
                         height: 220,
                         child: Center(
-                          child: Image.asset(
-                            'assets/images/illustration_permission_camera.png',
+                          child: Lottie.asset(
+                            'assets/lottie/permission_camera.json',
                             fit: BoxFit.contain,
+                            repeat: true,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 96,
+                              color: context.brandColor,
+                            ),
                           ),
                         ),
                       ),
@@ -172,7 +186,7 @@ class CameraPermissionView extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 24,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textDark,
+                          color: context.textPrimary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -182,7 +196,7 @@ class CameraPermissionView extends ConsumerWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w400,
-                          color: AppColors.textMuted,
+                          color: context.textMuted,
                           height: 1.5,
                         ),
                         textAlign: TextAlign.center,
@@ -194,10 +208,10 @@ class CameraPermissionView extends ConsumerWidget {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColors.pageBackgroundAlt,
+                                color: context.subtleBg,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: AppColors.slateBorder,
+                                  color: context.borderColor,
                                 ),
                               ),
                               child: Row(
@@ -205,13 +219,17 @@ class CameraPermissionView extends ConsumerWidget {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppColors.skyBlueBadge,
+                                      color: context.isDarkMode
+                                          ? context.brandColor.withValues(
+                                              alpha: 0.16,
+                                            )
+                                          : AppColors.skyBlueBadge,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.qr_code_scanner_rounded,
                                       size: 18,
-                                      color: AppColors.buttonBlue,
+                                      color: context.brandColor,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -225,14 +243,14 @@ class CameraPermissionView extends ConsumerWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.textDark,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         Text(
                                           'Verifikasi Lokasi',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
-                                            color: AppColors.textMuted,
+                                            color: context.textMuted,
                                           ),
                                         ),
                                       ],
@@ -247,10 +265,10 @@ class CameraPermissionView extends ConsumerWidget {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColors.pageBackgroundAlt,
+                                color: context.subtleBg,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: AppColors.slateBorder,
+                                  color: context.borderColor,
                                 ),
                               ),
                               child: Row(
@@ -258,13 +276,19 @@ class CameraPermissionView extends ConsumerWidget {
                                   Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppColors.missionPurplePastel,
+                                      color: context.isDarkMode
+                                          ? AppColors.missionPurple.withValues(
+                                              alpha: 0.18,
+                                            )
+                                          : AppColors.missionPurplePastel,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.center_focus_strong_rounded,
                                       size: 18,
-                                      color: AppColors.missionPurpleDark,
+                                      color: context.isDarkMode
+                                          ? const Color(0xFFC084FC)
+                                          : AppColors.missionPurpleDark,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -278,14 +302,14 @@ class CameraPermissionView extends ConsumerWidget {
                                           style: GoogleFonts.poppins(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.textDark,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                         Text(
                                           'Verifikasi Misi',
                                           style: GoogleFonts.poppins(
                                             fontSize: 11,
-                                            color: AppColors.textMuted,
+                                            color: context.textMuted,
                                           ),
                                         ),
                                       ],
@@ -304,16 +328,16 @@ class CameraPermissionView extends ConsumerWidget {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pageBackgroundAlt,
+                          color: context.subtleBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.slateBorder),
+                          border: Border.all(color: context.borderColor),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.verified_user_outlined,
                               size: 16,
-                              color: AppColors.textMuted,
+                              color: context.textMuted,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -321,7 +345,7 @@ class CameraPermissionView extends ConsumerWidget {
                                 'Datamu aman. Kamu bisa mengubah izin kapan saja di Pengaturan.',
                                 style: GoogleFonts.poppins(
                                   fontSize: 11,
-                                  color: AppColors.textMuted,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),
@@ -365,7 +389,7 @@ class CameraPermissionView extends ConsumerWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
